@@ -56,7 +56,8 @@ jobs:
             libexpat1-dev \
             libzstd-dev \
             zlib1g-dev \
-            libwayland-dev \\\n            glslang-tools
+            libwayland-dev \
+            glslang-tools
 
       - name: Set up Python build tools
         uses: actions/setup-python@v5
