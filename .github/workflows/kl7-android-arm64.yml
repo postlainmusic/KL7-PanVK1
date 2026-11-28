@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: kl7-panvk-android-arm64-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
