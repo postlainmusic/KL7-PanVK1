@@ -190,27 +190,122 @@ public final class MainActivity extends Activity {
         if("HOME".equals(name))home();else if("CINEMA".equals(name))cinema();else if("LIBRARY".equals(name))library();else system();
         stage.addView(overlayHost,new FrameLayout.LayoutParams(-1,-1));overlayHost.setVisibility(View.GONE);
     }
-    private void home(){
-        FrameLayout canvas=new FrameLayout(this);canvas.setBackgroundColor(Color.rgb(2,5,10));stage.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
+    private static final int REQUEST_HERO_ART=4103;
+    private String heroArtKey(){
         ResolveInfo a=selected!=null?selected:firstGame();
-        // Do not upscale an application icon and present it as game artwork.
-        // Real cover art support is handled by the content metadata layer.
-        View shade=new View(this){Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();
-            p.setShader(new LinearGradient(0,0,w*.82f,h,new int[]{Color.rgb(2,5,10),Color.argb(235,2,5,10),Color.argb(70,2,5,10),Color.rgb(2,5,10)},new float[]{0f,.48f,.8f,1f},Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);}};
-        canvas.addView(shade,new FrameLayout.LayoutParams(-1,-1));
-        // App icons remain small identity markers in the library rail, never fake hero posters.
-        LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(76),0,0,dp(62));
-        canvas.addView(info,new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.58f),-1,Gravity.LEFT));
-        TextView over=text(a==null?"YOUR GAME SPACE":"FEATURED TITLE",10,ACCENT,true);over.setLetterSpacing(.24f);info.addView(over);
-        TextView title=text(a==null?"YOUR LIBRARY AWAITS":a.loadLabel(getPackageManager()).toString(),44,TEXT,true);title.setMaxLines(2);title.setLetterSpacing(-.02f);title.setPadding(0,dp(12),0,dp(8));info.addView(title);
-        TextView desc=text(a==null?"CHOOSE THE GAMES YOU WANT IN YOUR LIBRARY":"READY TO PLAY",10,MUTED,true);desc.setLetterSpacing(.18f);info.addView(desc);
-        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,dp(44));al.topMargin=dp(25);info.addView(actions,al);
-        TextView play=text("✕   PLAY NOW",11,TEXT,true);play.setGravity(Gravity.CENTER);play.setPadding(dp(18),0,dp(18),0);play.setBackground(shape(Color.rgb(31,91,143),Color.rgb(103,171,225),2));play.setFocusable(true);play.setOnClickListener(v->{if(a!=null)launch(a);});actions.addView(play,new LinearLayout.LayoutParams(-2,-1));
-        TextView details=text("□  DETAILS",10,TEXT,true);details.setPadding(dp(22),0,0,0);details.setFocusable(true);details.setOnClickListener(v->showGameDetails(a));actions.addView(details);
-        TextView recent=text("RECENTLY PLAYED",9,MUTED,true);recent.setLetterSpacing(.2f);FrameLayout.LayoutParams rp=new FrameLayout.LayoutParams(-2,dp(18),Gravity.BOTTOM|Gravity.LEFT);rp.leftMargin=dp(78);rp.bottomMargin=dp(105);canvas.addView(recent,rp);
-        LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams rlp=new FrameLayout.LayoutParams(-1,dp(84),Gravity.BOTTOM);rlp.leftMargin=dp(72);rlp.rightMargin=dp(72);rlp.bottomMargin=dp(12);canvas.addView(rail,rlp);
-        int count=0;for(ResolveInfo game:selectedApps()){if(count++>=7)break;addRailItem(rail,game,game==a);}if(count==0){TextView empty=text("ADD GAMES IN LIBRARY TO START",9,MUTED,true);rail.addView(empty);empty.setOnClickListener(v->showTab("LIBRARY"));}
-        play.requestFocus();canvas.setAlpha(0f);canvas.setTranslationY(dp(12));canvas.animate().alpha(1f).translationY(0).setDuration(420).start();
+        return a==null?"":a.activityInfo.packageName;
+    }
+    private String heroArtUri(){
+        String key=heroArtKey();if(key.isEmpty())return "";
+        return getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+key,"");
+    }
+    private void chooseHeroArtwork(){
+        if(heroArtKey().isEmpty()){showInfo("CHOOSE A GAME","Add a game to your library first, then assign its own artwork.");return;}
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(pick,REQUEST_HERO_ART);
+    }
+    private void home(){
+        final ResolveInfo game=selected!=null?selected:firstGame();
+        FrameLayout canvas=new FrameLayout(this);
+        canvas.setBackgroundColor(Color.rgb(3,7,14));
+        stage.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
+
+        ImageView backdrop=new ImageView(this);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        String art=heroArtUri();
+        if(!art.isEmpty()){
+            try{backdrop.setImageURI(android.net.Uri.parse(art));}catch(Exception ignored){}
+        }
+        canvas.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+
+        View atmosphere=new View(this){
+            final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c){
+                float w=getWidth(),h=getHeight();
+                p.setShader(new LinearGradient(0,0,w*.88f,h*.10f,
+                    new int[]{0xF5030710,0xD9030710,0x64030710,0x16030710},
+                    new float[]{0f,.43f,.76f,1f},Shader.TileMode.CLAMP));
+                c.drawRect(0,0,w,h,p);p.setShader(null);
+                p.setShader(new LinearGradient(0,h*.48f,0,h,
+                    new int[]{0x00030710,0xE8030710,0xFF030710},null,Shader.TileMode.CLAMP));
+                c.drawRect(0,h*.42f,w,h,p);p.setShader(null);
+            }
+        };
+        canvas.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
+
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+        content.setPadding(dp(64),dp(18),dp(20),dp(76));
+        FrameLayout.LayoutParams contentLp=new FrameLayout.LayoutParams(
+            (int)(getResources().getDisplayMetrics().widthPixels*.61f),-1,Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        canvas.addView(content,contentLp);
+
+        TextView eyebrow=text(game==null?"YOUR CONSOLE":"FEATURED GAME",10,Color.rgb(169,205,239),true);
+        eyebrow.setLetterSpacing(.24f);content.addView(eyebrow);
+
+        TextView title=text(game==null?"Welcome to your\ngame space":game.loadLabel(getPackageManager()).toString(),
+            42,TEXT,true);
+        title.setMaxLines(2);title.setLetterSpacing(-.035f);title.setShadowLayer(dp(16),0,dp(2),0xAA000000);
+        LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);
+        titleLp.topMargin=dp(14);titleLp.bottomMargin=dp(8);content.addView(title,titleLp);
+
+        TextView subtitle=text(game==null?"Choose the games you want to see here":"READY TO PLAY  •  TECNO KL7",
+            10,Color.rgb(211,220,233),true);
+        subtitle.setLetterSpacing(.14f);content.addView(subtitle);
+
+        LinearLayout actions=new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsLp=new LinearLayout.LayoutParams(-1,dp(48));
+        actionsLp.topMargin=dp(25);content.addView(actions,actionsLp);
+        TextView play=heroAction("▶   PLAY GAME",true);
+        play.setEnabled(game!=null);play.setAlpha(game==null?.45f:1f);
+        play.setOnClickListener(v->{if(game!=null)launch(game);});
+        actions.addView(play,new LinearLayout.LayoutParams(-2,-1));
+        TextView artButton=heroAction("＋   SET GAME ART",false);
+        LinearLayout.LayoutParams artLp=new LinearLayout.LayoutParams(-2,-1);
+        artLp.leftMargin=dp(10);actions.addView(artButton,artLp);
+        artButton.setOnClickListener(v->chooseHeroArtwork());
+
+        TextView collection=text("YOUR GAMES",9,Color.rgb(190,204,222),true);
+        collection.setLetterSpacing(.22f);
+        FrameLayout.LayoutParams collectionLp=new FrameLayout.LayoutParams(-2,dp(18),Gravity.BOTTOM|Gravity.LEFT);
+        collectionLp.leftMargin=dp(64);collectionLp.bottomMargin=dp(104);canvas.addView(collection,collectionLp);
+
+        HorizontalScrollView railScroll=new HorizontalScrollView(this);
+        railScroll.setHorizontalScrollBarEnabled(false);railScroll.setClipToPadding(false);
+        LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);
+        rail.setPadding(dp(58),dp(5),dp(58),dp(7));railScroll.addView(rail);
+        FrameLayout.LayoutParams railLp=new FrameLayout.LayoutParams(-1,dp(94),Gravity.BOTTOM);
+        railLp.bottomMargin=dp(3);canvas.addView(railScroll,railLp);
+        int count=0;
+        for(ResolveInfo item:selectedApps()){if(count++>=12)break;addRailItem(rail,item,item==game);}
+        if(count==0){
+            TextView empty=text("ADD GAMES TO YOUR LIBRARY  ›",10,Color.rgb(190,204,222),true);
+            empty.setPadding(dp(8),0,dp(8),0);empty.setFocusable(true);
+            empty.setOnClickListener(v->showTab("LIBRARY"));rail.addView(empty);
+        }
+        play.requestFocus();
+        canvas.setAlpha(0f);canvas.setTranslationY(dp(10));
+        canvas.animate().alpha(1f).translationY(0).setDuration(460)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    private TextView heroAction(String label,boolean primary){
+        TextView v=text(label,10,primary?Color.WHITE:TEXT,true);
+        v.setGravity(Gravity.CENTER);v.setPadding(dp(20),0,dp(20),0);
+        v.setBackground(shape(primary?Color.rgb(35,105,170):0xB51A2635,
+            primary?Color.rgb(135,194,242):Color.rgb(104,125,151),4));
+        v.setFocusable(true);v.setClickable(true);
+        v.setOnFocusChangeListener((view,focused)->{
+            view.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f)
+                .setDuration(130).start();
+            view.setBackground(shape(focused?Color.rgb(43,119,188):
+                (primary?Color.rgb(35,105,170):0xB51A2635),
+                focused?Color.WHITE:(primary?Color.rgb(135,194,242):Color.rgb(104,125,151)),4));
+        });
+        return v;
     }
 
     private void addRailItem(LinearLayout rail,ResolveInfo app,boolean active){
@@ -278,6 +373,13 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQUEST_HERO_ART&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            android.net.Uri uri=data.getData();
+            try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+            String key=heroArtKey();
+            if(!key.isEmpty())getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("hero_art_"+key,uri.toString()).apply();
+            showTab("HOME");return;
+        }
         if(requestCode==REQUEST_MEDIA_TREE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             android.net.Uri uri=data.getData();
             final int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
