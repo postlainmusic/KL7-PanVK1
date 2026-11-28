@@ -42,7 +42,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: dist/kl7-panvk-android-arm64
-          key: kl7-panvk-driver-v2-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
+          key: kl7-panvk-driver-v3-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
 
       - name: Install shader compiler
         run: |
@@ -181,11 +181,13 @@ jobs:
           ar = '$TOOLCHAIN/llvm-ar'
           c = ['ccache', '$TOOLCHAIN/aarch64-linux-android34-clang']
           cpp = ['ccache', '$TOOLCHAIN/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
-          c_link_args = ['-Wl,--hash-style=both']
-          cpp_link_args = ['-Wl,--hash-style=both']
           strip = '$TOOLCHAIN/llvm-strip'
           c_ld = 'lld'
           cpp_ld = 'lld'
+
+          [built-in options]
+          c_link_args = ['-Wl,--hash-style=both']
+          cpp_link_args = ['-Wl,--hash-style=both']
 
           [host_machine]
           system = 'android'
@@ -250,9 +252,17 @@ jobs:
           patchelf --set-rpath '$ORIGIN' dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so
           patchelf --set-rpath '$ORIGIN' dist/kl7-panvk-android-arm64/lib64/libdrm.so
           echo "===== VERIFY LIBDRM ELF HASH TABLES ====="
-          readelf -d dist/kl7-panvk-android-arm64/lib64/libdrm.so | grep -E '\\(HASH\\)|\\(GNU_HASH\\)'
-          readelf -d dist/kl7-panvk-android-arm64/lib64/libdrm.so | grep -q '(HASH)'
-          readelf -d dist/kl7-panvk-android-arm64/lib64/libdrm.so | grep -q '(GNU_HASH)'
+          readelf -d "$LIBDRM" | awk '
+          /\\(HASH\\)/ && !/\\(GNU_HASH\\)/ { sysv=1 }
+          /\\(GNU_HASH\\)/ { gnu=1 }
+          END {
+            if (!sysv || !gnu) {
+              print "ERROR: Missing SysV or GNU hash table"
+              exit 1
+            }
+            print "PASS: Both SysV and GNU hash tables exist"
+          }'
+          readelf -I "$LIBDRM"
           cat > dist/kl7-panvk-android-arm64/share/vulkan/icd.d/panfrost_icd.armv8.json <<'EOF'
           {
             "file_format_version": "1.0.1",
@@ -297,7 +307,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: dist/kl7-panvk-android-arm64
-          key: kl7-panvk-driver-v2-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
+          key: kl7-panvk-driver-v3-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
 
       - name: Package cached or freshly built PanVK driver
         shell: bash
