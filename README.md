@@ -5,7 +5,7 @@
 
 Experimental Mesa PanVK JM build targeting **TECNO KL7 / MediaTek MT6789 / Mali-G57 MC2**.
 
-> **Status:** Experimental PanVK build has passed real compute-shader execution and offscreen graphics rasterization on a physical TECNO KL7 (Mali-G57 MC2). This is not a Vulkan-conformant driver and is not a validated replacement for the stock vendor driver. Android native-window presentation and application compatibility remain unverified. The current runtime tests used the Termux Vulkan loader, so its missing `VK_KHR_swapchain` must not be interpreted as proof that the Android WSI path is absent.
+> **Status:** Experimental PanVK build has passed real compute-shader execution and offscreen graphics rasterization on a physical TECNO KL7 (Mali-G57 MC2). This is not a Vulkan-conformant driver and is not a validated replacement for the stock vendor driver. Android native-window presentation and application compatibility remain unverified. The current runtime tests used the Termux Vulkan loader, so its missing `VK_KHR_swapchain` must not be interpreted as proof that the Android WSI path is absent. Android normally discovers hardware Vulkan drivers through its Vulkan HAL; `VK_DRIVER_FILES` is not a general rootless override for the system loader. A compatible app/launcher-level custom-driver loading path or system HAL integration is needed for a real Android presentation test.
 
 ## Download
 
