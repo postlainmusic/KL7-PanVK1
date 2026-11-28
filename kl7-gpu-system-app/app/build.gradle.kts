@@ -8,9 +8,8 @@ android {
         applicationId = "com.postlain.kl7gpusystem"
         minSdk = 29
         targetSdk = 35
-        // CI injects a strictly increasing code for every APK build.
         versionCode = providers.gradleProperty("APP_VERSION_CODE").orElse("8").get().toInt()
-        versionName = "0.8.2-alpha"
+        versionName = "1.0.0-console-alpha"
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") }
         }
