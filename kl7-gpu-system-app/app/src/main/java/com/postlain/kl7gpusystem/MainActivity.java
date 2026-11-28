@@ -442,7 +442,7 @@ public final class MainActivity extends Activity {
         settingRow(list,"GRAPHICS & ENGINE","Vulkan and private driver information",()->openSystemSection("GRAPHICS & ENGINE"));
         settingRow(list,"ABOUT POSTLAIN","Build and device information",()->openSystemSection("ABOUT POSTLAIN"));
     }
-    private void openSystemSection(String section){systemSection=section;system();}
+    private void openSystemSection(String section){systemSection=section;stage.removeAllViews();system();}
     private void systemDetail(){
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(58),dp(20),dp(58),dp(16));
@@ -466,7 +466,7 @@ public final class MainActivity extends Activity {
             boolean enabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true);
             settingRow(body,"STARTUP SOUND",enabled?"ON  •  plays during the welcome sequence":"OFF  •  welcome sequence is silent",()->{
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply();
-                showTab("SYSTEM");systemSection="AUDIO";showTab("SYSTEM");
+                systemSection="AUDIO";showTab("SYSTEM");
             });
         }else if("CONTROLLER".equals(systemSection)){
             int[] ids=android.view.InputDevice.getDeviceIds();
@@ -502,7 +502,7 @@ public final class MainActivity extends Activity {
         new android.app.AlertDialog.Builder(this).setTitle("INTERFACE SCALE")
             .setSingleChoiceItems(labels,checked,(dialog,which)->{
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();
-                dialog.dismiss();showTab("SYSTEM");systemSection="DISPLAY";showTab("SYSTEM");
+                dialog.dismiss();systemSection="DISPLAY";showTab("SYSTEM");
             }).setNegativeButton("CANCEL",null).show();
     }
     private void settingRow(LinearLayout parent,String heading,String detail,Runnable action){
