@@ -412,7 +412,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
         out<<labels[level]<<": "<<rendered<<"/"<<framesPerLevel<<" frames | "<<fps<<" FPS | 1% low "<<lowOnePercent
            <<" | avg "<<avg<<" ms | min "<<minFrame<<" | p95 "<<p95<<" | p99 "<<p99
            <<" | max "<<maxFrame<<" ms | triangles "<<terrainTriangles+treeTriangles
-           <<" (terrain "<<terrainTriangles<<", trees "<<treeTriangles<<") | instances "<<treeCounts[level]<<"\n";
+           <<" (terrain "<<terrainTriangles<<", trees "<<treeTriangles<<") | instances "<<treeCounts[level]<<" | fragment ALU loops "<<shaderComplexity[level]<<"\n";
         if(gpuTimes.size()==rendered){
             std::sort(gpuTimes.begin(),gpuTimes.end());
             double gpuSum=0.0;for(double value:gpuTimes)gpuSum+=value;
