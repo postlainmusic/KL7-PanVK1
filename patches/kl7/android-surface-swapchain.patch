@@ -56,7 +56,7 @@ diff --git a/src/panfrost/vulkan/panvk_wsi.c b/src/panfrost/vulkan/panvk_wsi.c
 +#include "panvk_device.h"
 +#include "panvk_entrypoints.h"
 +#include "panvk_image.h"
-#include "vk_android.h"
++#include "vk_android.h"
 +#include "vk_object.h"
 +
 +struct panvk_android_swapchain_image {
