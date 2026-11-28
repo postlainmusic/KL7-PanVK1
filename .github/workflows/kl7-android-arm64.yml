@@ -137,7 +137,7 @@ jobs:
             -Degl=disabled \
             -Dgallium-drivers= \
             -Dvulkan-drivers=panfrost \
-            -Dpanfrost-kmds=kbase \
+            -Dpanfrost-kmds=kbase,panthor \
             -Dprecomp-compiler=system \
             -Dmesa-clc=system \
             -Dallow-fallback-for=libdrm
