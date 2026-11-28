@@ -249,7 +249,7 @@ public final class MainActivity extends Activity {
             tile.setFocusable(true);tile.setOnClickListener(v->{selected=app;showGameDetails(app);});
             tile.setOnLongClickListener(v->{selected=app;launch(app);return true;});shown++;
         }
-        if(shown==0){TextView empty=text("YOUR LIBRARY IS EMPTY\\nChoose the Android apps you want to include.",12,MUTED,false);page.addView(empty);empty.setOnClickListener(v->showAndroidAppPicker());}
+        if(shown==0){TextView empty=text("YOUR LIBRARY IS EMPTY\nChoose the Android apps you want to include.",12,MUTED,false);page.addView(empty);empty.setOnClickListener(v->showAndroidAppPicker());}
     }
 
     private static final int REQUEST_MEDIA_TREE=4102;
