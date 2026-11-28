@@ -394,3 +394,12 @@ panvk_android_allocate_ahb_memory(VkDevice device,
 
    return VK_SUCCESS;
 }
+
+VkResult
+panvk_GetAndroidHardwareBufferPropertiesANDROID(
+   VkDevice device_h, const struct AHardwareBuffer *buffer,
+   VkAndroidHardwareBufferPropertiesANDROID *pProperties)
+{
+   return vk_common_GetAndroidHardwareBufferPropertiesANDROID(
+      device_h, buffer, pProperties);
+}

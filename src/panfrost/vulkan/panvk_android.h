@@ -15,6 +15,12 @@ struct panvk_device;
 
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
 
+struct AHardwareBuffer;
+
+VkResult panvk_GetAndroidHardwareBufferPropertiesANDROID(
+   VkDevice device_h, const struct AHardwareBuffer *buffer,
+   VkAndroidHardwareBufferPropertiesANDROID *pProperties);
+
 bool panvk_android_is_gralloc_image(const VkImageCreateInfo *pCreateInfo);
 
 VkResult panvk_android_create_gralloc_image(

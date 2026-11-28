@@ -53,7 +53,6 @@ panvk_can_present_on_device(VkPhysicalDevice pdevice, int fd)
 }
 
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
-#ifdef VK_USE_PLATFORM_ANDROID_KHR
 #include <android/native_window.h>
 #include <android/hardware_buffer.h>
 #include "wsi_common_private.h"
@@ -181,8 +180,6 @@ panvk_wsi_android_get_present_modes(VkIcdSurfaceBase *surface,
 {
    static const VkPresentModeKHR modes[] = {
       VK_PRESENT_MODE_FIFO_KHR,
-      VK_PRESENT_MODE_MAILBOX_KHR,
-      VK_PRESENT_MODE_IMMEDIATE_KHR,
    };
    VK_OUTARRAY_MAKE_TYPED(VkPresentModeKHR, out, pPresentModes, pPresentModeCount);
    for (unsigned i = 0; i < ARRAY_SIZE(modes); i++) {
@@ -230,10 +227,26 @@ panvk_android_swapchain_acquire_next_image(
    uint32_t *image_index)
 {
    struct panvk_android_swapchain *chain = (struct panvk_android_swapchain *)swapchain;
-    uint32_t idx = chain->next_image;
-    chain->next_image = (chain->next_image + 1) % chain->base.image_count;
-    *image_index = idx;
-    return VK_SUCCESS;
+   const uint64_t start = os_time_get_nano();
+
+   for (;;) {
+      for (uint32_t n = 0; n < chain->base.image_count; n++) {
+         const uint32_t idx = (chain->next_image + n) % chain->base.image_count;
+         if (!chain->images[idx].base.acquired) {
+            chain->next_image = (idx + 1) % chain->base.image_count;
+            *image_index = idx;
+            return VK_SUCCESS;
+         }
+      }
+
+      if (info->timeout == 0)
+         return VK_NOT_READY;
+      if (info->timeout != UINT64_MAX &&
+          os_time_get_nano() - start >= info->timeout)
+         return VK_TIMEOUT;
+
+      os_time_sleep(1000);
+   }
 }
 
 static VkResult
@@ -258,8 +271,16 @@ panvk_android_swapchain_wait_for_present2(struct wsi_swapchain *swapchain,
 {
    struct panvk_android_swapchain *chain =
       (struct panvk_android_swapchain *)swapchain;
+   const uint64_t start = os_time_get_nano();
 
-   return present_id <= chain->completed_present_id ? VK_SUCCESS : VK_TIMEOUT;
+   while (present_id > chain->completed_present_id) {
+      if (timeout == 0 ||
+          (timeout != UINT64_MAX && os_time_get_nano() - start >= timeout))
+         return VK_TIMEOUT;
+      os_time_sleep(1000);
+   }
+
+   return VK_SUCCESS;
 }
 
 static VkResult
@@ -272,33 +293,49 @@ panvk_android_swapchain_queue_present(
    struct panvk_android_swapchain *chain = (struct panvk_android_swapchain *)swapchain;
    if (image_index >= chain->base.image_count)
       return VK_ERROR_OUT_OF_DATE_KHR;
+   if (!chain->window || !chain->images[image_index].ahb)
+      return VK_ERROR_SURFACE_LOST_KHR;
 
    VK_FROM_HANDLE(vk_device, dev, swapchain->device);
-   dev->dispatch_table.DeviceWaitIdle(swapchain->device);
+   VkResult idle_result = dev->dispatch_table.DeviceWaitIdle(swapchain->device);
+   if (idle_result != VK_SUCCESS)
+      return idle_result;
 
-   if (chain->window && chain->images[image_index].ahb) {
-      ANativeWindow_Buffer win_buf;
-      if (ANativeWindow_lock(chain->window, &win_buf, NULL) == 0) {
-         void *ahb_data = NULL;
-         AHardwareBuffer_Desc desc;
-         AHardwareBuffer_describe(chain->images[image_index].ahb, &desc);
-         if (AHardwareBuffer_lock(chain->images[image_index].ahb,
-                                  AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, NULL, &ahb_data) == 0) {
-            uint32_t copy_h = win_buf.height < (int)desc.height ? (uint32_t)win_buf.height : desc.height;
-            uint32_t copy_w = win_buf.width < (int)desc.width ? (uint32_t)win_buf.width : desc.width;
-            for (uint32_t y = 0; y < copy_h; y++) {
-               memcpy((char *)win_buf.bits + y * win_buf.stride * 4,
-                      (char *)ahb_data + y * desc.stride * 4,
-                      copy_w * 4);
-            }
-            AHardwareBuffer_unlock(chain->images[image_index].ahb, NULL);
-         }
-         ANativeWindow_unlockAndPost(chain->window);
-      }
+   ANativeWindow_Buffer win_buf = {0};
+   if (ANativeWindow_lock(chain->window, &win_buf, NULL) != 0)
+      return VK_ERROR_SURFACE_LOST_KHR;
+
+   AHardwareBuffer_Desc desc = {0};
+   AHardwareBuffer_describe(chain->images[image_index].ahb, &desc);
+   if (!win_buf.bits || win_buf.format != WINDOW_FORMAT_RGBA_8888 ||
+       win_buf.stride <= 0 || desc.stride == 0) {
+      ANativeWindow_unlockAndPost(chain->window);
+      return VK_ERROR_FORMAT_NOT_SUPPORTED;
    }
 
-   chain->completed_present_id = MAX2(chain->completed_present_id, present_id);
+   void *ahb_data = NULL;
+   if (AHardwareBuffer_lock(chain->images[image_index].ahb,
+                            AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN,
+                            -1, NULL, &ahb_data) != 0 || !ahb_data) {
+      ANativeWindow_unlockAndPost(chain->window);
+      return VK_ERROR_SURFACE_LOST_KHR;
+   }
 
+   const uint32_t copy_h = MIN2((uint32_t)win_buf.height, desc.height);
+   const uint32_t copy_w = MIN2((uint32_t)win_buf.width, desc.width);
+   for (uint32_t y = 0; y < copy_h; y++) {
+      memcpy((uint8_t *)win_buf.bits + (size_t)y * win_buf.stride * 4,
+             (uint8_t *)ahb_data + (size_t)y * desc.stride * 4,
+             (size_t)copy_w * 4);
+   }
+
+   const int ahb_unlock_result =
+      AHardwareBuffer_unlock(chain->images[image_index].ahb, NULL);
+   const int post_result = ANativeWindow_unlockAndPost(chain->window);
+   if (ahb_unlock_result != 0 || post_result != 0)
+      return VK_ERROR_SURFACE_LOST_KHR;
+
+   chain->completed_present_id = MAX2(chain->completed_present_id, present_id);
    return VK_SUCCESS;
 }
 
@@ -336,10 +373,27 @@ panvk_wsi_android_create_swapchain(
    const VkAllocationCallbacks *pAllocator,
    struct wsi_swapchain **swapchain_out)
 {
-    VK_FROM_HANDLE(vk_device, dev, device);
-    VkResult result;
-    uint32_t num_images = pCreateInfo->minImageCount < 2 ? 2 : pCreateInfo->minImageCount;
-    if (num_images > 4) num_images = 4;
+   VK_FROM_HANDLE(vk_device, dev, device);
+   VkResult result;
+   const VkImageUsageFlags supported_usage =
+      VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+      VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+      VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+      VK_IMAGE_USAGE_SAMPLED_BIT;
+   if (pCreateInfo->imageFormat != VK_FORMAT_R8G8B8A8_UNORM ||
+       pCreateInfo->imageColorSpace != VK_COLOR_SPACE_SRGB_NONLINEAR_KHR ||
+       pCreateInfo->imageArrayLayers != 1 ||
+       !(pCreateInfo->imageUsage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) ||
+       (pCreateInfo->imageUsage & ~supported_usage) ||
+       pCreateInfo->presentMode != VK_PRESENT_MODE_FIFO_KHR ||
+       pCreateInfo->preTransform != VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR ||
+       !(pCreateInfo->compositeAlpha &
+         (VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR | VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)) ||
+       pCreateInfo->imageExtent.width == 0 || pCreateInfo->imageExtent.height == 0)
+      return VK_ERROR_FORMAT_NOT_SUPPORTED;
+   if (pCreateInfo->minImageCount > 4)
+      return VK_ERROR_INITIALIZATION_FAILED;
+   uint32_t num_images = pCreateInfo->minImageCount < 2 ? 2 : pCreateInfo->minImageCount;
 
     struct panvk_android_swapchain *chain = vk_zalloc2(
        &dev->alloc, pAllocator, sizeof(*chain), 8,
@@ -382,9 +436,10 @@ panvk_wsi_android_create_swapchain(
          .height = pCreateInfo->imageExtent.height,
          .layers = 1,
          .format = vk_image_format_to_ahb_format(pCreateInfo->imageFormat),
-         .usage = AHARDWAREBUFFER_USAGE_GPU_FRAMEBUFFER |
+          .usage = AHARDWAREBUFFER_USAGE_GPU_FRAMEBUFFER |
                   AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE |
-                  AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN,
+                  AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN |
+                  AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN,
       };
       if (desc.format == 0) {
          panvk_android_swapchain_destroy(&chain->base, pAllocator);
@@ -410,7 +465,11 @@ panvk_wsi_android_create_swapchain(
          .samples = VK_SAMPLE_COUNT_1_BIT,
          .tiling = VK_IMAGE_TILING_OPTIMAL,
          .usage = pCreateInfo->imageUsage,
-         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+         .sharingMode = pCreateInfo->imageSharingMode,
+         .queueFamilyIndexCount = pCreateInfo->imageSharingMode == VK_SHARING_MODE_CONCURRENT
+                                     ? pCreateInfo->queueFamilyIndexCount : 0,
+         .pQueueFamilyIndices = pCreateInfo->imageSharingMode == VK_SHARING_MODE_CONCURRENT
+                                   ? pCreateInfo->pQueueFamilyIndices : NULL,
          .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
       };
       result = dev->dispatch_table.CreateImage(device, &ici, pAllocator, &chain->images[i].base.image);
@@ -428,12 +487,16 @@ panvk_wsi_android_create_swapchain(
          return result;
       }
 
-      uint32_t chosen_mi = 0;
+      uint32_t chosen_mi = UINT32_MAX;
       for (uint32_t m = 0; m < 32; m++) {
          if (ahb_props.memoryTypeBits & (1u << m)) {
             chosen_mi = m;
             break;
          }
+      }
+      if (chosen_mi == UINT32_MAX || ahb_props.allocationSize == 0) {
+         panvk_android_swapchain_destroy(&chain->base, pAllocator);
+         return VK_ERROR_INVALID_EXTERNAL_HANDLE;
       }
 
       VkImportAndroidHardwareBufferInfoANDROID imp = {
@@ -508,7 +571,6 @@ static struct wsi_interface panvk_android_wsi_interface = {
    .get_present_rectangles = panvk_wsi_android_get_present_rectangles,
    .create_swapchain = panvk_wsi_android_create_swapchain,
 };
-#endif /* VK_USE_PLATFORM_ANDROID_KHR */
 #endif /* VK_USE_PLATFORM_ANDROID_KHR */
 
 VkResult

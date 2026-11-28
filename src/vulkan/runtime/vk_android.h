@@ -104,6 +104,10 @@ vk_android_init_deferred_image(struct vk_device *device,
 
 struct AHardwareBuffer;
 
+VkResult vk_common_GetAndroidHardwareBufferPropertiesANDROID(
+   VkDevice device_h, const struct AHardwareBuffer *buffer,
+   VkAndroidHardwareBufferPropertiesANDROID *pProperties);
+
 uint64_t vk_android_get_front_buffer_usage(void);
 
 VkFormat vk_ahb_format_to_image_format(uint32_t ahb_format);
