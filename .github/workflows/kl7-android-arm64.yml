@@ -160,14 +160,12 @@ jobs:
           test -n "$LIBDRM"
           cp "$DRIVER" dist/kl7-panvk-android-arm64/lib64/
           cp "$LIBDRM" dist/kl7-panvk-android-arm64/lib64/
-          for lib in hardware log nativewindow sync; do
-            STUB="$(find build-android/src/android_stub -type f -name "lib${lib}.so" -print -quit)"
-            test -n "$STUB"
-            cp "$STUB" dist/kl7-panvk-android-arm64/lib64/
-          done
-          for so in dist/kl7-panvk-android-arm64/lib64/*.so; do
-            patchelf --set-rpath '$ORIGIN' "$so"
-          done
+          # Android platform libraries (libhardware, libnativewindow, liblog,
+          # libsync) are supplied by the device. Mesa's android_stub outputs are
+          # link-time stubs only and must never shadow real system libraries.
+          # Bundle only Mesa's libdrm runtime dependency.
+          patchelf --set-rpath '$ORIGIN' dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so
+          patchelf --set-rpath '$ORIGIN' dist/kl7-panvk-android-arm64/lib64/libdrm.so
           cat > dist/kl7-panvk-android-arm64/share/vulkan/icd.d/panfrost_icd.armv8.json <<'EOF'
           {
             "file_format_version": "1.0.1",
@@ -188,7 +186,7 @@ jobs:
             echo "Contents:"
             echo "- lib64/libvulkan_panfrost.so: compiled Vulkan driver"
             echo "- lib64/libdrm.so: Mesa libdrm runtime dependency"
-            echo "- lib64/libhardware.so, libnativewindow.so, liblog.so, libsync.so: Android stub dependencies"
+            echo "- Android platform libraries are resolved from the device system (not bundled)"
             echo "- share/vulkan/icd.d/panfrost_icd.armv8.json: relocatable ICD manifest"
             echo
             echo "IMPORTANT:"
