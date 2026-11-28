@@ -319,9 +319,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Prepare stable APK signing key and monotonic version
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode kl7-gpu-system-app/app/ci-debug.keystore.b64 > kl7-gpu-system-app/app/ci-debug.keystore
+          echo "APP_VERSION_CODE=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
+          echo "APK versionCode: $((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
+
       - name: Build KL7 GPU SYSTEM APK with bundled PanVK
         working-directory: kl7-gpu-system-app
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon -PAPP_VERSION_CODE="$APP_VERSION_CODE" assembleDebug
 
       - name: Upload KL7 GPU SYSTEM APK
         uses: actions/upload-artifact@v4
