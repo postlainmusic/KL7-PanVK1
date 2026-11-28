@@ -11,7 +11,10 @@ Experimental Mesa PanVK JM build targeting **TECNO KL7 / MediaTek MT6789 / Mali-
 
 **[Download the latest release](https://github.com/postlainmusic/KL7-PanVK1/releases/latest)**
 
-On the release page, download **`kl7-panvk-android-arm64.zip`** and **`kl7-panvk-android-arm64.zip.sha256`**. Extract the ZIP on the device for testing.
+On the release page, two packages will be provided:
+
+- **`kl7-panvk-android-arm64.zip`** + checksum: diagnostic package with relocatable ICD manifest for Termux testing.
+- **`kl7-panvk-launcher.zip`** + checksum: launcher-import package containing `meta.json`, `libvulkan_panfrost.so`, and its bundled `libdrm.so` dependency. Import only into a launcher that explicitly supports custom Mali PanVK drivers (for example, GameNative-Mali). Do not extract this package before importing.
 
 - Target GPU: Mali-G57 MC2
 - GPU ID: `0x90930010`
@@ -43,6 +46,7 @@ SHA-256:
 | Offscreen graphics pipeline + triangle rasterization | Passed; 10/10 repeated runs; 4,096/4,096 pixels verified |
 | Sequential mixed compute + graphics workload | Passed; 10/10 rounds |
 | Android native-buffer capability | Advertised (`VK_ANDROID_native_buffer`) |
+| Launcher package format | Built into CI; launcher import not yet tested |
 | Android swapchain / display presentation | Not yet tested with Android system Vulkan loader and a native window |
 | Vulkan Conformance Test | Not run; driver reports non-conformant status |
 
