@@ -14,6 +14,7 @@
 #include <sys/utsname.h>
 #include "panvk_compute.h"
 #include "panvk_surface.h"
+#include "panvk_3d.h"
 
 struct ScopedNativeWindow {
     ANativeWindow *window;
@@ -91,8 +92,14 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobj
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7gpusystem_MainActivity_nativeStockSurfaceReport(
-        JNIEnv *env, jobject, jobject jSurface) {
+        JNIEnv *env, jobject, jstring jVertexShaderPath, jstring jFragmentShaderPath, jobject jSurface) {
     std::ostringstream out;
+    const char *vchars = env->GetStringUTFChars(jVertexShaderPath, nullptr);
+    const char *fchars = env->GetStringUTFChars(jFragmentShaderPath, nullptr);
+    std::string vertexShaderPath = vchars ? vchars : "";
+    std::string fragmentShaderPath = fchars ? fchars : "";
+    if (vchars) env->ReleaseStringUTFChars(jVertexShaderPath, vchars);
+    if (fchars) env->ReleaseStringUTFChars(jFragmentShaderPath, fchars);
     ScopedNativeWindow nativeWindow{jSurface ? ANativeWindow_fromSurface(env, jSurface) : nullptr};
     out << "ANDROID SURFACE: " << (nativeWindow.window ? "ATTACHED" : "UNAVAILABLE") << "\n";
     if (!nativeWindow.window) return env->NewStringUTF(out.str().c_str());
@@ -202,9 +209,14 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeStockSurfaceReport(
             VkQueue queue = VK_NULL_HANDLE;
             if (getQueue) getQueue(device, family, 0, &queue);
             out << "Graphics queue handle: " << (queue ? "PASS" : "FAIL") << "\n";
-            if (queue) out << runPanvkSurfaceProbe(
-                reinterpret_cast<PFN_vkGetInstanceProcAddr>(vkGetInstanceProcAddr),
-                instance, devices[i], device, queue, family, surface, nativeWindow.window);
+            if (queue) {
+                auto instanceGipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(vkGetInstanceProcAddr);
+                out << runPanvk3DBenchmark(instanceGipa, instance, devices[i], device, queue,
+                                           family, surface, nativeWindow.window,
+                                           vertexShaderPath, fragmentShaderPath);
+                out << runPanvkSurfaceProbe(instanceGipa, instance, devices[i], device, queue,
+                                            family, surface, nativeWindow.window);
+            }
             if (queueWaitIdle) queueWaitIdle(device);
             if (destroyDevice) destroyDevice(device, nullptr);
         }
@@ -217,7 +229,8 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeStockSurfaceReport(
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
-        JNIEnv *env, jobject, jstring jNativeLibraryDir, jstring jShaderPath, jobject jSurface) {
+        JNIEnv *env, jobject, jstring jNativeLibraryDir, jstring jShaderPath,
+        jstring jVertexShaderPath, jstring jFragmentShaderPath, jobject jSurface) {
     std::ostringstream out;
     const char *dir = env->GetStringUTFChars(jNativeLibraryDir, nullptr);
     std::string path = std::string(dir ? dir : "") + "/libvulkan_panfrost.so";
@@ -225,6 +238,12 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
     const char *shaderChars = env->GetStringUTFChars(jShaderPath, nullptr);
     std::string shaderPath = shaderChars ? shaderChars : "";
     if (shaderChars) env->ReleaseStringUTFChars(jShaderPath, shaderChars);
+    const char *vchars = env->GetStringUTFChars(jVertexShaderPath, nullptr);
+    const char *fchars = env->GetStringUTFChars(jFragmentShaderPath, nullptr);
+    std::string vertexShaderPath = vchars ? vchars : "";
+    std::string fragmentShaderPath = fchars ? fchars : "";
+    if (vchars) env->ReleaseStringUTFChars(jVertexShaderPath, vchars);
+    if (fchars) env->ReleaseStringUTFChars(jFragmentShaderPath, fchars);
     ScopedNativeWindow nativeWindow{jSurface ? ANativeWindow_fromSurface(env, jSurface) : nullptr};
     out << "ANDROID SURFACE: " << (nativeWindow.window ? "ATTACHED" : "UNAVAILABLE") << "\n";
 
@@ -487,9 +506,14 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
                 out << "Graphics/compute queue: " << (queue ? "PASS" : "FAIL") << "\n";
                 if (queue) {
                     out << runPanvkComputeProbe(gipa, instance, physical[i], device, queue, family, shaderPath, nativeWindow.window);
-                    if (androidSwapchainExtensions && androidSurface) {
+                    if (androidSwapchainExtensions && androidSurface && nativeWindow.window) {
+                        out << runPanvk3DBenchmark(gipa, instance, physical[i], device, queue,
+                                                   family, androidSurface, nativeWindow.window,
+                                                   vertexShaderPath, fragmentShaderPath);
                         out << runPanvkSurfaceProbe(gipa, instance, physical[i], device, queue,
                                                     family, androidSurface, nativeWindow.window);
+                    } else {
+                        out << "3D benchmark skipped: native Android Surface/swapchain unavailable\n";
                     }
                 }
                 if (waitIdle) out << "Device wait idle: " << waitIdle(device) << "\n";
