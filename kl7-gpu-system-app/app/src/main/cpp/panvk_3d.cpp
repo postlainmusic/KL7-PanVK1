@@ -288,7 +288,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     const uint32_t resolutions[4]={32,64,128,256};
     const uint32_t treeCounts[4]={100,400,1024,2500};
     const char* labels[4]={"LOW","MEDIUM","HIGH","ULTRA"};
-    const uint32_t framesPerLevel=120;
+    const uint32_t framesPerLevel=300;
     std::vector<double> allTimes;
     out<<"Scene: procedural forest valley / dynamic camera / depth-tested 3D\n";
     out<<"Resolution: "<<extent.width<<" x "<<extent.height<<" | Depth: "<<(depthFormat==VK_FORMAT_D32_SFLOAT?"D32":"D16")<<"\n";
@@ -341,10 +341,18 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
         double avg=elapsed/static_cast<double>(rendered);
         double p95=times[static_cast<size_t>((times.size()-1)*0.95)];
         double p99=times[static_cast<size_t>((times.size()-1)*0.99)];
+        double minFrame=times.front(), maxFrame=times.back();
+        size_t lowCount=std::max<size_t>(1,(times.size()+99)/100);
+        double slowestSum=0.0;
+        for(size_t k=times.size()-lowCount;k<times.size();k++) slowestSum+=times[k];
+        double lowOnePercent=1000.0/(slowestSum/static_cast<double>(lowCount));
         double fps=elapsed>0.0?static_cast<double>(rendered)*1000.0/elapsed:0.0;
-        out<<labels[level]<<": "<<rendered<<"/"<<framesPerLevel<<" frames | "<<fps<<" FPS | avg "<<avg
-           <<" ms | p95 "<<p95<<" ms | p99 "<<p99<<" ms | terrain "<<resolutions[level]*resolutions[level]*2u
-           <<" triangles | trees "<<treeCounts[level]<<"\n";
+        uint32_t terrainTriangles=resolutions[level]*resolutions[level]*2u;
+        uint32_t treeTriangles=treeCounts[level]*24u;
+        out<<labels[level]<<": "<<rendered<<"/"<<framesPerLevel<<" frames | "<<fps<<" FPS | 1% low "<<lowOnePercent
+           <<" | avg "<<avg<<" ms | min "<<minFrame<<" | p95 "<<p95<<" | p99 "<<p99
+           <<" | max "<<maxFrame<<" ms | triangles "<<terrainTriangles+treeTriangles
+           <<" (terrain "<<terrainTriangles<<", trees "<<treeTriangles<<") | instances "<<treeCounts[level]<<"\n";
         allTimes.insert(allTimes.end(),times.begin(),times.end());
     }
     cleanup();
