@@ -8,8 +8,8 @@ android {
         applicationId = "com.postlain.kl7gpusystem"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = 2
+        versionName = "0.2.0-alpha"
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") }
         }
@@ -18,6 +18,10 @@ android {
 
     externalNativeBuild {
         cmake { path = file("src/main/cpp/CMakeLists.txt") }
+    }
+
+    packaging {
+        jniLibs { useLegacyPackaging = true }
     }
 
     compileOptions {

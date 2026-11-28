@@ -2,22 +2,29 @@
 #include <vulkan/vulkan.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <dlfcn.h>
 #include <cerrno>
 #include <cstring>
 #include <sstream>
 #include <string>
 #include <sys/utsname.h>
 
+using PFN_IcdGetInstanceProcAddr = PFN_vkVoidFunction (VKAPI_PTR *)(VkInstance, const char *);
+using PFN_IcdNegotiateVersion = VkResult (VKAPI_PTR *)(uint32_t *);
+
+template <typename T>
+static T loadProc(PFN_IcdGetInstanceProcAddr gipa, VkInstance instance, const char *name) {
+    return reinterpret_cast<T>(gipa(instance, name));
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobject) {
     std::ostringstream out;
     struct utsname u{};
-    if (uname(&u) == 0) {
-        out << "ANDROID KERNEL\n" << u.sysname << " " << u.release
-            << " / " << u.machine << "\n\n";
-    }
+    if (uname(&u) == 0)
+        out << "KERNEL\n" << u.sysname << " " << u.release << " / " << u.machine << "\n\n";
 
-    out << "MALI KERNEL DEVICE\n";
+    out << "MALI DEVICE NODE\n";
     int fd = open("/dev/mali0", O_RDWR | O_CLOEXEC);
     if (fd >= 0) {
         out << "PASS  /dev/mali0 opened by app process\n";
@@ -27,18 +34,13 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobj
             << " (errno " << errno << ")\n";
     }
 
-    out << "\nANDROID SYSTEM VULKAN\n";
+    out << "\nSTOCK ANDROID VULKAN\n";
     uint32_t version = VK_API_VERSION_1_0;
     auto enumerateVersion = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(
         vkGetInstanceProcAddr(VK_NULL_HANDLE, "vkEnumerateInstanceVersion"));
-    if (enumerateVersion) {
-        VkResult vr = enumerateVersion(&version);
-        out << "Loader API: " << VK_VERSION_MAJOR(version) << "."
-            << VK_VERSION_MINOR(version) << "." << VK_VERSION_PATCH(version)
-            << " (VkResult " << vr << ")\n";
-    } else {
-        out << "Loader API: Vulkan 1.0 entry-point set\n";
-    }
+    if (enumerateVersion) enumerateVersion(&version);
+    out << "Loader API: " << VK_VERSION_MAJOR(version) << "." << VK_VERSION_MINOR(version)
+        << "." << VK_VERSION_PATCH(version) << "\n";
 
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     app.pApplicationName = "KL7 GPU SYSTEM";
@@ -48,34 +50,148 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobj
     VkInstance instance = VK_NULL_HANDLE;
     VkResult result = vkCreateInstance(&ci, nullptr, &instance);
     out << "vkCreateInstance: " << result << "\n";
-
     if (result == VK_SUCCESS) {
         uint32_t count = 0;
         result = vkEnumeratePhysicalDevices(instance, &count, nullptr);
-        out << "Physical-device enumeration: " << result
-            << " / count " << count << "\n";
-        if (result == VK_SUCCESS && count > 0) {
+        out << "Physical devices: " << count << " (VkResult " << result << ")\n";
+        if (result == VK_SUCCESS && count) {
             VkPhysicalDevice devices[8]{};
             uint32_t n = count < 8 ? count : 8;
-            result = vkEnumeratePhysicalDevices(instance, &n, devices);
+            vkEnumeratePhysicalDevices(instance, &n, devices);
             for (uint32_t i = 0; i < n; ++i) {
                 VkPhysicalDeviceProperties p{};
                 vkGetPhysicalDeviceProperties(devices[i], &p);
-                out << "\nGPU " << (i + 1) << ": " << p.deviceName
-                    << "\nVendor ID: 0x" << std::hex << p.vendorID
-                    << "  Device ID: 0x" << p.deviceID << std::dec
-                    << "\nDriver version: " << p.driverVersion
-                    << "\nAPI: " << VK_VERSION_MAJOR(p.apiVersion) << "."
-                    << VK_VERSION_MINOR(p.apiVersion) << "."
-                    << VK_VERSION_PATCH(p.apiVersion) << "\n";
+                out << "GPU: " << p.deviceName << "\nVendor: 0x" << std::hex
+                    << p.vendorID << "  Device: 0x" << p.deviceID << std::dec << "\n";
             }
         }
         vkDestroyInstance(instance, nullptr);
+    }
+    return env->NewStringUTF(out.str().c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
+        JNIEnv *env, jobject, jstring jNativeLibraryDir) {
+    std::ostringstream out;
+    const char *dir = env->GetStringUTFChars(jNativeLibraryDir, nullptr);
+    std::string path = std::string(dir ? dir : "") + "/libvulkan_panfrost.so";
+    if (dir) env->ReleaseStringUTFChars(jNativeLibraryDir, dir);
+
+    out << "DRIVER FILE\n" << path << "\n";
+    void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!handle) {
+        const char *err = dlerror();
+        out << "LOAD FAILED\n" << (err ? err : "unknown dynamic linker error")
+            << "\n\nThe driver has not yet been packaged into this APK, or Android rejected one of its dependencies.";
+        return env->NewStringUTF(out.str().c_str());
+    }
+    out << "dlopen: PASS\n";
+
+    auto negotiate = reinterpret_cast<PFN_IcdNegotiateVersion>(
+        dlsym(handle, "vk_icdNegotiateLoaderICDInterfaceVersion"));
+    if (negotiate) {
+        uint32_t iface = 7;
+        VkResult nr = negotiate(&iface);
+        out << "ICD interface negotiation: " << nr << " / version " << iface << "\n";
     } else {
-        out << "System Vulkan instance unavailable in this app process.\n";
+        out << "ICD interface negotiation symbol: unavailable\n";
     }
 
-    out << "\nNOTE\nThis is the stock Android Vulkan path. A successful result does not mean PanVK is active.";
-    const std::string text = out.str();
-    return env->NewStringUTF(text.c_str());
+    auto gipa = reinterpret_cast<PFN_IcdGetInstanceProcAddr>(
+        dlsym(handle, "vk_icdGetInstanceProcAddr"));
+    if (!gipa) {
+        const char *err = dlerror();
+        out << "ICD entry point missing: vk_icdGetInstanceProcAddr\n"
+            << (err ? err : "") << "\n";
+        dlclose(handle);
+        return env->NewStringUTF(out.str().c_str());
+    }
+
+    auto createInstance = loadProc<PFN_vkCreateInstance>(gipa, VK_NULL_HANDLE, "vkCreateInstance");
+    if (!createInstance) {
+        out << "ICD does not expose vkCreateInstance\n";
+        dlclose(handle);
+        return env->NewStringUTF(out.str().c_str());
+    }
+
+    VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
+    app.pApplicationName = "KL7 GPU SYSTEM private PanVK runtime";
+    app.apiVersion = VK_API_VERSION_1_1;
+    VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+    ci.pApplicationInfo = &app;
+    VkInstance instance = VK_NULL_HANDLE;
+    VkResult vr = createInstance(&ci, nullptr, &instance);
+    out << "PanVK vkCreateInstance: " << vr << "\n";
+    if (vr != VK_SUCCESS || !instance) {
+        dlclose(handle);
+        out << "Private PanVK instance creation failed. Stock Android Vulkan remains untouched.";
+        return env->NewStringUTF(out.str().c_str());
+    }
+
+    auto destroyInstance = loadProc<PFN_vkDestroyInstance>(gipa, instance, "vkDestroyInstance");
+    auto enumerate = loadProc<PFN_vkEnumeratePhysicalDevices>(gipa, instance, "vkEnumeratePhysicalDevices");
+    auto getProps = loadProc<PFN_vkGetPhysicalDeviceProperties>(gipa, instance, "vkGetPhysicalDeviceProperties");
+    auto getQueues = loadProc<PFN_vkGetPhysicalDeviceQueueFamilyProperties>(gipa, instance, "vkGetPhysicalDeviceQueueFamilyProperties");
+    auto createDevice = loadProc<PFN_vkCreateDevice>(gipa, instance, "vkCreateDevice");
+    auto gdpa = loadProc<PFN_vkGetDeviceProcAddr>(gipa, instance, "vkGetDeviceProcAddr");
+
+    uint32_t count = 0;
+    vr = enumerate ? enumerate(instance, &count, nullptr) : VK_ERROR_INITIALIZATION_FAILED;
+    out << "PanVK physical-device enumeration: " << vr << " / count " << count << "\n";
+    if (vr == VK_SUCCESS && count && getProps && getQueues && createDevice && gdpa) {
+        VkPhysicalDevice physical[8]{};
+        uint32_t n = count < 8 ? count : 8;
+        enumerate(instance, &n, physical);
+        for (uint32_t i = 0; i < n; ++i) {
+            VkPhysicalDeviceProperties props{};
+            getProps(physical[i], &props);
+            out << "GPU: " << props.deviceName << "\nVendor: 0x" << std::hex
+                << props.vendorID << "  Device: 0x" << props.deviceID << std::dec << "\n";
+
+            uint32_t qcount = 0;
+            getQueues(physical[i], &qcount, nullptr);
+            VkQueueFamilyProperties qprops[16]{};
+            uint32_t qn = qcount < 16 ? qcount : 16;
+            getQueues(physical[i], &qn, qprops);
+            uint32_t family = UINT32_MAX;
+            for (uint32_t q = 0; q < qn; ++q) {
+                if (qprops[q].queueCount &&
+                    (qprops[q].queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT))) {
+                    family = q;
+                    break;
+                }
+            }
+            if (family == UINT32_MAX) {
+                out << "No graphics/compute queue family found\n";
+                continue;
+            }
+
+            float priority = 1.0f;
+            VkDeviceQueueCreateInfo qi{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
+            qi.queueFamilyIndex = family;
+            qi.queueCount = 1;
+            qi.pQueuePriorities = &priority;
+            VkDeviceCreateInfo di{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
+            di.queueCreateInfoCount = 1;
+            di.pQueueCreateInfos = &qi;
+            VkDevice device = VK_NULL_HANDLE;
+            VkResult dr = createDevice(physical[i], &di, nullptr, &device);
+            out << "vkCreateDevice: " << dr << "\n";
+            if (dr == VK_SUCCESS && device) {
+                auto getQueue = reinterpret_cast<PFN_vkGetDeviceQueue>(gdpa(device, "vkGetDeviceQueue"));
+                auto waitIdle = reinterpret_cast<PFN_vkDeviceWaitIdle>(gdpa(device, "vkDeviceWaitIdle"));
+                auto destroyDevice = reinterpret_cast<PFN_vkDestroyDevice>(gdpa(device, "vkDestroyDevice"));
+                VkQueue queue = VK_NULL_HANDLE;
+                if (getQueue) getQueue(device, family, 0, &queue);
+                out << "Graphics/compute queue: " << (queue ? "PASS" : "FAIL") << "\n";
+                if (waitIdle) out << "Device wait idle: " << waitIdle(device) << "\n";
+                if (destroyDevice) destroyDevice(device, nullptr);
+            }
+        }
+    }
+    if (destroyInstance) destroyInstance(instance, nullptr);
+    dlclose(handle);
+    out << "\nPrivate driver test complete. No system Vulkan files were changed.";
+    return env->NewStringUTF(out.str().c_str());
 }
