@@ -3,6 +3,9 @@ package com.postlain.kl7gpusystem;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -11,6 +14,19 @@ public final class MainActivity extends Activity {
     static { System.loadLibrary("kl7probe"); }
     private native String nativeSystemReport();
     private native String nativePanvkReport(String nativeLibraryDir, String shaderPath);
+
+    private String installShaderAsset() {
+        File target = new File(getFilesDir(), "panvk_compute.comp.spv");
+        try (InputStream in = getAssets().open("panvk_compute.comp.spv");
+             FileOutputStream out = new FileOutputStream(target)) {
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+            return target.getAbsolutePath();
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
     private TextView section(LinearLayout page, String heading, String body, int accent) {
         TextView h = new TextView(this);

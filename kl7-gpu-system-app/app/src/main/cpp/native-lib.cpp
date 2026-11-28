@@ -9,6 +9,7 @@
 #include <string>
 #include <sys/utsname.h>
 #include "panvk_compute.h"
+#include "panvk_compute.h"
 
 using PFN_IcdGetInstanceProcAddr = PFN_vkVoidFunction (VKAPI_PTR *)(VkInstance, const char *);
 using PFN_IcdNegotiateVersion = VkResult (VKAPI_PTR *)(uint32_t *);
@@ -73,11 +74,14 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobj
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
-        JNIEnv *env, jobject, jstring jNativeLibraryDir) {
+        JNIEnv *env, jobject, jstring jNativeLibraryDir, jstring jShaderPath) {
     std::ostringstream out;
     const char *dir = env->GetStringUTFChars(jNativeLibraryDir, nullptr);
     std::string path = std::string(dir ? dir : "") + "/libvulkan_panfrost.so";
     if (dir) env->ReleaseStringUTFChars(jNativeLibraryDir, dir);
+    const char *shaderChars = env->GetStringUTFChars(jShaderPath, nullptr);
+    std::string shaderPath = shaderChars ? shaderChars : "";
+    if (shaderChars) env->ReleaseStringUTFChars(jShaderPath, shaderChars);
 
     out << "DRIVER FILE\n" << path << "\n";
     void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);

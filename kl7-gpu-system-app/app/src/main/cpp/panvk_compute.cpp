@@ -20,8 +20,6 @@ std::string runPanvkComputeProbe(PFN_vkGetInstanceProcAddr gipa, VkInstance inst
     auto gdpa = reinterpret_cast<PFN_vkGetDeviceProcAddr>(gipa(instance, "vkGetDeviceProcAddr"));
     if (!gdpa) return "Compute test: FAIL (vkGetDeviceProcAddr missing)\n";
 #define LOAD(T, V, N) auto V = reinterpret_cast<T>(gdpa(device, N))
-    LOAD(PFN_vkGetPhysicalDeviceMemoryProperties, unused, "vkGetPhysicalDeviceMemoryProperties");
-#undef LOAD
     auto getMem = reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties>(
         gipa(instance, "vkGetPhysicalDeviceMemoryProperties"));
 #define D(T,V,N) auto V = reinterpret_cast<T>(gdpa(device,N))
