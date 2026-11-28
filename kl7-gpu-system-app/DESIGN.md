@@ -1,57 +1,93 @@
-# POSTLAIN LAUNCHER Design System
+# POSTLAIN LAUNCHER Product & Engineering Contract
 
-## Product
-POSTLAIN LAUNCHER is a landscape-first Android gaming console shell for the TECNO KL7. The console has exactly three primary destinations: Home, Library, and System. A separate portrait phone-launcher mode is a later phase.
+## Product goal
+A durable Android console experience for TECNO KL7. This is a product foundation, not a visual prototype. Features must be real, persisted where appropriate, accessible by touch and controller, and tested on the target device.
 
-## Approved information architecture
-- **Home:** a cinematic game exhibition. One selected game receives a large hero/poster treatment; the background and featured artwork follow the selected game. A restrained recent/favorite strip supports quick launching.
-- **Library:** the complete collection of installed launchable games and apps. Use a grid gallery with simple category filters (All, Games, Apps). Selecting a tile launches that app.
-- **System:** device settings and system/graphics diagnostics. Benchmark tooling belongs here, never on the Home landing screen.
-- No Games tab, no Store tab, and no fourth primary destination.
+## Primary information architecture
+Exactly four primary destinations, in this order:
+1. **HOME** — cinematic game showcase and recently played/favorites.
+2. **CINEMA** — local movies, series and anime, with a dedicated playback experience.
+3. **LIBRARY** — unified games and videos, searchable/filterable grid gallery.
+4. **SYSTEM** — settings, personalization, controller, display, sources, Game Booster capability controls and diagnostics.
 
-## Navigation and input
-- Three navigation items, centered in the top bar: Home / Library / System.
-- The POSTLAIN emblem appears once, small, at the top-left. The approved master P silhouette must be reused unchanged; effects may vary, geometry may not.
-- Keep the bottom controller guide visible: Cross Select, Circle Back, Triangle Options, Square Details. Touch must provide equivalent actions.
-- Landscape fullscreen console experience. D-pad/keyboard focus and Bluetooth controller support are first-class; touch targets remain comfortable.
-- Back from Library or System returns Home.
+Quick Access is an overlay, never a fifth destination.
+
+## Content ownership and discovery
+- Installed Android apps are never silently added to the user's library.
+- The user explicitly opens the Android app picker, selects entries, and confirms the selection.
+- The installed-app catalog may be queried only to populate that picker. Catalog discovery is not library enrollment.
+- External games and video are limited to user-granted files/folders.
+- Use Android Storage Access Framework and persist URI grants. Never scan all shared storage.
+- Removing a source or library entry must not delete original user files or uninstall apps.
+- Respect Android scoped-storage restrictions, including protected Android/data and Android/obb locations. Never promise access the platform does not grant.
+- Store selected app package IDs and source URIs persistently; handle removed/uninstalled apps and revoked permissions without crashing.
+
+## HOME
+- A selected title is the hero focus. Use genuine cover art/metadata when available.
+- Never enlarge an application icon and pretend it is game artwork.
+- App icons may be used as small identity markers in pickers and compact library tiles.
+- Empty state guides the user to add titles.
+- Keep launch action immediate and focus predictable.
+
+## CINEMA
+- Dedicated local media experience: hero, continue watching, recently added, movies, series, anime, detail pages and fullscreen playback.
+- Use Android Media3/MediaCodec for playback and hardware decoding when supported.
+- Persist playback position and series episode progress.
+- Subtitle/audio-track selection and display controls must reflect actual player/device support.
+- PanVK is a graphics driver, not a video decoder. Optional Vulkan image processing is a separate, capability-gated feature.
+- Do not show fake media tiles or claim playback support before the player pipeline exists.
+
+## LIBRARY
+- Unified games and video collection.
+- Filters, search, sort and categories must operate on real indexed content.
+- Each content type has an explicit action: launch game or play video.
+- Empty/loading/error states are designed, not left blank.
+
+## SYSTEM
+Settings center, not a benchmark dashboard. Organize settings into dedicated sections:
+- Personalization
+- Display
+- Audio
+- Controller
+- Android Games
+- Media / External Sources
+- Game Booster
+- Graphics & Engine
+- Storage
+- About POSTLAIN
+
+Diagnostics belong inside Graphics & Engine and must be opt-in. Do not expose hardware tuning that Android does not permit. Persist every setting that is presented as configurable. Clearly distinguish implemented controls from unavailable/experimental capabilities.
+
+## Controller contract
+- D-pad and analog navigation move focus predictably.
+- A / Cross confirms, B / Circle backs out, Y / Triangle opens Quick Access, Options/Menu opens context/quick controls.
+- Focus, selected, pressed and disabled states are visually distinct.
+- Touch can perform all primary navigation and actions.
+- Preserve focus and screen context when returning from detail pages and external apps where Android lifecycle allows.
 
 ## Visual direction
-A quiet, cinematic midnight environment with cold luminous blue and indigo-violet accents, glass-dark surfaces, restrained linework, and generous negative space. The Home hero is the signature surface: atmospheric depth and a large game-led composition. Library is a clean, legible gallery. System is deliberately utilitarian and calm.
+Premium console restraint: cinematic game-led HOME, editorial streaming layout for CINEMA, high-density but legible gallery for LIBRARY, calm hierarchical settings for SYSTEM. No generic dashboard-card pile, fake artwork, excessive gradients, placeholder metrics or decorative UI that has no function.
 
-## Tokens
-- Void: #040810
-- Deep navy: #0A1323
-- Panel: #0B1423
-- Elevated panel: #162B44
-- Ice blue: #69BEFF
-- Signal blue: #25679F
-- Violet: #8E8BFF
-- Primary text: #F4F8FF
-- Secondary text: #91A4BE
+Use the exact canonical master P asset supplied at `appicon/appicon.png`. Never redraw or change its silhouette. Startup sequence remains separate from the console: atmospheric environment, centered P, P shifts left, combined centered identity “Welcome to POSTLAIN LAUNCHER”, segmented circular loader, original synchronized audio. No divider, horizontal bar or percentage.
 
-## Typography
-- Display: Android sans-serif with bold, compact headlines and deliberate tracking.
-- Interface: sans-serif-medium for navigation and actions.
-- Metadata: restrained sans-serif labels with increased tracking.
+## Engineering architecture target
+Separate responsibilities without destabilizing the proven GPU stack:
+- `:app`: Android host, lifecycle, manifest and final APK assembly.
+- `:console-ui`: HOME/CINEMA/LIBRARY/SYSTEM, navigation, focus and design tokens.
+- `:kl7-core`: content models, explicit library membership, settings and source contracts.
+- `:gpu-native`: JNI, native Vulkan integration and shaders.
+- PanVK: immutable, versioned ARM64 artifact with recorded SHA-256 and a known-good fallback.
 
-## Motion and startup
-- Startup is a separate cinematic sequence, not a persistent console banner.
-- Preserve the exact approved metallic silver P mark from the user's reference image. Do not invent a replacement mark or substitute the current approximate vector.
-- Sequence: moving high-quality sci-fi environment; P alone at center; P moves left as “Welcome to POSTLAIN LAUNCHER” appears to its right, with the combined group centered; no divider; custom segmented circular loading animation below.
-- Startup sound must be original and synchronized. No copied PlayStation/EA audio.
-- Console transitions combine subtle crossfades with restrained camera/depth movement. Avoid excessive motion.
+Module extraction is incremental. Do not move all files in one risky refactor. Each extraction must compile and pass tests before the next. Frontend-only builds must restore the exact PanVK artifact and skip Mesa/PanVK compilation. APK packaging still occurs for each installable build.
 
-## Console experience contract
-- Home is a full-bleed selected-game showcase, not a dashboard card. The selected title drives the ambient backdrop and hero focus; the action to launch is immediate and controller reachable.
-- Library is an installed-app gallery. Focus, selected state, launch, and details must be distinct and consistent across touch and gamepad.
-- System owns device, controller, display, Game Booster capability disclosure, and Vulkan diagnostics.
-- Quick Access is an overlay above the current destination, never a fourth tab. It must be reachable with the controller Guide/Options mapping and must not be clipped by the content layout.
-- Android status/navigation bars are hidden in Console mode. Focus states are visible, directional navigation is predictable, and returning from a game restores the previous launcher context where Android lifecycle permits.
+## Release gates
+A build is not complete merely because Gradle succeeds. Each milestone must:
+1. Compile and pass automated checks.
+2. Preserve the known-good PanVK binary and checksum unless driver code intentionally changes.
+3. Produce an installable APK and record its SHA-256.
+4. Be installed and checked on TECNO KL7.
+5. Pass the relevant feature checklist with screenshots/logs.
+6. Keep a rollback point to the last accepted build.
 
-## Brand asset integration
-- `appicon/appicon.png` is the canonical repository-supplied POSTLAIN master mark for the Android launcher icon and welcome sequence. The build workflow copies it into `drawable-nodpi` as `postlain_master.png`; Java UI and manifest must reference that resource.
-- The welcome sequence is mandatory: atmospheric opening; master mark alone centered; mark moves left; “Welcome to POSTLAIN LAUNCHER” appears to its right; the combined identity remains centered; segmented circular loader below; original synchronized sound. No divider, percentage, or horizontal progress bar.
-
-## Current implementation boundary
-The first functional shell establishes the three destinations, installed-app discovery/launching, a grid gallery, and moves GPU diagnostics into System. The approved master-logo source artwork and final cinematic startup/background media must be integrated from the exact user-provided assets before the startup sequence is considered complete. Do not approximate those brand assets.
+## Current implementation status
+The existing single-module app is being migrated incrementally. Explicit Android app selection, the four-tab shell, media-folder permission foundation and a settings-center foundation are the first changes. The cinema playback engine, real game/media metadata and artwork pipeline, complete settings persistence, controller focus system and Gradle module extraction remain separate implementation milestones. Do not describe these as complete until they are implemented and tested.
