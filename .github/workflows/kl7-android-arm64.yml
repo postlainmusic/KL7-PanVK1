@@ -264,8 +264,6 @@ jobs:
             dist/kl7-panvk-android-arm64.zip.sha256
             dist/kl7-panvk-launcher.zip
             dist/kl7-panvk-launcher.zip.sha256
-            dist/kl7-panvk-launcher.zip
-            dist/kl7-panvk-launcher.zip.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -282,3 +280,5 @@ jobs:
           files: |
             dist/kl7-panvk-android-arm64.zip
             dist/kl7-panvk-android-arm64.zip.sha256
+            dist/kl7-panvk-launcher.zip
+            dist/kl7-panvk-launcher.zip.sha256
