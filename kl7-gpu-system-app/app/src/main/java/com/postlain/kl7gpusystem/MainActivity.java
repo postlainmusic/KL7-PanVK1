@@ -69,6 +69,7 @@ public final class MainActivity extends Activity {
     }
     private ResolveInfo firstGame(){for(ResolveInfo a:apps)if(isGame(a))return a;return apps.isEmpty()?null:apps.get(0);}
     private void immersive(){
+        getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
@@ -100,31 +101,23 @@ public final class MainActivity extends Activity {
         },"POSTLAIN-Startup-Audio").start();
     }
     private void showWelcome(){
-        FrameLayout intro=new FrameLayout(this); intro.setBackgroundColor(Color.rgb(2,5,11)); setContentView(intro);
-        View atmosphere=new View(this){
-            Paint p=new Paint(3);
-            @Override protected void onDraw(Canvas c){
-                float w=getWidth(),h=getHeight(); p.setShader(new RadialGradient(w*.5f,h*.5f,Math.max(w,h)*.7f,new int[]{Color.rgb(16,37,63),Color.rgb(4,10,20),Color.rgb(2,5,11)},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);
-                p.setShader(null);p.setColor(Color.argb(28,118,177,232));p.setStrokeWidth(dp(1));
-                for(int i=0;i<5;i++){float r=dp(110+i*64);c.drawCircle(w*.5f,h*.5f,r,p);}
-            }
-        }; intro.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_postlain_launcher);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(150),dp(150),Gravity.CENTER);intro.addView(logo,lp);
-        LinearLayout welcome=new LinearLayout(this);welcome.setGravity(Gravity.CENTER_VERTICAL);welcome.setAlpha(0f);
-        TextView title=text("Welcome to POSTLAIN LAUNCHER",24,TEXT,true);title.setLetterSpacing(.045f);welcome.addView(title);
-        FrameLayout.LayoutParams wp=new FrameLayout.LayoutParams(-2,dp(80),Gravity.CENTER);intro.addView(welcome,wp);
-        SegmentedSpinner spinner=new SegmentedSpinner();FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.CENTER_HORIZONTAL|Gravity.CENTER_VERTICAL);sp.topMargin=dp(118);intro.addView(sp,sp);
+        FrameLayout intro=new FrameLayout(this);intro.setBackgroundColor(Color.rgb(1,3,8));setContentView(intro);
+        View atmosphere=new View(this){Paint p=new Paint(3);float phase=0;@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),cx=w*.5f,cy=h*.48f;
+            p.setShader(new RadialGradient(cx,cy,Math.max(w,h)*.72f,new int[]{Color.rgb(18,39,65),Color.rgb(5,12,23),Color.rgb(1,3,8)},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int i=0;i<6;i++){p.setColor(Color.argb(16+i*5,115,174,232));c.drawCircle(cx,cy,dp(100+i*72)+(float)Math.sin(phase+i*.35)*dp(4),p);}p.setStyle(Paint.Style.FILL);phase+=.008f;postInvalidateDelayed(32);}};
+        intro.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.postlain_master);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);intro.addView(logo,new FrameLayout.LayoutParams(dp(148),dp(148),Gravity.CENTER));
+        LinearLayout identity=new LinearLayout(this);identity.setGravity(Gravity.CENTER_VERTICAL);identity.setAlpha(0f);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.postlain_master);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);identity.addView(mark,new LinearLayout.LayoutParams(dp(82),dp(82)));
+        TextView title=text("Welcome to POSTLAIN LAUNCHER",25,TEXT,true);title.setLetterSpacing(.035f);LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(-2,-2);tl.leftMargin=dp(20);identity.addView(title,tl);
+        intro.addView(identity,new FrameLayout.LayoutParams(-2,dp(92),Gravity.CENTER));
+        SegmentedSpinner spinner=new SegmentedSpinner();FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER);sp.topMargin=dp(112);intro.addView(sp,sp);
         playStartupSound();
-        handler.postDelayed(()->{
-            logo.animate().translationX(-dp(190)).scaleX(.48f).scaleY(.48f).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-            welcome.animate().alpha(1f).translationX(dp(38)).setDuration(650).start();
-            spinner.animate().alpha(1f).setDuration(450).start();
-        },650);
-        handler.postDelayed(()->{
-            intro.animate().alpha(0f).setDuration(500).withEndAction(()->{buildConsole();showTab("HOME");}).start();
-        },3000);
+        handler.postDelayed(()->{logo.animate().translationX(-dp(205)).scaleX(.55f).scaleY(.55f).setDuration(760).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            identity.animate().alpha(1f).setDuration(720).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();spinner.animate().alpha(1f).setDuration(500).start();},850);
+        handler.postDelayed(()->intro.animate().alpha(0f).setDuration(620).withEndAction(()->{buildConsole();showTab("HOME");}).start(),3900);
     }
+
     private final class SegmentedSpinner extends View{
         Paint p=new Paint(3);float angle=0;boolean running=true;
         SegmentedSpinner(){super(MainActivity.this);setAlpha(0f);post(new Runnable(){public void run(){if(!running)return;angle+=7;invalidate();postDelayed(this,16);}});}
@@ -136,7 +129,7 @@ public final class MainActivity extends Activity {
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
         FrameLayout top=new FrameLayout(this);top.setPadding(dp(42),dp(14),dp(42),dp(8));
         LinearLayout brand=new LinearLayout(this);brand.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_postlain_launcher);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.postlain_master);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
         brand.addView(mark,new LinearLayout.LayoutParams(dp(35),dp(35)));
         TextView word=text("POSTLAIN",12,TEXT,true);word.setLetterSpacing(.22f);LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.leftMargin=dp(12);brand.addView(word,bl);
         top.addView(brand,new FrameLayout.LayoutParams(-2,-1,Gravity.LEFT|Gravity.CENTER_VERTICAL));
@@ -149,7 +142,7 @@ public final class MainActivity extends Activity {
         TextView hints=text("✕  SELECT     ○  BACK     △  QUICK ACCESS     □  DETAILS",9,MUTED,false);hints.setLetterSpacing(.12f);footer.addView(hints);
         TextView build=text("POSTLAIN  •  KL7",9,Color.rgb(91,107,129),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-1);bp.gravity=Gravity.RIGHT;bp.weight=1;bp.width=0;build.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);footer.addView(build,bp);
         root.addView(footer,new LinearLayout.LayoutParams(-1,dp(34)));
-        overlayHost=new FrameLayout(this);overlayHost.setVisibility(View.GONE);root.addView(overlayHost,new LinearLayout.LayoutParams(-1,0));
+        overlayHost=new FrameLayout(this);overlayHost.setVisibility(View.GONE);
         setContentView(root);immersive();
     }
     private void buildNav(){
@@ -164,42 +157,44 @@ public final class MainActivity extends Activity {
     private void showTab(String name){
         tab=name;quickOpen=false;buildNav();stage.removeAllViews();
         if("HOME".equals(name))home();else if("LIBRARY".equals(name))library();else system();
+        stage.addView(overlayHost,new FrameLayout.LayoutParams(-1,-1));overlayHost.setVisibility(View.GONE);
     }
     private void home(){
-        FrameLayout canvas=new FrameLayout(this);stage.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
-        // Full-bleed layered stage. The selected app's own high-resolution icon is used as source art, never a fabricated gradient poster.
+        FrameLayout canvas=new FrameLayout(this);canvas.setBackgroundColor(Color.rgb(2,5,10));stage.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
         ResolveInfo a=selected!=null?selected:firstGame();
-        canvas.setBackgroundColor(Color.rgb(4,9,17));
-        View atmosphere=new View(this){Paint p=new Paint(3);@Override protected void onDraw(Canvas c){
-            float w=getWidth(),h=getHeight();p.setShader(new LinearGradient(0,0,w,h,new int[]{Color.rgb(9,23,39),Color.rgb(4,9,17),Color.rgb(2,5,10)},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
-            p.setShader(new RadialGradient(w*.76f,h*.45f,Math.max(w,h)*.62f,new int[]{Color.argb(65,61,117,170),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
-        }};canvas.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
-        if(a!=null){
-            ImageView artwork=new ImageView(this);artwork.setImageDrawable(a.loadIcon(getPackageManager()));artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);artwork.setAlpha(.18f);
-            FrameLayout.LayoutParams artLp=new FrameLayout.LayoutParams(dp(430),dp(430),Gravity.RIGHT|Gravity.CENTER_VERTICAL);artLp.rightMargin=dp(85);canvas.addView(artwork,artLp);
-            artwork.setElevation(dp(2));
-        }
-        View shade=new View(this);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{Color.rgb(4,9,17),Color.argb(235,4,9,17),Color.argb(20,4,9,17)}));canvas.addView(shade,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(78),0,0,dp(30));
-        FrameLayout.LayoutParams il=new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.58f),-1,Gravity.LEFT);canvas.addView(info,il);
-        TextView over=text("YOUR GAME SPACE",10,ACCENT,true);over.setLetterSpacing(.25f);info.addView(over);
-        TextView title=text(a==null?"NO GAMES FOUND":a.loadLabel(getPackageManager()).toString(),38,TEXT,true);title.setMaxLines(2);title.setPadding(0,dp(13),0,dp(8));info.addView(title);
-        TextView desc=text(a==null?"Install a game to begin.":"READY WHEN YOU ARE",10,MUTED,true);desc.setLetterSpacing(.16f);info.addView(desc);
-        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,dp(48));al.topMargin=dp(27);info.addView(actions,al);
-        TextView play=text("✕   PLAY",11,TEXT,true);play.setGravity(Gravity.CENTER);play.setPadding(dp(21),0,dp(21),0);play.setBackground(shape(Color.rgb(28,78,119),Color.rgb(95,157,211),3));play.setFocusable(true);play.setOnClickListener(v->{if(a!=null)launch(a);});actions.addView(play,new LinearLayout.LayoutParams(-2,-1));
-        TextView browse=text("   □   GAME DETAILS",10,MUTED,true);browse.setPadding(dp(18),0,0,0);browse.setFocusable(true);browse.setOnClickListener(v->showGameDetails(a));actions.addView(browse);
-        LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams rl=new FrameLayout.LayoutParams(-1,dp(104),Gravity.BOTTOM);rl.leftMargin=dp(76);rl.rightMargin=dp(76);rl.bottomMargin=dp(8);canvas.addView(rail,rl);
-        int count=0;for(ResolveInfo game:apps){if(!isGame(game))continue;if(count++>=6)break;addRailItem(rail,game,game==a);}
-        if(count==0){TextView empty=text("YOUR INSTALLED GAMES WILL APPEAR HERE",9,MUTED,true);rail.addView(empty);}
-        play.requestFocus();
+        if(a!=null){ImageView bg=new ImageView(this);bg.setImageDrawable(a.loadIcon(getPackageManager()));bg.setScaleType(ImageView.ScaleType.CENTER_CROP);bg.setAlpha(.58f);
+            if(android.os.Build.VERSION.SDK_INT>=31)bg.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(34),dp(34),Shader.TileMode.CLAMP));
+            canvas.addView(bg,new FrameLayout.LayoutParams(-1,-1));}
+        View shade=new View(this){Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();
+            p.setShader(new LinearGradient(0,0,w*.82f,h,new int[]{Color.rgb(2,5,10),Color.argb(235,2,5,10),Color.argb(70,2,5,10),Color.rgb(2,5,10)},new float[]{0f,.48f,.8f,1f},Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);}};
+        canvas.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        if(a!=null){ImageView art=new ImageView(this);art.setImageDrawable(a.loadIcon(getPackageManager()));art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(dp(300),dp(300),Gravity.RIGHT|Gravity.CENTER_VERTICAL);ap.rightMargin=dp(115);canvas.addView(art,ap);art.setElevation(dp(8));art.setOnClickListener(v->launch(a));}
+        LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(76),0,0,dp(62));
+        canvas.addView(info,new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.58f),-1,Gravity.LEFT));
+        TextView over=text(isGame(a)?"FEATURED GAME":"YOUR GAME SPACE",10,ACCENT,true);over.setLetterSpacing(.24f);info.addView(over);
+        TextView title=text(a==null?"YOUR LIBRARY AWAITS":a.loadLabel(getPackageManager()).toString(),44,TEXT,true);title.setMaxLines(2);title.setLetterSpacing(-.02f);title.setPadding(0,dp(12),0,dp(8));info.addView(title);
+        TextView desc=text(a==null?"Install a game to begin.":"READY TO PLAY",10,MUTED,true);desc.setLetterSpacing(.18f);info.addView(desc);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,dp(44));al.topMargin=dp(25);info.addView(actions,al);
+        TextView play=text("✕   PLAY NOW",11,TEXT,true);play.setGravity(Gravity.CENTER);play.setPadding(dp(18),0,dp(18),0);play.setBackground(shape(Color.rgb(31,91,143),Color.rgb(103,171,225),2));play.setFocusable(true);play.setOnClickListener(v->{if(a!=null)launch(a);});actions.addView(play,new LinearLayout.LayoutParams(-2,-1));
+        TextView details=text("□  DETAILS",10,TEXT,true);details.setPadding(dp(22),0,0,0);details.setFocusable(true);details.setOnClickListener(v->showGameDetails(a));actions.addView(details);
+        TextView recent=text("RECENTLY PLAYED",9,MUTED,true);recent.setLetterSpacing(.2f);FrameLayout.LayoutParams rp=new FrameLayout.LayoutParams(-2,dp(18),Gravity.BOTTOM|Gravity.LEFT);rp.leftMargin=dp(78);rp.bottomMargin=dp(105);canvas.addView(recent,rp);
+        LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams rlp=new FrameLayout.LayoutParams(-1,dp(84),Gravity.BOTTOM);rlp.leftMargin=dp(72);rlp.rightMargin=dp(72);rlp.bottomMargin=dp(12);canvas.addView(rail,rlp);
+        int count=0;for(ResolveInfo game:apps){if(!isGame(game))continue;if(count++>=7)break;addRailItem(rail,game,game==a);}if(count==0)rail.addView(text("No games detected",10,MUTED,false));
+        play.requestFocus();canvas.setAlpha(0f);canvas.setTranslationY(dp(12));canvas.animate().alpha(1f).translationY(0).setDuration(420).start();
     }
+
     private void addRailItem(LinearLayout rail,ResolveInfo app,boolean active){
-        LinearLayout item=new LinearLayout(this);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(9),dp(8),dp(14),dp(8));
-        if(active)item.setBackground(shape(Color.rgb(14,28,45),Color.rgb(88,145,196),5));
-        ImageView icon=new ImageView(this);icon.setImageDrawable(app.loadIcon(getPackageManager()));icon.setScaleType(ImageView.ScaleType.FIT_CENTER);item.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));
-        TextView name=text(app.loadLabel(getPackageManager()).toString(),10,active?TEXT:MUTED,active);name.setMaxLines(1);name.setPadding(dp(10),0,0,0);item.addView(name);
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(76));p.rightMargin=dp(9);rail.addView(item,p);item.setFocusable(true);item.setOnClickListener(v->{selected=app;showTab("HOME");});
+        LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.VERTICAL);item.setGravity(Gravity.CENTER);item.setPadding(dp(7),dp(5),dp(7),dp(4));
+        ImageView cover=new ImageView(this);cover.setImageDrawable(app.loadIcon(getPackageManager()));cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        item.addView(cover,new LinearLayout.LayoutParams(dp(active?58:48),dp(active?58:48)));
+        View marker=new View(this);marker.setBackgroundColor(active?ACCENT:Color.TRANSPARENT);LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(dp(active?38:12),dp(2));ml.topMargin=dp(5);item.addView(marker,ml);
+        item.setAlpha(active?1f:.72f);item.setFocusable(true);item.setClickable(true);
+        item.setOnFocusChangeListener((v,has)->{v.animate().scaleX(has?1.10f:1f).scaleY(has?1.10f:1f).setDuration(120).start();v.setAlpha(has?1f:(active?.72f:.62f));});
+        item.setOnClickListener(v->{selected=app;showTab("HOME");});item.setOnLongClickListener(v->{selected=app;showGameDetails(app);return true;});
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(76),dp(80));lp.rightMargin=dp(7);rail.addView(item,lp);
     }
+
     private void showGameDetails(ResolveInfo a){
         if(a==null)return;new android.app.AlertDialog.Builder(this).setTitle(a.loadLabel(getPackageManager()))
             .setMessage("Package: "+a.activityInfo.packageName+"\nCategory: "+(isGame(a)?"Game":"Application"))

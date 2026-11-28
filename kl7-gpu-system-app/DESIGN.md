@@ -42,5 +42,16 @@ A quiet, cinematic midnight environment with cold luminous blue and indigo-viole
 - Startup sound must be original and synchronized. No copied PlayStation/EA audio.
 - Console transitions combine subtle crossfades with restrained camera/depth movement. Avoid excessive motion.
 
+## Console experience contract
+- Home is a full-bleed selected-game showcase, not a dashboard card. The selected title drives the ambient backdrop and hero focus; the action to launch is immediate and controller reachable.
+- Library is an installed-app gallery. Focus, selected state, launch, and details must be distinct and consistent across touch and gamepad.
+- System owns device, controller, display, Game Booster capability disclosure, and Vulkan diagnostics.
+- Quick Access is an overlay above the current destination, never a fourth tab. It must be reachable with the controller Guide/Options mapping and must not be clipped by the content layout.
+- Android status/navigation bars are hidden in Console mode. Focus states are visible, directional navigation is predictable, and returning from a game restores the previous launcher context where Android lifecycle permits.
+
+## Brand asset integration
+- `appicon/appicon.png` is the canonical repository-supplied POSTLAIN master mark for the Android launcher icon and welcome sequence. The build workflow copies it into `drawable-nodpi` as `postlain_master.png`; Java UI and manifest must reference that resource.
+- The welcome sequence is mandatory: atmospheric opening; master mark alone centered; mark moves left; “Welcome to POSTLAIN LAUNCHER” appears to its right; the combined identity remains centered; segmented circular loader below; original synchronized sound. No divider, percentage, or horizontal progress bar.
+
 ## Current implementation boundary
 The first functional shell establishes the three destinations, installed-app discovery/launching, a grid gallery, and moves GPU diagnostics into System. The approved master-logo source artwork and final cinematic startup/background media must be integrated from the exact user-provided assets before the startup sequence is considered complete. Do not approximate those brand assets.

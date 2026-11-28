@@ -9,7 +9,7 @@
     </queries>
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_postlain_launcher"
+        android:icon="@drawable/postlain_master"
         android:label="POSTLAIN LAUNCHER"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
