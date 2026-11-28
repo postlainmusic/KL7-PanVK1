@@ -65,11 +65,35 @@ public final class MainActivity extends Activity {
         return d;
     }
 
-    private GradientDrawable heroSurface() {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.rgb(18, 42, 69), Color.rgb(10, 19, 35), Color.rgb(17, 15, 39)});
+    private GradientDrawable heroSurface(ResolveInfo app) {
+        int seed = app == null ? 3 : Math.abs(app.activityInfo.packageName.hashCode());
+        int[][] palettes = {
+            {Color.rgb(14, 45, 66), Color.rgb(8, 15, 31), Color.rgb(31, 20, 50)},
+            {Color.rgb(67, 30, 40), Color.rgb(18, 13, 26), Color.rgb(43, 24, 36)},
+            {Color.rgb(31, 48, 82), Color.rgb(8, 16, 33), Color.rgb(16, 34, 53)},
+            {Color.rgb(62, 45, 24), Color.rgb(17, 17, 24), Color.rgb(38, 24, 20)},
+            {Color.rgb(29, 58, 47), Color.rgb(7, 19, 22), Color.rgb(20, 34, 48)}
+        };
+        int[] p = palettes[seed % palettes.length];
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, p);
         d.setCornerRadius(dp(22));
-        d.setStroke(dp(1), Color.rgb(39, 73, 112));
+        d.setStroke(dp(1), Color.argb(150, 87, 128, 166));
+        return d;
+    }
+
+    private GradientDrawable posterSurface(ResolveInfo app) {
+        int seed = app == null ? 0 : Math.abs(app.activityInfo.packageName.hashCode());
+        int[][] palettes = {
+            {Color.rgb(31, 91, 122), Color.rgb(8, 18, 36)},
+            {Color.rgb(132, 54, 62), Color.rgb(22, 14, 29)},
+            {Color.rgb(65, 91, 151), Color.rgb(10, 18, 40)},
+            {Color.rgb(142, 100, 45), Color.rgb(25, 20, 23)},
+            {Color.rgb(55, 119, 92), Color.rgb(8, 24, 29)}
+        };
+        int[] p = palettes[seed % palettes.length];
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, p);
+        d.setCornerRadius(dp(13));
+        d.setStroke(dp(1), Color.argb(130, 117, 157, 194));
         return d;
     }
 
@@ -199,64 +223,87 @@ public final class MainActivity extends Activity {
     private void showHome() {
         content.removeAllViews();
         LinearLayout page = page();
+        page.setPadding(dp(28), dp(15), dp(28), dp(8));
         content.addView(page, new FrameLayout.LayoutParams(-1, -1));
         ResolveInfo featured = selectedApp != null ? selectedApp : (launchableApps.isEmpty() ? null : launchableApps.get(0));
 
-        LinearLayout hero = new LinearLayout(this);
-        hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setPadding(dp(28), dp(18), dp(28), dp(18));
-        hero.setBackground(heroSurface());
+        FrameLayout hero = new FrameLayout(this);
+        hero.setBackground(heroSurface(featured));
         page.addView(hero, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.argb(225, 5, 10, 20), Color.argb(150, 5, 10, 20), Color.argb(5, 5, 10, 20)}));
+        hero.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setGravity(Gravity.CENTER_VERTICAL);
-        hero.addView(copy, new LinearLayout.LayoutParams(0, -1, 1));
-        TextView eyebrow = label("YOUR PLAY SPACE", 10, BLUE, true);
-        eyebrow.setLetterSpacing(0.2f);
-        copy.addView(eyebrow);
-        TextView title = label(featured == null ? "Your games live here." : featured.loadLabel(getPackageManager()).toString(),
-                29, TEXT, true);
-        title.setMaxLines(2);
-        title.setPadding(0, dp(10), 0, dp(8));
-        copy.addView(title);
-        TextView description = label(featured == null ? "Install a game to start building your library." :
-                "Ready when you are. Pick up where the next adventure begins.", 12, MUTED, false);
-        copy.addView(description);
-        TextView launch = label(featured == null ? "LIBRARY  →" : "×   PLAY NOW", 11, TEXT, true);
-        launch.setGravity(Gravity.CENTER);
-        launch.setLetterSpacing(0.1f);
-        launch.setPadding(dp(18), 0, dp(18), 0);
-        launch.setBackground(surface(Color.rgb(37, 103, 159), 9, Color.rgb(87, 165, 224)));
-        LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
-        action.topMargin = dp(18);
-        copy.addView(launch, action);
-        launch.setOnClickListener(v -> { if (featured != null) launchApp(featured); else showTab("LIBRARY"); });
+        copy.setPadding(dp(34), dp(20), 0, dp(20));
+        FrameLayout.LayoutParams copyFrame = new FrameLayout.LayoutParams(0, -1, Gravity.LEFT);
+        copyFrame.width = (int)(getResources().getDisplayMetrics().widthPixels * 0.52f);
+        hero.addView(copy, copyFrame);
 
-        FrameLayout artwork = new FrameLayout(this);
-        LinearLayout.LayoutParams artParams = new LinearLayout.LayoutParams(dp(210), -1);
-        artParams.leftMargin = dp(22);
-        hero.addView(artwork, artParams);
-        ImageView halo = new ImageView(this);
-        halo.setBackground(surface(Color.rgb(23, 49, 78), 100, Color.rgb(50, 91, 132)));
-        FrameLayout.LayoutParams haloParams = new FrameLayout.LayoutParams(dp(174), dp(174), Gravity.CENTER);
-        artwork.addView(halo, haloParams);
+        TextView eyebrow = label("POSTLAIN  /  FEATURED", 10, BLUE, true);
+        eyebrow.setLetterSpacing(0.24f);
+        copy.addView(eyebrow);
+        TextView title = label(featured == null ? "Your next adventure." :
+                featured.loadLabel(getPackageManager()).toString(), 32, TEXT, true);
+        title.setMaxLines(2);
+        title.setPadding(0, dp(13), dp(8), dp(8));
+        copy.addView(title);
+        TextView description = label(featured == null ? "Your installed games will appear in this gallery." :
+                "Selected for your next session.", 12, Color.rgb(190, 205, 224), false);
+        copy.addView(description);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(-2, dp(42));
+        actionsLp.topMargin = dp(22);
+        copy.addView(actions, actionsLp);
+        TextView launch = label(featured == null ? "OPEN LIBRARY   ›" : "×   PLAY", 11, TEXT, true);
+        launch.setGravity(Gravity.CENTER);
+        launch.setLetterSpacing(0.12f);
+        launch.setPadding(dp(19), 0, dp(19), 0);
+        launch.setBackground(surface(Color.rgb(40, 112, 170), 9, Color.rgb(107, 178, 226)));
+        actions.addView(launch, new LinearLayout.LayoutParams(-2, -1));
+        launch.setOnClickListener(v -> { if (featured != null) launchApp(featured); else showTab("LIBRARY"); });
+        TextView details = label("  □  DETAILS", 10, Color.rgb(199, 212, 230), true);
+        details.setPadding(dp(12), 0, 0, 0);
+        actions.addView(details);
+
+        FrameLayout poster = new FrameLayout(this);
+        poster.setBackground(posterSurface(featured));
+        FrameLayout.LayoutParams posterLp = new FrameLayout.LayoutParams(dp(220), -1, Gravity.RIGHT);
+        posterLp.setMargins(0, dp(17), dp(34), dp(17));
+        hero.addView(poster, posterLp);
+        View glow = new View(this);
+        glow.setBackground(surface(Color.argb(48, 180, 220, 255), 100, Color.argb(100, 176, 218, 255)));
+        FrameLayout.LayoutParams glowLp = new FrameLayout.LayoutParams(dp(170), dp(170), Gravity.CENTER);
+        poster.addView(glow, glowLp);
         ImageView icon = new ImageView(this);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (featured != null) icon.setImageDrawable(featured.loadIcon(getPackageManager()));
         else icon.setImageResource(R.drawable.ic_postlain_launcher);
-        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(dp(142), dp(142), Gravity.CENTER);
-        artwork.addView(icon, iconParams);
+        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(118), dp(118), Gravity.CENTER);
+        poster.addView(icon, iconLp);
+        TextView posterCaption = label(featured == null ? "GAME COLLECTION" :
+                featured.loadLabel(getPackageManager()).toString().toUpperCase(), 9, TEXT, true);
+        posterCaption.setGravity(Gravity.CENTER);
+        posterCaption.setLetterSpacing(0.13f);
+        posterCaption.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.TRANSPARENT, Color.argb(210, 3, 8, 17)}));
+        FrameLayout.LayoutParams capLp = new FrameLayout.LayoutParams(-1, dp(38), Gravity.BOTTOM);
+        poster.addView(posterCaption, capLp);
 
-        TextView section = label("PICK UP YOUR ADVENTURE", 10, MUTED, true);
-        section.setLetterSpacing(0.15f);
-        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, dp(27));
-        sectionParams.topMargin = dp(10);
-        page.addView(section, sectionParams);
-
+        TextView section = label("CONTINUE PLAYING", 10, MUTED, true);
+        section.setLetterSpacing(0.2f);
+        LinearLayout.LayoutParams sectionLp = new LinearLayout.LayoutParams(-1, dp(28));
+        sectionLp.topMargin = dp(9);
+        page.addView(section, sectionLp);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(row, new LinearLayout.LayoutParams(-1, dp(66)));
+        page.addView(row, new LinearLayout.LayoutParams(-1, dp(65)));
         int count = 0;
         for (ResolveInfo app : launchableApps) {
             if (!isGame(app)) continue;
@@ -265,9 +312,12 @@ public final class MainActivity extends Activity {
             count++;
         }
         if (count == 0) {
-            TextView empty = label("No games detected. Your installed apps are waiting in Library.", 12, MUTED, false);
+            TextView empty = label("No games detected. Explore your installed apps in Library.", 12, MUTED, false);
             row.addView(empty);
         }
+        hero.setAlpha(0f);
+        hero.setTranslationY(dp(10));
+        hero.animate().alpha(1f).translationY(0f).setDuration(420).start();
     }
 
     private void addCompactGame(LinearLayout parent, ResolveInfo app) {
@@ -348,7 +398,7 @@ public final class MainActivity extends Activity {
             libraryGrid.addView(empty);
             return;
         }
-        int columns = 5;
+        int columns = 6;
         for (int start = 0; start < filtered.size(); start += columns) {
             GridLayout grid = new GridLayout(this);
             grid.setColumnCount(columns);
@@ -357,25 +407,29 @@ public final class MainActivity extends Activity {
             libraryGrid.addView(grid, rowParams);
             for (int i = start; i < Math.min(start + columns, filtered.size()); i++) {
                 ResolveInfo app = filtered.get(i);
-                LinearLayout card = new LinearLayout(this);
-                card.setOrientation(LinearLayout.VERTICAL);
-                card.setGravity(Gravity.CENTER);
-                card.setPadding(dp(8), dp(9), dp(8), dp(8));
-                card.setBackground(surface(PANEL, 13, Color.rgb(29, 46, 68)));
+                FrameLayout card = new FrameLayout(this);
+                card.setBackground(posterSurface(app));
                 ImageView icon = new ImageView(this);
                 icon.setImageDrawable(app.loadIcon(getPackageManager()));
                 icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                card.addView(icon, new LinearLayout.LayoutParams(dp(48), dp(48)));
+                FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER);
+                iconLp.bottomMargin = dp(13);
+                card.addView(icon, iconLp);
+                View bottomShade = new View(this);
+                bottomShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{Color.TRANSPARENT, Color.argb(220, 3, 8, 17)}));
+                card.addView(bottomShade, new FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM));
                 TextView name = label(app.loadLabel(getPackageManager()).toString(), 10, TEXT, true);
                 name.setGravity(Gravity.CENTER);
                 name.setMaxLines(2);
-                name.setPadding(0, dp(7), 0, 0);
-                card.addView(name, new LinearLayout.LayoutParams(-1, dp(30)));
+                name.setPadding(dp(4), 0, dp(4), dp(5));
+                FrameLayout.LayoutParams nameLp = new FrameLayout.LayoutParams(-1, dp(39), Gravity.BOTTOM);
+                card.addView(name, nameLp);
                 card.setFocusable(true);
                 card.setOnClickListener(v -> launchApp(app));
                 GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
                 lp.width = 0;
-                lp.height = dp(108);
+                lp.height = dp(126);
                 lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
                 lp.setMargins(dp(4), dp(3), dp(4), dp(3));
                 grid.addView(card, lp);
