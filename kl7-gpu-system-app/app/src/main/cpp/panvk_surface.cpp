@@ -308,11 +308,14 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
     if (result != VK_SUCCESS)
         return fail("vkCreateSemaphore(render)", result);
 
-    constexpr uint32_t kStressFrameTarget = 1000;
+    constexpr uint32_t kStressFrameTarget = 10000;
     uint32_t presented = 0;
     uint32_t suboptimalCount = 0;
+    std::vector<double> frameTimesMs;
+    frameTimesMs.reserve(kStressFrameTarget);
     const auto stressStart = std::chrono::steady_clock::now();
     for (uint32_t frame = 0; frame < kStressFrameTarget; frame++) {
+        const auto frameStart = std::chrono::steady_clock::now();
         if (frame > 0) {
             result = resetCommandPool(device, commandPool, 0);
             if (result != VK_SUCCESS)
@@ -378,12 +381,23 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
         if (result != VK_SUCCESS)
             return fail("vkQueueWaitIdle", result);
         presented++;
+        const auto frameEnd = std::chrono::steady_clock::now();
+        frameTimesMs.push_back(std::chrono::duration<double, std::milli>(frameEnd - frameStart).count());
     }
 
     const auto stressEnd = std::chrono::steady_clock::now();
     const double elapsedMs = std::chrono::duration<double, std::milli>(stressEnd - stressStart).count();
     const double fps = elapsedMs > 0.0 ? (static_cast<double>(presented) * 1000.0 / elapsedMs) : 0.0;
     const double avgFrameMs = presented ? (elapsedMs / static_cast<double>(presented)) : 0.0;
+    double minFrameMs = 0.0, maxFrameMs = 0.0, p95FrameMs = 0.0, p99FrameMs = 0.0;
+    if (!frameTimesMs.empty()) {
+        std::vector<double> sortedTimes = frameTimesMs;
+        std::sort(sortedTimes.begin(), sortedTimes.end());
+        minFrameMs = sortedTimes.front();
+        maxFrameMs = sortedTimes.back();
+        p95FrameMs = sortedTimes[static_cast<size_t>((sortedTimes.size() - 1) * 0.95)];
+        p99FrameMs = sortedTimes[static_cast<size_t>((sortedTimes.size() - 1) * 0.99)];
+    }
     cleanup();
     out << "Swapchain: PASS\n";
     out << "Format: VK_FORMAT_R8G8B8A8_UNORM\n";
@@ -394,6 +408,8 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
     out << "Suboptimal results: " << suboptimalCount << "\n";
     out << "Elapsed: " << elapsedMs << " ms\n";
     out << "Average frame time: " << avgFrameMs << " ms\n";
+    out << "Frame time min / p95 / p99 / max: " << minFrameMs << " / " << p95FrameMs
+        << " / " << p99FrameMs << " / " << maxFrameMs << " ms\n";
     out << "Measured throughput: " << fps << " frames/sec (includes FIFO present + queue idle)\n";
     out << "Present path: native Vulkan swapchain image -> FIFO queue present\n";
     return out.str();
