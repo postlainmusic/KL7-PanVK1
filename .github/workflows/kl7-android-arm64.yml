@@ -35,8 +35,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git apply --check patches/kl7/android-surface-swapchain.patch
-          git apply patches/kl7/android-surface-swapchain.patch
+          git apply --recount --check patches/kl7/android-surface-swapchain.patch
+          git apply --recount patches/kl7/android-surface-swapchain.patch
 
 
       - name: Install host build dependencies
