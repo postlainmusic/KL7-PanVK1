@@ -124,7 +124,6 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     LOAD(vkCmdDraw,cmdDraw);
     LOAD(vkCreateQueryPool,createQueryPool);
     LOAD(vkDestroyQueryPool,destroyQueryPool);
-    LOAD(vkCmdResetQueryPool,cmdResetQueries);
     LOAD(vkCmdWriteTimestamp,cmdWriteTimestamp);
     LOAD(vkGetQueryPoolResults,getQueryResults);
 #undef LOAD
@@ -197,7 +196,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     std::vector<VkQueueFamilyProperties> familyProps(familyCount);
     if(familyCount)getQueueProps(physical,&familyCount,familyProps.data());
     uint32_t timestampBits=(queueFamily<familyCount)?familyProps[queueFamily].timestampValidBits:0;
-    bool timestampEnabled=timestampBits>0&&createQueryPool&&destroyQueryPool&&cmdResetQueries&&cmdWriteTimestamp&&getQueryResults;
+    bool timestampEnabled=timestampBits>0&&createQueryPool&&destroyQueryPool&&cmdWriteTimestamp&&getQueryResults;
     VkPhysicalDeviceMemoryProperties memoryProps{}; getMemoryProps(physical,&memoryProps);
     VkShaderModule vs=VK_NULL_HANDLE,fs=VK_NULL_HANDLE;
     VkPipelineLayout layout=VK_NULL_HANDLE; VkPipeline pipeline=VK_NULL_HANDLE;
@@ -298,9 +297,11 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     vr=createSemaphore(device,&sem,nullptr,&imageReady);if(vr!=VK_SUCCESS)return fail("3D acquire semaphore",vr);
     vr=createSemaphore(device,&sem,nullptr,&renderDone);if(vr!=VK_SUCCESS)return fail("3D render semaphore",vr);
+    constexpr uint32_t framesPerLevel=300;
+    constexpr uint32_t benchmarkLevels=4;
     if(timestampEnabled){
         VkQueryPoolCreateInfo qci{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
-        qci.queryType=VK_QUERY_TYPE_TIMESTAMP;qci.queryCount=2;
+        qci.queryType=VK_QUERY_TYPE_TIMESTAMP;qci.queryCount=framesPerLevel*benchmarkLevels*2u;
         VkResult qvr=createQueryPool(device,&qci,nullptr,&timestampPool);
         if(qvr!=VK_SUCCESS){timestampEnabled=false;timestampPool=VK_NULL_HANDLE;}
     }
@@ -315,7 +316,6 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     const uint32_t resolutions[4]={32,64,128,256};
     const uint32_t treeCounts[4]={100,400,1024,2500};
     const char* labels[4]={"LOW","MEDIUM","HIGH","ULTRA"};
-    const uint32_t framesPerLevel=300;
     std::vector<double> allTimes;
     out<<"Scene: procedural forest valley / dynamic camera / depth-tested 3D\n";
     out<<"Resolution: "<<extent.width<<" x "<<extent.height<<" | Depth: "<<(depthFormat==VK_FORMAT_D32_SFLOAT?"D32":"D16")<<"\n";
@@ -334,10 +334,8 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             if(imageIndex>=framebuffers.size())return fail("3D image index invalid",VK_ERROR_OUT_OF_DATE_KHR);
             VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};bi.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
             vr=beginCmd(cmd,&bi);if(vr!=VK_SUCCESS)return fail("3D begin command buffer",vr);
-            if(timestampPool){
-                cmdResetQueries(cmd,timestampPool,0,2);
-                cmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,timestampPool,0);
-            }
+            const uint32_t queryBase=(level*framesPerLevel+frame)*2u;
+            if(timestampPool)cmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,timestampPool,queryBase);
             VkClearValue clear[2]{};clear[0].color={{0.39f,0.56f,0.68f,1.0f}};clear[1].depthStencil={1.0f,0};
             VkRenderPassBeginInfo rbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};rbi.renderPass=renderPass;
             rbi.framebuffer=framebuffers[imageIndex];rbi.renderArea.extent=extent;rbi.clearValueCount=2;rbi.pClearValues=clear;
@@ -354,7 +352,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             push.mode=1;cmdPush(cmd,layout,VK_SHADER_STAGE_VERTEX_BIT,0,sizeof(Push),&push);
             cmdDraw(cmd,72u,treeCounts[level],0,0);
             cmdEndPass(cmd);
-            if(timestampPool)cmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,timestampPool,1);
+            if(timestampPool)cmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,timestampPool,queryBase+1u);
             vr=endCmd(cmd);if(vr!=VK_SUCCESS)return fail("3D end command buffer",vr);
             VkPipelineStageFlags waitStage=VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
             VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};submitInfo.waitSemaphoreCount=1;
@@ -368,7 +366,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             vr=queueIdle(queue);if(vr!=VK_SUCCESS)return fail("3D queue idle",vr);
             if(timestampPool){
                 uint64_t stamps[2]={0,0};
-                VkResult qres=getQueryResults(device,timestampPool,0,2,sizeof(stamps),stamps,sizeof(uint64_t),
+                VkResult qres=getQueryResults(device,timestampPool,queryBase,2,sizeof(stamps),stamps,sizeof(uint64_t),
                                               VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT);
                 if(qres==VK_SUCCESS){
                     uint64_t delta=stamps[1]-stamps[0];
