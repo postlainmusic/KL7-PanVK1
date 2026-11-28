@@ -12,6 +12,7 @@
 #include <vector>
 #include <sys/utsname.h>
 #include "panvk_compute.h"
+#include "panvk_surface.h"
 
 struct ScopedNativeWindow {
     ANativeWindow *window;
@@ -99,6 +100,8 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
     ScopedNativeWindow nativeWindow{jSurface ? ANativeWindow_fromSurface(env, jSurface) : nullptr};
     out << "ANDROID SURFACE: " << (nativeWindow.window ? "ATTACHED" : "UNAVAILABLE") << "\n";
 
+    void *binderHandle = dlopen("libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
+    out << "Binder NDK preload: " << (binderHandle ? "PASS" : "unavailable") << "\n";
     out << "DRIVER FILE\n" << path << "\n";
     void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!handle) {
@@ -157,8 +160,20 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     app.pApplicationName = "KL7 GPU SYSTEM private PanVK runtime";
     app.apiVersion = VK_API_VERSION_1_1;
+    const bool androidSurfaceExtensions =
+        nativeWindow.window &&
+        hasExtension(instanceExtensions, VK_KHR_SURFACE_EXTENSION_NAME) &&
+        hasExtension(instanceExtensions, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME);
+    const char *instanceExts[] = {
+        VK_KHR_SURFACE_EXTENSION_NAME,
+        VK_KHR_ANDROID_SURFACE_EXTENSION_NAME,
+    };
     VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     ci.pApplicationInfo = &app;
+    if (androidSurfaceExtensions) {
+        ci.enabledExtensionCount = 2;
+        ci.ppEnabledExtensionNames = instanceExts;
+    }
     VkInstance instance = VK_NULL_HANDLE;
     VkResult vr = createInstance(&ci, nullptr, &instance);
     out << "PanVK vkCreateInstance: " << vr << "\n";
@@ -166,6 +181,27 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
         dlclose(handle);
         out << "Private PanVK instance creation failed. Stock Android Vulkan remains untouched.";
         return env->NewStringUTF(out.str().c_str());
+    }
+
+    VkSurfaceKHR androidSurface = VK_NULL_HANDLE;
+    auto destroySurface = loadProc<PFN_vkDestroySurfaceKHR>(gipa, instance, "vkDestroySurfaceKHR");
+    auto getSurfaceSupport = loadProc<PFN_vkGetPhysicalDeviceSurfaceSupportKHR>(
+        gipa, instance, "vkGetPhysicalDeviceSurfaceSupportKHR");
+    if (androidSurfaceExtensions) {
+        auto createAndroidSurface = loadProc<PFN_vkCreateAndroidSurfaceKHR>(
+            gipa, instance, "vkCreateAndroidSurfaceKHR");
+        if (createAndroidSurface) {
+            VkAndroidSurfaceCreateInfoKHR surfaceInfo{
+                VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR};
+            surfaceInfo.window = nativeWindow.window;
+            VkResult surfaceResult =
+                createAndroidSurface(instance, &surfaceInfo, nullptr, &androidSurface);
+            out << "vkCreateAndroidSurfaceKHR: " << surfaceResult << "\n";
+        } else {
+            out << "vkCreateAndroidSurfaceKHR: entrypoint unavailable\n";
+        }
+    } else {
+        out << "Android Surface instance extensions: unavailable\n";
     }
 
     auto destroyInstance = loadProc<PFN_vkDestroyInstance>(gipa, instance, "vkDestroyInstance");
@@ -217,14 +253,23 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
             getQueues(physical[i], &qn, qprops);
             uint32_t family = UINT32_MAX;
             for (uint32_t q = 0; q < qn; ++q) {
-                if (qprops[q].queueCount &&
-                    (qprops[q].queueFlags & VK_QUEUE_COMPUTE_BIT)) {
-                    family = q;
-                    break;
+                if (!qprops[q].queueCount ||
+                    !(qprops[q].queueFlags & VK_QUEUE_COMPUTE_BIT))
+                    continue;
+                if (androidSurface) {
+                    if (!(qprops[q].queueFlags & VK_QUEUE_GRAPHICS_BIT) || !getSurfaceSupport)
+                        continue;
+                    VkBool32 presentSupport = VK_FALSE;
+                    VkResult supportResult =
+                        getSurfaceSupport(physical[i], q, androidSurface, &presentSupport);
+                    if (supportResult != VK_SUCCESS || !presentSupport)
+                        continue;
                 }
+                family = q;
+                break;
             }
             if (family == UINT32_MAX) {
-                out << "No graphics/compute queue family found\n";
+                out << "No compatible compute/present queue family found\n";
                 continue;
             }
 
@@ -233,9 +278,23 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
             qi.queueFamilyIndex = family;
             qi.queueCount = 1;
             qi.pQueuePriorities = &priority;
+            const bool androidSwapchainExtensions =
+                androidSurface &&
+                hasExtension(deviceExtensions, VK_KHR_SWAPCHAIN_EXTENSION_NAME) &&
+                hasExtension(deviceExtensions, VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME);
+            const char *deviceExts[] = {
+                VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+                VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME,
+            };
+            out << "Android swapchain extensions enabled: "
+                << (androidSwapchainExtensions ? "YES" : "NO") << "\n";
             VkDeviceCreateInfo di{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
             di.queueCreateInfoCount = 1;
             di.pQueueCreateInfos = &qi;
+            if (androidSwapchainExtensions) {
+                di.enabledExtensionCount = 2;
+                di.ppEnabledExtensionNames = deviceExts;
+            }
             VkDevice device = VK_NULL_HANDLE;
             VkResult dr = createDevice(physical[i], &di, nullptr, &device);
             out << "vkCreateDevice: " << dr << "\n";
@@ -246,12 +305,20 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
                 VkQueue queue = VK_NULL_HANDLE;
                 if (getQueue) getQueue(device, family, 0, &queue);
                 out << "Graphics/compute queue: " << (queue ? "PASS" : "FAIL") << "\n";
-                if (queue) out << runPanvkComputeProbe(gipa, instance, physical[i], device, queue, family, shaderPath, nativeWindow.window);
+                if (queue) {
+                    out << runPanvkComputeProbe(gipa, instance, physical[i], device, queue, family, shaderPath, nativeWindow.window);
+                    if (androidSwapchainExtensions && androidSurface) {
+                        out << runPanvkSurfaceProbe(gipa, instance, physical[i], device, queue,
+                                                    family, androidSurface, nativeWindow.window);
+                    }
+                }
                 if (waitIdle) out << "Device wait idle: " << waitIdle(device) << "\n";
                 if (destroyDevice) destroyDevice(device, nullptr);
             }
         }
     }
+    if (androidSurface && destroySurface)
+        destroySurface(instance, androidSurface, nullptr);
     if (destroyInstance) destroyInstance(instance, nullptr);
     dlclose(handle);
     out << "\nPrivate driver test complete. No system Vulkan files were changed.";

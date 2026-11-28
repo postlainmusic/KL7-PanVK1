@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(kl7probe LANGUAGES C CXX)
-add_library(kl7probe SHARED native-lib.cpp panvk_compute.cpp)
+add_library(kl7probe SHARED native-lib.cpp panvk_compute.cpp panvk_surface.cpp)
 target_compile_definitions(kl7probe PRIVATE VK_USE_PLATFORM_ANDROID_KHR)
 find_library(log-lib log)
 find_library(vulkan-lib vulkan)

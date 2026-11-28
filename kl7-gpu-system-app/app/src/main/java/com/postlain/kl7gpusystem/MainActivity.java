@@ -89,7 +89,7 @@ public final class MainActivity extends Activity {
         page.addView(brand);
 
         TextView phase = new TextView(this);
-        phase.setText("ROOTLESS NATIVE ENGINE  /  ALPHA 0.7");
+        phase.setText("ROOTLESS NATIVE ENGINE  /  ALPHA 0.8");
         phase.setTextColor(Color.rgb(91, 190, 255));
         phase.setTextSize(11);
         phase.setPadding(0, 8, 0, 8);
@@ -121,7 +121,7 @@ public final class MainActivity extends Activity {
                 Color.rgb(91, 220, 170));
 
         TextView note = new TextView(this);
-        note.setText("\nEXPERIMENTAL DEVICE BUILD\nPanVK runs only inside this app. The current display test copies GPU-computed pixels through CPU memory into an Android Surface. This is not a native Vulkan swapchain and does not replace Android's system driver.");
+        note.setText("\nEXPERIMENTAL DEVICE BUILD\nPanVK runs only inside this app. The app now tests a native Android Vulkan Surface + AHardwareBuffer swapchain. The current present backend copies completed AHardwareBuffer pixels into ANativeWindow through CPU memory, so it is not zero-copy and does not replace Android's system driver.");
         note.setTextColor(Color.rgb(145, 160, 180));
         note.setTextSize(12);
         note.setPadding(0, 28, 0, 0);

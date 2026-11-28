@@ -106,6 +106,8 @@ jobs:
       - name: Build native PanVK precompiled shader tools
         run: |
           export LLVM_CONFIG=llvm-config-18
+          export CC="ccache clang-18"
+          export CXX="ccache clang++-18"
           meson setup build-host \
             --prefix="$RUNNER_TEMP/mesa-host" \
             --buildtype=release \
