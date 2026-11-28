@@ -238,8 +238,8 @@ jobs:
           echo "===== EFFECTIVE MESON LINKER OPTIONS ====="
           meson introspect --buildoptions build-android > "$RUNNER_TEMP/meson-buildoptions.json"
           python3 - <<'PY'
-          import json, pathlib, sys
-          options = json.loads(pathlib.Path("$RUNNER_TEMP/meson-buildoptions.json").read_text())
+          import json, os, pathlib, sys
+          options = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / "meson-buildoptions.json").read_text())
           values = {item["name"]: item.get("value") for item in options}
           for key in ("c_link_args", "cpp_link_args"):
               value = values.get(key)
