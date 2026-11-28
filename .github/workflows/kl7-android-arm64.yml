@@ -5,8 +5,15 @@ on:
     branches:
       - kl7-panvk-cloud-build-20261128
     paths:
-      - '**'
+      - 'meson.build'
+      - 'meson_options.txt'
+      - 'src/**'
+      - 'include/**'
+      - 'subprojects/**'
+      - 'kl7-gpu-system-app/**'
       - '.github/workflows/kl7-android-arm64.yml'
+      - 'docs/releases/**'
+      - 'ci/**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -103,6 +110,14 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-34" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
+      - name: Restore host Meson build directory
+        uses: actions/cache@v4
+        with:
+          path: build-host
+          key: kl7-panvk-host-meson-\${{ runner.os }}-\${{ github.run_id }}-\${{ github.run_attempt }}
+          restore-keys: |
+            kl7-panvk-host-meson-\${{ runner.os }}-
+
       - name: Build native PanVK precompiled shader tools
         run: |
           export LLVM_CONFIG=llvm-config-18
@@ -154,6 +169,14 @@ jobs:
           endian = 'little'
           EOF
           cat "$RUNNER_TEMP/android-aarch64.ini"
+
+      - name: Restore Android Meson build directory
+        uses: actions/cache@v4
+        with:
+          path: build-android
+          key: kl7-panvk-android-meson-\${{ runner.os }}-\${{ github.run_id }}-\${{ github.run_attempt }}
+          restore-keys: |
+            kl7-panvk-android-meson-\${{ runner.os }}-
 
       - name: Configure PanVK for TECNO KL7 (Mali-G57 JM / KBase)
         run: |
@@ -326,6 +349,16 @@ jobs:
           base64 --decode kl7-gpu-system-app/app/ci-debug.keystore.b64 > kl7-gpu-system-app/app/ci-debug.keystore
           echo "APP_VERSION_CODE=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
           echo "APK versionCode: $((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
+
+      - name: Restore Android app incremental build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            kl7-gpu-system-app/app/build
+            kl7-gpu-system-app/app/.cxx
+          key: kl7-panvk-apk-build-\${{ runner.os }}-\${{ github.run_id }}-\${{ github.run_attempt }}
+          restore-keys: |
+            kl7-panvk-apk-build-\${{ runner.os }}-
 
       - name: Build KL7 GPU SYSTEM APK with bundled PanVK
         working-directory: kl7-gpu-system-app
