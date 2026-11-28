@@ -87,6 +87,15 @@ jobs:
             -Dinstall-precomp-compiler=true
           meson compile -C build-host
           meson install -C build-host
+          mkdir -p "$RUNNER_TEMP/mesa-host/bin"
+          for tool in mesa_clc vtn_bindgen2; do
+            cat > "$RUNNER_TEMP/mesa-host/bin/$tool" <<'EOF'
+          #!/usr/bin/env sh
+          echo "Unexpected invocation of $tool: OpenCL CLC is intentionally disabled for this PanVK build." >&2
+          exit 127
+          EOF
+            chmod +x "$RUNNER_TEMP/mesa-host/bin/$tool"
+          done
           echo "$RUNNER_TEMP/mesa-host/bin" >> "$GITHUB_PATH"
           find "$RUNNER_TEMP/mesa-host" -maxdepth 4 -type f -print
 
@@ -129,6 +138,7 @@ jobs:
             -Dvulkan-drivers=panfrost \
             -Dpanfrost-kmds=kbase \
             -Dprecomp-compiler=system \
+            -Dmesa-clc=system \
             -Dallow-fallback-for=libdrm
 
       - name: Compile Android ARM64 Vulkan driver
