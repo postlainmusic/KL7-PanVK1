@@ -380,6 +380,6 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
     out << "Extent: " << extent.width << " x " << extent.height << "\n";
     out << "Images: " << swapImageCount << "\n";
     out << "GPU clear + acquire/present frames: " << presented << "/3\n";
-    out << "Present path: AHardwareBuffer -> ANativeWindow CPU copy (not zero-copy)\n";
+    out << "Present path: native Vulkan swapchain image -> FIFO queue present\n";
     return out.str();
 }
