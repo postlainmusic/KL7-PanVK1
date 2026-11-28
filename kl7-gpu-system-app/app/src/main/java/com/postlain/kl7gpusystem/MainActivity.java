@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -111,7 +112,7 @@ public final class MainActivity extends Activity {
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.postlain_master);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);identity.addView(mark,new LinearLayout.LayoutParams(dp(82),dp(82)));
         TextView title=text("Welcome to POSTLAIN LAUNCHER",25,TEXT,true);title.setLetterSpacing(.035f);LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(-2,-2);tl.leftMargin=dp(20);identity.addView(title,tl);
         intro.addView(identity,new FrameLayout.LayoutParams(-2,dp(92),Gravity.CENTER));
-        SegmentedSpinner spinner=new SegmentedSpinner();FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER);sp.topMargin=dp(112);intro.addView(sp,sp);
+        SegmentedSpinner spinner=new SegmentedSpinner();FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER);sp.topMargin=dp(112);intro.addView(spinner,sp);
         playStartupSound();
         handler.postDelayed(()->{logo.animate().translationX(-dp(205)).scaleX(.55f).scaleY(.55f).setDuration(760).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
             identity.animate().alpha(1f).setDuration(720).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();spinner.animate().alpha(1f).setDuration(500).start();},850);
