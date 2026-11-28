@@ -253,8 +253,8 @@ jobs:
           patchelf --set-rpath '$ORIGIN' dist/kl7-panvk-android-arm64/lib64/libdrm.so
           echo "===== VERIFY LIBDRM ELF HASH TABLES ====="
           readelf -d "$LIBDRM" | awk '
-          /\\(HASH\\)/ && !/\\(GNU_HASH\\)/ { sysv=1 }
-          /\\(GNU_HASH\\)/ { gnu=1 }
+          index($0, "(HASH)") && !index($0, "(GNU_HASH)") { sysv=1 }
+          index($0, "(GNU_HASH)") { gnu=1 }
           END {
             if (!sysv || !gnu) {
               print "ERROR: Missing SysV or GNU hash table"
