@@ -79,7 +79,7 @@ jobs:
           meson setup build-host \
             --prefix="$RUNNER_TEMP/mesa-host" \
             --buildtype=release \
-            --strip=true \
+            --strip \
             -Dplatforms= \
             -Dgallium-drivers= \
             -Dvulkan-drivers= \
@@ -119,7 +119,7 @@ jobs:
             --cross-file "$RUNNER_TEMP/android-aarch64.ini" \
             --prefix=/usr \
             --buildtype=release \
-            --strip=true \
+            --strip \
             -Dplatforms=android \
             -Dplatform-sdk-version=34 \
             -Dandroid-stub=true \
