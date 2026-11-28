@@ -79,9 +79,9 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
 
-      - name: Install Android 34 platform and NDK
+      - name: Install Android SDK and NDK for APK packaging
         run: |
-          sdkmanager --install "platforms;android-34" "ndk;27.2.12479018"
+          sdkmanager --install "platforms;android-34" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Build native PanVK precompiled shader tools
         run: |
