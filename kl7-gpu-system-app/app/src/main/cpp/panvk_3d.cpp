@@ -79,6 +79,8 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     auto getModes=reinterpret_cast<PFN_vkGetPhysicalDeviceSurfacePresentModesKHR>(gipa(instance,"vkGetPhysicalDeviceSurfacePresentModesKHR"));
     auto getMemoryProps=reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties>(gipa(instance,"vkGetPhysicalDeviceMemoryProperties"));
     auto getFormatProps=reinterpret_cast<PFN_vkGetPhysicalDeviceFormatProperties>(gipa(instance,"vkGetPhysicalDeviceFormatProperties"));
+    auto getQueueProps=reinterpret_cast<PFN_vkGetPhysicalDeviceQueueFamilyProperties>(gipa(instance,"vkGetPhysicalDeviceQueueFamilyProperties"));
+    auto getPhysicalProps=reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(gipa(instance,"vkGetPhysicalDeviceProperties"));
     LOAD(vkCreateSwapchainKHR,createSwapchain);
     LOAD(vkDestroySwapchainKHR,destroySwapchain);
     LOAD(vkGetSwapchainImagesKHR,getImages);
@@ -120,8 +122,13 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     LOAD(vkCmdSetScissor,cmdScissor);
     LOAD(vkCmdPushConstants,cmdPush);
     LOAD(vkCmdDraw,cmdDraw);
+    LOAD(vkCreateQueryPool,createQueryPool);
+    LOAD(vkDestroyQueryPool,destroyQueryPool);
+    LOAD(vkCmdResetQueryPool,cmdResetQueries);
+    LOAD(vkCmdWriteTimestamp,cmdWriteTimestamp);
+    LOAD(vkGetQueryPoolResults,getQueryResults);
 #undef LOAD
-    if(!getCaps||!getFormats||!getModes||!getMemoryProps||!getFormatProps||!createSwapchain||!destroySwapchain||!getImages||
+    if(!getCaps||!getFormats||!getModes||!getMemoryProps||!getFormatProps||!getQueueProps||!getPhysicalProps||!createSwapchain||!destroySwapchain||!getImages||
        !acquire||!present||!queueIdle||!deviceIdle||!createView||!destroyView||!createImage||
        !destroyImage||!getImageReq||!allocateMemory||!freeMemory||!bindImage||!createRenderPass||
        !destroyRenderPass||!createFramebuffer||!destroyFramebuffer||!createPool||!destroyPool||
@@ -184,6 +191,14 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     std::vector<VkFramebuffer> framebuffers(ic,VK_NULL_HANDLE);
     VkRenderPass renderPass=VK_NULL_HANDLE; VkCommandPool pool=VK_NULL_HANDLE;
     VkSemaphore imageReady=VK_NULL_HANDLE,renderDone=VK_NULL_HANDLE;
+    VkQueryPool timestampPool=VK_NULL_HANDLE;
+    VkPhysicalDeviceProperties physicalProps{}; getPhysicalProps(physical,&physicalProps);
+    uint32_t familyCount=0; getQueueProps(physical,&familyCount,nullptr);
+    std::vector<VkQueueFamilyProperties> familyProps(familyCount);
+    if(familyCount)getQueueProps(physical,&familyCount,familyProps.data());
+    uint32_t timestampBits=(queueFamily<familyCount)?familyProps[queueFamily].timestampValidBits:0;
+    bool timestampEnabled=timestampBits>0&&createQueryPool&&destroyQueryPool&&cmdResetQueries&&cmdWriteTimestamp&&getQueryResults;
+    VkPhysicalDeviceMemoryProperties memoryProps{}; getMemoryProps(physical,&memoryProps);
     VkShaderModule vs=VK_NULL_HANDLE,fs=VK_NULL_HANDLE;
     VkPipelineLayout layout=VK_NULL_HANDLE; VkPipeline pipeline=VK_NULL_HANDLE;
     auto cleanup=[&](){
@@ -196,6 +211,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
         if(pool)destroyPool(device,pool,nullptr);
         if(imageReady)destroySemaphore(device,imageReady,nullptr);
         if(renderDone)destroySemaphore(device,renderDone,nullptr);
+        if(timestampPool)destroyQueryPool(device,timestampPool,nullptr);
         for(auto x:colorViews)if(x)destroyView(device,x,nullptr);
         for(auto x:depthViews)if(x)destroyView(device,x,nullptr);
         for(auto x:depthImages)if(x)destroyImage(device,x,nullptr);
@@ -282,6 +298,17 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     vr=createSemaphore(device,&sem,nullptr,&imageReady);if(vr!=VK_SUCCESS)return fail("3D acquire semaphore",vr);
     vr=createSemaphore(device,&sem,nullptr,&renderDone);if(vr!=VK_SUCCESS)return fail("3D render semaphore",vr);
+    if(timestampEnabled){
+        VkQueryPoolCreateInfo qci{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+        qci.queryType=VK_QUERY_TYPE_TIMESTAMP;qci.queryCount=2;
+        VkResult qvr=createQueryPool(device,&qci,nullptr,&timestampPool);
+        if(qvr!=VK_SUCCESS){timestampEnabled=false;timestampPool=VK_NULL_HANDLE;}
+    }
+    out<<"Timestamp period: "<<physicalProps.limits.timestampPeriod<<" ns | valid bits: "<<timestampBits<<"\n";
+    out<<"Memory heaps:";
+    for(uint32_t h=0;h<memoryProps.memoryHeapCount;h++)
+        out<<" "<<(memoryProps.memoryHeaps[h].size/(1024u*1024u))<<" MiB";
+    out<<"\n";
 
     struct Push { float vp[16]; float time; uint32_t mode,resolution,treeCount; };
     static_assert(sizeof(Push)==80,"push constant size");
@@ -296,6 +323,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     out<<"Levels: LOW -> MEDIUM -> HIGH -> ULTRA, "<<framesPerLevel<<" frames each\n";
     for(uint32_t level=0;level<4;level++){
         std::vector<double> times;times.reserve(framesPerLevel);
+        std::vector<double> gpuTimes;gpuTimes.reserve(framesPerLevel);
         auto levelStart=std::chrono::steady_clock::now();
         uint32_t rendered=0;
         for(uint32_t frame=0;frame<framesPerLevel;frame++){
@@ -306,6 +334,10 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             if(imageIndex>=framebuffers.size())return fail("3D image index invalid",VK_ERROR_OUT_OF_DATE_KHR);
             VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};bi.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
             vr=beginCmd(cmd,&bi);if(vr!=VK_SUCCESS)return fail("3D begin command buffer",vr);
+            if(timestampPool){
+                cmdResetQueries(cmd,timestampPool,0,2);
+                cmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,timestampPool,0);
+            }
             VkClearValue clear[2]{};clear[0].color={{0.39f,0.56f,0.68f,1.0f}};clear[1].depthStencil={1.0f,0};
             VkRenderPassBeginInfo rbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};rbi.renderPass=renderPass;
             rbi.framebuffer=framebuffers[imageIndex];rbi.renderArea.extent=extent;rbi.clearValueCount=2;rbi.pClearValues=clear;
@@ -321,7 +353,9 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             cmdDraw(cmd,resolutions[level]*resolutions[level]*6u,1,0,0);
             push.mode=1;cmdPush(cmd,layout,VK_SHADER_STAGE_VERTEX_BIT,0,sizeof(Push),&push);
             cmdDraw(cmd,72u,treeCounts[level],0,0);
-            cmdEndPass(cmd);vr=endCmd(cmd);if(vr!=VK_SUCCESS)return fail("3D end command buffer",vr);
+            cmdEndPass(cmd);
+            if(timestampPool)cmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,timestampPool,1);
+            vr=endCmd(cmd);if(vr!=VK_SUCCESS)return fail("3D end command buffer",vr);
             VkPipelineStageFlags waitStage=VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
             VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};submitInfo.waitSemaphoreCount=1;
             submitInfo.pWaitSemaphores=&imageReady;submitInfo.pWaitDstStageMask=&waitStage;
@@ -332,6 +366,16 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             p.swapchainCount=1;p.pSwapchains=&swap;p.pImageIndices=&imageIndex;
             vr=present(queue,&p);if(vr!=VK_SUCCESS&&vr!=VK_SUBOPTIMAL_KHR)return fail("3D vkQueuePresentKHR",vr);
             vr=queueIdle(queue);if(vr!=VK_SUCCESS)return fail("3D queue idle",vr);
+            if(timestampPool){
+                uint64_t stamps[2]={0,0};
+                VkResult qres=getQueryResults(device,timestampPool,0,2,sizeof(stamps),stamps,sizeof(uint64_t),
+                                              VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT);
+                if(qres==VK_SUCCESS){
+                    uint64_t delta=stamps[1]-stamps[0];
+                    if(timestampBits<64)delta&=((1ull<<timestampBits)-1ull);
+                    gpuTimes.push_back(static_cast<double>(delta)*physicalProps.limits.timestampPeriod/1000000.0);
+                }
+            }
             auto t1=std::chrono::steady_clock::now();
             times.push_back(std::chrono::duration<double,std::milli>(t1-t0).count());rendered++;
         }
@@ -353,11 +397,20 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
            <<" | avg "<<avg<<" ms | min "<<minFrame<<" | p95 "<<p95<<" | p99 "<<p99
            <<" | max "<<maxFrame<<" ms | triangles "<<terrainTriangles+treeTriangles
            <<" (terrain "<<terrainTriangles<<", trees "<<treeTriangles<<") | instances "<<treeCounts[level]<<"\n";
+        if(gpuTimes.size()==rendered){
+            std::sort(gpuTimes.begin(),gpuTimes.end());
+            double gpuSum=0.0;for(double value:gpuTimes)gpuSum+=value;
+            out<<"  GPU timestamp avg "<<(gpuSum/gpuTimes.size())<<" ms | p95 "
+               <<gpuTimes[static_cast<size_t>((gpuTimes.size()-1)*0.95)]<<" ms | p99 "
+               <<gpuTimes[static_cast<size_t>((gpuTimes.size()-1)*0.99)]<<" ms\n";
+        }else{
+            out<<"  GPU timestamp: unavailable ("<<gpuTimes.size()<<"/"<<rendered<<" samples)\n";
+        }
         allTimes.insert(allTimes.end(),times.begin(),times.end());
     }
     cleanup();
     out<<"3D render result: PASS (real Vulkan graphics pipeline, indexed-by-vertex procedural geometry, depth test)\n";
     out<<"Timing note: FPS includes swapchain acquire, present and queue-idle serialization; it is not an uncapped game FPS or isolated GPU timestamp.\n";
-    out<<"GPU timestamp queries: NOT YET ENABLED\n";
+    out<<"GPU timestamps are hardware queue timestamps when supported; FPS remains end-to-end swapchain throughput.\n";
     return out.str();
 }
