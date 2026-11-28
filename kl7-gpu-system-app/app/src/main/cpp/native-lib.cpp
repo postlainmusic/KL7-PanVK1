@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
+#include <android/dlext.h>
 #include <vulkan/vulkan.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -230,14 +231,66 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
     void *binderHandle = dlopen("libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
     out << "Binder NDK preload: " << (binderHandle ? "PASS" : "unavailable") << "\n";
     out << "DRIVER FILE\n" << path << "\n";
+    out << "Driver file present: " << (access(path.c_str(), R_OK) == 0 ? "YES" : "NO") << "\n";
+
     void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    std::string standardLoadError;
     if (!handle) {
         const char *err = dlerror();
-        out << "LOAD FAILED\n" << (err ? err : "unknown dynamic linker error")
-            << "\n\nThe driver has not yet been packaged into this APK, or Android rejected one of its dependencies.";
+        standardLoadError = err ? err : "unknown dynamic linker error";
+        out << "Standard app namespace: BLOCKED\n" << standardLoadError << "\n";
+        // libhardware is VNDK-SP, not a public app library. Try a dedicated
+        // child namespace sharing Android's exported VNDK namespace. This
+        // does not alter the system linker configuration or vendor driver.
+        using Namespace = struct android_namespace_t;
+        using GetExportedNamespace = Namespace *(*)(const char *);
+        using CreateNamespace = Namespace *(*)(const char *, const char *,
+                                                const char *, uint64_t,
+                                                const char *, Namespace *);
+        auto getExportedNamespace = reinterpret_cast<GetExportedNamespace>(
+            dlsym(RTLD_DEFAULT, "android_get_exported_namespace"));
+        auto createNamespace = reinterpret_cast<CreateNamespace>(
+            dlsym(RTLD_DEFAULT, "android_create_namespace"));
+        out << "Android namespace API: "
+            << ((getExportedNamespace && createNamespace) ? "AVAILABLE" : "UNAVAILABLE") << "\n";
+        Namespace *parentNamespace = getExportedNamespace
+            ? getExportedNamespace("vndk") : nullptr;
+        const char *parentName = "vndk";
+        if (!parentNamespace && getExportedNamespace) {
+            parentNamespace = getExportedNamespace("sphal");
+            parentName = "sphal";
+        }
+        out << "Exported VNDK/SP-HAL namespace: "
+            << (parentNamespace ? parentName : "NOT EXPORTED") << "\n";
+        if (parentNamespace && createNamespace) {
+            Namespace *driverNamespace = createNamespace(
+                "kl7-panvk-runtime", dir, nullptr,
+                static_cast<uint64_t>(ANDROID_NAMESPACE_TYPE_SHARED),
+                nullptr, parentNamespace);
+            out << "Private driver namespace: "
+                << (driverNamespace ? "CREATED" : "DENIED") << "\n";
+            if (driverNamespace) {
+                android_dlextinfo extInfo{};
+                extInfo.flags = ANDROID_DLEXT_USE_NAMESPACE;
+                extInfo.library_namespace = driverNamespace;
+                handle = android_dlopen_ext(path.c_str(), RTLD_NOW | RTLD_LOCAL, &extInfo);
+                if (handle) out << "Namespace driver load: PASS\n";
+                else {
+                    const char *namespaceError = dlerror();
+                    out << "Namespace driver load: FAILED\n"
+                        << (namespaceError ? namespaceError : "unknown linker error") << "\n";
+                }
+            }
+        }
+    }
+    if (!handle) {
+        out << "PANVK LOAD FAILED\n"
+            << "APK contains the driver, but Android did not expose the required platform dependencies.\n"
+            << "Standard namespace error: " << standardLoadError << "\n"
+            << "No system libraries or vendor driver files were modified.";
         return env->NewStringUTF(out.str().c_str());
     }
-    out << "dlopen: PASS\n";
+    out << "PanVK dlopen: PASS\n";
 
     auto negotiate = reinterpret_cast<PFN_IcdNegotiateVersion>(
         dlsym(handle, "vk_icdNegotiateLoaderICDInterfaceVersion"));
