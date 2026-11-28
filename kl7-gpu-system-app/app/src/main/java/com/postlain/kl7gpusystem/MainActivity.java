@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
     private SurfaceView gpuSurface;
     private String computeShaderPath = "", vertexShaderPath = "", fragmentShaderPath = "";
     private String activeTab = "HOME";
+    private ResolveInfo selectedApp;
     private String libraryFilter = "ALL";
     private boolean probeRunning = false, probeRequested = false;
 
@@ -107,7 +108,9 @@ public final class MainActivity extends Activity {
             if (info.activityInfo == null || getPackageName().equals(info.activityInfo.packageName)) continue;
             launchableApps.add(info);
         }
-        Collections.sort(launchableApps, Comparator.comparing(a -> a.loadLabel(getPackageManager()).toString().toLowerCase()));
+        Collections.sort(launchableApps, Comparator.<ResolveInfo, Boolean>comparing(a -> !isGame(a))
+                .thenComparing(a -> a.loadLabel(getPackageManager()).toString().toLowerCase()));
+        if (selectedApp == null && !launchableApps.isEmpty()) selectedApp = launchableApps.get(0);
     }
 
     private void addNavButton(LinearLayout bar, String name) {
@@ -197,7 +200,7 @@ public final class MainActivity extends Activity {
         content.removeAllViews();
         LinearLayout page = page();
         content.addView(page, new FrameLayout.LayoutParams(-1, -1));
-        ResolveInfo featured = launchableApps.isEmpty() ? null : launchableApps.get(0);
+        ResolveInfo featured = selectedApp != null ? selectedApp : (launchableApps.isEmpty() ? null : launchableApps.get(0));
 
         LinearLayout hero = new LinearLayout(this);
         hero.setGravity(Gravity.CENTER_VERTICAL);
@@ -254,10 +257,15 @@ public final class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         page.addView(row, new LinearLayout.LayoutParams(-1, dp(66)));
-        int count = Math.min(5, launchableApps.size());
-        for (int i = 0; i < count; i++) addCompactGame(row, launchableApps.get(i));
+        int count = 0;
+        for (ResolveInfo app : launchableApps) {
+            if (!isGame(app)) continue;
+            if (count == 5) break;
+            addCompactGame(row, app);
+            count++;
+        }
         if (count == 0) {
-            TextView empty = label("No launchable games or apps found yet.", 12, MUTED, false);
+            TextView empty = label("No games detected. Your installed apps are waiting in Library.", 12, MUTED, false);
             row.addView(empty);
         }
     }
@@ -278,7 +286,7 @@ public final class MainActivity extends Activity {
         params.rightMargin = dp(8);
         parent.addView(tile, params);
         tile.setFocusable(true);
-        tile.setOnClickListener(v -> launchApp(app));
+        tile.setOnClickListener(v -> { selectedApp = app; showHome(); });
     }
 
     private void showLibrary() {
