@@ -70,6 +70,21 @@ Premium console restraint: cinematic game-led HOME, editorial streaming layout f
 
 Use the exact canonical master P asset supplied at `appicon/appicon.png`. Never redraw or change its silhouette. Startup sequence remains separate from the console: atmospheric environment, centered P, P shifts left, combined centered identity “Welcome to POSTLAIN LAUNCHER”, segmented circular loader, original synchronized audio. No divider, horizontal bar or percentage.
 
+## PS5 experience benchmark (implementation contract)
+Use the PlayStation 5 home experience as the primary interaction and composition reference. Reproduce the high-level layout and behavior, not Sony source code, trademarks, icons, sounds, or proprietary artwork.
+
+- HOME: full-bleed selected-title background artwork; left-aligned title/metadata/actions; restrained top navigation; horizontally browsable recent-game rail; contextual background changes with the selected title.
+- Artwork: use real user-selected or properly licensed title artwork. Never use an enlarged Android launcher icon as hero art. Allow per-title artwork selection from Android's document picker and persist the URI grant.
+- Navigation: four centered destinations with a clear active indicator; focus and hover states are distinct; focus transitions are animated but restrained.
+- LIBRARY: responsive poster/card grid with dynamic column count derived from available display width; artwork fills card surfaces with legible title overlays. Fallback app icons remain compact and are not represented as cover art.
+- Quick Access: contextual side overlay over the current destination, dismissible without losing page state. Its width must adapt to the current display.
+- SYSTEM: dedicated navigable settings pages and real controls, not informational dialogs masquerading as settings.
+- CINEMA: media-first hero and poster rails, with real indexed media and an actual playback engine before showing playable content.
+- Display: support high-resolution source assets, including 4K artwork, and scale composition using actual window bounds, density and insets. Do not force a 4K render target on a lower-resolution panel; use the device's native display resolution and preserve high-resolution source assets.
+- Responsive acceptance: no fixed six-column grid, no fixed-width overlay that clips, no content hidden by system bars, no controls crowded into the hero, and no stretched/cropped title text. Test the actual landscape window bounds on TECNO KL7.
+
+Visual acceptance is judged against the PS5 experience: spacious composition, confident hierarchy, cinematic artwork, clear focus, minimal chrome, coherent transitions. If the result still reads as a generic Android utility screen, it fails design review even if it compiles.
+
 ## Engineering architecture target
 Separate responsibilities without destabilizing the proven GPU stack:
 - `:app`: Android host, lifecycle, manifest and final APK assembly.
