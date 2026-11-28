@@ -36,7 +36,7 @@ void main() {
     vec3 color = vec3(0.2,0.35,0.18);
 
     if (pc.mode == 0u) {
-        uint res = clamp(pc.terrainResolution, 8u, 128u);
+        uint res = clamp(pc.terrainResolution, 8u, 256u);
         uint cell = uint(gl_VertexIndex) / 6u;
         uint tri = uint(gl_VertexIndex) % 6u;
         const vec2 corners[6] = vec2[6](
