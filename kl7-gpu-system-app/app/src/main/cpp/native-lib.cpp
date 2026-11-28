@@ -214,8 +214,6 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeStockSurfaceReport(
                 out << runPanvk3DBenchmark(instanceGipa, instance, devices[i], device, queue,
                                            family, surface, nativeWindow.window,
                                            vertexShaderPath, fragmentShaderPath);
-                out << runPanvkSurfaceProbe(instanceGipa, instance, devices[i], device, queue,
-                                            family, surface, nativeWindow.window);
             }
             if (queueWaitIdle) queueWaitIdle(device);
             if (destroyDevice) destroyDevice(device, nullptr);
@@ -510,8 +508,6 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
                         out << runPanvk3DBenchmark(gipa, instance, physical[i], device, queue,
                                                    family, androidSurface, nativeWindow.window,
                                                    vertexShaderPath, fragmentShaderPath);
-                        out << runPanvkSurfaceProbe(gipa, instance, physical[i], device, queue,
-                                                    family, androidSurface, nativeWindow.window);
                     } else {
                         out << "3D benchmark skipped: native Android Surface/swapchain unavailable\n";
                     }
