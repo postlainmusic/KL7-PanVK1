@@ -17,8 +17,10 @@ import android.widget.TextView;
 public final class MainActivity extends Activity {
     static { System.loadLibrary("kl7probe"); }
     private native String nativeSystemReport();
+    private native String nativeStockSurfaceReport(Surface surface);
     private native String nativePanvkReport(String nativeLibraryDir, String shaderPath, Surface surface);
 
+    private TextView stockSurfaceStatus;
     private TextView panvkStatus;
     private String shaderPath = "";
     private boolean probeStarted = false;
@@ -64,9 +66,11 @@ public final class MainActivity extends Activity {
         probeStarted = true;
         final String nativeLibraryDir = getApplicationInfo().nativeLibraryDir;
         new Thread(() -> {
-            String report = nativePanvkReport(nativeLibraryDir, shaderPath, surface);
+            String stockReport = nativeStockSurfaceReport(surface);
+            String panvkReport = nativePanvkReport(nativeLibraryDir, shaderPath, surface);
             runOnUiThread(() -> {
-                if (panvkStatus != null) panvkStatus.setText(report);
+                if (stockSurfaceStatus != null) stockSurfaceStatus.setText(stockReport);
+                if (panvkStatus != null) panvkStatus.setText(panvkReport);
             });
         }, "KL7-PanVK-Probe").start();
     }
@@ -115,13 +119,16 @@ public final class MainActivity extends Activity {
 
         section(page, "01  ANDROID BASELINE", nativeSystemReport(), Color.rgb(91, 190, 255));
         shaderPath = installShaderAsset();
-        panvkStatus = section(page, "02  PRIVATE PANVK + SURFACE PROBE",
+        stockSurfaceStatus = section(page, "02  STOCK ANDROID VULKAN + SURFACE",
+                "Waiting for Android Surface to become ready...",
+                Color.rgb(91, 220, 170));
+        panvkStatus = section(page, "03  PRIVATE PANVK + SURFACE PROBE",
                 shaderPath.isEmpty() ? "Compute shader asset missing" :
                         "Waiting for Android Surface to become ready...",
                 Color.rgb(91, 220, 170));
 
         TextView note = new TextView(this);
-        note.setText("\nEXPERIMENTAL DEVICE BUILD\nPanVK runs only inside this app. The app now tests a native Android Vulkan Surface + AHardwareBuffer swapchain. The current present backend copies completed AHardwareBuffer pixels into ANativeWindow through CPU memory, so it is not zero-copy and does not replace Android's system driver.");
+        note.setText("\nEXPERIMENTAL DEVICE BUILD\nPanVK runs only inside this app. Section 02 tests the stock Android Vulkan driver on a native Surface + swapchain. Section 03 separately tests private PanVK. The current present backend copies completed AHardwareBuffer pixels into ANativeWindow through CPU memory, so it is not zero-copy and does not replace Android's system driver.");
         note.setTextColor(Color.rgb(145, 160, 180));
         note.setTextSize(12);
         note.setPadding(0, 28, 0, 0);
