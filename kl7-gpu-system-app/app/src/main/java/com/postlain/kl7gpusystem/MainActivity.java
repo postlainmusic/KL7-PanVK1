@@ -34,14 +34,14 @@ public final class MainActivity extends Activity {
     private static final String KEY_SELECTED_APPS="selected_android_apps";
     private LinearLayout root, nav, footer;
     private FrameLayout stage, overlayHost;
-    private String tab="HOME", filter="GAMES", computePath="", vertexPath="", fragmentPath="";
+    private String tab="HOME", filter="GAMES", computePath="", vertexPath="", fragmentPath="", systemSection="";
     private ResolveInfo selected;
     private int focusIndex=0;
     private boolean quickOpen=false, probeRunning=false, probeRequested=false;
     private SurfaceView gpuSurface;
     private TextView stockStatus, panvkStatus;
 
-    private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private int dp(float n){float scale=getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f);return Math.round(n*getResources().getDisplayMetrics().density*scale);}
     private TextView text(String s,float size,int color,boolean bold){
         TextView v=new TextView(this); v.setText(s); v.setTextSize(size); v.setTextColor(color);
         v.setGravity(Gravity.CENTER_VERTICAL); v.setIncludeFontPadding(false);
@@ -422,25 +422,88 @@ public final class MainActivity extends Activity {
         }
     }
     private void system(){
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(24),dp(54),dp(18));
+        if(!systemSection.isEmpty()){systemDetail();return;}
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(58),dp(24),dp(58),dp(18));
         stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView title=text("SYSTEM",26,TEXT,true);title.setLetterSpacing(.08f);page.addView(title);
-        TextView subtitle=text("MAKE THE CONSOLE YOURS",9,MUTED,true);subtitle.setLetterSpacing(.2f);subtitle.setPadding(0,dp(7),0,dp(18));page.addView(subtitle);
-        ScrollView scroll=new ScrollView(this);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        TextView title=text("SETTINGS",27,TEXT,true);title.setLetterSpacing(.04f);page.addView(title);
+        TextView subtitle=text("CONSOLE PREFERENCES",9,MUTED,true);
+        subtitle.setLetterSpacing(.2f);subtitle.setPadding(0,dp(7),0,dp(18));page.addView(subtitle);
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
+        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
-        settingRow(list,"PERSONALIZATION","Theme, accent, background and motion",()->showInfo("PERSONALIZATION","Theme and visual profiles are being built as persistent settings. The design system will support saved profiles rather than temporary screen-only changes."));
-        settingRow(list,"DISPLAY","Screen layout, animation and fullscreen",()->showInfo("DISPLAY","KL7 Console runs in landscape fullscreen. Display controls will only expose options supported by Android and this device."));
-        settingRow(list,"AUDIO","Startup sound and interface audio",()->{
+        settingRow(list,"PERSONALIZATION","Interface scale and visual preferences",()->openSystemSection("PERSONALIZATION"));
+        settingRow(list,"DISPLAY","Landscape layout, fullscreen and interface scale",()->openSystemSection("DISPLAY"));
+        settingRow(list,"AUDIO","Startup sound",()->openSystemSection("AUDIO"));
+        settingRow(list,"CONTROLLER","Connected input devices and button mapping",()->openSystemSection("CONTROLLER"));
+        settingRow(list,"ANDROID GAMES",selectedPackages.size()+" games selected",()->openSystemSection("ANDROID GAMES"));
+        settingRow(list,"MEDIA SOURCES",getMediaSources().size()+" folders authorized",()->openSystemSection("MEDIA SOURCES"));
+        settingRow(list,"GAME BOOSTER","Supported launch behavior and platform limits",()->openSystemSection("GAME BOOSTER"));
+        settingRow(list,"GRAPHICS & ENGINE","Vulkan and private driver information",()->openSystemSection("GRAPHICS & ENGINE"));
+        settingRow(list,"ABOUT POSTLAIN","Build and device information",()->openSystemSection("ABOUT POSTLAIN"));
+    }
+    private void openSystemSection(String section){systemSection=section;system();}
+    private void systemDetail(){
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(58),dp(20),dp(58),dp(16));
+        stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        TextView back=text("‹   SETTINGS",10,ACCENT,true);back.setLetterSpacing(.12f);
+        back.setFocusable(true);back.setOnClickListener(v->{systemSection="";showTab("SYSTEM");});
+        page.addView(back,new LinearLayout.LayoutParams(-1,dp(30)));
+        TextView title=text(systemSection,25,TEXT,true);title.setPadding(0,dp(8),0,dp(8));page.addView(title);
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
+        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);
+        if("PERSONALIZATION".equals(systemSection)){
+            settingRow(body,"INTERFACE SIZE","Choose a scale that fits the display",()->showScaleChoices());
+            settingRow(body,"GAME ARTWORK","Assign title artwork from HOME",()->{systemSection="";showTab("HOME");});
+        }else if("DISPLAY".equals(systemSection)){
+            TextView note=text("KL7 CONSOLE uses the device's native landscape display mode. High-resolution artwork is retained and scaled to the actual panel resolution. A forced 4K framebuffer is not enabled on a lower-resolution screen.",12,MUTED,false);
+            note.setPadding(0,dp(8),0,dp(18));body.addView(note);
+            settingRow(body,"INTERFACE SCALE","Current: "+Math.round(getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",this::showScaleChoices);
+            settingRow(body,"FULLSCREEN","Immersive fullscreen is active for the console",()->showInfo("FULLSCREEN","Android immersive fullscreen is already enabled for KL7 Console."));
+        }else if("AUDIO".equals(systemSection)){
             boolean enabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true);
-            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply();
-            showInfo("STARTUP SOUND",!enabled?"Startup sound enabled.":"Startup sound disabled.");
-        });
-        settingRow(list,"CONTROLLER","Input devices, navigation and button guide",()->showInfo("CONTROLLER","D-pad / Analog: Navigate\nA / X: Select\nB / Circle: Back\nY / Triangle: Quick Access\nMenu / Options: Quick Access"));
-        settingRow(list,"ANDROID GAMES","Choose which installed apps appear in your library",this::showAndroidAppPicker);
-        settingRow(list,"MEDIA SOURCES",getMediaSources().size()+" authorized folders",this::showMediaSources);
-        settingRow(list,"GAME BOOSTER","Per-game profiles and supported optimizations",()->showInfo("GAME BOOSTER","Per-game profiles will be limited to controls Android permits without root or privileged system access."));
-        settingRow(list,"GRAPHICS & ENGINE","Driver status and diagnostic tools",()->showInfo("GRAPHICS & ENGINE",nativeSystemReport()+"\n\nDiagnostics are kept out of the main System screen."));
-        settingRow(list,"ABOUT POSTLAIN","Version and project information",()->showInfo("POSTLAIN LAUNCHER","KL7 Console Alpha\nTECNO KL7 · Android\nPOSTLAIN"));
+            settingRow(body,"STARTUP SOUND",enabled?"ON  •  plays during the welcome sequence":"OFF  •  welcome sequence is silent",()->{
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply();
+                showTab("SYSTEM");systemSection="AUDIO";showTab("SYSTEM");
+            });
+        }else if("CONTROLLER".equals(systemSection)){
+            int[] ids=android.view.InputDevice.getDeviceIds();
+            if(ids.length==0){TextView empty=text("No external controller detected. Connect a Bluetooth or USB controller and return here.",12,MUTED,false);empty.setPadding(0,dp(12),0,dp(16));body.addView(empty);}
+            for(int id:ids){android.view.InputDevice device=android.view.InputDevice.getDevice(id);if(device!=null){
+                String type=device.isGamepad()||device.isJoystick()?"GAME CONTROLLER":"INPUT DEVICE";
+                settingRow(body,device.getName(),type+"  •  "+device.getDescriptor(),()->showInfo(device.getName(),"Input sources: "+device.getSources()+"\nKeyboard type: "+device.getKeyboardType()));
+            }}
+            settingRow(body,"BUTTON MAP","D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",()->showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys."));
+        }else if("ANDROID GAMES".equals(systemSection)){
+            settingRow(body,"MANAGE LIBRARY",selectedPackages.size()+" selected apps",this::showAndroidAppPicker);
+        }else if("MEDIA SOURCES".equals(systemSection)){
+            settingRow(body,"MANAGE FOLDERS",getMediaSources().size()+" authorized folders",this::showMediaSources);
+            settingRow(body,"ADD VIDEO FOLDER","Grant access to a folder using Android's picker",this::openMediaFolderPicker);
+        }else if("GAME BOOSTER".equals(systemSection)){
+            TextView note=text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12,MUTED,false);
+            note.setPadding(0,dp(10),0,dp(16));body.addView(note);
+            settingRow(body,"LAUNCHER MODE","Immersive console shell is active",()->showInfo("LAUNCHER MODE","KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground."));
+        }else if("GRAPHICS & ENGINE".equals(systemSection)){
+            TextView report=text(nativeSystemReport(),10,Color.rgb(190,205,223),false);
+            report.setGravity(Gravity.TOP|Gravity.LEFT);report.setTextIsSelectable(true);
+            report.setPadding(dp(14),dp(14),dp(14),dp(14));
+            report.setBackground(shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5));body.addView(report,new LinearLayout.LayoutParams(-1,-2));
+        }else if("ABOUT POSTLAIN".equals(systemSection)){
+            TextView about=text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,TEXT,false);
+            about.setPadding(0,dp(14),0,dp(14));body.addView(about);
+        }
+    }
+    private void showScaleChoices(){
+        String[] labels={"90%  COMPACT","100%  STANDARD","110%  LARGE"};
+        float[] values={.9f,1f,1.1f};float current=getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f);
+        int checked=Math.abs(current-.9f)<.01f?0:(Math.abs(current-1.1f)<.01f?2:1);
+        new android.app.AlertDialog.Builder(this).setTitle("INTERFACE SCALE")
+            .setSingleChoiceItems(labels,checked,(dialog,which)->{
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();
+                dialog.dismiss();showTab("SYSTEM");systemSection="DISPLAY";showTab("SYSTEM");
+            }).setNegativeButton("CANCEL",null).show();
     }
     private void settingRow(LinearLayout parent,String heading,String detail,Runnable action){
         LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(18),dp(13),dp(18),dp(13));
