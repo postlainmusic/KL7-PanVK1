@@ -31,11 +31,20 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      - name: Apply KL7 Android surface and swapchain port
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --check patches/kl7/android-surface-swapchain.patch
+          git apply patches/kl7/android-surface-swapchain.patch
+
+
       - name: Install host build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             build-essential \
+            ccache \
             pkg-config \
             python3-pip \
             python3-venv \
@@ -68,6 +77,23 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install 'meson>=1.4,<2' ninja mako pyyaml packaging
+
+      - name: Restore Android compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: kl7-panvk-ccache-${{ runner.os }}-${{ hashFiles('meson.build', 'src/panfrost/**', 'src/vulkan/**', 'src/compiler/**', 'src/util/**', 'include/**') }}
+          restore-keys: |
+            kl7-panvk-ccache-${{ runner.os }}-
+
+      - name: Configure ccache
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.cache/ccache"
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=5G" >> "$GITHUB_ENV"
+          ccache -M 5G
 
       - name: Configure preinstalled Android SDK
         shell: bash
@@ -120,8 +146,8 @@ jobs:
           cat > "$RUNNER_TEMP/android-aarch64.ini" <<EOF
           [binaries]
           ar = '$TOOLCHAIN/llvm-ar'
-          c = ['$TOOLCHAIN/aarch64-linux-android34-clang']
-          cpp = ['$TOOLCHAIN/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+          c = ['ccache', '$TOOLCHAIN/aarch64-linux-android34-clang']
+          cpp = ['ccache', '$TOOLCHAIN/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
           strip = '$TOOLCHAIN/llvm-strip'
           c_ld = 'lld'
           cpp_ld = 'lld'
