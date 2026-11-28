@@ -142,6 +142,9 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     VkSurfaceCapabilitiesKHR caps{};
     VkResult vr=getCaps(physical,surface,&caps);
     if(vr!=VK_SUCCESS){out<<"Surface capabilities: "<<vr<<"\n";return out.str();}
+    if(!(caps.supportedUsageFlags&VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)){
+        out<<"Surface does not support color-attachment swapchain images\n";return out.str();
+    }
     uint32_t fc=0; vr=getFormats(physical,surface,&fc,nullptr);
     if(vr!=VK_SUCCESS||!fc){out<<"Surface format query failed: "<<vr<<"\n";return out.str();}
     std::vector<VkSurfaceFormatKHR> formats(fc);
@@ -149,9 +152,14 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     if(vr!=VK_SUCCESS){out<<"Surface format data failed: "<<vr<<"\n";return out.str();}
     VkSurfaceFormatKHR fmt=formats[0];
     for(auto &f:formats) if(f.format==VK_FORMAT_R8G8B8A8_UNORM||f.format==VK_FORMAT_B8G8R8A8_UNORM){fmt=f;break;}
-    uint32_t mc=0; getModes(physical,surface,&mc,nullptr);
-    std::vector<VkPresentModeKHR> modes(mc); if(mc)getModes(physical,surface,&mc,modes.data());
+    uint32_t mc=0; vr=getModes(physical,surface,&mc,nullptr);
+    if(vr!=VK_SUCCESS||!mc){out<<"Present mode query failed: "<<vr<<"\n";return out.str();}
+    std::vector<VkPresentModeKHR> modes(mc); vr=getModes(physical,surface,&mc,modes.data());
+    if(vr!=VK_SUCCESS){out<<"Present mode list failed: "<<vr<<"\n";return out.str();}
     VkPresentModeKHR mode=VK_PRESENT_MODE_FIFO_KHR;
+    if(std::find(modes.begin(),modes.end(),VK_PRESENT_MODE_FIFO_KHR)==modes.end()){
+        out<<"FIFO present mode unavailable\n";return out.str();
+    }
     if(std::find(modes.begin(),modes.end(),VK_PRESENT_MODE_IMMEDIATE_KHR)!=modes.end()) mode=VK_PRESENT_MODE_IMMEDIATE_KHR;
     else if(std::find(modes.begin(),modes.end(),VK_PRESENT_MODE_MAILBOX_KHR)!=modes.end()) mode=VK_PRESENT_MODE_MAILBOX_KHR;
     VkExtent2D extent=caps.currentExtent;
@@ -174,8 +182,14 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     sci.surface=surface;sci.minImageCount=imageCount;sci.imageFormat=fmt.format;sci.imageColorSpace=fmt.colorSpace;
     sci.imageExtent=extent;sci.imageArrayLayers=1;sci.imageUsage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
     sci.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE;sci.preTransform=caps.currentTransform;
-    sci.compositeAlpha=(caps.supportedCompositeAlpha&VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)?
-        VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR:VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
+    const VkCompositeAlphaFlagBitsKHR alphaCandidates[]={
+        VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR,
+        VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR,VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR};
+    bool alphaFound=false;
+    for(auto candidate:alphaCandidates)if(caps.supportedCompositeAlpha&candidate){
+        sci.compositeAlpha=candidate;alphaFound=true;break;
+    }
+    if(!alphaFound){out<<"No supported composite alpha mode\n";return out.str();}
     sci.presentMode=mode;sci.clipped=VK_TRUE;
     VkSwapchainKHR swap=VK_NULL_HANDLE; vr=createSwapchain(device,&sci,nullptr,&swap);
     if(vr!=VK_SUCCESS){out<<"3D vkCreateSwapchainKHR: "<<vr<<"\n";return out.str();}
