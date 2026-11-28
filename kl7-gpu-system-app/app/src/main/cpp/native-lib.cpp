@@ -190,7 +190,8 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
                 VkQueue queue = VK_NULL_HANDLE;
                 if (getQueue) getQueue(device, family, 0, &queue);
                 out << "Graphics/compute queue: " << (queue ? "PASS" : "FAIL") << "\n";
-                if (queue) out << runPanvkComputeProbe(gipa, instance, physical[i], device, queue, family, shaderPath);\n                if (waitIdle) out << "Device wait idle: " << waitIdle(device) << "\n";
+                if (queue) out << runPanvkComputeProbe(gipa, instance, physical[i], device, queue, family, shaderPath);
+                if (waitIdle) out << "Device wait idle: " << waitIdle(device) << "\n";
                 if (destroyDevice) destroyDevice(device, nullptr);
             }
         }
