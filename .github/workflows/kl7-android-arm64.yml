@@ -114,9 +114,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build-host
-          key: kl7-panvk-host-meson-\${{ runner.os }}-\${{ github.run_id }}-\${{ github.run_attempt }}
+          key: kl7-panvk-host-meson-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            kl7-panvk-host-meson-\${{ runner.os }}-
+            kl7-panvk-host-meson-${{ runner.os }}-
 
       - name: Build native PanVK precompiled shader tools
         run: |
@@ -174,9 +174,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build-android
-          key: kl7-panvk-android-meson-\${{ runner.os }}-\${{ github.run_id }}-\${{ github.run_attempt }}
+          key: kl7-panvk-android-meson-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            kl7-panvk-android-meson-\${{ runner.os }}-
+            kl7-panvk-android-meson-${{ runner.os }}-
 
       - name: Configure PanVK for TECNO KL7 (Mali-G57 JM / KBase)
         run: |
@@ -356,9 +356,9 @@ jobs:
           path: |
             kl7-gpu-system-app/app/build
             kl7-gpu-system-app/app/.cxx
-          key: kl7-panvk-apk-build-\${{ runner.os }}-\${{ github.run_id }}-\${{ github.run_attempt }}
+          key: kl7-panvk-apk-build-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            kl7-panvk-apk-build-\${{ runner.os }}-
+            kl7-panvk-apk-build-${{ runner.os }}-
 
       - name: Build KL7 GPU SYSTEM APK with bundled PanVK
         working-directory: kl7-gpu-system-app
