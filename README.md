@@ -1,7 +1,7 @@
 # KL7 PanVK
 
 [![Android ARM64 Build](https://github.com/postlainmusic/KL7-PanVK1/actions/workflows/kl7-android-arm64.yml/badge.svg?branch=kl7-panvk-cloud-build-20261128)](https://github.com/postlainmusic/KL7-PanVK1/actions/workflows/kl7-android-arm64.yml)
-[![Latest Build](https://img.shields.io/badge/download-latest%20build-blue?logo=githubactions)](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46107456914)
+[![Latest Release](https://img.shields.io/github/v/release/postlainmusic/KL7-PanVK1?include_prereleases&label=latest%20release)](https://github.com/postlainmusic/KL7-PanVK1/releases/latest)
 
 Experimental Mesa PanVK JM build targeting **TECNO KL7 / MediaTek MT6789 / Mali-G57 MC2**.
 
@@ -9,9 +9,9 @@ Experimental Mesa PanVK JM build targeting **TECNO KL7 / MediaTek MT6789 / Mali-
 
 ## Download
 
-**[Open the latest successful GitHub Actions build](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46107456914)**
+**[Download the latest release](https://github.com/postlainmusic/KL7-PanVK1/releases/latest)**
 
-On the run page, scroll to **Artifacts** and download **`kl7-panvk-android-arm64`**. Extract the ZIP on the device for testing.
+On the release page, download **`kl7-panvk-android-arm64.zip`** and **`kl7-panvk-android-arm64.zip.sha256`**. Extract the ZIP on the device for testing.
 
 - Target GPU: Mali-G57 MC2
 - GPU ID: `0x90930010`
