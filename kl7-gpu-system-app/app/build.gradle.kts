@@ -8,12 +8,28 @@ android {
         applicationId = "com.postlain.kl7gpusystem"
         minSdk = 29
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.8.0-alpha"
+        // CI injects a strictly increasing code for every APK build.
+        versionCode = providers.gradleProperty("APP_VERSION_CODE").orElse("8").get().toInt()
+        versionName = "0.8.1-alpha"
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") }
         }
         ndk { abiFilters += "arm64-v8a" }
+    }
+
+    signingConfigs {
+        create("ciDebug") {
+            storeFile = file("ci-debug.keystore")
+            storePassword = "kl7kl7dev"
+            keyAlias = "kl7-ci"
+            keyPassword = "kl7kl7dev"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("ciDebug")
+        }
     }
 
     externalNativeBuild {
