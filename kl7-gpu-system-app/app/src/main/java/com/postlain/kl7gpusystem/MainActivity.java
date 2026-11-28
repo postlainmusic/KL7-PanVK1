@@ -29,6 +29,9 @@ public final class MainActivity extends Activity {
     private static final int BG=Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255);
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final List<ResolveInfo> apps=new ArrayList<>();
+    private final Set<String> selectedPackages=new LinkedHashSet<>();
+    private static final String PREFS="postlain_console";
+    private static final String KEY_SELECTED_APPS="selected_android_apps";
     private LinearLayout root, nav, footer;
     private FrameLayout stage, overlayHost;
     private String tab="HOME", filter="GAMES", computePath="", vertexPath="", fragmentPath="";
@@ -65,10 +68,36 @@ public final class MainActivity extends Activity {
         for(ResolveInfo r:getPackageManager().queryIntentActivities(q,PackageManager.MATCH_ALL)){
             if(r.activityInfo!=null&&!getPackageName().equals(r.activityInfo.packageName))apps.add(r);
         }
-        apps.sort(Comparator.<ResolveInfo,Boolean>comparing(a->!isGame(a)).thenComparing(a->a.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)));
-        if(selected==null&&!apps.isEmpty())selected=firstGame();
+        apps.sort(Comparator.comparing(a->a.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)));
     }
-    private ResolveInfo firstGame(){for(ResolveInfo a:apps)if(isGame(a))return a;return apps.isEmpty()?null:apps.get(0);}
+    private void loadSelectedApps(){
+        selectedPackages.clear();
+        selectedPackages.addAll(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet(KEY_SELECTED_APPS,Collections.emptySet()));
+        selected=null;
+        for(ResolveInfo app:apps)if(selectedPackages.contains(app.activityInfo.packageName)){selected=app;break;}
+    }
+    private void persistSelectedApps(){
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet(KEY_SELECTED_APPS,new HashSet<>(selectedPackages)).apply();
+        selected=null;
+        for(ResolveInfo app:apps)if(selectedPackages.contains(app.activityInfo.packageName)){selected=app;break;}
+    }
+    private List<ResolveInfo> selectedApps(){
+        List<ResolveInfo> result=new ArrayList<>();
+        for(ResolveInfo app:apps)if(selectedPackages.contains(app.activityInfo.packageName))result.add(app);
+        return result;
+    }
+    private ResolveInfo firstGame(){List<ResolveInfo> chosen=selectedApps();return chosen.isEmpty()?null:chosen.get(0);}
+    private void showAndroidAppPicker(){
+        List<String> labels=new ArrayList<>();boolean[] checked=new boolean[apps.size()];
+        for(int i=0;i<apps.size();i++){ResolveInfo app=apps.get(i);labels.add(app.loadLabel(getPackageManager()).toString());checked[i]=selectedPackages.contains(app.activityInfo.packageName);}
+        new android.app.AlertDialog.Builder(this).setTitle("ADD ANDROID APPS")
+            .setMultiChoiceItems(labels.toArray(new String[0]),checked,(dialog,which,isChecked)->{
+                String pkg=apps.get(which).activityInfo.packageName;
+                if(isChecked)selectedPackages.add(pkg);else selectedPackages.remove(pkg);
+            }).setNegativeButton("CANCEL",(d,w)->loadSelectedApps())
+            .setPositiveButton("SAVE LIBRARY",(d,w)->{persistSelectedApps();showTab("HOME");})
+            .setNeutralButton("CLEAR ALL",(d,w)->{selectedPackages.clear();persistSelectedApps();showTab("HOME");}).show();
+    }
     private void immersive(){
         getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
@@ -79,7 +108,7 @@ public final class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
 
     @Override public void onCreate(Bundle state){
-        super.onCreate(state); immersive(); installAssets(); scanApps(); showWelcome();
+        super.onCreate(state); immersive(); installAssets(); scanApps(); loadSelectedApps(); showWelcome();
     }
 
     // Original synthesized startup signature. No copyrighted console audio is used.
@@ -148,7 +177,7 @@ public final class MainActivity extends Activity {
     }
     private void buildNav(){
         nav.removeAllViews();
-        for(String n:new String[]{"HOME","LIBRARY","SYSTEM"}){
+        for(String n:new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}){
             TextView item=text(n,11,n.equals(tab)?TEXT:MUTED,n.equals(tab));item.setGravity(Gravity.CENTER);item.setLetterSpacing(.17f);
             item.setPadding(dp(23),0,dp(23),0);item.setFocusable(true);item.setClickable(true);
             if(n.equals(tab)){item.setBackground(shape(Color.TRANSPARENT,0,0));item.setCompoundDrawables(null,null,null,null);}
@@ -157,7 +186,7 @@ public final class MainActivity extends Activity {
     }
     private void showTab(String name){
         tab=name;quickOpen=false;buildNav();stage.removeAllViews();
-        if("HOME".equals(name))home();else if("LIBRARY".equals(name))library();else system();
+        if("HOME".equals(name))home();else if("CINEMA".equals(name))cinema();else if("LIBRARY".equals(name))library();else system();
         stage.addView(overlayHost,new FrameLayout.LayoutParams(-1,-1));overlayHost.setVisibility(View.GONE);
     }
     private void home(){
@@ -173,7 +202,7 @@ public final class MainActivity extends Activity {
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(dp(300),dp(300),Gravity.RIGHT|Gravity.CENTER_VERTICAL);ap.rightMargin=dp(115);canvas.addView(art,ap);art.setElevation(dp(8));art.setOnClickListener(v->launch(a));}
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(76),0,0,dp(62));
         canvas.addView(info,new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.58f),-1,Gravity.LEFT));
-        TextView over=text(isGame(a)?"FEATURED GAME":"YOUR GAME SPACE",10,ACCENT,true);over.setLetterSpacing(.24f);info.addView(over);
+        TextView over=text(a==null?"YOUR GAME SPACE":"FEATURED TITLE",10,ACCENT,true);over.setLetterSpacing(.24f);info.addView(over);
         TextView title=text(a==null?"YOUR LIBRARY AWAITS":a.loadLabel(getPackageManager()).toString(),44,TEXT,true);title.setMaxLines(2);title.setLetterSpacing(-.02f);title.setPadding(0,dp(12),0,dp(8));info.addView(title);
         TextView desc=text(a==null?"Install a game to begin.":"READY TO PLAY",10,MUTED,true);desc.setLetterSpacing(.18f);info.addView(desc);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,dp(44));al.topMargin=dp(25);info.addView(actions,al);
@@ -181,7 +210,7 @@ public final class MainActivity extends Activity {
         TextView details=text("□  DETAILS",10,TEXT,true);details.setPadding(dp(22),0,0,0);details.setFocusable(true);details.setOnClickListener(v->showGameDetails(a));actions.addView(details);
         TextView recent=text("RECENTLY PLAYED",9,MUTED,true);recent.setLetterSpacing(.2f);FrameLayout.LayoutParams rp=new FrameLayout.LayoutParams(-2,dp(18),Gravity.BOTTOM|Gravity.LEFT);rp.leftMargin=dp(78);rp.bottomMargin=dp(105);canvas.addView(recent,rp);
         LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams rlp=new FrameLayout.LayoutParams(-1,dp(84),Gravity.BOTTOM);rlp.leftMargin=dp(72);rlp.rightMargin=dp(72);rlp.bottomMargin=dp(12);canvas.addView(rail,rlp);
-        int count=0;for(ResolveInfo game:apps){if(!isGame(game))continue;if(count++>=7)break;addRailItem(rail,game,game==a);}if(count==0)rail.addView(text("No games detected",10,MUTED,false));
+        int count=0;for(ResolveInfo game:selectedApps()){if(count++>=7)break;addRailItem(rail,game,game==a);}if(count==0){TextView empty=text("ADD GAMES IN LIBRARY TO START",9,MUTED,true);rail.addView(empty);empty.setOnClickListener(v->showTab("LIBRARY"));}
         play.requestFocus();canvas.setAlpha(0f);canvas.setTranslationY(dp(12));canvas.animate().alpha(1f).translationY(0).setDuration(420).start();
     }
 
@@ -209,11 +238,12 @@ public final class MainActivity extends Activity {
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(25),dp(54),dp(16));stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);page.addView(heading,new LinearLayout.LayoutParams(-1,dp(54)));
         TextView title=text("GAME LIBRARY",23,TEXT,true);title.setLetterSpacing(.08f);heading.addView(title);
-        TextView total=text(String.format(Locale.ROOT,"%02d ITEMS",apps.size()),9,MUTED,true);total.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-1,1);heading.addView(total,tl);
+        TextView total=text(String.format(Locale.ROOT,"%02d SELECTED",selectedPackages.size()),9,MUTED,true);total.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-1,1);heading.addView(total,tl);
         LinearLayout filters=new LinearLayout(this);filters.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams fl=new LinearLayout.LayoutParams(-1,dp(43));fl.bottomMargin=dp(10);page.addView(filters,fl);
-        for(String f:new String[]{"GAMES","ALL APPS"}){TextView b=text(f,9,f.equals(filter)?TEXT:MUTED,true);b.setGravity(Gravity.CENTER);b.setPadding(dp(15),0,dp(15),0);if(f.equals(filter))b.setBackground(shape(Color.rgb(17,34,54),Color.rgb(75,125,173),3));filters.addView(b,new LinearLayout.LayoutParams(-2,-1));b.setFocusable(true);b.setOnClickListener(v->{filter=f;showTab("LIBRARY");});}
+        TextView add=text("+ ADD ANDROID APPS",9,ACCENT,true);add.setPadding(dp(14),0,dp(14),0);add.setGravity(Gravity.CENTER);add.setFocusable(true);add.setOnClickListener(v->showAndroidAppPicker());filters.addView(add,new LinearLayout.LayoutParams(-2,-1));
+        for(String f:new String[]{"GAMES"}){TextView b=text(f,9,f.equals(filter)?TEXT:MUTED,true);b.setGravity(Gravity.CENTER);b.setPadding(dp(15),0,dp(15),0);if(f.equals(filter))b.setBackground(shape(Color.rgb(17,34,54),Color.rgb(75,125,173),3));filters.addView(b,new LinearLayout.LayoutParams(-2,-1));b.setFocusable(true);b.setOnClickListener(v->{filter=f;showTab("LIBRARY");});}
         ScrollView scroll=new ScrollView(this);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));GridLayout grid=new GridLayout(this);grid.setColumnCount(6);scroll.addView(grid);
-        int shown=0;for(ResolveInfo app:apps){if("GAMES".equals(filter)&&!isGame(app))continue;
+        int shown=0;for(ResolveInfo app:selectedApps()){
             LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);tile.setPadding(dp(7),dp(8),dp(7),dp(7));
             ImageView icon=new ImageView(this);icon.setImageDrawable(app.loadIcon(getPackageManager()));icon.setScaleType(ImageView.ScaleType.FIT_CENTER);tile.addView(icon,new LinearLayout.LayoutParams(dp(64),dp(64)));
             TextView name=text(app.loadLabel(getPackageManager()).toString(),10,TEXT,true);name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setPadding(0,dp(9),0,0);tile.addView(name,new LinearLayout.LayoutParams(-1,dp(34)));
@@ -221,7 +251,7 @@ public final class MainActivity extends Activity {
             tile.setFocusable(true);tile.setOnClickListener(v->{selected=app;showGameDetails(app);});
             tile.setOnLongClickListener(v->{selected=app;launch(app);return true;});shown++;
         }
-        if(shown==0){TextView empty=text("No games found. Switch to ALL APPS to browse installed applications.",12,MUTED,false);page.addView(empty);}
+        if(shown==0){TextView empty=text("YOUR LIBRARY IS EMPTY\\nChoose the Android apps you want to include.",12,MUTED,false);page.addView(empty);empty.setOnClickListener(v->showAndroidAppPicker());}
     }
 
     private void system(){
@@ -262,7 +292,7 @@ public final class MainActivity extends Activity {
         quickItem(panel,"CONTINUE HOME",()->{toggleQuick();showTab("HOME");});
         quickItem(panel,"OPEN LIBRARY",()->{toggleQuick();showTab("LIBRARY");});
         quickItem(panel,"SYSTEM & VULKAN",()->{toggleQuick();showTab("SYSTEM");});
-        quickItem(panel,"RESCAN INSTALLED APPS",()->{scanApps();toggleQuick();showTab(tab);});
+        quickItem(panel,"MANAGE ANDROID GAMES",()->{toggleQuick();showAndroidAppPicker();});
         quickItem(panel,"CLOSE QUICK ACCESS",this::toggleQuick);
     }
     private void quickItem(LinearLayout p,String label,Runnable action){TextView t=text(label,11,TEXT,true);t.setPadding(dp(12),0,dp(12),0);t.setBackground(shape(Color.rgb(14,27,43),Color.rgb(31,52,75),3));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(8);p.addView(t,lp);t.setFocusable(true);t.setOnClickListener(v->action.run());}
