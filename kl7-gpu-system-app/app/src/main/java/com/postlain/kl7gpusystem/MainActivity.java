@@ -65,7 +65,7 @@ public final class MainActivity extends Activity {
         page.addView(brand);
 
         TextView phase = new TextView(this);
-        phase.setText("ROOTLESS NATIVE ENGINE  /  ALPHA 0.3");
+        phase.setText("ROOTLESS NATIVE ENGINE  /  ALPHA 0.6");
         phase.setTextColor(Color.rgb(91, 190, 255));
         phase.setTextSize(11);
         phase.setPadding(0, 8, 0, 8);

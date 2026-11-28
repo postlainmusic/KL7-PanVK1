@@ -7,8 +7,8 @@
 #include <cstring>
 #include <sstream>
 #include <string>
+#include <vector>
 #include <sys/utsname.h>
-#include "panvk_compute.h"
 #include "panvk_compute.h"
 
 using PFN_IcdGetInstanceProcAddr = PFN_vkVoidFunction (VKAPI_PTR *)(VkInstance, const char *);
@@ -17,6 +17,13 @@ using PFN_IcdNegotiateVersion = VkResult (VKAPI_PTR *)(uint32_t *);
 template <typename T>
 static T loadProc(PFN_IcdGetInstanceProcAddr gipa, VkInstance instance, const char *name) {
     return reinterpret_cast<T>(gipa(instance, name));
+}
+
+static bool hasExtension(const std::vector<VkExtensionProperties> &extensions, const char *name) {
+    for (const auto &extension : extensions) {
+        if (std::strcmp(extension.extensionName, name) == 0) return true;
+    }
+    return false;
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -113,6 +120,24 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
         return env->NewStringUTF(out.str().c_str());
     }
 
+    auto enumerateInstanceExtensions =
+        loadProc<PFN_vkEnumerateInstanceExtensionProperties>(gipa, VK_NULL_HANDLE,
+                                                             "vkEnumerateInstanceExtensionProperties");
+    std::vector<VkExtensionProperties> instanceExtensions;
+    if (enumerateInstanceExtensions) {
+        uint32_t extensionCount = 0;
+        VkResult extensionResult = enumerateInstanceExtensions(nullptr, &extensionCount, nullptr);
+        if (extensionResult == VK_SUCCESS && extensionCount) {
+            instanceExtensions.resize(extensionCount);
+            extensionResult = enumerateInstanceExtensions(nullptr, &extensionCount, instanceExtensions.data());
+            if (extensionResult == VK_SUCCESS) instanceExtensions.resize(extensionCount);
+            else instanceExtensions.clear();
+        }
+    }
+    out << "ANDROID WSI INSTANCE EXTENSIONS\n";
+    out << "VK_KHR_surface: " << (hasExtension(instanceExtensions, "VK_KHR_surface") ? "YES" : "NO") << "\n";
+    out << "VK_KHR_android_surface: " << (hasExtension(instanceExtensions, "VK_KHR_android_surface") ? "YES" : "NO") << "\n";
+
     auto createInstance = loadProc<PFN_vkCreateInstance>(gipa, VK_NULL_HANDLE, "vkCreateInstance");
     if (!createInstance) {
         out << "ICD does not expose vkCreateInstance\n";
@@ -140,6 +165,9 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
     auto getQueues = loadProc<PFN_vkGetPhysicalDeviceQueueFamilyProperties>(gipa, instance, "vkGetPhysicalDeviceQueueFamilyProperties");
     auto createDevice = loadProc<PFN_vkCreateDevice>(gipa, instance, "vkCreateDevice");
     auto gdpa = loadProc<PFN_vkGetDeviceProcAddr>(gipa, instance, "vkGetDeviceProcAddr");
+    auto enumerateDeviceExtensions =
+        loadProc<PFN_vkEnumerateDeviceExtensionProperties>(gipa, instance,
+                                                           "vkEnumerateDeviceExtensionProperties");
 
     uint32_t count = 0;
     vr = enumerate ? enumerate(instance, &count, nullptr) : VK_ERROR_INITIALIZATION_FAILED;
@@ -153,6 +181,25 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
             getProps(physical[i], &props);
             out << "GPU: " << props.deviceName << "\nVendor: 0x" << std::hex
                 << props.vendorID << "  Device: 0x" << props.deviceID << std::dec << "\n";
+
+            std::vector<VkExtensionProperties> deviceExtensions;
+            if (enumerateDeviceExtensions) {
+                uint32_t extensionCount = 0;
+                VkResult extensionResult = enumerateDeviceExtensions(physical[i], nullptr, &extensionCount, nullptr);
+                if (extensionResult == VK_SUCCESS && extensionCount) {
+                    deviceExtensions.resize(extensionCount);
+                    extensionResult = enumerateDeviceExtensions(physical[i], nullptr, &extensionCount,
+                                                                 deviceExtensions.data());
+                    if (extensionResult == VK_SUCCESS) deviceExtensions.resize(extensionCount);
+                    else deviceExtensions.clear();
+                }
+            }
+            out << "ANDROID WSI DEVICE EXTENSIONS\n";
+            out << "VK_KHR_swapchain: " << (hasExtension(deviceExtensions, "VK_KHR_swapchain") ? "YES" : "NO") << "\n";
+            out << "VK_ANDROID_external_memory_android_hardware_buffer: "
+                << (hasExtension(deviceExtensions, "VK_ANDROID_external_memory_android_hardware_buffer") ? "YES" : "NO") << "\n";
+            out << "VK_ANDROID_native_buffer: "
+                << (hasExtension(deviceExtensions, "VK_ANDROID_native_buffer") ? "YES" : "NO") << "\n";
 
             uint32_t qcount = 0;
             getQueues(physical[i], &qcount, nullptr);
