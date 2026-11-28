@@ -336,7 +336,10 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             vr=beginCmd(cmd,&bi);if(vr!=VK_SUCCESS)return fail("3D begin command buffer",vr);
             const uint32_t queryBase=(level*framesPerLevel+frame)*2u;
             if(timestampPool)cmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,timestampPool,queryBase);
-            VkClearValue clear[2]{};clear[0].color={{0.39f,0.56f,0.68f,1.0f}};clear[1].depthStencil={1.0f,0};
+            VkClearValue clear[2]{};
+            clear[0].color.float32[0]=0.39f;clear[0].color.float32[1]=0.56f;
+            clear[0].color.float32[2]=0.68f;clear[0].color.float32[3]=1.0f;
+            clear[1].depthStencil.depth=1.0f;clear[1].depthStencil.stencil=0;
             VkRenderPassBeginInfo rbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};rbi.renderPass=renderPass;
             rbi.framebuffer=framebuffers[imageIndex];rbi.renderArea.extent=extent;rbi.clearValueCount=2;rbi.pClearValues=clear;
             cmdBeginPass(cmd,&rbi,VK_SUBPASS_CONTENTS_INLINE);
