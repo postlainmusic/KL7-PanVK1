@@ -1,34 +1,46 @@
 # POSTLAIN LAUNCHER Design System
 
 ## Product
-POSTLAIN LAUNCHER is a landscape-first Android gaming console shell for the TECNO KL7. The first release prioritizes the console experience; the separate portrait phone launcher is a later mode.
+POSTLAIN LAUNCHER is a landscape-first Android gaming console shell for the TECNO KL7. The console has exactly three primary destinations: Home, Library, and System. A separate portrait phone-launcher mode is a later phase.
+
+## Approved information architecture
+- **Home:** a cinematic game exhibition. One selected game receives a large hero/poster treatment; the background and featured artwork follow the selected game. A restrained recent/favorite strip supports quick launching.
+- **Library:** the complete collection of installed launchable games and apps. Use a grid gallery with simple category filters (All, Games, Apps). Selecting a tile launches that app.
+- **System:** device settings and system/graphics diagnostics. Benchmark tooling belongs here, never on the Home landing screen.
+- No Games tab, no Store tab, and no fourth primary destination.
+
+## Navigation and input
+- Three navigation items, centered in the top bar: Home / Library / System.
+- The POSTLAIN emblem appears once, small, at the top-left. The approved master P silhouette must be reused unchanged; effects may vary, geometry may not.
+- Keep the bottom controller guide visible: Cross Select, Circle Back, Triangle Options, Square Details. Touch must provide equivalent actions.
+- Landscape fullscreen console experience. D-pad/keyboard focus and Bluetooth controller support are first-class; touch targets remain comfortable.
+- Back from Library or System returns Home.
 
 ## Visual direction
-A quiet, cinematic midnight environment with cold luminous blue, indigo-violet accents, glass-dark surfaces, restrained linework, and a custom POSTLAIN orbital P mark. The signature is the boot sequence: a low-frequency original startup tone, expanding light rings, a precise monogram reveal, then the console hub.
+A quiet, cinematic midnight environment with cold luminous blue and indigo-violet accents, glass-dark surfaces, restrained linework, and generous negative space. The Home hero is the signature surface: atmospheric depth and a large game-led composition. Library is a clean, legible gallery. System is deliberately utilitarian and calm.
 
 ## Tokens
-- Void: #03060E
-- Deep navy: #07131F
-- Panel: #0D1728
-- Elevated panel: #142743
-- Ice blue: #77C9FF
-- Signal blue: #306FB7
+- Void: #040810
+- Deep navy: #0A1323
+- Panel: #0B1423
+- Elevated panel: #162B44
+- Ice blue: #69BEFF
+- Signal blue: #25679F
 - Violet: #8E8BFF
-- Primary text: #FFFFFF
-- Secondary text: #9DB1CD
-- Utility text: #6E94C3
+- Primary text: #F4F8FF
+- Secondary text: #91A4BE
 
 ## Typography
-- Display: Android sans-serif-light, used for the boot wordmark and hero headline.
+- Display: Android sans-serif with bold, compact headlines and deliberate tracking.
 - Interface: sans-serif-medium for navigation and actions.
-- Metadata: sans-serif with restrained tracking.
+- Metadata: restrained sans-serif labels with increased tracking.
 
-## Layout and behavior
-- Landscape immersive console shell.
-- Persistent left navigation: Home, Library, System.
-- Home hero plus recently added games.
-- Library discovers installed launcher activities and launches selected apps.
-- System shows device profile; booster and deeper controls are future work.
-- D-pad focus uses native focusable controls; touch remains supported.
-- Back from a secondary page returns Home.
-- The startup intro runs at launch and is paired with an original synthesized sound signature.
+## Motion and startup
+- Startup is a separate cinematic sequence, not a persistent console banner.
+- Preserve the exact approved metallic silver P mark from the user's reference image. Do not invent a replacement mark or substitute the current approximate vector.
+- Sequence: moving high-quality sci-fi environment; P alone at center; P moves left as “Welcome to POSTLAIN LAUNCHER” appears to its right, with the combined group centered; no divider; custom segmented circular loading animation below.
+- Startup sound must be original and synchronized. No copied PlayStation/EA audio.
+- Console transitions combine subtle crossfades with restrained camera/depth movement. Avoid excessive motion.
+
+## Current implementation boundary
+The first functional shell establishes the three destinations, installed-app discovery/launching, a grid gallery, and moves GPU diagnostics into System. The approved master-logo source artwork and final cinematic startup/background media must be integrated from the exact user-provided assets before the startup sequence is considered complete. Do not approximate those brand assets.
