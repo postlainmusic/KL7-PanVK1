@@ -142,7 +142,7 @@ public final class MainActivity extends Activity {
         TextView title=text("Welcome to POSTLAIN LAUNCHER",25,TEXT,true);title.setLetterSpacing(.035f);LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(-2,-2);tl.leftMargin=dp(20);identity.addView(title,tl);
         intro.addView(identity,new FrameLayout.LayoutParams(-2,dp(92),Gravity.CENTER));
         SegmentedSpinner spinner=new SegmentedSpinner();FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER);sp.topMargin=dp(112);intro.addView(spinner,sp);
-        playStartupSound();
+        if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true))playStartupSound();
         handler.postDelayed(()->{logo.animate().translationX(-dp(205)).scaleX(.55f).scaleY(.55f).setDuration(760).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
             identity.animate().alpha(1f).setDuration(720).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();spinner.animate().alpha(1f).setDuration(500).start();},850);
         handler.postDelayed(()->intro.animate().alpha(0f).setDuration(620).withEndAction(()->{buildConsole();showTab("HOME");}).start(),3900);
@@ -192,19 +192,17 @@ public final class MainActivity extends Activity {
     private void home(){
         FrameLayout canvas=new FrameLayout(this);canvas.setBackgroundColor(Color.rgb(2,5,10));stage.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
         ResolveInfo a=selected!=null?selected:firstGame();
-        if(a!=null){ImageView bg=new ImageView(this);bg.setImageDrawable(a.loadIcon(getPackageManager()));bg.setScaleType(ImageView.ScaleType.CENTER_CROP);bg.setAlpha(.58f);
-            if(android.os.Build.VERSION.SDK_INT>=31)bg.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(34),dp(34),Shader.TileMode.CLAMP));
-            canvas.addView(bg,new FrameLayout.LayoutParams(-1,-1));}
+        // Do not upscale an application icon and present it as game artwork.
+        // Real cover art support is handled by the content metadata layer.
         View shade=new View(this){Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();
             p.setShader(new LinearGradient(0,0,w*.82f,h,new int[]{Color.rgb(2,5,10),Color.argb(235,2,5,10),Color.argb(70,2,5,10),Color.rgb(2,5,10)},new float[]{0f,.48f,.8f,1f},Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);}};
         canvas.addView(shade,new FrameLayout.LayoutParams(-1,-1));
-        if(a!=null){ImageView art=new ImageView(this);art.setImageDrawable(a.loadIcon(getPackageManager()));art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(dp(300),dp(300),Gravity.RIGHT|Gravity.CENTER_VERTICAL);ap.rightMargin=dp(115);canvas.addView(art,ap);art.setElevation(dp(8));art.setOnClickListener(v->launch(a));}
+        // App icons remain small identity markers in the library rail, never fake hero posters.
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(76),0,0,dp(62));
         canvas.addView(info,new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.58f),-1,Gravity.LEFT));
         TextView over=text(a==null?"YOUR GAME SPACE":"FEATURED TITLE",10,ACCENT,true);over.setLetterSpacing(.24f);info.addView(over);
         TextView title=text(a==null?"YOUR LIBRARY AWAITS":a.loadLabel(getPackageManager()).toString(),44,TEXT,true);title.setMaxLines(2);title.setLetterSpacing(-.02f);title.setPadding(0,dp(12),0,dp(8));info.addView(title);
-        TextView desc=text(a==null?"Install a game to begin.":"READY TO PLAY",10,MUTED,true);desc.setLetterSpacing(.18f);info.addView(desc);
+        TextView desc=text(a==null?"CHOOSE THE GAMES YOU WANT IN YOUR LIBRARY":"READY TO PLAY",10,MUTED,true);desc.setLetterSpacing(.18f);info.addView(desc);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,dp(44));al.topMargin=dp(25);info.addView(actions,al);
         TextView play=text("✕   PLAY NOW",11,TEXT,true);play.setGravity(Gravity.CENTER);play.setPadding(dp(18),0,dp(18),0);play.setBackground(shape(Color.rgb(31,91,143),Color.rgb(103,171,225),2));play.setFocusable(true);play.setOnClickListener(v->{if(a!=null)launch(a);});actions.addView(play,new LinearLayout.LayoutParams(-2,-1));
         TextView details=text("□  DETAILS",10,TEXT,true);details.setPadding(dp(22),0,0,0);details.setFocusable(true);details.setOnClickListener(v->showGameDetails(a));actions.addView(details);
@@ -315,7 +313,7 @@ public final class MainActivity extends Activity {
         TextView h=text(heading,11,TEXT,true);h.setLetterSpacing(.12f);row.addView(h);
         TextView d=text(detail,9,MUTED,false);d.setPadding(0,dp(5),0,0);row.addView(d);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);parent.addView(row,lp);
-        row.setOnClickListener(v->action.run());row.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5));
+        row.setOnClickListener(v->action.run());row.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5)));
     }
     private void showInfo(String title,String message){
         new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("DONE",null).show();
