@@ -5,7 +5,7 @@
 
 Experimental Mesa PanVK JM build targeting **TECNO KL7 / MediaTek MT6789 / Mali-G57 MC2**.
 
-> **Status:** CI build and package completed. Physical-device Vulkan runtime validation is still pending. This is not yet a confirmed working replacement for the stock vendor driver.
+> **Status:** Experimental PanVK build has passed real compute-shader execution and offscreen graphics rasterization on a physical TECNO KL7 (Mali-G57 MC2). This is not a Vulkan-conformant driver and is not a validated replacement for the stock vendor driver. Swapchain/presentation and application compatibility remain unverified.
 
 ## Download
 
@@ -35,13 +35,19 @@ SHA-256:
 | Android ARM64 compilation | Passed |
 | Package and ELF inspection | Passed |
 | ICD manifest packaging | Passed |
-| KL7 KBase device access | Not yet tested |
-| Vulkan device creation on KL7 | Not yet tested |
-| GPU job submission on KL7 | Not yet tested |
+| KL7 `/dev/mali0` access | Passed |
+| Vulkan physical-device detection | Passed (Mali-G57 MC2, ID `0x90930010`) |
+| Logical device and queue creation | Passed |
+| Empty queue submission and fence wait | Passed |
+| Real compute shader + storage-buffer readback | Passed; 10/10 repeated runs |
+| Offscreen graphics pipeline + triangle rasterization | Passed; 10/10 repeated runs; 4,096/4,096 pixels verified |
+| Sequential mixed compute + graphics workload | Passed; 10/10 rounds |
+| Swapchain / display presentation | Not tested; `VK_KHR_swapchain` unavailable in this test configuration |
+| Vulkan Conformance Test | Not run; driver reports non-conformant status |
 
 ## Safety
 
-This is a **development/test package**, not a flashable ZIP or automatic installer. Do not overwrite Android system or vendor Vulkan libraries. Device-side KBase ABI compatibility, permissions, Vulkan device creation, and actual GPU job submission must be validated on the target phone first.
+This is a **development/test package**, not a flashable ZIP or automatic installer. Do not overwrite Android system or vendor Vulkan libraries. Runtime results apply only to the tested KL7 device, software build, and workloads; they do not establish Vulkan conformance, swapchain support, thermal stability, or compatibility with arbitrary Android applications.
 
 ## Build
 
