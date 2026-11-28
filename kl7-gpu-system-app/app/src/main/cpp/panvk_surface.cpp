@@ -1,6 +1,7 @@
 #include "panvk_surface.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <sstream>
 #include <vector>
@@ -307,8 +308,11 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
     if (result != VK_SUCCESS)
         return fail("vkCreateSemaphore(render)", result);
 
+    constexpr uint32_t kStressFrameTarget = 1000;
     uint32_t presented = 0;
-    for (uint32_t frame = 0; frame < 3; frame++) {
+    uint32_t suboptimalCount = 0;
+    const auto stressStart = std::chrono::steady_clock::now();
+    for (uint32_t frame = 0; frame < kStressFrameTarget; frame++) {
         if (frame > 0) {
             result = resetCommandPool(device, commandPool, 0);
             if (result != VK_SUCCESS)
@@ -320,6 +324,7 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
                                   acquireSemaphore, VK_NULL_HANDLE, &imageIndex);
         if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
             return fail("vkAcquireNextImageKHR", result);
+        if (result == VK_SUBOPTIMAL_KHR) suboptimalCount++;
         if (imageIndex >= framebuffers.size())
             return fail("acquired image index out of range", VK_ERROR_OUT_OF_DATE_KHR);
 
@@ -368,18 +373,28 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
         result = queuePresent(queue, &present);
         if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
             return fail("vkQueuePresentKHR", result);
+        if (result == VK_SUBOPTIMAL_KHR) suboptimalCount++;
         result = queueWaitIdle(queue);
         if (result != VK_SUCCESS)
             return fail("vkQueueWaitIdle", result);
         presented++;
     }
 
+    const auto stressEnd = std::chrono::steady_clock::now();
+    const double elapsedMs = std::chrono::duration<double, std::milli>(stressEnd - stressStart).count();
+    const double fps = elapsedMs > 0.0 ? (static_cast<double>(presented) * 1000.0 / elapsedMs) : 0.0;
+    const double avgFrameMs = presented ? (elapsedMs / static_cast<double>(presented)) : 0.0;
     cleanup();
     out << "Swapchain: PASS\n";
     out << "Format: VK_FORMAT_R8G8B8A8_UNORM\n";
     out << "Extent: " << extent.width << " x " << extent.height << "\n";
     out << "Images: " << swapImageCount << "\n";
-    out << "GPU clear + acquire/present frames: " << presented << "/3\n";
+    out << "Stress target: " << kStressFrameTarget << " frames\n";
+    out << "GPU clear + acquire/present frames: " << presented << "/" << kStressFrameTarget << "\n";
+    out << "Suboptimal results: " << suboptimalCount << "\n";
+    out << "Elapsed: " << elapsedMs << " ms\n";
+    out << "Average frame time: " << avgFrameMs << " ms\n";
+    out << "Measured throughput: " << fps << " frames/sec (includes FIFO present + queue idle)\n";
     out << "Present path: native Vulkan swapchain image -> FIFO queue present\n";
     return out.str();
 }
