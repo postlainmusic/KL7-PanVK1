@@ -280,7 +280,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     VkShaderModuleCreateInfo sm{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};sm.codeSize=vcode.size()*4;sm.pCode=vcode.data();
     vr=createShader(device,&sm,nullptr,&vs);if(vr!=VK_SUCCESS)return fail("3D vertex shader",vr);
     sm.codeSize=fcode.size()*4;sm.pCode=fcode.data();vr=createShader(device,&sm,nullptr,&fs);if(vr!=VK_SUCCESS)return fail("3D fragment shader",vr);
-    VkPushConstantRange pcr{};pcr.stageFlags=VK_SHADER_STAGE_VERTEX_BIT;pcr.offset=0;pcr.size=80;
+    VkPushConstantRange pcr{};pcr.stageFlags=VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT;pcr.offset=0;pcr.size=84;
     VkPipelineLayoutCreateInfo pli{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};pli.pushConstantRangeCount=1;pli.pPushConstantRanges=&pcr;
     vr=createLayout(device,&pli,nullptr,&layout);if(vr!=VK_SUCCESS)return fail("3D pipeline layout",vr);
     VkPipelineShaderStageCreateInfo stages[2]{};
@@ -325,10 +325,11 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
         out<<" "<<(memoryProps.memoryHeaps[h].size/(1024u*1024u))<<" MiB";
     out<<"\n";
 
-    struct Push { float vp[16]; float time; uint32_t mode,resolution,treeCount; };
-    static_assert(sizeof(Push)==80,"push constant size");
+    struct Push { float vp[16]; float time; uint32_t mode,resolution,treeCount,complexity; };
+    static_assert(sizeof(Push)==84,"push constant size");
     const uint32_t resolutions[4]={32,64,128,256};
     const uint32_t treeCounts[4]={100,400,1024,2500};
+    const uint32_t shaderComplexity[4]={1,4,8,16};
     const char* labels[4]={"LOW","MEDIUM","HIGH","ULTRA"};
     std::vector<double> allTimes;
     out<<"Scene: procedural forest valley / dynamic camera / depth-tested 3D\n";
@@ -363,7 +364,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
             const float seconds=static_cast<float>(level*framesPerLevel+frame)/60.0f;
             Push push{};auto matrix=viewProjection(static_cast<float>(extent.width)/static_cast<float>(extent.height),seconds);
             std::copy(matrix.begin(),matrix.end(),push.vp);push.time=seconds;
-            push.mode=0;push.resolution=resolutions[level];push.treeCount=treeCounts[level];
+            push.mode=0;push.resolution=resolutions[level];push.treeCount=treeCounts[level];push.complexity=shaderComplexity[level];
             cmdPush(cmd,layout,VK_SHADER_STAGE_VERTEX_BIT,0,sizeof(Push),&push);
             cmdDraw(cmd,resolutions[level]*resolutions[level]*6u,1,0,0);
             push.mode=1;cmdPush(cmd,layout,VK_SHADER_STAGE_VERTEX_BIT,0,sizeof(Push),&push);
