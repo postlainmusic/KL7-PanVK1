@@ -265,7 +265,7 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
         if (parentNamespace && createNamespace) {
             Namespace *driverNamespace = createNamespace(
                 "kl7-panvk-runtime", dir, nullptr,
-                static_cast<uint64_t>(ANDROID_NAMESPACE_TYPE_SHARED),
+                static_cast<uint64_t>(2) // Bionic ANDROID_NAMESPACE_TYPE_SHARED,
                 nullptr, parentNamespace);
             out << "Private driver namespace: "
                 << (driverNamespace ? "CREATED" : "DENIED") << "\n";
