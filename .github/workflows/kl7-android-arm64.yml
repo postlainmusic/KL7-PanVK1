@@ -230,9 +230,25 @@ jobs:
             -Dprecomp-compiler=system \
             -Dmesa-clc=system \
             -Dallow-fallback-for=libdrm
+          # Set linker arguments explicitly through Meson's CLI as well as
+          # the cross file. Then inspect Meson's canonical build-option JSON.
+          meson configure build-android \
+            -Dc_link_args=-Wl,--hash-style=both \
+            -Dcpp_link_args=-Wl,--hash-style=both
           echo "===== EFFECTIVE MESON LINKER OPTIONS ====="
-          meson configure build-android | grep -E '^(c_link_args|cpp_link_args)'
-          meson configure build-android | grep -E '^(c_link_args|cpp_link_args)' | grep -F -- '-Wl,--hash-style=both'
+          meson introspect --buildoptions build-android > "$RUNNER_TEMP/meson-buildoptions.json"
+          python3 - <<'PY'
+          import json, pathlib, sys
+          options = json.loads(pathlib.Path("$RUNNER_TEMP/meson-buildoptions.json").read_text())
+          values = {item["name"]: item.get("value") for item in options}
+          for key in ("c_link_args", "cpp_link_args"):
+              value = values.get(key)
+              print(f"{key} = {value!r}")
+              if not value or "-Wl,--hash-style=both" not in value:
+                  print(f"ERROR: {key} missing required Android ELF hash flags")
+                  sys.exit(1)
+          print("PASS: Meson linker options contain both SysV and GNU hash flags")
+          PY
 
       - name: Compile Android ARM64 Vulkan driver
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
