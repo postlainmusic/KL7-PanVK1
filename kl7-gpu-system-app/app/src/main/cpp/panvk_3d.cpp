@@ -285,8 +285,8 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
 
     struct Push { float vp[16]; float time; uint32_t mode,resolution,treeCount; };
     static_assert(sizeof(Push)==80,"push constant size");
-    const uint32_t resolutions[4]={24,48,80,112};
-    const uint32_t treeCounts[4]={64,196,400,784};
+    const uint32_t resolutions[4]={32,64,128,256};
+    const uint32_t treeCounts[4]={100,400,1024,2500};
     const char* labels[4]={"LOW","MEDIUM","HIGH","ULTRA"};
     const uint32_t framesPerLevel=120;
     std::vector<double> allTimes;
