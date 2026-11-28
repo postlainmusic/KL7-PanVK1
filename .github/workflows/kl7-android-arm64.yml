@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - kl7-panvk-cloud-build-20261128
     paths:
       - 'meson.build'
       - 'meson_options.txt'
@@ -42,7 +43,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: dist/kl7-panvk-android-arm64
-          key: kl7-panvk-driver-v3-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
+          key: kl7-panvk-driver-v4-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
 
       - name: Install shader compiler
         run: |
@@ -96,9 +97,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: kl7-panvk-ccache-${{ runner.os }}-${{ hashFiles('meson.build', 'src/panfrost/**', 'src/vulkan/**', 'src/compiler/**', 'src/util/**', 'include/**') }}
+          key: kl7-panvk-ccache-v2-${{ runner.os }}-ndk27.2-clang18-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
           restore-keys: |
-            kl7-panvk-ccache-${{ runner.os }}-
+            kl7-panvk-ccache-v2-${{ runner.os }}-ndk27.2-clang18-
 
       - name: Configure ccache
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
@@ -108,7 +109,8 @@ jobs:
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
           echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=5G" >> "$GITHUB_ENV"
-          ccache -M 5G
+          ccache -M 8G
+          ccache -z
 
       - name: Configure preinstalled Android SDK
         shell: bash
@@ -135,9 +137,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build-host
-          key: kl7-panvk-host-meson-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: kl7-panvk-host-meson-v2-${{ runner.os }}-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
           restore-keys: |
-            kl7-panvk-host-meson-${{ runner.os }}-
+            kl7-panvk-host-meson-v2-${{ runner.os }}-
 
       - name: Build native PanVK precompiled shader tools
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
@@ -145,18 +147,29 @@ jobs:
           export LLVM_CONFIG=llvm-config-18
           export CC="ccache clang-18"
           export CXX="ccache clang++-18"
-          meson setup build-host \
-            --prefix="$RUNNER_TEMP/mesa-host" \
-            --buildtype=release \
-            --strip \
-            -Dplatforms= \
-            -Dgallium-drivers= \
-            -Dvulkan-drivers= \
-            -Dtools=panfrost \
-            -Dllvm=enabled \
-            -Dmesa-clc=enabled \
-            -Dinstall-mesa-clc=true \
+          HOST_ARGS=(
+            --prefix="$RUNNER_TEMP/mesa-host"
+            --buildtype=release
+            --strip
+            -Dplatforms=
+            -Dgallium-drivers=
+            -Dvulkan-drivers=
+            -Dtools=panfrost
+            -Dllvm=enabled
+            -Dmesa-clc=enabled
+            -Dinstall-mesa-clc=true
             -Dinstall-precomp-compiler=true
+          )
+          if [ -f build-host/meson-private/coredata.dat ]; then
+            echo "Reusing cached host Meson build directory"
+            if ! meson setup build-host --reconfigure "${HOST_ARGS[@]}"; then
+              echo "Cached host configuration incompatible; rebuilding build directory"
+              rm -rf build-host
+              meson setup build-host "${HOST_ARGS[@]}"
+            fi
+          else
+            meson setup build-host "${HOST_ARGS[@]}"
+          fi
           meson compile -C build-host
           meson install -C build-host
           echo "$RUNNER_TEMP/mesa-host/bin" >> "$GITHUB_PATH"
@@ -184,7 +197,8 @@ jobs:
           NDK="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
           test -x "$TOOLCHAIN/aarch64-linux-android34-clang"
-          cat > "$RUNNER_TEMP/android-aarch64.ini" <<EOF
+          CROSS_FILE="$GITHUB_WORKSPACE/.kl7-android-aarch64.ini"
+          cat > "$CROSS_FILE" <<EOF
           [binaries]
           ar = '$TOOLCHAIN/llvm-ar'
           c = ['ccache', '$TOOLCHAIN/aarch64-linux-android34-clang']
@@ -203,43 +217,55 @@ jobs:
           cpu = 'armv8'
           endian = 'little'
           EOF
-          cat "$RUNNER_TEMP/android-aarch64.ini"
+          echo "Stable Meson cross file: $CROSS_FILE"
+          cat "$CROSS_FILE"
 
       - name: Restore Android Meson build directory
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: build-android
-          key: kl7-panvk-android-meson-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: kl7-panvk-android-meson-v2-${{ runner.os }}-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
           restore-keys: |
-            kl7-panvk-android-meson-${{ runner.os }}-
+            kl7-panvk-android-meson-v2-${{ runner.os }}-
 
       - name: Configure PanVK for TECNO KL7 (Mali-G57 JM / KBase)
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
-          # The restored Meson build directory may retain an older cross-file
-          # configuration. Recreate it so the Android linker hash flags below
-          # are guaranteed to take effect for every shared library.
-          rm -rf build-android
-          meson setup build-android \
-            --cross-file "$RUNNER_TEMP/android-aarch64.ini" \
-            --prefix=/usr \
-            --buildtype=release \
-            --strip \
-            -Dplatforms=android \
-            -Dplatform-sdk-version=34 \
-            -Dandroid-stub=true \
-            -Dandroid-libbacktrace=disabled \
-            -Degl=disabled \
-            -Dgallium-drivers= \
-            -Dvulkan-drivers=panfrost \
-            -Dpanfrost-kmds=kbase,panthor \
-            -Dprecomp-compiler=system \
-            -Dmesa-clc=system \
+          CROSS_FILE="$GITHUB_WORKSPACE/.kl7-android-aarch64.ini"
+          ANDROID_ARGS=(
+            --cross-file "$CROSS_FILE"
+            --prefix=/usr
+            --buildtype=release
+            --strip
+            -Dplatforms=android
+            -Dplatform-sdk-version=34
+            -Dandroid-stub=true
+            -Dandroid-libbacktrace=disabled
+            -Degl=disabled
+            -Dgallium-drivers=
+            -Dvulkan-drivers=panfrost
+            -Dpanfrost-kmds=kbase,panthor
+            -Dprecomp-compiler=system
+            -Dmesa-clc=system
             -Dallow-fallback-for=libdrm
+          )
+          if [ -f build-android/meson-private/coredata.dat ]; then
+            echo "Reusing cached Android Meson build directory"
+            if ! meson setup build-android --reconfigure "${ANDROID_ARGS[@]}"; then
+              echo "Cached Android configuration incompatible; rebuilding build directory"
+              rm -rf build-android
+              meson setup build-android "${ANDROID_ARGS[@]}"
+            fi
+          else
+            meson setup build-android "${ANDROID_ARGS[@]}"
+          fi
           # Set linker arguments explicitly through Meson's CLI as well as
           # the cross file. Then inspect Meson's canonical build-option JSON.
+          meson configure build-android \
+            -Dc_link_args=-Wl,--hash-style=both \
+            -Dcpp_link_args=-Wl,--hash-style=both
           meson configure build-android \
             -Dc_link_args=-Wl,--hash-style=both \
             -Dcpp_link_args=-Wl,--hash-style=both
@@ -347,7 +373,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: dist/kl7-panvk-android-arm64
-          key: kl7-panvk-driver-v3-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
+          key: kl7-panvk-driver-v4-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
 
       - name: Package cached or freshly built PanVK driver
         shell: bash
@@ -450,9 +476,9 @@ jobs:
           path: |
             kl7-gpu-system-app/app/build
             kl7-gpu-system-app/app/.cxx
-          key: kl7-panvk-apk-build-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: kl7-panvk-apk-build-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'appicon/appicon.png') }}
           restore-keys: |
-            kl7-panvk-apk-build-${{ runner.os }}-
+            kl7-panvk-apk-build-v2-${{ runner.os }}-
 
       - name: Install POSTLAIN master app icon
         run: |
@@ -461,19 +487,36 @@ jobs:
 
       - name: Build KL7 GPU SYSTEM APK with bundled PanVK
         working-directory: kl7-gpu-system-app
-        run: gradle --no-daemon -PAPP_VERSION_CODE="$APP_VERSION_CODE" assembleDebug
+        run: gradle --no-daemon --build-cache --parallel -PAPP_VERSION_CODE="$APP_VERSION_CODE" assembleDebug
+
+      - name: Validate APK and calculate checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" | tee "$APK.sha256"
+          echo "APK size: $(du -h "$APK" | cut -f1)"
+
+      - name: Report native compiler cache statistics
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        run: ccache --show-stats
 
       - name: Upload KL7 GPU SYSTEM APK
         uses: actions/upload-artifact@v4
         with:
           name: KL7-GPU-SYSTEM-PanVK-alpha
-          path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+            kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 30
 
       - name: Resolve milestone release tag
         id: milestone
-        if: github.ref == 'refs/heads/kl7-panvk-cloud-build-20261128' && contains(github.event.head_commit.message, '[milestone:')
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/kl7-panvk-cloud-build-20261128') && contains(github.event.head_commit.message, '[milestone:')
         shell: bash
         run: |
           MESSAGE="${{ github.event.head_commit.message }}"
