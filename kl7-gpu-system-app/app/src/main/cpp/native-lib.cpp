@@ -162,7 +162,7 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
             uint32_t family = UINT32_MAX;
             for (uint32_t q = 0; q < qn; ++q) {
                 if (qprops[q].queueCount &&
-                    (qprops[q].queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT))) {
+                    (qprops[q].queueFlags & VK_QUEUE_COMPUTE_BIT)) {
                     family = q;
                     break;
                 }
