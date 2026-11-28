@@ -7,10 +7,12 @@ on:
     paths:
       - '**'
       - '.github/workflows/kl7-android-arm64.yml'
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: kl7-panvk-android-arm64-${{ github.ref }}
@@ -216,3 +218,17 @@ jobs:
             dist/kl7-panvk-android-arm64.zip.sha256
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: KL7 PanVK ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          target_commitish: kl7-panvk-cloud-build-20261128
+          generate_release_notes: true
+          draft: false
+          prerelease: true
+          files: |
+            dist/kl7-panvk-android-arm64.zip
+            dist/kl7-panvk-android-arm64.zip.sha256
