@@ -1,4 +1,5 @@
 #include "panvk_compute.h"
+#include <android/native_window.h>
 #include <fstream>
 #include <vector>
 #include <sstream>
@@ -6,7 +7,7 @@
 
 std::string runPanvkComputeProbe(PFN_vkGetInstanceProcAddr gipa, VkInstance instance,
                                  VkPhysicalDevice physical, VkDevice device, VkQueue queue,
-                                 uint32_t family, const std::string &shaderPath) {
+                                 uint32_t family, const std::string &shaderPath, ANativeWindow *window) {
     std::ostringstream out;
     std::ifstream f(shaderPath, std::ios::binary | std::ios::ate);
     if (!f) return "Compute shader: FAIL (SPIR-V asset missing)\n";
@@ -109,7 +110,7 @@ std::string runPanvkComputeProbe(PFN_vkGetInstanceProcAddr gipa, VkInstance inst
     void *mapped=nullptr; r=mapMem(device,memory,0,size,0,&mapped);
     if(r || !mapped) return fail("Map input buffer",r);
     auto *values=static_cast<uint32_t*>(mapped);
-    for(uint32_t i=0;i<count;i++) values[i]=i;
+    for(uint32_t i=0;i<count;i++) values[i]=0;
     unmapMem(device,memory);
 
     VkShaderModuleCreateInfo smi{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
@@ -169,9 +170,42 @@ std::string runPanvkComputeProbe(PFN_vkGetInstanceProcAddr gipa, VkInstance inst
     r=waitFences(device,1,&fence,VK_TRUE,UINT64_MAX); if(r) return fail("Wait compute fence",r);
     r=mapMem(device,memory,0,size,0,&mapped); if(r || !mapped) return fail("Map compute readback",r);
     values=static_cast<uint32_t*>(mapped); uint32_t mismatches=0;
-    for(uint32_t i=0;i<count;i++) if(values[i] != i*3u+7u) mismatches++;
-    unmapMem(device,memory);
-    out << "Compute dispatch: 64 workgroups x 64 lanes\nReadback: 4096 values\nMismatches: "
+    for(uint32_t i=0;i<count;i++) {
+        uint32_t x=i%64u, y=i/64u;
+        uint32_t expected=(x*4u)|((y*4u)<<8)|(((x^y)*4u)<<16)|0xff000000u;
+        if(values[i] != expected) mismatches++;
+    }
+    out << "Compute dispatch: 64 workgroups x 64 lanes\nReadback: 4096 RGBA pixels\nMismatches: "
         << mismatches << "\nCompute result: " << (mismatches==0 ? "PASS" : "FAIL") << "\n";
+
+    if (window && mismatches == 0) {
+        int geometry = ANativeWindow_setBuffersGeometry(window, 64, 64, WINDOW_FORMAT_RGBA_8888);
+        if (geometry != 0) {
+            out << "Android Surface geometry: FAIL (" << geometry << ")\n";
+        } else {
+            ANativeWindow_Buffer target{};
+            int lockResult = ANativeWindow_lock(window, &target, nullptr);
+            if (lockResult != 0) {
+                out << "Android Surface lock: FAIL (" << lockResult << ")\n";
+            } else {
+                bool compatible = target.bits && target.width >= 64 && target.height >= 64 &&
+                                  target.stride >= 64 && target.format == WINDOW_FORMAT_RGBA_8888;
+                if (compatible) {
+                    auto *destination = static_cast<uint8_t *>(target.bits);
+                    for (uint32_t y=0; y<64; ++y)
+                        std::memcpy(destination + y * target.stride * 4, values + y * 64, 64 * 4);
+                }
+                int postResult = ANativeWindow_unlockAndPost(window);
+                out << "Android Surface CPU blit: "
+                    << (compatible && postResult == 0 ? "PASS" : "FAIL")
+                    << " (format " << target.format << ", stride " << target.stride
+                    << ", post " << postResult << ")\n";
+            }
+        }
+    } else if (!window) {
+        out << "Android Surface CPU blit: SKIPPED (no Surface attached)\n";
+    }
+
+    unmapMem(device,memory);
     idle(device); cleanup(); return out.str();
 }

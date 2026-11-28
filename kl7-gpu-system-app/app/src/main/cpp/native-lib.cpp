@@ -1,4 +1,6 @@
 #include <jni.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
 #include <vulkan/vulkan.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -10,6 +12,11 @@
 #include <vector>
 #include <sys/utsname.h>
 #include "panvk_compute.h"
+
+struct ScopedNativeWindow {
+    ANativeWindow *window;
+    ~ScopedNativeWindow() { if (window) ANativeWindow_release(window); }
+};
 
 using PFN_IcdGetInstanceProcAddr = PFN_vkVoidFunction (VKAPI_PTR *)(VkInstance, const char *);
 using PFN_IcdNegotiateVersion = VkResult (VKAPI_PTR *)(uint32_t *);
@@ -81,7 +88,7 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobj
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
-        JNIEnv *env, jobject, jstring jNativeLibraryDir, jstring jShaderPath) {
+        JNIEnv *env, jobject, jstring jNativeLibraryDir, jstring jShaderPath, jobject jSurface) {
     std::ostringstream out;
     const char *dir = env->GetStringUTFChars(jNativeLibraryDir, nullptr);
     std::string path = std::string(dir ? dir : "") + "/libvulkan_panfrost.so";
@@ -89,6 +96,8 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
     const char *shaderChars = env->GetStringUTFChars(jShaderPath, nullptr);
     std::string shaderPath = shaderChars ? shaderChars : "";
     if (shaderChars) env->ReleaseStringUTFChars(jShaderPath, shaderChars);
+    ScopedNativeWindow nativeWindow{jSurface ? ANativeWindow_fromSurface(env, jSurface) : nullptr};
+    out << "ANDROID SURFACE: " << (nativeWindow.window ? "ATTACHED" : "UNAVAILABLE") << "\n";
 
     out << "DRIVER FILE\n" << path << "\n";
     void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
@@ -237,7 +246,7 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
                 VkQueue queue = VK_NULL_HANDLE;
                 if (getQueue) getQueue(device, family, 0, &queue);
                 out << "Graphics/compute queue: " << (queue ? "PASS" : "FAIL") << "\n";
-                if (queue) out << runPanvkComputeProbe(gipa, instance, physical[i], device, queue, family, shaderPath);
+                if (queue) out << runPanvkComputeProbe(gipa, instance, physical[i], device, queue, family, shaderPath, nativeWindow.window);
                 if (waitIdle) out << "Device wait idle: " << waitIdle(device) << "\n";
                 if (destroyDevice) destroyDevice(device, nullptr);
             }
