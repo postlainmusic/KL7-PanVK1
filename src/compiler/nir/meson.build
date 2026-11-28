@@ -78,7 +78,9 @@ nir_intrinsics_c = custom_target(
   depend_files : files('nir_intrinsics.py'),
 )
 
-with_nir_headers_only = not with_gfx_compute or (
+with_nir_headers_only = (
+  not with_gfx_compute and not with_tools.contains('panfrost')
+) or (
   gallium_drivers == ['d3d12'] and
   get_option('gallium-d3d12-graphics').disabled() and
   not [
