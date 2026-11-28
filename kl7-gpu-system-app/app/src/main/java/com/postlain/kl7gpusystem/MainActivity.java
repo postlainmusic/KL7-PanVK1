@@ -254,21 +254,83 @@ public final class MainActivity extends Activity {
         if(shown==0){TextView empty=text("YOUR LIBRARY IS EMPTY\\nChoose the Android apps you want to include.",12,MUTED,false);page.addView(empty);empty.setOnClickListener(v->showAndroidAppPicker());}
     }
 
+    private static final int REQUEST_MEDIA_TREE=4102;
+    private void cinema(){
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(28),dp(54),dp(20));
+        stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        TextView eyebrow=text("POSTLAIN CINEMA",10,ACCENT,true);eyebrow.setLetterSpacing(.22f);page.addView(eyebrow);
+        TextView title=text("Your screen. Your collection.",30,TEXT,true);title.setPadding(0,dp(12),0,dp(8));page.addView(title);
+        TextView sub=text("A dedicated home for your movies, series and anime.",12,MUTED,false);page.addView(sub);
+        View gap=new View(this);page.addView(gap,new LinearLayout.LayoutParams(1,dp(24)));
+        TextView sourceTitle=text("MEDIA SOURCES",10,MUTED,true);sourceTitle.setLetterSpacing(.18f);page.addView(sourceTitle);
+        TextView sourceCount=text(getMediaSources().size()+" FOLDERS CONNECTED",12,TEXT,true);sourceCount.setPadding(0,dp(10),0,dp(16));page.addView(sourceCount);
+        TextView add=text("+  ADD VIDEO FOLDER",11,TEXT,true);add.setGravity(Gravity.CENTER);add.setBackground(shape(Color.rgb(24,67,105),Color.rgb(76,139,194),4));add.setFocusable(true);add.setOnClickListener(v->openMediaFolderPicker());
+        page.addView(add,new LinearLayout.LayoutParams(dp(230),dp(48)));
+        TextView note=text("Your media stays on your device. POSTLAIN only indexes folders you explicitly grant access to.",10,MUTED,false);note.setPadding(0,dp(18),0,0);page.addView(note);
+        TextView empty=text("YOUR CINEMA IS READY FOR CONTENT",10,Color.rgb(104,124,148),true);empty.setGravity(Gravity.CENTER);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,0,1);page.addView(empty,ep);
+    }
+    private Set<String> getMediaSources(){
+        return new LinkedHashSet<>(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("media_tree_uris",Collections.emptySet()));
+    }
+    private void openMediaFolderPicker(){
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(intent,REQUEST_MEDIA_TREE);}catch(Exception e){android.widget.Toast.makeText(this,"Folder picker unavailable",android.widget.Toast.LENGTH_SHORT).show();}
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQUEST_MEDIA_TREE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            android.net.Uri uri=data.getData();
+            final int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            try{getContentResolver().takePersistableUriPermission(uri,flags);}catch(Exception ignored){}
+            Set<String> sources=getMediaSources();sources.add(uri.toString());
+            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("media_tree_uris",sources).apply();
+            if("CINEMA".equals(tab))showTab("CINEMA");else showTab("SYSTEM");
+        }
+    }
     private void system(){
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(24),dp(54),dp(18));stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView title=text("SYSTEM",24,TEXT,true);title.setLetterSpacing(.08f);page.addView(title);
-        TextView subtitle=text("DEVICE  /  CONTROLLER  /  GRAPHICS",9,MUTED,true);subtitle.setLetterSpacing(.17f);subtitle.setPadding(0,dp(7),0,dp(16));page.addView(subtitle);
-        LinearLayout columns=new LinearLayout(this);page.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout left=systemPanel();columns.addView(left,new LinearLayout.LayoutParams(0,-1,1));
-        TextView report=text(nativeSystemReport(),11,TEXT,false);report.setGravity(Gravity.TOP);report.setLineSpacing(dp(4),1);report.setPadding(dp(18),dp(16),dp(18),dp(10));left.addView(report);
-        LinearLayout right=systemPanel();LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1);rp.leftMargin=dp(14);columns.addView(right,rp);
-        TextView head=text("GRAPHICS & VULKAN",10,ACCENT,true);head.setLetterSpacing(.15f);head.setPadding(dp(18),dp(15),0,dp(8));right.addView(head);
-        Button run=new Button(this);run.setText("RUN GPU DIAGNOSTICS");right.addView(run,new LinearLayout.LayoutParams(-1,dp(44)));
-        gpuSurface=new SurfaceView(this);gpuSurface.getHolder().setFormat(PixelFormat.RGBA_8888);right.addView(gpuSurface,new LinearLayout.LayoutParams(-1,dp(90)));
-        stockStatus=text("Stock Vulkan: waiting",9,TEXT,false);right.addView(stockStatus);panvkStatus=text("Private PanVK: waiting",9,TEXT,false);right.addView(panvkStatus);
-        run.setOnClickListener(v->{probeRequested=true;if(gpuSurface.getHolder().getSurface().isValid())runProbe();});
-        gpuSurface.getHolder().addCallback(new SurfaceHolder.Callback(){public void surfaceCreated(SurfaceHolder h){if(probeRequested)runProbe();}public void surfaceChanged(SurfaceHolder h,int f,int w,int x){if(probeRequested)runProbe();}public void surfaceDestroyed(SurfaceHolder h){}});
-        TextView note=text("Controller input is handled by the launcher. Android limits per-game performance control without privileged access.",9,MUTED,false);note.setPadding(0,dp(10),0,0);page.addView(note);
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(24),dp(54),dp(18));
+        stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        TextView title=text("SYSTEM",26,TEXT,true);title.setLetterSpacing(.08f);page.addView(title);
+        TextView subtitle=text("MAKE THE CONSOLE YOURS",9,MUTED,true);subtitle.setLetterSpacing(.2f);subtitle.setPadding(0,dp(7),0,dp(18));page.addView(subtitle);
+        ScrollView scroll=new ScrollView(this);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
+        settingRow(list,"PERSONALIZATION","Theme, accent, background and motion",()->showInfo("PERSONALIZATION","Theme and visual profiles are being built as persistent settings. The design system will support saved profiles rather than temporary screen-only changes."));
+        settingRow(list,"DISPLAY","Screen layout, animation and fullscreen",()->showInfo("DISPLAY","KL7 Console runs in landscape fullscreen. Display controls will only expose options supported by Android and this device."));
+        settingRow(list,"AUDIO","Startup sound and interface audio",()->{
+            boolean enabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true);
+            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply();
+            showInfo("STARTUP SOUND",!enabled?"Startup sound enabled.":"Startup sound disabled.");
+        });
+        settingRow(list,"CONTROLLER","Input devices, navigation and button guide",()->showInfo("CONTROLLER","D-pad / Analog: Navigate\nA / X: Select\nB / Circle: Back\nY / Triangle: Quick Access\nMenu / Options: Quick Access"));
+        settingRow(list,"ANDROID GAMES","Choose which installed apps appear in your library",this::showAndroidAppPicker);
+        settingRow(list,"MEDIA SOURCES",getMediaSources().size()+" authorized folders",this::showMediaSources);
+        settingRow(list,"GAME BOOSTER","Per-game profiles and supported optimizations",()->showInfo("GAME BOOSTER","Per-game profiles will be limited to controls Android permits without root or privileged system access."));
+        settingRow(list,"GRAPHICS & ENGINE","Driver status and diagnostic tools",()->showInfo("GRAPHICS & ENGINE",nativeSystemReport()+"\n\nDiagnostics are kept out of the main System screen."));
+        settingRow(list,"ABOUT POSTLAIN","Version and project information",()->showInfo("POSTLAIN LAUNCHER","KL7 Console Alpha\nTECNO KL7 · Android\nPOSTLAIN"));
+    }
+    private void settingRow(LinearLayout parent,String heading,String detail,Runnable action){
+        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(18),dp(13),dp(18),dp(13));
+        row.setBackground(shape(Color.rgb(8,15,26),Color.rgb(27,42,60),5));row.setFocusable(true);row.setClickable(true);
+        TextView h=text(heading,11,TEXT,true);h.setLetterSpacing(.12f);row.addView(h);
+        TextView d=text(detail,9,MUTED,false);d.setPadding(0,dp(5),0,0);row.addView(d);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);parent.addView(row,lp);
+        row.setOnClickListener(v->action.run());row.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5));
+    }
+    private void showInfo(String title,String message){
+        new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("DONE",null).show();
+    }
+    private void showMediaSources(){
+        List<String> uris=new ArrayList<>(getMediaSources());
+        String[] labels=new String[uris.size()+1];labels[0]="+ Add folder";
+        for(int i=0;i<uris.size();i++)labels[i+1]=android.net.Uri.parse(uris.get(i)).getLastPathSegment();
+        new android.app.AlertDialog.Builder(this).setTitle("MEDIA SOURCES")
+            .setItems(labels,(d,which)->{if(which==0){openMediaFolderPicker();return;}
+                String uri=uris.get(which-1);Set<String> updated=getMediaSources();updated.remove(uri);
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("media_tree_uris",updated).apply();
+                try{getContentResolver().releasePersistableUriPermission(android.net.Uri.parse(uri),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+                showTab("SYSTEM");
+            }).setNegativeButton("CLOSE",null).show();
     }
     private LinearLayout systemPanel(){LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);p.setBackground(shape(Color.rgb(8,15,26),Color.rgb(31,48,68),4));return p;}
     private void runProbe(){
