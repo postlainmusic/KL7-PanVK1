@@ -68,27 +68,28 @@ void main() {
         float wz = (float(sz) + 0.5) * spacing - 29.0 + jitterZ * spacing * 0.55;
         float baseY = terrainHeight(wx,wz);
         uint v = uint(gl_VertexIndex);
-        float angle = 6.2831853 * float(v % 12u) / 12.0;
-        float a2 = 6.2831853 * float((v+1u) % 12u) / 12.0;
-        if (v < 36u) {
-            uint tri = v % 6u;
-            float y = (v / 6u == 0u) ? 0.0 : 1.15;
-            float radius = 0.13;
-            float ang = (tri==0u || tri==3u || tri==5u) ? angle : a2;
-            p = vec3(cos(ang)*radius, y, sin(ang)*radius);
-            n = normalize(vec3(cos(ang),0.15,sin(ang)));
+        if (v < 48u) {
+            uint face = v / 6u;
+            uint corner = v % 6u;
+            const vec2 quad[6] = vec2[6](
+                vec2(0,0),vec2(1,0),vec2(1,1),
+                vec2(0,0),vec2(1,1),vec2(0,1));
+            float angle = 6.2831853 * (float(face) + quad[corner].x) / 8.0;
+            float radius = 0.14;
+            p = vec3(cos(angle)*radius, quad[corner].y*1.25, sin(angle)*radius);
+            n = normalize(vec3(cos(angle),0.12,sin(angle)));
             color = vec3(0.24,0.13,0.065);
         } else {
-            uint q = (v - 36u) % 24u;
+            uint q = v - 48u;
             uint segment = q / 3u;
+            uint corner = q % 3u;
             float aa = 6.2831853 * float(segment) / 8.0;
             float ab = 6.2831853 * float(segment+1u) / 8.0;
-            bool apex = (q % 3u) == 2u;
-            float y = apex ? 3.8 : 1.0;
-            float radius = apex ? 0.0 : 1.35;
-            float ang = (q % 3u)==0u ? aa : ab;
-            p = vec3(cos(ang)*radius,y,sin(ang)*radius);
-            n = normalize(vec3(cos(ang),0.5,sin(ang)));
+            float angle = corner == 1u ? ab : aa;
+            float radius = corner == 2u ? 0.0 : 1.4;
+            float y = corner == 2u ? 3.9 : 1.0;
+            p = vec3(cos(angle)*radius,y,sin(angle)*radius);
+            n = normalize(vec3(cos(angle),0.55,sin(angle)));
             color = vec3(0.055,0.24,0.105) * (0.9 + 0.1*sin(float(inst)*0.7));
         }
         p += vec3(wx,baseY,wz);
