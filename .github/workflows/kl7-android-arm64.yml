@@ -249,8 +249,13 @@ jobs:
           # libsync) are supplied by the device. Mesa's android_stub outputs are
           # link-time stubs only and must never shadow real system libraries.
           # Bundle only Mesa's libdrm runtime dependency.
+          echo "===== LIBDRM LINK COMMAND ====="
+          ninja -C build-android -t commands | grep -F 'libdrm.so' | head -n 1 || true
+          echo "===== LIBDRM ELF HASH TABLES BEFORE RPATH ====="
+          readelf -d "$LIBDRM"
+          # libdrm has no non-system runtime dependency; do not rewrite its
+          # dynamic section with patchelf. Only the Vulkan driver needs $ORIGIN.
           patchelf --set-rpath '$ORIGIN' dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so
-          patchelf --set-rpath '$ORIGIN' dist/kl7-panvk-android-arm64/lib64/libdrm.so
           echo "===== VERIFY LIBDRM ELF HASH TABLES ====="
           readelf -d "$LIBDRM" | awk '
           index($0, "(HASH)") && !index($0, "(GNU_HASH)") { sysv=1 }
