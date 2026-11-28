@@ -1,0 +1,174 @@
+name: KL7 PanVK Android ARM64
+
+on:
+  push:
+    branches:
+      - kl7-panvk-cloud-build-20261128
+    paths:
+      - '**'
+      - '.github/workflows/kl7-android-arm64.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kl7-panvk-android-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build PanVK for Android ARM64 (KBase)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            python3-pip \
+            python3-venv \
+            python3-mako \
+            python3-yaml \
+            python3-ply \
+            python3-jinja2 \
+            python3-packaging \
+            libdrm-dev \
+            libelf-dev \
+            libexpat1-dev \
+            libzstd-dev \
+            zlib1g-dev \
+            libwayland-dev
+
+      - name: Set up Python build tools
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Meson and Ninja
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'meson>=1.4,<2' ninja mako pyyaml
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 34 platform and NDK
+        run: |
+          sdkmanager --install "platforms;android-34" "ndk;27.2.12479018"
+          yes | sdkmanager --licenses >/dev/null
+
+      - name: Build native PanVK precompiled shader tools
+        run: |
+          meson setup build-host \
+            --prefix="$RUNNER_TEMP/mesa-host" \
+            --buildtype=release \
+            --strip=true \
+            -Dplatforms= \
+            -Dgallium-drivers= \
+            -Dvulkan-drivers= \
+            -Dtools=panfrost \
+            -Dinstall-precomp-compiler=true
+          meson compile -C build-host
+          meson install -C build-host
+          echo "$RUNNER_TEMP/mesa-host/bin" >> "$GITHUB_PATH"
+          find "$RUNNER_TEMP/mesa-host" -maxdepth 4 -type f -print
+
+      - name: Create Android ARM64 Meson cross file
+        shell: bash
+        run: |
+          NDK="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$TOOLCHAIN/aarch64-linux-android34-clang"
+          cat > "$RUNNER_TEMP/android-aarch64.ini" <<EOF
+          [binaries]
+          ar = '$TOOLCHAIN/llvm-ar'
+          c = ['$TOOLCHAIN/aarch64-linux-android34-clang']
+          cpp = ['$TOOLCHAIN/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+          strip = '$TOOLCHAIN/llvm-strip'
+          c_ld = 'lld'
+          cpp_ld = 'lld'
+
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'armv8'
+          endian = 'little'
+          EOF
+          cat "$RUNNER_TEMP/android-aarch64.ini"
+
+      - name: Configure PanVK for TECNO KL7 (Mali-G57 JM / KBase)
+        run: |
+          meson setup build-android \
+            --cross-file "$RUNNER_TEMP/android-aarch64.ini" \
+            --prefix=/usr \
+            --buildtype=release \
+            --strip=true \
+            -Dplatforms=android \
+            -Dplatform-sdk-version=34 \
+            -Dandroid-stub=true \
+            -Dandroid-libbacktrace=disabled \
+            -Degl=disabled \
+            -Dgallium-drivers= \
+            -Dvulkan-drivers=panfrost \
+            -Dpanfrost-kmds=kbase \
+            -Dprecomp-compiler=system \
+            -Dallow-fallback-for=libdrm
+
+      - name: Compile Android ARM64 Vulkan driver
+        run: |
+          meson compile -C build-android -j 2
+          find build-android -type f \( -name 'libvulkan_panfrost.so' -o -name 'panfrost_icd*.json' \) -print
+
+      - name: Stage driver and diagnostic package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/kl7-panvk-android-arm64/lib64
+          DRIVER="$(find build-android -type f -name 'libvulkan_panfrost.so' -print -quit)"
+          MANIFEST="$(find build-android -type f -name 'panfrost_icd*.json' -print -quit)"
+          test -n "$DRIVER"
+          test -n "$MANIFEST"
+          cp "$DRIVER" dist/kl7-panvk-android-arm64/lib64/
+          cp "$MANIFEST" dist/kl7-panvk-android-arm64/
+          {
+            echo "KL7 PanVK Android ARM64 build"
+            echo
+            echo "Target: TECNO KL7 / Mali-G57 MC2 / GPU ID 0x90930010"
+            echo "Backend configured: PanVK JM with KBase"
+            echo "Android platform SDK: 34"
+            echo
+            echo "Contents:"
+            echo "- lib64/libvulkan_panfrost.so: compiled Vulkan driver"
+            echo "- panfrost_icd*.json: generated Vulkan ICD manifest"
+            echo
+            echo "IMPORTANT:"
+            echo "This is a build/test package, not a flashable ZIP or an automatic installer."
+            echo "Stock Android vendor Vulkan HAL integration, library naming/placement,"
+            echo "SELinux permissions, kernel KBase ABI compatibility, and runtime GPU"
+            echo "submission must be validated on the target device before deployment."
+            echo "Do not replace vendor/system libraries with this package blindly."
+          } > dist/kl7-panvk-android-arm64/README.txt
+          (cd dist && zip -r kl7-panvk-android-arm64.zip kl7-panvk-android-arm64)
+          sha256sum dist/kl7-panvk-android-arm64.zip > dist/kl7-panvk-android-arm64.zip.sha256
+          file dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so
+          llvm-readelf -h dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so || readelf -h dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so
+
+      - name: Upload Android ARM64 driver artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kl7-panvk-android-arm64
+          path: |
+            dist/kl7-panvk-android-arm64.zip
+            dist/kl7-panvk-android-arm64.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
