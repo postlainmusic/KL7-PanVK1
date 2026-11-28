@@ -208,7 +208,12 @@ jobs:
 
       - name: Configure PanVK for TECNO KL7 (Mali-G57 JM / KBase)
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        shell: bash
         run: |
+          # The restored Meson build directory may retain an older cross-file
+          # configuration. Recreate it so the Android linker hash flags below
+          # are guaranteed to take effect for every shared library.
+          rm -rf build-android
           meson setup build-android \
             --cross-file "$RUNNER_TEMP/android-aarch64.ini" \
             --prefix=/usr \
@@ -225,6 +230,9 @@ jobs:
             -Dprecomp-compiler=system \
             -Dmesa-clc=system \
             -Dallow-fallback-for=libdrm
+          echo "===== EFFECTIVE MESON LINKER OPTIONS ====="
+          meson configure build-android | grep -E '^(c_link_args|cpp_link_args)'
+          meson configure build-android | grep -E '^(c_link_args|cpp_link_args)' | grep -F -- '-Wl,--hash-style=both'
 
       - name: Compile Android ARM64 Vulkan driver
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
@@ -250,7 +258,10 @@ jobs:
           # link-time stubs only and must never shadow real system libraries.
           # Bundle only Mesa's libdrm runtime dependency.
           echo "===== LIBDRM LINK COMMAND ====="
-          ninja -C build-android -t commands | grep -F 'libdrm.so' | head -n 1 || true
+          LIBDRM_LINK="$(ninja -C build-android -t commands | grep -F ' -o subprojects/libdrm-2.4.133/libdrm.so ' | tail -n 1)"
+          test -n "$LIBDRM_LINK"
+          printf '%s\n' "$LIBDRM_LINK"
+          grep -F -- '-Wl,--hash-style=both' <<< "$LIBDRM_LINK"
           echo "===== LIBDRM ELF HASH TABLES BEFORE RPATH ====="
           readelf -d "$LIBDRM"
           # libdrm has no non-system runtime dependency; do not rewrite its
