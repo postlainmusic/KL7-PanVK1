@@ -2,598 +2,293 @@ package com.postlain.kl7gpusystem;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.Color;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.KeyEvent;
-import android.view.Surface;
-import android.view.SurfaceHolder;
-import android.view.SurfaceView;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.WindowManager;
-import android.widget.Button;
-import android.widget.FrameLayout;
-import android.widget.GridLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.*;
+import android.widget.*;
+import android.media.AudioTrack;
+import android.media.AudioFormat;
+import android.media.AudioAttributes;
+import java.util.*;
+import java.io.*;
 
 public final class MainActivity extends Activity {
     static { System.loadLibrary("kl7probe"); }
     private native String nativeSystemReport();
     private native String nativeStockSurfaceReport(String vertexShaderPath, String fragmentShaderPath, Surface surface);
-    private native String nativePanvkReport(String nativeLibraryDir, String computeShaderPath,
-                                           String vertexShaderPath, String fragmentShaderPath, Surface surface);
+    private native String nativePanvkReport(String nativeLibraryDir, String computeShaderPath, String vertexShaderPath, String fragmentShaderPath, Surface surface);
 
-    private static final int BG = Color.rgb(4, 8, 16);
-    private static final int PANEL = Color.rgb(11, 20, 35);
-    private static final int TEXT = Color.rgb(244, 248, 255);
-    private static final int MUTED = Color.rgb(145, 164, 190);
-    private static final int BLUE = Color.rgb(105, 190, 255);
-    private final List<ResolveInfo> launchableApps = new ArrayList<>();
-    private LinearLayout root;
-    private FrameLayout content;
-    private LinearLayout libraryGrid;
-    private TextView stockStatus, panvkStatus;
+    private static final int BG=Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255);
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private final List<ResolveInfo> apps=new ArrayList<>();
+    private LinearLayout root, nav, footer;
+    private FrameLayout stage, overlayHost;
+    private String tab="HOME", filter="GAMES", computePath="", vertexPath="", fragmentPath="";
+    private ResolveInfo selected;
+    private int focusIndex=0;
+    private boolean quickOpen=false, probeRunning=false, probeRequested=false;
     private SurfaceView gpuSurface;
-    private String computeShaderPath = "", vertexShaderPath = "", fragmentShaderPath = "";
-    private String activeTab = "HOME";
-    private ResolveInfo selectedApp;
-    private String libraryFilter = "ALL";
-    private boolean probeRunning = false, probeRequested = false;
+    private TextView stockStatus, panvkStatus;
 
-    private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private TextView text(String s,float size,int color,boolean bold){
+        TextView v=new TextView(this); v.setText(s); v.setTextSize(size); v.setTextColor(color);
+        v.setGravity(Gravity.CENTER_VERTICAL); v.setIncludeFontPadding(false);
+        v.setTypeface(android.graphics.Typeface.create("sans-serif",bold?1:0)); return v;
+    }
+    private GradientDrawable shape(int color,int stroke,float radius){
+        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius));
+        if(stroke!=0)d.setStroke(dp(1),stroke); return d;
+    }
+    private void installAssets(){
+        computePath=asset("panvk_compute.comp.spv"); vertexPath=asset("kl7_scene.vert.spv"); fragmentPath=asset("kl7_scene.frag.spv");
+    }
+    private String asset(String name){
+        File f=new File(getFilesDir(),name);
+        try(InputStream in=getAssets().open(name);FileOutputStream out=new FileOutputStream(f)){
+            byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);return f.getAbsolutePath();
+        }catch(Exception e){return "";}
+    }
+    private boolean isGame(ResolveInfo a){
+        try{return a.activityInfo.applicationInfo.category==ApplicationInfo.CATEGORY_GAME;}catch(Exception e){return false;}
+    }
+    private void scanApps(){
+        apps.clear(); Intent q=new Intent(Intent.ACTION_MAIN);q.addCategory(Intent.CATEGORY_LAUNCHER);
+        for(ResolveInfo r:getPackageManager().queryIntentActivities(q,PackageManager.MATCH_ALL)){
+            if(r.activityInfo!=null&&!getPackageName().equals(r.activityInfo.packageName))apps.add(r);
+        }
+        apps.sort(Comparator.<ResolveInfo,Boolean>comparing(a->!isGame(a)).thenComparing(a->a.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)));
+        if(selected==null&&!apps.isEmpty())selected=firstGame();
+    }
+    private ResolveInfo firstGame(){for(ResolveInfo a:apps)if(isGame(a))return a;return apps.isEmpty()?null:apps.get(0);}
+    private void immersive(){
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
 
-    private GradientDrawable surface(int color, int radius, int stroke) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(radius));
-        if (stroke != 0) d.setStroke(dp(1), stroke);
-        return d;
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state); immersive(); installAssets(); scanApps(); showWelcome();
     }
 
-    private GradientDrawable heroSurface(ResolveInfo app) {
-        int seed = app == null ? 3 : Math.abs(app.activityInfo.packageName.hashCode());
-        int[][] palettes = {
-            {Color.rgb(14, 45, 66), Color.rgb(8, 15, 31), Color.rgb(31, 20, 50)},
-            {Color.rgb(67, 30, 40), Color.rgb(18, 13, 26), Color.rgb(43, 24, 36)},
-            {Color.rgb(31, 48, 82), Color.rgb(8, 16, 33), Color.rgb(16, 34, 53)},
-            {Color.rgb(62, 45, 24), Color.rgb(17, 17, 24), Color.rgb(38, 24, 20)},
-            {Color.rgb(29, 58, 47), Color.rgb(7, 19, 22), Color.rgb(20, 34, 48)}
-        };
-        int[] p = palettes[seed % palettes.length];
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, p);
-        d.setCornerRadius(dp(22));
-        d.setStroke(dp(1), Color.argb(150, 87, 128, 166));
-        return d;
+    // Original synthesized startup signature. No copyrighted console audio is used.
+    private void playStartupSound(){
+        new Thread(()->{
+            final int rate=44100, frames=rate*2/3;
+            short[] pcm=new short[frames];
+            for(int i=0;i<frames;i++){
+                double t=(double)i/rate, fade=Math.min(1,t*18)*Math.max(0,1-t/0.67);
+                double f=180+520*t;
+                double wave=Math.sin(2*Math.PI*f*t)*0.48+Math.sin(2*Math.PI*(f*1.5)*t)*0.16+Math.sin(2*Math.PI*82*t)*0.22;
+                pcm[i]=(short)(wave*fade*5000);
+            }
+            try{
+                AudioTrack track=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(pcm.length*2).setTransferMode(AudioTrack.MODE_STATIC).build();
+                track.write(pcm,0,pcm.length);track.play();Thread.sleep(720);track.release();
+            }catch(Exception ignored){}
+        },"POSTLAIN-Startup-Audio").start();
+    }
+    private void showWelcome(){
+        FrameLayout intro=new FrameLayout(this); intro.setBackgroundColor(Color.rgb(2,5,11)); setContentView(intro);
+        View atmosphere=new View(this){
+            Paint p=new Paint(3);
+            @Override protected void onDraw(Canvas c){
+                float w=getWidth(),h=getHeight(); p.setShader(new RadialGradient(w*.5f,h*.5f,Math.max(w,h)*.7f,new int[]{Color.rgb(16,37,63),Color.rgb(4,10,20),Color.rgb(2,5,11)},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);
+                p.setShader(null);p.setColor(Color.argb(28,118,177,232));p.setStrokeWidth(dp(1));
+                for(int i=0;i<5;i++){float r=dp(110+i*64);c.drawCircle(w*.5f,h*.5f,r,p);}
+            }
+        }; intro.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_postlain_launcher);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(150),dp(150),Gravity.CENTER);intro.addView(logo,lp);
+        LinearLayout welcome=new LinearLayout(this);welcome.setGravity(Gravity.CENTER_VERTICAL);welcome.setAlpha(0f);
+        TextView title=text("Welcome to POSTLAIN LAUNCHER",24,TEXT,true);title.setLetterSpacing(.045f);welcome.addView(title);
+        FrameLayout.LayoutParams wp=new FrameLayout.LayoutParams(-2,dp(80),Gravity.CENTER);intro.addView(welcome,wp);
+        SegmentedSpinner spinner=new SegmentedSpinner();FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.CENTER_HORIZONTAL|Gravity.CENTER_VERTICAL);sp.topMargin=dp(118);intro.addView(sp,sp);
+        playStartupSound();
+        handler.postDelayed(()->{
+            logo.animate().translationX(-dp(190)).scaleX(.48f).scaleY(.48f).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            welcome.animate().alpha(1f).translationX(dp(38)).setDuration(650).start();
+            spinner.animate().alpha(1f).setDuration(450).start();
+        },650);
+        handler.postDelayed(()->{
+            intro.animate().alpha(0f).setDuration(500).withEndAction(()->{buildConsole();showTab("HOME");}).start();
+        },3000);
+    }
+    private final class SegmentedSpinner extends View{
+        Paint p=new Paint(3);float angle=0;boolean running=true;
+        SegmentedSpinner(){super(MainActivity.this);setAlpha(0f);post(new Runnable(){public void run(){if(!running)return;angle+=7;invalidate();postDelayed(this,16);}});}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);float x=getWidth()/2f,y=getHeight()/2f,r=dp(11);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setStrokeCap(Paint.Cap.ROUND);
+            for(int i=0;i<8;i++){p.setColor(Color.argb(55+i*22,150,198,244));c.drawArc(x-r,y-r,x+r,y+r,angle+i*45,24,false,p);}}
     }
 
-    private GradientDrawable posterSurface(ResolveInfo app) {
-        int seed = app == null ? 0 : Math.abs(app.activityInfo.packageName.hashCode());
-        int[][] palettes = {
-            {Color.rgb(31, 91, 122), Color.rgb(8, 18, 36)},
-            {Color.rgb(132, 54, 62), Color.rgb(22, 14, 29)},
-            {Color.rgb(65, 91, 151), Color.rgb(10, 18, 40)},
-            {Color.rgb(142, 100, 45), Color.rgb(25, 20, 23)},
-            {Color.rgb(55, 119, 92), Color.rgb(8, 24, 29)}
-        };
-        int[] p = palettes[seed % palettes.length];
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, p);
-        d.setCornerRadius(dp(13));
-        d.setStroke(dp(1), Color.argb(130, 117, 157, 194));
-        return d;
+    private void buildConsole(){
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
+        FrameLayout top=new FrameLayout(this);top.setPadding(dp(42),dp(14),dp(42),dp(8));
+        LinearLayout brand=new LinearLayout(this);brand.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_postlain_launcher);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brand.addView(mark,new LinearLayout.LayoutParams(dp(35),dp(35)));
+        TextView word=text("POSTLAIN",12,TEXT,true);word.setLetterSpacing(.22f);LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.leftMargin=dp(12);brand.addView(word,bl);
+        top.addView(brand,new FrameLayout.LayoutParams(-2,-1,Gravity.LEFT|Gravity.CENTER_VERTICAL));
+        nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);top.addView(nav,new FrameLayout.LayoutParams(-2,dp(44),Gravity.CENTER));
+        TextView device=text("KL7  /  CONSOLE",10,MUTED,true);device.setLetterSpacing(.14f);top.addView(device,new FrameLayout.LayoutParams(-2,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL));
+        root.addView(top,new LinearLayout.LayoutParams(-1,dp(68)));
+        View rule=new View(this);rule.setBackgroundColor(Color.rgb(27,37,52));root.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));
+        stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
+        footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(dp(44),0,dp(44),0);
+        TextView hints=text("✕  SELECT     ○  BACK     △  QUICK ACCESS     □  DETAILS",9,MUTED,false);hints.setLetterSpacing(.12f);footer.addView(hints);
+        TextView build=text("POSTLAIN  •  KL7",9,Color.rgb(91,107,129),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-1);bp.gravity=Gravity.RIGHT;bp.weight=1;bp.width=0;build.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);footer.addView(build,bp);
+        root.addView(footer,new LinearLayout.LayoutParams(-1,dp(34)));
+        overlayHost=new FrameLayout(this);overlayHost.setVisibility(View.GONE);root.addView(overlayHost,new LinearLayout.LayoutParams(-1,0));
+        setContentView(root);immersive();
     }
-
-    private TextView label(String value, float size, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextColor(color);
-        t.setTextSize(size);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setIncludeFontPadding(false);
-        t.setTypeface(android.graphics.Typeface.create("sans-serif", bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
-        return t;
-    }
-
-
-    private void applyImmersiveMode() {
-        View decor=getWindow().getDecorView();
-        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-    }
-    private static final class OrbitLoader extends View {
-        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        OrbitLoader(Activity a){super(a);}
-        @Override protected void onDraw(Canvas c){
-            float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.34f;
-            RectF oval=new RectF(x-r,y-r,x+r,y+r);
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3f*getResources().getDisplayMetrics().density);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            for(int i=0;i<8;i++){paint.setColor(Color.argb(35+i*27,115,190,255));c.drawArc(oval,i*45f+5f,25f,false,paint);}
+    private void buildNav(){
+        nav.removeAllViews();
+        for(String n:new String[]{"HOME","LIBRARY","SYSTEM"}){
+            TextView item=text(n,11,n.equals(tab)?TEXT:MUTED,n.equals(tab));item.setGravity(Gravity.CENTER);item.setLetterSpacing(.17f);
+            item.setPadding(dp(23),0,dp(23),0);item.setFocusable(true);item.setClickable(true);
+            if(n.equals(tab)){item.setBackground(shape(Color.TRANSPARENT,0,0));item.setCompoundDrawables(null,null,null,null);}
+            item.setOnClickListener(v->showTab(n));nav.addView(item,new LinearLayout.LayoutParams(-2,-1));
         }
     }
-    private void showWelcomeScreen() {
-        FrameLayout splash=new FrameLayout(this); splash.setBackgroundColor(Color.rgb(2,5,12));
-        LinearLayout group=new LinearLayout(this); group.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(-2,dp(116),Gravity.CENTER); splash.addView(group,gp);
-        ImageView emblem=new ImageView(this); emblem.setImageResource(R.drawable.ic_postlain_launcher);
-        emblem.setScaleType(ImageView.ScaleType.FIT_CENTER); group.addView(emblem,new LinearLayout.LayoutParams(dp(88),dp(88)));
-        TextView welcome=label("Welcome to POSTLAIN LAUNCHER",18,TEXT,true);
-        welcome.setLetterSpacing(.075f); welcome.setAlpha(0f); welcome.setTranslationX(dp(18));
-        LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-2,dp(88)); wp.leftMargin=dp(22); group.addView(welcome,wp);
-        OrbitLoader loader=new OrbitLoader(this);
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(46),dp(46),Gravity.CENTER_HORIZONTAL|Gravity.CENTER_VERTICAL);
-        lp.topMargin=dp(132); splash.addView(loader,lp);
-        android.animation.ObjectAnimator spin=android.animation.ObjectAnimator.ofFloat(loader,View.ROTATION,0f,360f);
-        spin.setDuration(1450); spin.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        spin.setInterpolator(new android.view.animation.LinearInterpolator()); spin.start();
-        setContentView(splash);
-        emblem.setScaleX(.86f); emblem.setScaleY(.86f); emblem.setAlpha(0f);
-        emblem.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(700).start();
-        group.postDelayed(()->{welcome.animate().alpha(1f).translationX(0f).setDuration(650).start(); emblem.animate().translationX(-dp(7)).setDuration(650).start();},850);
-        splash.postDelayed(()->{spin.cancel();loadApps();showTab("HOME");applyImmersiveMode();},3100);
+    private void showTab(String name){
+        tab=name;quickOpen=false;buildNav();stage.removeAllViews();
+        if("HOME".equals(name))home();else if("LIBRARY".equals(name))library();else system();
     }
-
-    private void installNativeAssets() {
-        computeShaderPath = installAsset("panvk_compute.comp.spv", "panvk_compute.comp.spv");
-        vertexShaderPath = installAsset("kl7_scene.vert.spv", "kl7_scene.vert.spv");
-        fragmentShaderPath = installAsset("kl7_scene.frag.spv", "kl7_scene.frag.spv");
-    }
-
-    private String installAsset(String asset, String fileName) {
-        File target = new File(getFilesDir(), fileName);
-        try (InputStream in = getAssets().open(asset); FileOutputStream out = new FileOutputStream(target)) {
-            byte[] buffer = new byte[8192]; int n;
-            while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
-            return target.getAbsolutePath();
-        } catch (Exception e) { return ""; }
-    }
-
-    private void loadApps() {
-        launchableApps.clear();
-        Intent query = new Intent(Intent.ACTION_MAIN, null);
-        query.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> found = getPackageManager().queryIntentActivities(query, PackageManager.MATCH_ALL);
-        for (ResolveInfo info : found) {
-            if (info.activityInfo == null || getPackageName().equals(info.activityInfo.packageName)) continue;
-            launchableApps.add(info);
+    private void home(){
+        FrameLayout canvas=new FrameLayout(this);stage.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
+        // Full-bleed layered stage. The selected app's own high-resolution icon is used as source art, never a fabricated gradient poster.
+        ResolveInfo a=selected!=null?selected:firstGame();
+        canvas.setBackgroundColor(Color.rgb(4,9,17));
+        View atmosphere=new View(this){Paint p=new Paint(3);@Override protected void onDraw(Canvas c){
+            float w=getWidth(),h=getHeight();p.setShader(new LinearGradient(0,0,w,h,new int[]{Color.rgb(9,23,39),Color.rgb(4,9,17),Color.rgb(2,5,10)},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
+            p.setShader(new RadialGradient(w*.76f,h*.45f,Math.max(w,h)*.62f,new int[]{Color.argb(65,61,117,170),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
+        }};canvas.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
+        if(a!=null){
+            ImageView artwork=new ImageView(this);artwork.setImageDrawable(a.loadIcon(getPackageManager()));artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);artwork.setAlpha(.18f);
+            FrameLayout.LayoutParams artLp=new FrameLayout.LayoutParams(dp(430),dp(430),Gravity.RIGHT|Gravity.CENTER_VERTICAL);artLp.rightMargin=dp(85);canvas.addView(artwork,artLp);
+            artwork.setElevation(dp(2));
         }
-        Collections.sort(launchableApps, Comparator.<ResolveInfo, Boolean>comparing(a -> !isGame(a))
-                .thenComparing(a -> a.loadLabel(getPackageManager()).toString().toLowerCase()));
-        if (selectedApp == null && !launchableApps.isEmpty()) selectedApp = launchableApps.get(0);
+        View shade=new View(this);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{Color.rgb(4,9,17),Color.argb(235,4,9,17),Color.argb(20,4,9,17)}));canvas.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(78),0,0,dp(30));
+        FrameLayout.LayoutParams il=new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.58f),-1,Gravity.LEFT);canvas.addView(info,il);
+        TextView over=text("YOUR GAME SPACE",10,ACCENT,true);over.setLetterSpacing(.25f);info.addView(over);
+        TextView title=text(a==null?"NO GAMES FOUND":a.loadLabel(getPackageManager()).toString(),38,TEXT,true);title.setMaxLines(2);title.setPadding(0,dp(13),0,dp(8));info.addView(title);
+        TextView desc=text(a==null?"Install a game to begin.":"READY WHEN YOU ARE",10,MUTED,true);desc.setLetterSpacing(.16f);info.addView(desc);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,dp(48));al.topMargin=dp(27);info.addView(actions,al);
+        TextView play=text("✕   PLAY",11,TEXT,true);play.setGravity(Gravity.CENTER);play.setPadding(dp(21),0,dp(21),0);play.setBackground(shape(Color.rgb(28,78,119),Color.rgb(95,157,211),3));play.setFocusable(true);play.setOnClickListener(v->{if(a!=null)launch(a);});actions.addView(play,new LinearLayout.LayoutParams(-2,-1));
+        TextView browse=text("   □   GAME DETAILS",10,MUTED,true);browse.setPadding(dp(18),0,0,0);browse.setFocusable(true);browse.setOnClickListener(v->showGameDetails(a));actions.addView(browse);
+        LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams rl=new FrameLayout.LayoutParams(-1,dp(104),Gravity.BOTTOM);rl.leftMargin=dp(76);rl.rightMargin=dp(76);rl.bottomMargin=dp(8);canvas.addView(rail,rl);
+        int count=0;for(ResolveInfo game:apps){if(!isGame(game))continue;if(count++>=6)break;addRailItem(rail,game,game==a);}
+        if(count==0){TextView empty=text("YOUR INSTALLED GAMES WILL APPEAR HERE",9,MUTED,true);rail.addView(empty);}
+        play.requestFocus();
+    }
+    private void addRailItem(LinearLayout rail,ResolveInfo app,boolean active){
+        LinearLayout item=new LinearLayout(this);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(9),dp(8),dp(14),dp(8));
+        if(active)item.setBackground(shape(Color.rgb(14,28,45),Color.rgb(88,145,196),5));
+        ImageView icon=new ImageView(this);icon.setImageDrawable(app.loadIcon(getPackageManager()));icon.setScaleType(ImageView.ScaleType.FIT_CENTER);item.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        TextView name=text(app.loadLabel(getPackageManager()).toString(),10,active?TEXT:MUTED,active);name.setMaxLines(1);name.setPadding(dp(10),0,0,0);item.addView(name);
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(76));p.rightMargin=dp(9);rail.addView(item,p);item.setFocusable(true);item.setOnClickListener(v->{selected=app;showTab("HOME");});
+    }
+    private void showGameDetails(ResolveInfo a){
+        if(a==null)return;new android.app.AlertDialog.Builder(this).setTitle(a.loadLabel(getPackageManager()))
+            .setMessage("Package: "+a.activityInfo.packageName+"\nCategory: "+(isGame(a)?"Game":"Application"))
+            .setNegativeButton("CLOSE",null).setPositiveButton("PLAY",(d,w)->launch(a)).show();
+    }
+    private void launch(ResolveInfo a){
+        try{Intent i=new Intent(Intent.ACTION_MAIN);i.addCategory(Intent.CATEGORY_LAUNCHER);i.setClassName(a.activityInfo.packageName,a.activityInfo.name);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception ignored){}
     }
 
-    private void addNavButton(LinearLayout bar, String name) {
-        TextView b = label(name, 12, name.equals(activeTab) ? TEXT : MUTED, name.equals(activeTab));
-        b.setGravity(Gravity.CENTER);
-        b.setLetterSpacing(0.13f);
-        b.setPadding(dp(18), 0, dp(18), 0);
-        b.setBackground(name.equals(activeTab) ? surface(Color.rgb(22, 43, 68), 12, Color.rgb(48, 91, 135)) : surface(Color.TRANSPARENT, 12, 0));
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setOnClickListener(v -> showTab(name));
-        bar.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
-    }
-
-    private void buildShell() {
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
-
-        FrameLayout top = new FrameLayout(this);
-        top.setPadding(dp(22), dp(7), dp(22), dp(7));
-
-        LinearLayout brandGroup = new LinearLayout(this);
-        brandGroup.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView mark = new ImageView(this);
-        mark.setImageResource(com.postlain.kl7gpusystem.R.drawable.ic_postlain_launcher);
-        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        brandGroup.addView(mark, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        TextView brand = label("POSTLAIN", 13, TEXT, true);
-        brand.setLetterSpacing(0.18f);
-        LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(dp(130), ViewGroup.LayoutParams.WRAP_CONTENT);
-        brandParams.leftMargin = dp(10);
-        brandGroup.addView(brand, brandParams);
-        FrameLayout.LayoutParams brandFrame = new FrameLayout.LayoutParams(-2, -1, Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        top.addView(brandGroup, brandFrame);
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setBackground(surface(Color.rgb(8, 15, 27), 15, Color.rgb(24, 40, 61)));
-        addNavButton(nav, "HOME");
-        addNavButton(nav, "LIBRARY");
-        addNavButton(nav, "SYSTEM");
-        FrameLayout.LayoutParams navFrame = new FrameLayout.LayoutParams(-2, dp(44), Gravity.CENTER);
-        top.addView(nav, navFrame);
-
-        TextView device = label("TECNO KL7   ·   CONSOLE", 10, MUTED, true);
-        device.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        device.setLetterSpacing(0.08f);
-        FrameLayout.LayoutParams deviceFrame = new FrameLayout.LayoutParams(-2, -1, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        top.addView(device, deviceFrame);
-        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
-
-        View line = new View(this);
-        line.setBackgroundColor(Color.rgb(23, 38, 58));
-        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-
-        content = new FrameLayout(this);
-        root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-
-        LinearLayout footer = new LinearLayout(this);
-        footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, dp(4), 0, dp(5));
-        TextView guide = label("×  SELECT       ○  BACK       △  OPTIONS       □  DETAILS", 9, MUTED, false);
-        guide.setLetterSpacing(0.08f);
-        footer.addView(guide);
-        root.addView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(26)));
-        setContentView(root);
-    }
-
-    private void showTab(String tab) {
-        activeTab = tab;
-        // Rebuild the shell so the active navigation state is always in sync.
-        buildShell();
-        if ("HOME".equals(tab)) showHome();
-        else if ("LIBRARY".equals(tab)) showLibrary();
-        else showSystem();
-    }
-
-    private LinearLayout page() {
-        LinearLayout p = new LinearLayout(this);
-        p.setOrientation(LinearLayout.VERTICAL);
-        p.setPadding(dp(22), dp(14), dp(22), dp(10));
-        return p;
-    }
-
-    private void showHome() {
-        content.removeAllViews();
-        LinearLayout page = page();
-        page.setPadding(dp(28), dp(15), dp(28), dp(8));
-        content.addView(page, new FrameLayout.LayoutParams(-1, -1));
-        ResolveInfo featured = selectedApp != null ? selectedApp : (launchableApps.isEmpty() ? null : launchableApps.get(0));
-
-        FrameLayout hero = new FrameLayout(this);
-        hero.setBackground(heroSurface(featured));
-        page.addView(hero, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        View shade = new View(this);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.argb(225, 5, 10, 20), Color.argb(150, 5, 10, 20), Color.argb(5, 5, 10, 20)}));
-        hero.addView(shade, new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout copy = new LinearLayout(this);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setGravity(Gravity.CENTER_VERTICAL);
-        copy.setPadding(dp(34), dp(20), 0, dp(20));
-        FrameLayout.LayoutParams copyFrame = new FrameLayout.LayoutParams(0, -1, Gravity.LEFT);
-        copyFrame.width = (int)(getResources().getDisplayMetrics().widthPixels * 0.52f);
-        hero.addView(copy, copyFrame);
-
-        TextView eyebrow = label("POSTLAIN  /  FEATURED", 10, BLUE, true);
-        eyebrow.setLetterSpacing(0.24f);
-        copy.addView(eyebrow);
-        TextView title = label(featured == null ? "Your next adventure." :
-                featured.loadLabel(getPackageManager()).toString(), 32, TEXT, true);
-        title.setMaxLines(2);
-        title.setPadding(0, dp(13), dp(8), dp(8));
-        copy.addView(title);
-        TextView description = label(featured == null ? "Your installed games will appear in this gallery." :
-                "Selected for your next session.", 12, Color.rgb(190, 205, 224), false);
-        copy.addView(description);
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(-2, dp(42));
-        actionsLp.topMargin = dp(22);
-        copy.addView(actions, actionsLp);
-        TextView launch = label(featured == null ? "OPEN LIBRARY   ›" : "×   PLAY", 11, TEXT, true);
-        launch.setGravity(Gravity.CENTER);
-        launch.setLetterSpacing(0.12f);
-        launch.setPadding(dp(19), 0, dp(19), 0);
-        launch.setBackground(surface(Color.rgb(40, 112, 170), 9, Color.rgb(107, 178, 226)));
-        actions.addView(launch, new LinearLayout.LayoutParams(-2, -1));
-        launch.setOnClickListener(v -> { if (featured != null) launchApp(featured); else showTab("LIBRARY"); });
-        TextView details = label("  □  DETAILS", 10, Color.rgb(199, 212, 230), true);
-        details.setPadding(dp(12), 0, 0, 0);
-        actions.addView(details);
-
-        FrameLayout poster = new FrameLayout(this);
-        poster.setBackground(posterSurface(featured));
-        FrameLayout.LayoutParams posterLp = new FrameLayout.LayoutParams(dp(220), -1, Gravity.RIGHT);
-        posterLp.setMargins(0, dp(17), dp(34), dp(17));
-        hero.addView(poster, posterLp);
-        View glow = new View(this);
-        glow.setBackground(surface(Color.argb(48, 180, 220, 255), 100, Color.argb(100, 176, 218, 255)));
-        FrameLayout.LayoutParams glowLp = new FrameLayout.LayoutParams(dp(170), dp(170), Gravity.CENTER);
-        poster.addView(glow, glowLp);
-        ImageView icon = new ImageView(this);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        if (featured != null) icon.setImageDrawable(featured.loadIcon(getPackageManager()));
-        else icon.setImageResource(R.drawable.ic_postlain_launcher);
-        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(118), dp(118), Gravity.CENTER);
-        poster.addView(icon, iconLp);
-        TextView posterCaption = label(featured == null ? "GAME COLLECTION" :
-                featured.loadLabel(getPackageManager()).toString().toUpperCase(), 9, TEXT, true);
-        posterCaption.setGravity(Gravity.CENTER);
-        posterCaption.setLetterSpacing(0.13f);
-        posterCaption.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.TRANSPARENT, Color.argb(210, 3, 8, 17)}));
-        FrameLayout.LayoutParams capLp = new FrameLayout.LayoutParams(-1, dp(38), Gravity.BOTTOM);
-        poster.addView(posterCaption, capLp);
-
-        TextView section = label("CONTINUE PLAYING", 10, MUTED, true);
-        section.setLetterSpacing(0.2f);
-        LinearLayout.LayoutParams sectionLp = new LinearLayout.LayoutParams(-1, dp(28));
-        sectionLp.topMargin = dp(9);
-        page.addView(section, sectionLp);
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(row, new LinearLayout.LayoutParams(-1, dp(65)));
-        int count = 0;
-        for (ResolveInfo app : launchableApps) {
-            if (!isGame(app)) continue;
-            if (count == 5) break;
-            addCompactGame(row, app);
-            count++;
+    private void library(){
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(25),dp(54),dp(16));stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);page.addView(heading,new LinearLayout.LayoutParams(-1,dp(54)));
+        TextView title=text("GAME LIBRARY",23,TEXT,true);title.setLetterSpacing(.08f);heading.addView(title);
+        TextView total=text(String.format(Locale.ROOT,"%02d ITEMS",apps.size()),9,MUTED,true);total.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-1,1);heading.addView(total,tl);
+        LinearLayout filters=new LinearLayout(this);filters.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams fl=new LinearLayout.LayoutParams(-1,dp(43));fl.bottomMargin=dp(10);page.addView(filters,fl);
+        for(String f:new String[]{"GAMES","ALL APPS"}){TextView b=text(f,9,f.equals(filter)?TEXT:MUTED,true);b.setGravity(Gravity.CENTER);b.setPadding(dp(15),0,dp(15),0);if(f.equals(filter))b.setBackground(shape(Color.rgb(17,34,54),Color.rgb(75,125,173),3));filters.addView(b,new LinearLayout.LayoutParams(-2,-1));b.setFocusable(true);b.setOnClickListener(v->{filter=f;showTab("LIBRARY");});}
+        ScrollView scroll=new ScrollView(this);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));GridLayout grid=new GridLayout(this);grid.setColumnCount(6);scroll.addView(grid);
+        int shown=0;for(ResolveInfo app:apps){if("GAMES".equals(filter)&&!isGame(app))continue;
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);tile.setPadding(dp(7),dp(8),dp(7),dp(7));
+            ImageView icon=new ImageView(this);icon.setImageDrawable(app.loadIcon(getPackageManager()));icon.setScaleType(ImageView.ScaleType.FIT_CENTER);tile.addView(icon,new LinearLayout.LayoutParams(dp(64),dp(64)));
+            TextView name=text(app.loadLabel(getPackageManager()).toString(),10,TEXT,true);name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setPadding(0,dp(9),0,0);tile.addView(name,new LinearLayout.LayoutParams(-1,dp(34)));
+            GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=0;gp.height=dp(130);gp.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);gp.setMargins(dp(5),dp(4),dp(5),dp(4));grid.addView(tile,gp);
+            tile.setFocusable(true);tile.setOnClickListener(v->{selected=app;showGameDetails(app);});
+            tile.setOnLongClickListener(v->{selected=app;launch(app);return true;});shown++;
         }
-        if (count == 0) {
-            TextView empty = label("No games detected. Explore your installed apps in Library.", 12, MUTED, false);
-            row.addView(empty);
-        }
-        hero.setAlpha(0f);
-        hero.setTranslationY(dp(10));
-        hero.animate().alpha(1f).translationY(0f).setDuration(420).start();
+        if(shown==0){TextView empty=text("No games found. Switch to ALL APPS to browse installed applications.",12,MUTED,false);page.addView(empty);}
     }
 
-    private void addCompactGame(LinearLayout parent, ResolveInfo app) {
-        LinearLayout tile = new LinearLayout(this);
-        tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPadding(dp(8), dp(5), dp(12), dp(5));
-        tile.setBackground(surface(PANEL, 10, Color.rgb(31, 48, 70)));
-        ImageView icon = new ImageView(this);
-        icon.setImageDrawable(app.loadIcon(getPackageManager()));
-        tile.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView name = label(app.loadLabel(getPackageManager()).toString(), 10, TEXT, true);
-        name.setMaxLines(1);
-        name.setPadding(dp(8), 0, 0, 0);
-        tile.addView(name);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(58), 1);
-        params.rightMargin = dp(8);
-        parent.addView(tile, params);
-        tile.setFocusable(true);
-        tile.setOnClickListener(v -> { selectedApp = app; showHome(); });
+    private void system(){
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(24),dp(54),dp(18));stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        TextView title=text("SYSTEM",24,TEXT,true);title.setLetterSpacing(.08f);page.addView(title);
+        TextView subtitle=text("DEVICE  /  CONTROLLER  /  GRAPHICS",9,MUTED,true);subtitle.setLetterSpacing(.17f);subtitle.setPadding(0,dp(7),0,dp(16));page.addView(subtitle);
+        LinearLayout columns=new LinearLayout(this);page.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout left=systemPanel();columns.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+        TextView report=text(nativeSystemReport(),11,TEXT,false);report.setGravity(Gravity.TOP);report.setLineSpacing(dp(4),1);report.setPadding(dp(18),dp(16),dp(18),dp(10));left.addView(report);
+        LinearLayout right=systemPanel();LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1);rp.leftMargin=dp(14);columns.addView(right,rp);
+        TextView head=text("GRAPHICS & VULKAN",10,ACCENT,true);head.setLetterSpacing(.15f);head.setPadding(dp(18),dp(15),0,dp(8));right.addView(head);
+        Button run=new Button(this);run.setText("RUN GPU DIAGNOSTICS");right.addView(run,new LinearLayout.LayoutParams(-1,dp(44)));
+        gpuSurface=new SurfaceView(this);gpuSurface.getHolder().setFormat(PixelFormat.RGBA_8888);right.addView(gpuSurface,new LinearLayout.LayoutParams(-1,dp(90)));
+        stockStatus=text("Stock Vulkan: waiting",9,TEXT,false);right.addView(stockStatus);panvkStatus=text("Private PanVK: waiting",9,TEXT,false);right.addView(panvkStatus);
+        run.setOnClickListener(v->{probeRequested=true;if(gpuSurface.getHolder().getSurface().isValid())runProbe();});
+        gpuSurface.getHolder().addCallback(new SurfaceHolder.Callback(){public void surfaceCreated(SurfaceHolder h){if(probeRequested)runProbe();}public void surfaceChanged(SurfaceHolder h,int f,int w,int x){if(probeRequested)runProbe();}public void surfaceDestroyed(SurfaceHolder h){}});
+        TextView note=text("Controller input is handled by the launcher. Android limits per-game performance control without privileged access.",9,MUTED,false);note.setPadding(0,dp(10),0,0);page.addView(note);
+    }
+    private LinearLayout systemPanel(){LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);p.setBackground(shape(Color.rgb(8,15,26),Color.rgb(31,48,68),4));return p;}
+    private void runProbe(){
+        if(probeRunning||gpuSurface==null)return;Surface s=gpuSurface.getHolder().getSurface();if(s==null||!s.isValid())return;
+        if(computePath.isEmpty()||vertexPath.isEmpty()||fragmentPath.isEmpty()){panvkStatus.setText("SPIR-V assets missing");return;}
+        probeRunning=true;stockStatus.setText("Stock Vulkan: running");panvkStatus.setText("Private PanVK: running");
+        String dir=getApplicationInfo().nativeLibraryDir;
+        new Thread(()->{String a,b;try{a=nativeStockSurfaceReport(vertexPath,fragmentPath,s);b=nativePanvkReport(dir,computePath,vertexPath,fragmentPath,s);}catch(Throwable e){a="Stock Vulkan: "+e;b="Private PanVK: "+e;}
+            final String x=a,y=b;runOnUiThread(()->{if(stockStatus!=null)stockStatus.setText(x);if(panvkStatus!=null)panvkStatus.setText(y);probeRunning=false;probeRequested=false;});
+        },"KL7-GPU-Diagnostics").start();
     }
 
-    private void showLibrary() {
-        content.removeAllViews();
-        LinearLayout page = page();
-        content.addView(page, new FrameLayout.LayoutParams(-1, -1));
-        TextView title = label("LIBRARY", 23, TEXT, true);
-        title.setLetterSpacing(0.1f);
-        page.addView(title);
-        TextView sub = label("Every installed game and app, in one place.", 11, MUTED, false);
-        sub.setPadding(0, dp(4), 0, dp(12));
-        page.addView(sub);
-
-        LinearLayout filters = new LinearLayout(this);
-        filters.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(filters, new LinearLayout.LayoutParams(-1, dp(38)));
-        addFilter(filters, "ALL");
-        addFilter(filters, "GAMES");
-        addFilter(filters, "APPS");
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        libraryGrid = new LinearLayout(this);
-        libraryGrid.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(libraryGrid);
-        populateLibrary();
+    private void toggleQuick(){
+        if(quickOpen){overlayHost.removeAllViews();overlayHost.setVisibility(View.GONE);quickOpen=false;return;}
+        quickOpen=true;overlayHost.setVisibility(View.VISIBLE);overlayHost.removeAllViews();
+        View dim=new View(this);dim.setBackgroundColor(0xCC02050B);overlayHost.addView(dim,new FrameLayout.LayoutParams(-1,-1));dim.setOnClickListener(v->toggleQuick());
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(28),dp(24),dp(28),dp(24));panel.setBackground(shape(Color.rgb(9,18,31),Color.rgb(65,100,139),8));
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(390),-1,Gravity.RIGHT);p.setMargins(0,dp(24),dp(24),dp(24));overlayHost.addView(panel,p);
+        TextView h=text("QUICK ACCESS",12,TEXT,true);h.setLetterSpacing(.2f);panel.addView(h);
+        TextView status=text("POSTLAIN CONSOLE  /  TECNO KL7",9,MUTED,true);status.setPadding(0,dp(8),0,dp(20));panel.addView(status);
+        quickItem(panel,"CONTINUE HOME",()->{toggleQuick();showTab("HOME");});
+        quickItem(panel,"OPEN LIBRARY",()->{toggleQuick();showTab("LIBRARY");});
+        quickItem(panel,"SYSTEM & VULKAN",()->{toggleQuick();showTab("SYSTEM");});
+        quickItem(panel,"RESCAN INSTALLED APPS",()->{scanApps();toggleQuick();showTab(tab);});
+        quickItem(panel,"CLOSE QUICK ACCESS",this::toggleQuick);
     }
+    private void quickItem(LinearLayout p,String label,Runnable action){TextView t=text(label,11,TEXT,true);t.setPadding(dp(12),0,dp(12),0);t.setBackground(shape(Color.rgb(14,27,43),Color.rgb(31,52,75),3));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(8);p.addView(t,lp);t.setFocusable(true);t.setOnClickListener(v->action.run());}
 
-    private void addFilter(LinearLayout row, String filter) {
-        TextView chip = label(filter, 10, filter.equals(libraryFilter) ? TEXT : MUTED, true);
-        chip.setGravity(Gravity.CENTER);
-        chip.setPadding(dp(14), 0, dp(14), 0);
-        chip.setBackground(surface(filter.equals(libraryFilter) ? Color.rgb(26, 55, 84) : Color.TRANSPARENT, 9,
-                filter.equals(libraryFilter) ? Color.rgb(63, 111, 157) : 0));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(32));
-        lp.rightMargin = dp(8);
-        row.addView(chip, lp);
-        chip.setOnClickListener(v -> { libraryFilter = filter; showLibrary(); });
+    @Override public boolean onKeyDown(int key,KeyEvent e){
+        if(key==KeyEvent.KEYCODE_MENU||key==KeyEvent.KEYCODE_BUTTON_MODE||key==KeyEvent.KEYCODE_SETTINGS){toggleQuick();return true;}
+        if(key==KeyEvent.KEYCODE_BACK){if(quickOpen){toggleQuick();return true;}if(!"HOME".equals(tab)){showTab("HOME");return true;}}
+        if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER){return super.onKeyDown(key,e);}
+        if(key==KeyEvent.KEYCODE_BUTTON_B){if(!"HOME".equals(tab)){showTab("HOME");return true;}return super.onKeyDown(key,e);}
+        if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null){launch(selected);return true;}}
+        if(key==KeyEvent.KEYCODE_BUTTON_Y){toggleQuick();return true;}
+        if(key==KeyEvent.KEYCODE_BUTTON_L1){showTab("HOME");return true;}
+        if(key==KeyEvent.KEYCODE_BUTTON_R1){showTab("LIBRARY");return true;}
+        return super.onKeyDown(key,e);
     }
-
-    private boolean isGame(ResolveInfo app) {
-        try { return app.activityInfo.applicationInfo.category == ApplicationInfo.CATEGORY_GAME; }
-        catch (Exception e) { return false; }
-    }
-
-    private void populateLibrary() {
-        if (libraryGrid == null) return;
-        libraryGrid.removeAllViews();
-        List<ResolveInfo> filtered = new ArrayList<>();
-        for (ResolveInfo app : launchableApps) {
-            if ("GAMES".equals(libraryFilter) && !isGame(app)) continue;
-            if ("APPS".equals(libraryFilter) && isGame(app)) continue;
-            filtered.add(app);
-        }
-        if (filtered.isEmpty()) {
-            TextView empty = label("Nothing in this category yet.", 12, MUTED, false);
-            empty.setPadding(dp(4), dp(24), 0, 0);
-            libraryGrid.addView(empty);
-            return;
-        }
-        int columns = 6;
-        for (int start = 0; start < filtered.size(); start += columns) {
-            GridLayout grid = new GridLayout(this);
-            grid.setColumnCount(columns);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-            rowParams.bottomMargin = dp(10);
-            libraryGrid.addView(grid, rowParams);
-            for (int i = start; i < Math.min(start + columns, filtered.size()); i++) {
-                ResolveInfo app = filtered.get(i);
-                FrameLayout card = new FrameLayout(this);
-                card.setBackground(posterSurface(app));
-                ImageView icon = new ImageView(this);
-                icon.setImageDrawable(app.loadIcon(getPackageManager()));
-                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER);
-                iconLp.bottomMargin = dp(13);
-                card.addView(icon, iconLp);
-                View bottomShade = new View(this);
-                bottomShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[]{Color.TRANSPARENT, Color.argb(220, 3, 8, 17)}));
-                card.addView(bottomShade, new FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM));
-                TextView name = label(app.loadLabel(getPackageManager()).toString(), 10, TEXT, true);
-                name.setGravity(Gravity.CENTER);
-                name.setMaxLines(2);
-                name.setPadding(dp(4), 0, dp(4), dp(5));
-                FrameLayout.LayoutParams nameLp = new FrameLayout.LayoutParams(-1, dp(39), Gravity.BOTTOM);
-                card.addView(name, nameLp);
-                card.setFocusable(true);
-                card.setOnClickListener(v -> launchApp(app));
-                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-                lp.width = 0;
-                lp.height = dp(126);
-                lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-                lp.setMargins(dp(4), dp(3), dp(4), dp(3));
-                grid.addView(card, lp);
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(event.getAction()==KeyEvent.ACTION_DOWN){
+            int k=event.getKeyCode();
+            if(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT||k==KeyEvent.KEYCODE_DPAD_UP||k==KeyEvent.KEYCODE_DPAD_DOWN){
+                View focused=getCurrentFocus();if(focused==null){stage.requestFocus();return true;}
             }
         }
-    }
-
-    private void showSystem() {
-        content.removeAllViews();
-        LinearLayout page = page();
-        content.addView(page, new FrameLayout.LayoutParams(-1, -1));
-        TextView title = label("SYSTEM", 23, TEXT, true);
-        title.setLetterSpacing(0.1f);
-        page.addView(title);
-        TextView sub = label("Device profile and graphics diagnostics.", 11, MUTED, false);
-        sub.setPadding(0, dp(4), 0, dp(8));
-        page.addView(sub);
-
-        LinearLayout columns = new LinearLayout(this);
-        columns.setGravity(Gravity.TOP);
-        page.addView(columns, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(dp(16), dp(12), dp(16), dp(12));
-        info.setBackground(surface(PANEL, 14, Color.rgb(29, 48, 73)));
-        columns.addView(info, new LinearLayout.LayoutParams(0, -1, 0.9f));
-        TextView device = label("DEVICE STATUS", 10, BLUE, true);
-        info.addView(device);
-        TextView report = label(nativeSystemReport(), 10, TEXT, false);
-        report.setGravity(Gravity.TOP);
-        report.setPadding(0, dp(8), 0, 0);
-        report.setLineSpacing(dp(3), 1f);
-        info.addView(report);
-
-        LinearLayout bench = new LinearLayout(this);
-        bench.setOrientation(LinearLayout.VERTICAL);
-        bench.setPadding(dp(16), dp(12), dp(16), dp(12));
-        LinearLayout.LayoutParams benchParams = new LinearLayout.LayoutParams(0, -1, 1.1f);
-        benchParams.leftMargin = dp(10);
-        bench.setBackground(surface(Color.rgb(8, 17, 30), 14, Color.rgb(35, 62, 91)));
-        columns.addView(bench, benchParams);
-        TextView heading = label("VULKAN DIAGNOSTICS", 10, BLUE, true);
-        bench.addView(heading);
-        Button run = new Button(this);
-        run.setText("RUN GRAPHICS TEST");
-        run.setTextSize(10);
-        run.setOnClickListener(v -> { probeRequested = true; if (gpuSurface != null && gpuSurface.getHolder().getSurface().isValid()) runSurfaceProbe(); });
-        bench.addView(run, new LinearLayout.LayoutParams(-1, dp(42)));
-        gpuSurface = new SurfaceView(this);
-        gpuSurface.getHolder().setFormat(PixelFormat.RGBA_8888);
-        bench.addView(gpuSurface, new LinearLayout.LayoutParams(-1, dp(88)));
-        gpuSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
-            @Override public void surfaceCreated(SurfaceHolder holder) { if (probeRequested) runSurfaceProbe(); }
-            @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) { if (probeRequested) runSurfaceProbe(); }
-            @Override public void surfaceDestroyed(SurfaceHolder holder) { }
-        });
-        stockStatus = label("Stock Vulkan: waiting", 9, TEXT, false);
-        stockStatus.setPadding(0, dp(4), 0, 0);
-        bench.addView(stockStatus);
-        panvkStatus = label("Private PanVK: waiting", 9, TEXT, false);
-        panvkStatus.setPadding(0, dp(4), 0, 0);
-        bench.addView(panvkStatus);
-    }
-
-    private void runSurfaceProbe() {
-        if (probeRunning || gpuSurface == null) return;
-        Surface surface = gpuSurface.getHolder().getSurface();
-        if (surface == null || !surface.isValid()) return;
-        if (computeShaderPath.isEmpty() || vertexShaderPath.isEmpty() || fragmentShaderPath.isEmpty()) {
-            panvkStatus.setText("ERROR: SPIR-V shader assets are missing.");
-            return;
-        }
-        probeRunning = true;
-        stockStatus.setText("Stock Vulkan: running...");
-        panvkStatus.setText("Private PanVK: running...");
-        final String nativeLibraryDir = getApplicationInfo().nativeLibraryDir;
-        new Thread(() -> {
-            String stock, panvk;
-            try {
-                stock = nativeStockSurfaceReport(vertexShaderPath, fragmentShaderPath, surface);
-                panvk = nativePanvkReport(nativeLibraryDir, computeShaderPath, vertexShaderPath, fragmentShaderPath, surface);
-            } catch (Throwable error) {
-                stock = "Stock Vulkan test aborted: " + error;
-                panvk = "Private PanVK test aborted: " + error;
-            }
-            final String s = stock, p = panvk;
-            runOnUiThread(() -> {
-                if (stockStatus != null) stockStatus.setText(s);
-                if (panvkStatus != null) panvkStatus.setText(p);
-                probeRunning = false;
-                probeRequested = false;
-            });
-        }, "KL7-GPU-Diagnostics").start();
-    }
-
-    private void launchApp(ResolveInfo app) {
-        Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        intent.setClassName(app.activityInfo.packageName, app.activityInfo.name);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(intent); } catch (Exception ignored) { }
-    }
-
-    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && !"HOME".equals(activeTab)) {
-            showTab("HOME");
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
-    }
-
-    @Override public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if(hasFocus) applyImmersiveMode();
-    }
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        applyImmersiveMode(); installNativeAssets(); loadApps(); showWelcomeScreen();
+        return super.dispatchKeyEvent(event);
     }
 }
