@@ -106,3 +106,6 @@ A build is not complete merely because Gradle succeeds. Each milestone must:
 
 ## Current implementation status
 The existing single-module app is being migrated incrementally. Explicit Android app selection, the four-tab shell, media-folder permission foundation and a settings-center foundation are the first changes. The cinema playback engine, real game/media metadata and artwork pipeline, complete settings persistence, controller focus system and Gradle module extraction remain separate implementation milestones. Do not describe these as complete until they are implemented and tested.
+
+## Current integration baseline
+The PS5-inspired console experience branch has been integrated into `kl7-panvk-cloud-build-20261128`. The next APK validation must use this branch head and pass Android compilation before being installed on TECNO KL7. Visual acceptance remains separate from build success.
