@@ -1,0 +1,69 @@
+name: One-time cleanup of obsolete macOS Actions
+
+on:
+  push:
+    paths:
+      - ".github/workflows/cleanup-pending-once.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel queued macOS-CI runs and remove this workflow
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const currentRunId = context.runId;
+
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRunsForRepo,
+              { owner, repo, per_page: 100 }
+            );
+
+            const targets = runs.filter(run =>
+              run.id !== currentRunId &&
+              run.name === "macOS-CI" &&
+              run.status === "queued"
+            );
+
+            core.info(`Found ${targets.length} queued macOS-CI runs.`);
+
+            let cancelled = 0;
+            for (const run of targets) {
+              try {
+                await github.rest.actions.cancelWorkflowRun({
+                  owner,
+                  repo,
+                  run_id: run.id
+                });
+                cancelled++;
+                core.info(`Cancel requested: ${run.id} (${run.head_branch})`);
+              } catch (error) {
+                core.warning(`Could not cancel ${run.id}: ${error.message}`);
+              }
+            }
+
+            core.info(`Cancellation requests sent: ${cancelled}/${targets.length}`);
+
+            const path = ".github/workflows/cleanup-pending-once.yml";
+            const file = await github.rest.repos.getContent({
+              owner, repo, path, ref: context.sha
+            });
+
+            await github.rest.repos.deleteFile({
+              owner,
+              repo,
+              path,
+              message: "ci: remove one-time Actions cleanup workflow",
+              sha: file.data.sha,
+              branch: context.ref.replace("refs/heads/", "")
+            });
+
+            core.info("One-time cleanup workflow deleted itself.");
