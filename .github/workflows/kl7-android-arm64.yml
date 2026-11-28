@@ -50,6 +50,7 @@ jobs:
             libllvmspirvlib-18-dev \
             spirv-tools \
             spirv-headers \
+            patchelf \
             libexpat1-dev \
             libzstd-dev \
             zlib1g-dev \
@@ -152,12 +153,31 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/kl7-panvk-android-arm64/lib64
+          mkdir -p dist/kl7-panvk-android-arm64/share/vulkan/icd.d
           DRIVER="$(find build-android -type f -name 'libvulkan_panfrost.so' -print -quit)"
-          MANIFEST="$(find build-android -type f -name 'panfrost_icd*.json' -print -quit)"
+          LIBDRM="$(find build-android/subprojects -type f -name 'libdrm.so' -print -quit)"
           test -n "$DRIVER"
-          test -n "$MANIFEST"
+          test -n "$LIBDRM"
           cp "$DRIVER" dist/kl7-panvk-android-arm64/lib64/
-          cp "$MANIFEST" dist/kl7-panvk-android-arm64/
+          cp "$LIBDRM" dist/kl7-panvk-android-arm64/lib64/
+          for lib in hardware log nativewindow sync; do
+            STUB="$(find build-android/src/android_stub -type f -name "lib${lib}.so" -print -quit)"
+            test -n "$STUB"
+            cp "$STUB" dist/kl7-panvk-android-arm64/lib64/
+          done
+          for so in dist/kl7-panvk-android-arm64/lib64/*.so; do
+            patchelf --set-rpath '$ORIGIN' "$so"
+          done
+          cat > dist/kl7-panvk-android-arm64/share/vulkan/icd.d/panfrost_icd.armv8.json <<'EOF'
+          {
+            "file_format_version": "1.0.1",
+            "ICD": {
+              "api_version": "1.4.363",
+              "library_arch": "64",
+              "library_path": "../../../lib64/libvulkan_panfrost.so"
+            }
+          }
+          EOF
           {
             echo "KL7 PanVK Android ARM64 build"
             echo
@@ -167,7 +187,9 @@ jobs:
             echo
             echo "Contents:"
             echo "- lib64/libvulkan_panfrost.so: compiled Vulkan driver"
-            echo "- panfrost_icd*.json: generated Vulkan ICD manifest"
+            echo "- lib64/libdrm.so: Mesa libdrm runtime dependency"
+            echo "- lib64/libhardware.so, libnativewindow.so, liblog.so, libsync.so: Android stub dependencies"
+            echo "- share/vulkan/icd.d/panfrost_icd.armv8.json: relocatable ICD manifest"
             echo
             echo "IMPORTANT:"
             echo "This is a build/test package, not a flashable ZIP or an automatic installer."
@@ -176,6 +198,12 @@ jobs:
             echo "submission must be validated on the target device before deployment."
             echo "Do not replace vendor/system libraries with this package blindly."
           } > dist/kl7-panvk-android-arm64/README.txt
+          echo "===== BUNDLED SHARED LIBRARY DEPENDENCIES ====="
+          for so in dist/kl7-panvk-android-arm64/lib64/*.so; do
+            echo "--- $so"
+            readelf -d "$so" | grep NEEDED || true
+            readelf -d "$so" | grep -E 'RPATH|RUNPATH' || true
+          done
           (cd dist && zip -r kl7-panvk-android-arm64.zip kl7-panvk-android-arm64)
           sha256sum dist/kl7-panvk-android-arm64.zip > dist/kl7-panvk-android-arm64.zip.sha256
           file dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so
