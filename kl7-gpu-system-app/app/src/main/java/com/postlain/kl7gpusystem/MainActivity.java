@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
     private boolean isGame(ResolveInfo a){
         try{return a.activityInfo.applicationInfo.category==ApplicationInfo.CATEGORY_GAME;}catch(Exception e){return false;}
     }
+    // This catalog exists only for the explicit user picker; it never enrolls apps automatically.
     private void scanApps(){
         apps.clear(); Intent q=new Intent(Intent.ACTION_MAIN);q.addCategory(Intent.CATEGORY_LAUNCHER);
         for(ResolveInfo r:getPackageManager().queryIntentActivities(q,PackageManager.MATCH_ALL)){
