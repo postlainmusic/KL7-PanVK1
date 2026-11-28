@@ -158,21 +158,39 @@ public final class MainActivity extends Activity {
 
     private void buildConsole(){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
-        FrameLayout top=new FrameLayout(this);top.setPadding(dp(42),dp(14),dp(42),dp(8));
+        float screenWidthDp=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;
+        float screenHeightDp=getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density;
+        int topHeight=dp(Math.max(42f,Math.min(68f,screenHeightDp*.18f)));
+        int footerHeight=dp(Math.max(22f,Math.min(34f,screenHeightDp*.09f)));
+        int sideInset=dp(Math.max(12f,Math.min(42f,screenWidthDp*.04f)));
+        FrameLayout top=new FrameLayout(this);top.setPadding(sideInset,dp(3),sideInset,dp(2));
         LinearLayout brand=new LinearLayout(this);brand.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.postlain_master);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
         brand.addView(mark,new LinearLayout.LayoutParams(dp(35),dp(35)));
-        TextView word=text("POSTLAIN",12,TEXT,true);word.setLetterSpacing(.22f);LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.leftMargin=dp(12);brand.addView(word,bl);
+        if(screenWidthDp>=520f){
+            TextView word=text("POSTLAIN",11,TEXT,true);word.setLetterSpacing(.18f);
+            LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.leftMargin=dp(9);brand.addView(word,bl);
+        }else{
+            brand.removeAllViews();brand.addView(mark,new LinearLayout.LayoutParams(dp(29),dp(29)));
+        }
         top.addView(brand,new FrameLayout.LayoutParams(-2,-1,Gravity.LEFT|Gravity.CENTER_VERTICAL));
         nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);top.addView(nav,new FrameLayout.LayoutParams(-2,dp(44),Gravity.CENTER));
-        TextView device=text("KL7  /  CONSOLE",10,MUTED,true);device.setLetterSpacing(.14f);top.addView(device,new FrameLayout.LayoutParams(-2,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL));
-        root.addView(top,new LinearLayout.LayoutParams(-1,dp(68)));
+        if(screenWidthDp>=520f){
+            TextView device=text("KL7  /  CONSOLE",9,MUTED,true);device.setLetterSpacing(.12f);
+            top.addView(device,new FrameLayout.LayoutParams(-2,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL));
+        }
+        root.addView(top,new LinearLayout.LayoutParams(-1,topHeight));
         View rule=new View(this);rule.setBackgroundColor(Color.rgb(27,37,52));root.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));
         stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
-        footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(dp(44),0,dp(44),0);
-        TextView hints=text("✕  SELECT     ○  BACK     △  QUICK ACCESS     □  DETAILS",9,MUTED,false);hints.setLetterSpacing(.12f);footer.addView(hints);
-        TextView build=text("POSTLAIN  •  KL7",9,Color.rgb(91,107,129),true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-1);bp.gravity=Gravity.RIGHT;bp.weight=1;bp.width=0;build.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);footer.addView(build,bp);
-        root.addView(footer,new LinearLayout.LayoutParams(-1,dp(34)));
+        footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(sideInset,0,sideInset,0);
+        TextView hints=text(screenWidthDp<520f?"✕ SELECT     ○ BACK     △ QUICK ACCESS":"✕  SELECT     ○  BACK     △  QUICK ACCESS     □  DETAILS",8.5f,MUTED,false);
+        hints.setLetterSpacing(.08f);footer.addView(hints);
+        if(screenWidthDp>=520f){
+            TextView build=text("POSTLAIN  •  KL7",8,Color.rgb(91,107,129),true);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-1,1f);
+            build.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);footer.addView(build,bp);
+        }
+        root.addView(footer,new LinearLayout.LayoutParams(-1,footerHeight));
         overlayHost=new FrameLayout(this);overlayHost.setVisibility(View.GONE);
         setContentView(root);immersive();
     }
@@ -180,7 +198,7 @@ public final class MainActivity extends Activity {
         nav.removeAllViews();
         for(String n:new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}){
             LinearLayout tabItem=new LinearLayout(this);tabItem.setOrientation(LinearLayout.VERTICAL);
-            tabItem.setGravity(Gravity.CENTER);tabItem.setPadding(dp(20),0,dp(20),0);
+            tabItem.setGravity(Gravity.CENTER);float widthDp=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;int tabPad=dp(widthDp<520f?10:20);tabItem.setPadding(tabPad,0,tabPad,0);
             TextView item=text(n,11,n.equals(tab)?TEXT:Color.rgb(151,164,183),n.equals(tab));
             item.setGravity(Gravity.CENTER);item.setLetterSpacing(.16f);
             tabItem.addView(item,new LinearLayout.LayoutParams(-2,0,1f));
@@ -250,19 +268,24 @@ public final class MainActivity extends Activity {
         LinearLayout content=new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_VERTICAL);
-        content.setPadding(dp(64),dp(18),dp(20),dp(76));
+        float widthDp=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;
+        float heightDp=getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density;
+        int railHeight=dp(Math.max(58f,Math.min(94f,heightDp*.25f)));
+        int heroInset=dp(Math.max(22f,Math.min(64f,widthDp*.06f)));
+        content.setPadding(heroInset,dp(8),dp(14),railHeight+dp(14));
         FrameLayout.LayoutParams contentLp=new FrameLayout.LayoutParams(
-            (int)(getResources().getDisplayMetrics().widthPixels*.61f),-1,Gravity.LEFT|Gravity.CENTER_VERTICAL);
+            (int)(getResources().getDisplayMetrics().widthPixels*.70f),-1,Gravity.LEFT|Gravity.CENTER_VERTICAL);
         canvas.addView(content,contentLp);
 
         TextView eyebrow=text(game==null?"YOUR CONSOLE":"FEATURED GAME",10,Color.rgb(169,205,239),true);
         eyebrow.setLetterSpacing(.24f);content.addView(eyebrow);
 
+        float heroTitleSize=Math.max(22f,Math.min(46f,heightDp*.09f));
         TextView title=text(game==null?"Welcome to your\ngame space":game.loadLabel(getPackageManager()).toString(),
-            42,TEXT,true);
+            heroTitleSize,TEXT,true);
         title.setMaxLines(2);title.setLetterSpacing(-.035f);title.setShadowLayer(dp(16),0,dp(2),0xAA000000);
         LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);
-        titleLp.topMargin=dp(14);titleLp.bottomMargin=dp(8);content.addView(title,titleLp);
+        titleLp.topMargin=dp(Math.max(7f,Math.min(14f,heightDp*.045f)));titleLp.bottomMargin=dp(5);content.addView(title,titleLp);
 
         TextView subtitle=text(game==null?"Choose the games you want to see here":"READY TO PLAY  •  TECNO KL7",
             10,Color.rgb(211,220,233),true);
@@ -270,8 +293,8 @@ public final class MainActivity extends Activity {
 
         LinearLayout actions=new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsLp=new LinearLayout.LayoutParams(-1,dp(48));
-        actionsLp.topMargin=dp(25);content.addView(actions,actionsLp);
+        LinearLayout.LayoutParams actionsLp=new LinearLayout.LayoutParams(-1,dp(Math.max(36f,Math.min(48f,heightDp*.16f))));
+        actionsLp.topMargin=dp(Math.max(10f,Math.min(25f,heightDp*.07f)));content.addView(actions,actionsLp);
         TextView play=heroAction("▶   PLAY GAME",true);
         play.setEnabled(game!=null);play.setAlpha(game==null?.45f:1f);
         play.setOnClickListener(v->{if(game!=null)launch(game);});
@@ -284,13 +307,13 @@ public final class MainActivity extends Activity {
         TextView collection=text("YOUR GAMES",9,Color.rgb(190,204,222),true);
         collection.setLetterSpacing(.22f);
         FrameLayout.LayoutParams collectionLp=new FrameLayout.LayoutParams(-2,dp(18),Gravity.BOTTOM|Gravity.LEFT);
-        collectionLp.leftMargin=dp(64);collectionLp.bottomMargin=dp(104);canvas.addView(collection,collectionLp);
+        collectionLp.leftMargin=heroInset;collectionLp.bottomMargin=railHeight+dp(4);canvas.addView(collection,collectionLp);
 
         HorizontalScrollView railScroll=new HorizontalScrollView(this);
         railScroll.setHorizontalScrollBarEnabled(false);railScroll.setClipToPadding(false);
         LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);
-        rail.setPadding(dp(58),dp(5),dp(58),dp(7));railScroll.addView(rail);
-        FrameLayout.LayoutParams railLp=new FrameLayout.LayoutParams(-1,dp(94),Gravity.BOTTOM);
+        rail.setPadding(heroInset,dp(3),heroInset,dp(4));railScroll.addView(rail);
+        FrameLayout.LayoutParams railLp=new FrameLayout.LayoutParams(-1,railHeight,Gravity.BOTTOM);
         railLp.bottomMargin=dp(3);canvas.addView(railScroll,railLp);
         int count=0;
         for(ResolveInfo item:selectedApps()){if(count++>=12)break;addRailItem(rail,item,item==game);}
