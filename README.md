@@ -5,7 +5,7 @@
 
 Experimental Mesa PanVK JM build targeting **TECNO KL7 / MediaTek MT6789 / Mali-G57 MC2**.
 
-> **Status:** Experimental PanVK build has passed real compute-shader execution and offscreen graphics rasterization on a physical TECNO KL7 (Mali-G57 MC2). This is not a Vulkan-conformant driver and is not a validated replacement for the stock vendor driver. Swapchain/presentation and application compatibility remain unverified.
+> **Status:** Experimental PanVK build has passed real compute-shader execution and offscreen graphics rasterization on a physical TECNO KL7 (Mali-G57 MC2). This is not a Vulkan-conformant driver and is not a validated replacement for the stock vendor driver. Android native-window presentation and application compatibility remain unverified. The current runtime tests used the Termux Vulkan loader, so its missing `VK_KHR_swapchain` must not be interpreted as proof that the Android WSI path is absent.
 
 ## Download
 
@@ -42,7 +42,8 @@ SHA-256:
 | Real compute shader + storage-buffer readback | Passed; 10/10 repeated runs |
 | Offscreen graphics pipeline + triangle rasterization | Passed; 10/10 repeated runs; 4,096/4,096 pixels verified |
 | Sequential mixed compute + graphics workload | Passed; 10/10 rounds |
-| Swapchain / display presentation | Not tested; `VK_KHR_swapchain` unavailable in this test configuration |
+| Android native-buffer capability | Advertised (`VK_ANDROID_native_buffer`) |
+| Android swapchain / display presentation | Not yet tested with Android system Vulkan loader and a native window |
 | Vulkan Conformance Test | Not run; driver reports non-conformant status |
 
 ## Safety
