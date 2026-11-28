@@ -10,7 +10,7 @@ import android.widget.TextView;
 public final class MainActivity extends Activity {
     static { System.loadLibrary("kl7probe"); }
     private native String nativeSystemReport();
-    private native String nativePanvkReport(String nativeLibraryDir);
+    private native String nativePanvkReport(String nativeLibraryDir, String shaderPath);
 
     private TextView section(LinearLayout page, String heading, String body, int accent) {
         TextView h = new TextView(this);
@@ -49,14 +49,17 @@ public final class MainActivity extends Activity {
         page.addView(brand);
 
         TextView phase = new TextView(this);
-        phase.setText("ROOTLESS NATIVE ENGINE  /  ALPHA 0.2");
+        phase.setText("ROOTLESS NATIVE ENGINE  /  ALPHA 0.3");
         phase.setTextColor(Color.rgb(91, 190, 255));
         phase.setTextSize(11);
         phase.setPadding(0, 8, 0, 8);
         page.addView(phase);
 
         section(page, "01  ANDROID BASELINE", nativeSystemReport(), Color.rgb(91, 190, 255));
-        section(page, "02  PRIVATE PANVK RUNTIME", nativePanvkReport(getApplicationInfo().nativeLibraryDir), Color.rgb(91, 220, 170));
+        String shader = installShaderAsset();
+        String panvk = shader.isEmpty() ? "Compute shader asset missing" :
+                nativePanvkReport(getApplicationInfo().nativeLibraryDir, shader);
+        section(page, "02  PRIVATE PANVK RUNTIME", panvk, Color.rgb(91, 220, 170));
 
         TextView note = new TextView(this);
         note.setText("\nEXPERIMENTAL DEVICE BUILD\nThe app loads the bundled PanVK driver only inside its own process. It does not replace Android's system Vulkan driver or modify vendor/system partitions. Stock graphics remains the fallback.");

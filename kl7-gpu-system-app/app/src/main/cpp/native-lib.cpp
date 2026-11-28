@@ -8,6 +8,7 @@
 #include <sstream>
 #include <string>
 #include <sys/utsname.h>
+#include "panvk_compute.h"
 
 using PFN_IcdGetInstanceProcAddr = PFN_vkVoidFunction (VKAPI_PTR *)(VkInstance, const char *);
 using PFN_IcdNegotiateVersion = VkResult (VKAPI_PTR *)(uint32_t *);

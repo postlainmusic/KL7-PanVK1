@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(kl7probe LANGUAGES C CXX)
-add_library(kl7probe SHARED native-lib.cpp)
+add_library(kl7probe SHARED native-lib.cpp panvk_compute.cpp)
 find_library(log-lib log)
 find_library(vulkan-lib vulkan)
 find_library(dl-lib dl)
