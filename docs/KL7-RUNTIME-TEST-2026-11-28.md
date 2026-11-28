@@ -36,7 +36,9 @@ The test environment used the extracted package-local libraries and ICD manifest
 ## Limitations and warnings
 
 - PanVK prints that it is **not a conformant Vulkan implementation**. No Vulkan Conformance Test Suite (CTS) was run.
-- The device did not expose `VK_KHR_swapchain` in the tested PanVK configuration. Display presentation, Android surface integration, and real application window rendering are therefore **not validated**.
+- The tests ran through the Termux Vulkan loader, not Android's system Vulkan loader. `VK_KHR_swapchain` was not exposed in that Termux test configuration. This does **not** establish that the Android WSI path is missing.
+- The build was configured with `-Dplatforms=android`, and the driver advertises `VK_ANDROID_native_buffer`. Android's platform Vulkan loader implements the Android surface/swapchain WSI extensions and coordinates `ANativeWindow`; a native Android application test using that loader is still required.
+- Display presentation, Android surface integration, and real application window rendering are therefore **not yet validated**.
 - Mesa reported that Gralloc does not support `lock_ycbcr` and that it was using a fallback Gralloc implementation. Video-buffer interoperability is not validated.
 - These tests establish successful execution for the listed workloads on this specific device and build. They do not prove long-duration thermal stability, broad application compatibility, or production readiness.
 
