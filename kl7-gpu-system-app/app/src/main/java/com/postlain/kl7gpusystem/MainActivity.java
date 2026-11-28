@@ -495,7 +495,8 @@ public final class MainActivity extends Activity {
             int[] ids=android.view.InputDevice.getDeviceIds();
             if(ids.length==0){TextView empty=text("No external controller detected. Connect a Bluetooth or USB controller and return here.",12,MUTED,false);empty.setPadding(0,dp(12),0,dp(16));body.addView(empty);}
             for(int id:ids){android.view.InputDevice device=android.view.InputDevice.getDevice(id);if(device!=null){
-                String type=device.isGamepad()||device.isJoystick()?"GAME CONTROLLER":"INPUT DEVICE";
+                int sources=device.getSources();
+                String type=(sources&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0?"GAME CONTROLLER":"INPUT DEVICE";
                 settingRow(body,device.getName(),type+"  •  "+device.getDescriptor(),()->showInfo(device.getName(),"Input sources: "+device.getSources()+"\nKeyboard type: "+device.getKeyboardType()));
             }}
             settingRow(body,"BUTTON MAP","D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",()->showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys."));
