@@ -127,20 +127,22 @@ public final class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout top = new FrameLayout(this);
         top.setPadding(dp(22), dp(7), dp(22), dp(7));
 
+        LinearLayout brandGroup = new LinearLayout(this);
+        brandGroup.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark = new ImageView(this);
         mark.setImageResource(com.postlain.kl7gpusystem.R.drawable.ic_postlain_launcher);
         mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        top.addView(mark, new LinearLayout.LayoutParams(dp(34), dp(34)));
-
+        brandGroup.addView(mark, new LinearLayout.LayoutParams(dp(34), dp(34)));
         TextView brand = label("POSTLAIN", 13, TEXT, true);
         brand.setLetterSpacing(0.18f);
         LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(dp(130), ViewGroup.LayoutParams.WRAP_CONTENT);
         brandParams.leftMargin = dp(10);
-        top.addView(brand, brandParams);
+        brandGroup.addView(brand, brandParams);
+        FrameLayout.LayoutParams brandFrame = new FrameLayout.LayoutParams(-2, -1, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        top.addView(brandGroup, brandFrame);
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
@@ -148,12 +150,14 @@ public final class MainActivity extends Activity {
         addNavButton(nav, "HOME");
         addNavButton(nav, "LIBRARY");
         addNavButton(nav, "SYSTEM");
-        top.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+        FrameLayout.LayoutParams navFrame = new FrameLayout.LayoutParams(-2, dp(44), Gravity.CENTER);
+        top.addView(nav, navFrame);
 
         TextView device = label("TECNO KL7   ·   CONSOLE", 10, MUTED, true);
         device.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         device.setLetterSpacing(0.08f);
-        top.addView(device, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        FrameLayout.LayoutParams deviceFrame = new FrameLayout.LayoutParams(-2, -1, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        top.addView(device, deviceFrame);
         root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
 
         View line = new View(this);
