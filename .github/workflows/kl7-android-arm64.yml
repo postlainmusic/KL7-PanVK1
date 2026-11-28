@@ -31,13 +31,6 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
-      - name: Apply KL7 Android surface and swapchain port
-        shell: bash
-        run: |
-          set -euo pipefail
-          git apply --recount --check patches/kl7/android-surface-swapchain.patch
-          git apply --recount patches/kl7/android-surface-swapchain.patch
-
 
       - name: Install host build dependencies
         run: |
