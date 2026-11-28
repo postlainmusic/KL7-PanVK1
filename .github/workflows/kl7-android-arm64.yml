@@ -82,7 +82,8 @@ jobs:
             --strip \
             -Dplatforms= \
             -Dgallium-drivers= \
-            -Dvulkan-drivers= \
+            -Dvulkan-drivers=panfrost \
+            -Dpanfrost-kmds=kbase \
             -Dtools=panfrost \
             -Dinstall-precomp-compiler=true
           meson compile -C build-host
