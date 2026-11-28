@@ -44,6 +44,12 @@ jobs:
             python3-packaging \
             libdrm-dev \
             libelf-dev \
+            clang-18 \
+            llvm-18-dev \
+            libclang-18-dev \
+            libllvmspirvlib-18-dev \
+            spirv-tools \
+            spirv-headers \
             libexpat1-dev \
             libzstd-dev \
             zlib1g-dev \
@@ -76,6 +82,7 @@ jobs:
 
       - name: Build native PanVK precompiled shader tools
         run: |
+          export LLVM_CONFIG=llvm-config-18
           meson setup build-host \
             --prefix="$RUNNER_TEMP/mesa-host" \
             --buildtype=release \
@@ -84,18 +91,12 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers= \
             -Dtools=panfrost \
+            -Dllvm=enabled \
+            -Dmesa-clc=enabled \
+            -Dinstall-mesa-clc=true \
             -Dinstall-precomp-compiler=true
           meson compile -C build-host
           meson install -C build-host
-          mkdir -p "$RUNNER_TEMP/mesa-host/bin"
-          for tool in mesa_clc vtn_bindgen2; do
-            cat > "$RUNNER_TEMP/mesa-host/bin/$tool" <<'EOF'
-          #!/usr/bin/env sh
-          echo "Unexpected invocation of $tool: OpenCL CLC is intentionally disabled for this PanVK build." >&2
-          exit 127
-          EOF
-            chmod +x "$RUNNER_TEMP/mesa-host/bin/$tool"
-          done
           echo "$RUNNER_TEMP/mesa-host/bin" >> "$GITHUB_PATH"
           find "$RUNNER_TEMP/mesa-host" -maxdepth 4 -type f -print
 
