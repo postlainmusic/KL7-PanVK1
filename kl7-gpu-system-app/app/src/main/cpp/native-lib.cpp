@@ -87,6 +87,133 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobj
     return env->NewStringUTF(out.str().c_str());
 }
 
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_postlain_kl7gpusystem_MainActivity_nativeStockSurfaceReport(
+        JNIEnv *env, jobject, jobject jSurface) {
+    std::ostringstream out;
+    ScopedNativeWindow nativeWindow{jSurface ? ANativeWindow_fromSurface(env, jSurface) : nullptr};
+    out << "ANDROID SURFACE: " << (nativeWindow.window ? "ATTACHED" : "UNAVAILABLE") << "\n";
+    if (!nativeWindow.window) return env->NewStringUTF(out.str().c_str());
+
+    const char *instanceExts[] = {
+        VK_KHR_SURFACE_EXTENSION_NAME,
+        VK_KHR_ANDROID_SURFACE_EXTENSION_NAME
+    };
+    VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
+    app.pApplicationName = "KL7 stock Android Vulkan Surface probe";
+    app.apiVersion = VK_API_VERSION_1_1;
+    VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+    ci.pApplicationInfo = &app;
+    ci.enabledExtensionCount = 2;
+    ci.ppEnabledExtensionNames = instanceExts;
+
+    VkInstance instance = VK_NULL_HANDLE;
+    VkResult r = vkCreateInstance(&ci, nullptr, &instance);
+    out << "Stock vkCreateInstance (+ Android WSI): " << r << "\n";
+    if (r != VK_SUCCESS) return env->NewStringUTF(out.str().c_str());
+
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    auto createSurface = reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(
+        vkGetInstanceProcAddr(instance, "vkCreateAndroidSurfaceKHR"));
+    auto destroySurface = reinterpret_cast<PFN_vkDestroySurfaceKHR>(
+        vkGetInstanceProcAddr(instance, "vkDestroySurfaceKHR"));
+    auto destroyInstance = reinterpret_cast<PFN_vkDestroyInstance>(
+        vkGetInstanceProcAddr(instance, "vkDestroyInstance"));
+    auto enumerate = reinterpret_cast<PFN_vkEnumeratePhysicalDevices>(
+        vkGetInstanceProcAddr(instance, "vkEnumeratePhysicalDevices"));
+    auto getProps = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(
+        vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceProperties"));
+    auto getQueues = reinterpret_cast<PFN_vkGetPhysicalDeviceQueueFamilyProperties>(
+        vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceQueueFamilyProperties"));
+    auto getSupport = reinterpret_cast<PFN_vkGetPhysicalDeviceSurfaceSupportKHR>(
+        vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceSurfaceSupportKHR"));
+    auto enumDevExt = reinterpret_cast<PFN_vkEnumerateDeviceExtensionProperties>(
+        vkGetInstanceProcAddr(instance, "vkEnumerateDeviceExtensionProperties"));
+    auto createDevice = reinterpret_cast<PFN_vkCreateDevice>(
+        vkGetInstanceProcAddr(instance, "vkCreateDevice"));
+    auto gdpa = reinterpret_cast<PFN_vkGetDeviceProcAddr>(
+        vkGetInstanceProcAddr(instance, "vkGetDeviceProcAddr"));
+
+    if (!createSurface || !destroySurface || !enumerate || !getQueues ||
+        !getSupport || !enumDevExt || !createDevice || !gdpa) {
+        out << "Required Android WSI entrypoints: MISSING\n";
+        if (destroyInstance) destroyInstance(instance, nullptr);
+        return env->NewStringUTF(out.str().c_str());
+    }
+
+    VkAndroidSurfaceCreateInfoKHR si{VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR};
+    si.window = nativeWindow.window;
+    r = createSurface(instance, &si, nullptr, &surface);
+    out << "vkCreateAndroidSurfaceKHR: " << r << "\n";
+    if (r != VK_SUCCESS || !surface) {
+        destroyInstance(instance, nullptr);
+        return env->NewStringUTF(out.str().c_str());
+    }
+
+    uint32_t count = 0;
+    r = enumerate(instance, &count, nullptr);
+    out << "Physical devices: " << count << " (VkResult " << r << ")\n";
+    if (r == VK_SUCCESS && count) {
+        std::vector<VkPhysicalDevice> devices(count);
+        r = enumerate(instance, &count, devices.data());
+        for (uint32_t i = 0; r == VK_SUCCESS && i < count; ++i) {
+            VkPhysicalDeviceProperties props{};
+            if (getProps) getProps(devices[i], &props);
+            out << "GPU: " << props.deviceName << "\n";
+            uint32_t ec = 0;
+            VkResult er = enumDevExt(devices[i], nullptr, &ec, nullptr);
+            std::vector<VkExtensionProperties> exts(er == VK_SUCCESS ? ec : 0);
+            if (er == VK_SUCCESS && ec) er = enumDevExt(devices[i], nullptr, &ec, exts.data());
+            const bool swapchain = er == VK_SUCCESS &&
+                hasExtension(exts, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+            out << "VK_KHR_swapchain: " << (swapchain ? "YES" : "NO") << "\n";
+            uint32_t qc = 0;
+            getQueues(devices[i], &qc, nullptr);
+            std::vector<VkQueueFamilyProperties> queues(qc);
+            if (qc) getQueues(devices[i], &qc, queues.data());
+            uint32_t family = UINT32_MAX;
+            for (uint32_t q = 0; q < qc; ++q) {
+                if (!queues[q].queueCount ||
+                    !(queues[q].queueFlags & VK_QUEUE_GRAPHICS_BIT)) continue;
+                VkBool32 supported = VK_FALSE;
+                VkResult sr = getSupport(devices[i], q, surface, &supported);
+                if (sr == VK_SUCCESS && supported) { family = q; break; }
+            }
+            out << "Graphics + present queue: " << (family != UINT32_MAX ? "FOUND" : "NOT FOUND") << "\n";
+            if (family == UINT32_MAX || !swapchain) continue;
+
+            float priority = 1.0f;
+            VkDeviceQueueCreateInfo qi{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
+            qi.queueFamilyIndex = family; qi.queueCount = 1; qi.pQueuePriorities = &priority;
+            VkDeviceCreateInfo di{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
+            di.queueCreateInfoCount = 1; di.pQueueCreateInfos = &qi;
+            di.enabledExtensionCount = 1;
+            const char *deviceExt = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+            di.ppEnabledExtensionNames = &deviceExt;
+            VkDevice device = VK_NULL_HANDLE;
+            VkResult dr = createDevice(devices[i], &di, nullptr, &device);
+            out << "vkCreateDevice: " << dr << "\n";
+            if (dr != VK_SUCCESS || !device) continue;
+            auto getQueue = reinterpret_cast<PFN_vkGetDeviceQueue>(gdpa(device, "vkGetDeviceQueue"));
+            auto destroyDevice = reinterpret_cast<PFN_vkDestroyDevice>(gdpa(device, "vkDestroyDevice"));
+            auto queueWaitIdle = reinterpret_cast<PFN_vkDeviceWaitIdle>(gdpa(device, "vkDeviceWaitIdle"));
+            VkQueue queue = VK_NULL_HANDLE;
+            if (getQueue) getQueue(device, family, 0, &queue);
+            out << "Graphics queue handle: " << (queue ? "PASS" : "FAIL") << "\n";
+            if (queue) out << runPanvkSurfaceProbe(
+                reinterpret_cast<PFN_vkGetInstanceProcAddr>(vkGetInstanceProcAddr),
+                instance, devices[i], device, queue, family, surface, nativeWindow.window);
+            if (queueWaitIdle) queueWaitIdle(device);
+            if (destroyDevice) destroyDevice(device, nullptr);
+        }
+    }
+    destroySurface(instance, surface, nullptr);
+    if (destroyInstance) destroyInstance(instance, nullptr);
+    out << "\nSTOCK ANDROID DRIVER ONLY. Private PanVK was not loaded by this test.";
+    return env->NewStringUTF(out.str().c_str());
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
         JNIEnv *env, jobject, jstring jNativeLibraryDir, jstring jShaderPath, jobject jSurface) {
