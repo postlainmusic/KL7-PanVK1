@@ -45,9 +45,9 @@ std::vector<uint32_t> readSpv(const std::string &path){
     f.seekg(0); f.read(reinterpret_cast<char*>(data.data()),size);
     return f ? data : std::vector<uint32_t>{};
 }
-uint32_t memoryType(VkPhysicalDevice physical,uint32_t bits,VkMemoryPropertyFlags wanted){
+uint32_t memoryType(PFN_vkGetPhysicalDeviceMemoryProperties getMemoryProps,VkPhysicalDevice physical,uint32_t bits,VkMemoryPropertyFlags wanted){
     VkPhysicalDeviceMemoryProperties props{};
-    vkGetPhysicalDeviceMemoryProperties(physical,&props);
+    getMemoryProps(physical,&props);
     for(uint32_t i=0;i<props.memoryTypeCount;i++)
         if((bits&(1u<<i)) && (props.memoryTypes[i].propertyFlags&wanted)==wanted) return i;
     for(uint32_t i=0;i<props.memoryTypeCount;i++) if(bits&(1u<<i)) return i;
@@ -74,9 +74,11 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     auto gdpa=reinterpret_cast<PFN_vkGetDeviceProcAddr>(gipa(instance,"vkGetDeviceProcAddr"));
     if(!gdpa){out<<"vkGetDeviceProcAddr unavailable\n";return out.str();}
 #define LOAD(type,name) auto name=reinterpret_cast<PFN_##type>(gdpa(device,#type))
-    LOAD(vkGetPhysicalDeviceSurfaceCapabilitiesKHR,getCaps);
-    LOAD(vkGetPhysicalDeviceSurfaceFormatsKHR,getFormats);
-    LOAD(vkGetPhysicalDeviceSurfacePresentModesKHR,getModes);
+    auto getCaps=reinterpret_cast<PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR>(gipa(instance,"vkGetPhysicalDeviceSurfaceCapabilitiesKHR"));
+    auto getFormats=reinterpret_cast<PFN_vkGetPhysicalDeviceSurfaceFormatsKHR>(gipa(instance,"vkGetPhysicalDeviceSurfaceFormatsKHR"));
+    auto getModes=reinterpret_cast<PFN_vkGetPhysicalDeviceSurfacePresentModesKHR>(gipa(instance,"vkGetPhysicalDeviceSurfacePresentModesKHR"));
+    auto getMemoryProps=reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties>(gipa(instance,"vkGetPhysicalDeviceMemoryProperties"));
+    auto getFormatProps=reinterpret_cast<PFN_vkGetPhysicalDeviceFormatProperties>(gipa(instance,"vkGetPhysicalDeviceFormatProperties"));
     LOAD(vkCreateSwapchainKHR,createSwapchain);
     LOAD(vkDestroySwapchainKHR,destroySwapchain);
     LOAD(vkGetSwapchainImagesKHR,getImages);
@@ -119,7 +121,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     LOAD(vkCmdPushConstants,cmdPush);
     LOAD(vkCmdDraw,cmdDraw);
 #undef LOAD
-    if(!getCaps||!getFormats||!getModes||!createSwapchain||!destroySwapchain||!getImages||
+    if(!getCaps||!getFormats||!getModes||!getMemoryProps||!getFormatProps||!createSwapchain||!destroySwapchain||!getImages||
        !acquire||!present||!queueIdle||!deviceIdle||!createView||!destroyView||!createImage||
        !destroyImage||!getImageReq||!allocateMemory||!freeMemory||!bindImage||!createRenderPass||
        !destroyRenderPass||!createFramebuffer||!destroyFramebuffer||!createPool||!destroyPool||
@@ -153,9 +155,9 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
     }
     if(!extent.width||!extent.height){out<<"Surface extent is zero\n";return out.str();}
     VkFormat depthFormat=VK_FORMAT_D32_SFLOAT;
-    VkFormatProperties depthProps{}; vkGetPhysicalDeviceFormatProperties(physical,depthFormat,&depthProps);
+    VkFormatProperties depthProps{}; getFormatProps(physical,depthFormat,&depthProps);
     if(!(depthProps.optimalTilingFeatures&VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)){
-        depthFormat=VK_FORMAT_D16_UNORM; vkGetPhysicalDeviceFormatProperties(physical,depthFormat,&depthProps);
+        depthFormat=VK_FORMAT_D16_UNORM; getFormatProps(physical,depthFormat,&depthProps);
     }
     if(!(depthProps.optimalTilingFeatures&VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)){
         out<<"No supported depth attachment format\n";return out.str();
@@ -214,7 +216,7 @@ std::string runPanvk3DBenchmark(PFN_vkGetInstanceProcAddr gipa,
         ii.initialLayout=VK_IMAGE_LAYOUT_UNDEFINED;
         vr=createImage(device,&ii,nullptr,&depthImages[i]);if(vr!=VK_SUCCESS)return fail("3D depth image",vr);
         VkMemoryRequirements req{};getImageReq(device,depthImages[i],&req);
-        uint32_t mt=memoryType(physical,req.memoryTypeBits,VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        uint32_t mt=memoryType(getMemoryProps,physical,req.memoryTypeBits,VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         if(mt==UINT32_MAX)return fail("3D depth memory type",VK_ERROR_MEMORY_MAP_FAILED);
         VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};mai.allocationSize=req.size;mai.memoryTypeIndex=mt;
         vr=allocateMemory(device,&mai,nullptr,&depthMemory[i]);if(vr!=VK_SUCCESS)return fail("3D depth allocation",vr);
