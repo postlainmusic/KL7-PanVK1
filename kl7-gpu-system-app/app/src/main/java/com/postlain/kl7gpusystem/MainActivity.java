@@ -6,6 +6,9 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -16,6 +19,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
@@ -106,6 +110,48 @@ public final class MainActivity extends Activity {
         t.setIncludeFontPadding(false);
         t.setTypeface(android.graphics.Typeface.create("sans-serif", bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
         return t;
+    }
+
+
+    private void applyImmersiveMode() {
+        View decor=getWindow().getDecorView();
+        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+    }
+    private static final class OrbitLoader extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        OrbitLoader(Activity a){super(a);}
+        @Override protected void onDraw(Canvas c){
+            float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.34f;
+            RectF oval=new RectF(x-r,y-r,x+r,y+r);
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3f*getResources().getDisplayMetrics().density);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            for(int i=0;i<8;i++){paint.setColor(Color.argb(35+i*27,115,190,255));c.drawArc(oval,i*45f+5f,25f,false,paint);}
+        }
+    }
+    private void showWelcomeScreen() {
+        FrameLayout splash=new FrameLayout(this); splash.setBackgroundColor(Color.rgb(2,5,12));
+        LinearLayout group=new LinearLayout(this); group.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(-2,dp(116),Gravity.CENTER); splash.addView(group,gp);
+        ImageView emblem=new ImageView(this); emblem.setImageResource(R.drawable.ic_postlain_launcher);
+        emblem.setScaleType(ImageView.ScaleType.FIT_CENTER); group.addView(emblem,new LinearLayout.LayoutParams(dp(88),dp(88)));
+        TextView welcome=label("Welcome to POSTLAIN LAUNCHER",18,TEXT,true);
+        welcome.setLetterSpacing(.075f); welcome.setAlpha(0f); welcome.setTranslationX(dp(18));
+        LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-2,dp(88)); wp.leftMargin=dp(22); group.addView(welcome,wp);
+        OrbitLoader loader=new OrbitLoader(this);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(46),dp(46),Gravity.CENTER_HORIZONTAL|Gravity.CENTER_VERTICAL);
+        lp.topMargin=dp(132); splash.addView(loader,lp);
+        android.animation.ObjectAnimator spin=android.animation.ObjectAnimator.ofFloat(loader,View.ROTATION,0f,360f);
+        spin.setDuration(1450); spin.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        spin.setInterpolator(new android.view.animation.LinearInterpolator()); spin.start();
+        setContentView(splash);
+        emblem.setScaleX(.86f); emblem.setScaleY(.86f); emblem.setAlpha(0f);
+        emblem.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(700).start();
+        group.postDelayed(()->{welcome.animate().alpha(1f).translationX(0f).setDuration(650).start(); emblem.animate().translationX(-dp(7)).setDuration(650).start();},850);
+        splash.postDelayed(()->{spin.cancel();loadApps();showTab("HOME");applyImmersiveMode();},3100);
     }
 
     private void installNativeAssets() {
@@ -541,13 +587,13 @@ public final class MainActivity extends Activity {
         return super.onKeyDown(keyCode, event);
     }
 
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if(hasFocus) applyImmersiveMode();
+    }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        installNativeAssets();
-        loadApps();
-        buildShell();
-        showHome();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        applyImmersiveMode(); installNativeAssets(); loadApps(); showWelcomeScreen();
     }
 }
