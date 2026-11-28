@@ -174,7 +174,7 @@ public final class MainActivity extends Activity {
             brand.removeAllViews();brand.addView(mark,new LinearLayout.LayoutParams(dp(29),dp(29)));
         }
         top.addView(brand,new FrameLayout.LayoutParams(-2,-1,Gravity.LEFT|Gravity.CENTER_VERTICAL));
-        nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);top.addView(nav,new FrameLayout.LayoutParams(-2,dp(44),Gravity.CENTER));
+        nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);top.addView(nav,new FrameLayout.LayoutParams(-2,Math.min(dp(44),topHeight),Gravity.CENTER));
         if(screenWidthDp>=520f){
             TextView device=text("KL7  /  CONSOLE",9,MUTED,true);device.setLetterSpacing(.12f);
             top.addView(device,new FrameLayout.LayoutParams(-2,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL));
