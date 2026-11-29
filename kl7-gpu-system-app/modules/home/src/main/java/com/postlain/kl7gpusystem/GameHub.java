@@ -31,6 +31,7 @@ import java.util.Locale;
  */
 final class GameHub {
     private GameHub() {}
+    private static android.graphics.Bitmap glassSnapshot;
     private static final String HUB = "postlain-gamehub";
     private static final String DRAWER = "postlain-options-drawer";
     private static final PathInterpolator EASE = new PathInterpolator(.22f,1f,.36f,1f);
@@ -60,6 +61,7 @@ final class GameHub {
         h.selected=app;
         h.openHomeOverlay();
         h.overlayHost.removeAllViews(); // No dimming dialog; keep POSTLAIN backdrop visible.
+        glassSnapshot=FrostedGlass.capture(h.mainBackground);
         int accent=h.iconEdgeColor(app.loadIcon(h.getPackageManager()));
         final boolean motion=h.v3MotionEnabled();
 
@@ -80,6 +82,7 @@ final class GameHub {
             new int[]{0x00060c18,0xb3091425,0xf4070e1d}));
         FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-1,h.uy(605),Gravity.BOTTOM);
         h.overlayHost.addView(hub,hp);
+        FrostedGlass.attach(hub,glassSnapshot);
 
         TextView section=txt(h,"GAME HUB  /  "+(h.isGame(app)?"GAME":"APPLICATION"),21,true,0xffc0dcfb);
         section.setLetterSpacing(.21f);
@@ -151,6 +154,7 @@ final class GameHub {
         if(app==null)return;
         if(!h.quickOpen){h.selected=app;h.openHomeOverlay();}
         if(hasDrawer(h))return;
+        if(glassSnapshot==null)glassSnapshot=FrostedGlass.capture(h.mainBackground);
         int accent=h.iconEdgeColor(app.loadIcon(h.getPackageManager()));
         FrameLayout cover=new FrameLayout(h);cover.setTag(DRAWER);
         cover.setBackgroundColor(0x58050a14);
@@ -162,7 +166,12 @@ final class GameHub {
         drawer.setBackground(new GlassSurface(h,accent,false,false));
         FrameLayout.LayoutParams dp=new FrameLayout.LayoutParams(h.ux(620),-1,Gravity.RIGHT);
         dp.topMargin=h.uy(100);dp.bottomMargin=h.uy(45);dp.rightMargin=h.ux(40);
-        cover.addView(drawer,dp);
+        FrameLayout glassContainer=new FrameLayout(h);
+        glassContainer.setBackground(new GlassSurface(h,accent,false,false));
+        cover.addView(glassContainer,dp);
+        FrostedGlass.attach(glassContainer,glassSnapshot);
+        drawer.setBackgroundColor(0x18132233);
+        glassContainer.addView(drawer,new FrameLayout.LayoutParams(-1,-1));
         drawer.setOnClickListener(v->{});
         TextView caption=txt(h,"OPTIONS  /  "+app.loadLabel(h.getPackageManager()),27,true,Color.WHITE);
         caption.setLetterSpacing(.05f);
@@ -200,7 +209,13 @@ final class GameHub {
         drawer.setBackground(new GlassSurface(h,accent,false,true));
         FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(h.ux(640),-1,Gravity.RIGHT);
         pos.topMargin=h.uy(100);pos.bottomMargin=h.uy(45);pos.rightMargin=h.ux(40);
-        cover.addView(drawer,pos);drawer.setOnClickListener(v->{});
+        FrameLayout glassContainer=new FrameLayout(h);
+        glassContainer.setBackground(new GlassSurface(h,accent,false,true));
+        cover.addView(glassContainer,pos);
+        FrostedGlass.attach(glassContainer,glassSnapshot);
+        drawer.setBackgroundColor(0x18132233);
+        glassContainer.addView(drawer,new FrameLayout.LayoutParams(-1,-1));
+        drawer.setOnClickListener(v->{});
         TextView heading=txt(h,"REMOVE FROM LIBRARY?",36,true,Color.WHITE);
         drawer.addView(heading,new LinearLayout.LayoutParams(-1,h.uy(105)));
         TextView explanation=txt(h,
@@ -226,7 +241,7 @@ final class GameHub {
 
     private static View drawerItem(ConsoleHost h,LinearLayout parent,String name,String detail,
                                    int glyph,int accent,Runnable action){
-        FrameLayout row=cardContent(h,name,detail,glyph,accent,false,action);
+        FrameLayout row=cardContent(h,name,detail,glyph,accent,false,true,action);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,h.uy(112));
         lp.bottomMargin=h.uy(13);parent.addView(row,lp);
         return row;
@@ -234,30 +249,43 @@ final class GameHub {
 
     private static View card(ConsoleHost h,LinearLayout rail,float weight,String title,String subtitle,
                              int symbol,int accent,boolean primary,Runnable action){
-        FrameLayout item=cardContent(h,title,subtitle,symbol,accent,primary,action);
+        FrameLayout item=cardContent(h,title,subtitle,symbol,accent,primary,false,action);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,weight);
         lp.leftMargin=h.ux(12);lp.rightMargin=h.ux(12);rail.addView(item,lp);
         return item;
     }
 
     private static FrameLayout cardContent(ConsoleHost h,String title,String subtitle,int symbol,
-                                           int accent,boolean primary,Runnable action){
+                                           int accent,boolean primary,boolean compact,Runnable action){
         FrameLayout tile=new FrameLayout(h);
         tile.setId(View.generateViewId());tile.setFocusable(true);tile.setClickable(true);
         tile.setBackground(new GlassSurface(h,accent,primary,false));
         tile.setElevation(h.ux(7));
+        FrostedGlass.attach(tile,glassSnapshot);
         Glyph icon=new Glyph(h,symbol,primary?0xfff3f9ff:0xffcfdef3);
-        place(tile,icon,h.ux(23),h.uy(24),h.ux(58),h.uy(58));
         TextView heading=txt(h,title,primary?36:28,true,Color.WHITE);
-        place(tile,heading,h.ux(25),h.uy(108),-1,h.uy(51));
-        TextView detail=txt(h,subtitle,21,false,0xffcbd9e9);
-        place(tile,detail,h.ux(25),h.uy(160),-1,h.uy(42));
+        TextView detail=txt(h,subtitle,21,false,0xffdbe6f4);
+        FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(h.ux(compact?56:58),h.uy(compact?56:58),
+                compact?Gravity.LEFT|Gravity.CENTER_VERTICAL:Gravity.TOP|Gravity.LEFT);
+        ip.leftMargin=h.ux(compact?24:23);
+        if(!compact)ip.topMargin=h.uy(24);
+        tile.addView(icon,ip);
+        FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,h.uy(compact?43:51));
+        tp.leftMargin=h.ux(compact?105:25);tp.rightMargin=h.ux(15);
+        tp.topMargin=h.uy(compact?16:108);
+        tile.addView(heading,tp);
+        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,h.uy(compact?34:42));
+        sp.leftMargin=h.ux(compact?105:25);sp.rightMargin=h.ux(15);
+        sp.topMargin=h.uy(compact?61:160);
+        tile.addView(detail,sp);
         tile.setOnClickListener(v->{h.cue(1);action.run();});
         tile.setOnFocusChangeListener((v,focus)->{
             if(focus)h.cue(0);
             tile.setBackground(new GlassSurface(h,accent,focus||primary,false));
             tile.animate().cancel();
-            tile.animate().scaleX(focus?1.045f:1f).scaleY(focus?1.045f:1f)
+            tile.setCameraDistance(h.ux(7500));
+            tile.animate().rotationY(focus?-2.4f:0f).rotationX(focus?1.4f:0f)
+                .scaleX(focus?1.045f:1f).scaleY(focus?1.045f:1f)
                 .translationY(focus?-h.uy(6):0)
                 .setDuration(h.v3MotionEnabled()?250:0).setInterpolator(EASE).start();
             tile.setElevation(focus?h.ux(22):h.ux(7));
