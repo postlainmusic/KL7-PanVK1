@@ -300,16 +300,33 @@ public final class MainActivity extends Activity {
     }
     private void v3Toggle(LinearLayout body,String name,String desc,String key,boolean defaultValue){
         boolean active=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean(key,defaultValue);
-        v3Option(body,name,active?"ON":"OFF",desc,()->{
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(18),dp(10),dp(22),dp(10));row.setFocusable(true);row.setClickable(true);
+        row.setBackground(v3Glass(0x1f859cb3,0x12101d2e,0,13));
+        TextView nameView=text(name,15,TEXT,false);
+        row.addView(nameView,new LinearLayout.LayoutParams(0,dp(56),1));
+        View switchView=new View(this);
+        switchView.setBackground(shape(active?0xff82bbec:0xff384656,active?0xffaadaff:0xff697f94,20));
+        FrameLayout switchTrack=new FrameLayout(this);
+        row.addView(switchTrack,new LinearLayout.LayoutParams(dp(57),dp(32)));
+        switchTrack.addView(switchView,new FrameLayout.LayoutParams(-1,-1));
+        View knob=new View(this);knob.setBackground(shape(0xfff1f8ff,0,24));
+        FrameLayout.LayoutParams k=new FrameLayout.LayoutParams(dp(25),dp(25),active?Gravity.RIGHT|Gravity.CENTER_VERTICAL:Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        k.leftMargin=active?0:dp(4);k.rightMargin=active?dp(4):0;switchTrack.addView(knob,k);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(78));lp.bottomMargin=dp(8);body.addView(row,lp);
+        row.setOnClickListener(v->{cue(1);
             getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean(key,!active).apply();
             if("reduce_motion".equals(key)||"background_motion".equals(key))showTab("SYSTEM");
             else v3SystemRight(body,v3SystemCategory);
+        });
+        row.setOnFocusChangeListener((v,focus)->{
+            if(focus)cue(0);row.setBackground(v3Glass(focus?0x667d9fc1:0x1f859cb3,0x12101d2e,focus?0xffd8ebff:0,13));
         });
     }
     private void v3Option(LinearLayout body,String title,String value,String description,Runnable action){
         LinearLayout item=new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
-        item.setPadding(dp(18),dp(12),dp(14),dp(11));
+        item.setPadding(dp(18),dp(12),dp(14),dp(10));
         item.setBackground(v3Glass(0x304d6179,0x10101b2c,0,12));
         LinearLayout top=new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -322,17 +339,15 @@ public final class MainActivity extends Activity {
         TextView sub=text(description,10,0xffa3afbd,false);
         sub.setPadding(0,dp(4),0,0);
         
-        View line=new View(this);line.setBackgroundColor(0x324c6884);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));
-        lp.topMargin=dp(8);item.addView(line,lp);
-        body.addView(item,new LinearLayout.LayoutParams(-1,-2));
+        
+        LinearLayout.LayoutParams opt=new LinearLayout.LayoutParams(-1,dp(79));opt.bottomMargin=dp(8);body.addView(item,opt);
         item.setFocusable(true);
         item.setClickable(true);
         item.setOnClickListener(v->{cue(1);action.run();});
         item.setOnFocusChangeListener((v,focus)->{
             if(focus)cue(0);
-            item.setBackground(v3Glass(focus?0x666c8eae:0x1b9cbfe3,0x0a101c30,
-                    focus?0xffbcdffd:0,5));
+            item.setBackground(v3Glass(focus?0x666c8eae:0x28455d77,0x0a101c30,
+                    focus?0xffbcdffd:0,13));
         });
     }
     private String v3SystemCategory="Appearance";
@@ -879,13 +894,11 @@ public final class MainActivity extends Activity {
     }
     private void v3SystemRight(LinearLayout right,String category){
         right.removeAllViews();
-        TextView title=text(category,25,Color.WHITE,true);
-        title.setPadding(dp(10),0,0,dp(15));
         
         if("Appearance".equals(category)){
             v3Option(right,"Interface scale",Math.round(getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%","Adjust legibility for this display",this::showScaleChoices);
             v3Toggle(right,"Background motion","Slow animated glass gradient","background_motion",true);
-            v3Option(right,"Artwork transitions","SMOOTH","Crossfade and focus easing",()->showInfo("ARTWORK","Animated artwork transitions are enabled."));
+            v3Option(right,"Artwork transitions","SMOOTH","Crossfade and focus easing",()->showInfo("ARTWORK","Artwork crossfade is enabled."));
             v3Toggle(right,"Reduce motion","Lower visual motion intensity","reduce_motion",false);
         }else if("Audio".equals(category)){
             v3Toggle(right,"Startup audio","Soft original console chime","startup_sound",true);
