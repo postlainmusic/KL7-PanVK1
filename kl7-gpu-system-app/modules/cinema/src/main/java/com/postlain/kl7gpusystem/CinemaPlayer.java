@@ -53,7 +53,7 @@ final class CinemaPlayer {
   Session s=SESSIONS.get(host);if(s!=null&&!s.pip){s.persist();if(s.vlc!=null)s.vlc.pause();else s.player.pause();}
  }
  static void pipChanged(ConsoleHost host,boolean enabled){
-  Session s=SESSIONS.get(host);if(s!=null){s.pip=enabled;if(!enabled)s.showControls();}
+  Session s=SESSIONS.get(host);if(s!=null){s.pip=enabled;if(enabled)s.hideControls();else s.showControls();}
  }
  static void toggle(ConsoleHost host){Session s=SESSIONS.get(host);if(s!=null)s.toggle();}
  static void seek(ConsoleHost host,int delta){Session s=SESSIONS.get(host);if(s!=null)s.seek(delta);}
@@ -413,8 +413,9 @@ final class CinemaPlayer {
    if(Build.VERSION.SDK_INT<26){info.setText("Picture-in-Picture unavailable");return;}
    try{
     pip=true;hideControls();
-    host.enterPictureInPictureMode(new PictureInPictureParams.Builder()
+    boolean entered=host.enterPictureInPictureMode(new PictureInPictureParams.Builder()
      .setAspectRatio(new Rational(current.width>0?current.width:16,current.height>0?current.height:9)).build());
+    if(!entered){pip=false;info.setText("PiP declined by Android");showControls();}
    }catch(Exception failure){pip=false;info.setText("PiP unavailable on this device");showControls();}
   }
   void cycleSleep(){
