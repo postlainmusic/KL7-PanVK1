@@ -27,7 +27,7 @@ final class HomeArtworkCache{
     o.inJustDecodeBounds=false;o.inSampleSize=1;
     while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>width&&o.inSampleSize<64)o.inSampleSize*=2;
     try(InputStream in=h.getContentResolver().openInputStream(source)){bitmap=BitmapFactory.decodeStream(in,null,o);}
-    if(bitmap!=null){File tmp=new File(dir,disk.getName()+".tmp");try(FileOutputStream out=new FileOutputStream(tmp)){bitmap.compress(Bitmap.CompressFormat.WEBP,88,out);}if(!tmp.renameTo(disk))tmp.delete();trim(dir,disk);}
+    if(bitmap!=null){File tmp=new File(dir,disk.getName()+".tmp");try(FileOutputStream out=new FileOutputStream(tmp)){bitmap.compress(Bitmap.CompressFormat.WEBP,95,out);}if(!tmp.renameTo(disk))tmp.delete();trim(dir,disk);}
    }
    if(bitmap!=null){disk.setLastModified(System.currentTimeMillis());h.images.put(key,bitmap);}return bitmap;
   }catch(Exception ex){android.util.Log.w("PostlainArtwork","Artwork unavailable",ex);return null;}

@@ -11,22 +11,22 @@ final class HomeGlass extends View {
  private static final String SHADER=
  "uniform float2 res;uniform float time;uniform float3 accent;uniform float front;uniform float art;"+
  "half4 main(float2 xy){"+
- "float2 q=xy/res;float x=q.x;float y=q.y;float t=time;"+
+ "float2 p=xy/res;float x=p.x;float y=p.y;float t=time;"+
  "float3 ink=float3(.008,.015,.034);"+
- "float3 tint=clamp(accent*1.4+float3(.02,.025,.055),0.0,1.0);"+
- "float3 bloomColor=mix(float3(.12,.19,.38),tint,.73);"+
- "float2 d=(q-float2(.72+.012*sin(t*.17),.46+.009*cos(t*.13)))*float2(1.2,1.05);"+
- "float mist=exp(-dot(d,d)*5.5);"+
- "float horizon=.86-.09*x+.016*sin(x*6.1+t*.16);"+
- "float light=exp(-abs(y-horizon)*110.0)*smoothstep(.07,.66,x);"+
- "float floor=exp(-abs(y-(horizon+.055))*23.0)*(1.0-y*.35);"+
- "float3 ribbons=bloomColor*(.065*floor+.12*light);"+
- "if(front>.5){"+
- "float transparency=(art>.5?.23:1.0);"+
- "return half4(half3(clamp(ribbons,0.0,1.0)),half(clamp((.085*floor+.23*light)*transparency,0.0,.20)));"+
- "}"+
- "float3 col=ink+bloomColor*(.25*mist+.05*floor)+ribbons;"+
- "col+=float3(.007,.015,.027)*(1.0-y);"+
+ "float3 tint=clamp(accent*1.45+float3(.055,.040,.13),0.0,1.0);"+
+ "float3 violet=float3(.47,.27,.88);"+
+ "float curve=.71-.12*sin((x-.13)*2.8)+.024*sin(x*9.0+t*.16);"+
+ "float d=abs(y-curve);"+
+ "float thin=exp(-d*280.0);float halo=exp(-d*40.0);"+
+ "float wave2=.91-.085*sin((x+.20)*3.15+t*.095);"+
+ "float thin2=exp(-abs(y-wave2)*220.0);"+
+ "float reflection=smoothstep(.65,.93,y)*exp(-abs(y-(1.35-curve)) * 15.0);"+
+ "float floorGlow=exp(-pow((y-.83)*7.0,2.0))*(.42+.58*x);"+
+ "float3 ribbon=mix(tint,violet,.35)*(thin*.68+halo*.20+thin2*.22+floorGlow*.12+reflection*.13);"+
+ "if(front>.5){float fade=art>.5?.72:1.0;"+
+ "return half4(half3(clamp(ribbon,0.0,1.0)),half(clamp((thin*.65+halo*.17+thin2*.25+floorGlow*.08)*fade,0.0,.72)));}"+
+ "float3 col=ink+mix(tint,violet,.28)*(.15*exp(-pow((x-.78)*2.1,2.0))+.11*floorGlow)+ribbon;"+
+ "col+=float3(.012,.015,.026)*(1.0-y);"+
  "return half4(half3(clamp(col,0.0,1.0)),half(1.0));"+
  "}";
  private final Paint paint=new Paint(3);
@@ -64,10 +64,10 @@ final class HomeGlass extends View {
     new int[]{bloom,0x00000000},null,Shader.TileMode.CLAMP));
    c.drawRect(0,0,w,h,paint);paint.setShader(null);
    if(front){
-    paint.setColor(Color.argb(artworkPresent?18:48,r,g,b));
+    paint.setColor(Color.argb(artworkPresent?125:185,r,g,b));
     paint.setStrokeWidth(Math.max(1f,w*.0015f));paint.setStyle(Paint.Style.STROKE);
-    Path p=new Path();p.moveTo(0,h*.89f);
-    p.cubicTo(w*.29f,h*.81f,w*.62f,h*.82f,w,h*.75f);
+    Path p=new Path();p.moveTo(0,h*.72f);
+    p.cubicTo(w*.25f,h*.56f,w*.64f,h*.82f,w,h*.69f);
     c.drawPath(p,paint);paint.setStyle(Paint.Style.FILL);
    }
   }

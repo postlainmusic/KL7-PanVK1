@@ -29,3 +29,11 @@ The **third screenshot** in the user review is the target composition, not an in
 
 ## Scope
 Only the approved HOME visual-engine plan, header/footer indicators, and SYSTEM UPDATE visual treatment. Do not remove CINEMA or change other user-approved UX.
+
+
+## Latest requirement: visual-only cards and crisp native rendering
+- Game cards contain artwork or a centered rounded icon only. No TextView labels inside the card.
+- Full-resolution user artwork uses CENTER_CROP; generated atmospheric fallback cannot be represented as game key art.
+- GPU-driven smooth waves and surface glow live behind console content; hero carries title and metadata.
+- Game Hub must not push the rail so far upward that game tiles are cut into the hero actions.
+- Native TextView and Canvas vector strokes remain high-DPI; 60 FPS is a target requiring device measurement.

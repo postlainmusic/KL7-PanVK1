@@ -148,7 +148,7 @@ final class HomeScreen {
                 else scroll.scrollTo(target,0);
             }
         };
-        // Android's default focus-to-visible algorithm otherwise breaks PS5 lazy scrolling.
+        // Avoid Android's focus-follow center-scroll. The rail only shifts past its safe edge.
         scroll.setOnFocusChangeListener((v,focused)->{});
         play.setNextFocusDownId(tiles[selectedIndex].card.getId());
         scroll.post(()->{
@@ -161,7 +161,7 @@ final class HomeScreen {
     static void loadHomeArtwork(ConsoleHost host,ImageView target,ImageView previous,String source){
         final Object token=new Object();target.setTag(token);
         host.artworkWorker.execute(()->{
-            Bitmap bitmap=HomeArtworkCache.decode(host,source,1920);
+            Bitmap bitmap=HomeArtworkCache.decode(host,source,Math.max(1920,host.getResources().getDisplayMetrics().widthPixels));
             if(bitmap==null){host.runOnUiThread(()->{
                 if(!host.isDestroyed()&&target.getTag()==token){
                     HomeMotionEngine.clear(host);

@@ -97,20 +97,20 @@ final class HomeCardRenderer {
     new int[]{0x10091024,0x42111b38,0xa60b1125}));
    card.addView(veil,new FrameLayout.LayoutParams(-1,-1));
   }
-  ImageView iconView=new ImageView(h);
-  GradientDrawable iconFrame=new GradientDrawable();iconFrame.setColor(0x13ffffff);iconFrame.setCornerRadius(h.ux(24));
-  iconView.setBackground(iconFrame);iconView.setClipToOutline(true);
-  iconView.setImageDrawable(icon);iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-  int iconSize=width/3;
-  FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(iconSize,iconSize,Gravity.LEFT|Gravity.CENTER_VERTICAL);
-  ip.leftMargin=h.ux(20);card.addView(iconView,ip);
-  TextView title=h.cinematicText(game.loadLabel(h.getPackageManager()).toString(),34,true);
-  title.setSingleLine(false);title.setMaxLines(2);
-  title.setTextColor(hasArt?Color.WHITE:(HomeColorEngine.light(edge)?0xff182237:Color.WHITE));
-  title.setShadowLayer(h.ux(10),0,h.uy(2),hasArt?0x99000000:0x27000000);
-  FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(width*5/9,-1,Gravity.RIGHT);
-  np.rightMargin=h.ux(18);title.setGravity(Gravity.CENTER_VERTICAL);card.addView(title,np);
+  // Visual-only content: genuine game artwork takes precedence; labels live in the hero.
+  if(!hasArt){
+   ImageView iconView=new ImageView(h);
+   iconView.setImageDrawable(icon);
+   iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+   GradientDrawable iconFrame=new GradientDrawable();
+   iconFrame.setColor(0x08000000);iconFrame.setCornerRadius(h.ux(34));
+   iconView.setBackground(iconFrame);
+   iconView.setClipToOutline(true);
+   FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(width/3,height*3/5,Gravity.CENTER);
+   card.addView(iconView,ip);
+  }
   slot.addView(card,new FrameLayout.LayoutParams(width,height,Gravity.CENTER));
+  // Sharp vector focus border sits outside clipped artwork and scales with the tile.
   View ring=new View(h){
    final Paint p=new Paint(3);
    @Override protected void onDraw(Canvas c){

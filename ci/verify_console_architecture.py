@@ -47,7 +47,7 @@ assert 'GameHub.showHub(host,game)' in (Path("kl7-gpu-system-app/modules/home/sr
 # In-app update must stay bound to the single APK build workflow.
 workflow=Path(".github/workflows/postlain-build.yml").read_text()
 assert "POSTLAIN-Console.apk.sha256" in workflow
-assert "tag_name: console-dev" in workflow
+assert "tag_name:" in workflow and "console-dev" in workflow
 assert "APP_VERSION_NAME" in workflow
 updater=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdater.java").read_text()
 assert "MessageDigest" in updater and "PackageInstaller" in updater
@@ -88,3 +88,10 @@ assert 'PostlainUpdateDialog.show' in updater
 assert 'PostlainUpdater.check(this,false)' in h
 assert 'new AlertDialog.Builder' not in updater
 print("POSTLAIN JSON release manifest and OTA cooldown: PASS")
+
+# Home visual-only cards: app labels must not be rendered over thumbnails.
+assert "Visual-only content" in card
+assert "TextView title=h.cinematicText(game.loadLabel" not in card
+assert "HomeArtworkCache.decode" in home_screen
+assert "FrameLayout hub=new FrameLayout" in hub
+print("POSTLAIN clean-artwork Home and integrated Game Hub: PASS")

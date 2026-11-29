@@ -70,9 +70,10 @@ final class GameHub {
             View rail=h.stage.findViewWithTag("postlain-home-rail");
             if(hero!=null)hero.animate().cancel();
             if(rail!=null)rail.animate().cancel();
-            if(hero!=null)hero.animate().alpha(.07f).translationY(-h.uy(185))
+            // Hub expands below. Keep the carousel composed instead of cutting cards in half.
+            if(hero!=null)hero.animate().alpha(.38f).translationY(-h.uy(64))
                     .setDuration(motion?370:0).setInterpolator(EASE).start();
-            if(rail!=null)rail.animate().translationY(-h.uy(465))
+            if(rail!=null)rail.animate().alpha(.30f).translationY(-h.uy(85))
                     .setDuration(motion?460:0).setInterpolator(EASE).start();
         }
 
@@ -82,6 +83,7 @@ final class GameHub {
             new int[]{0x00060c18,0xb3091425,0xf4070e1d}));
         FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-1,h.uy(605),Gravity.BOTTOM);
         h.overlayHost.addView(hub,hp);
+        // Restrict translucent treatment to the panel; retain full-resolution backdrop.
         FrostedGlass.attach(hub,glassSnapshot);
 
         TextView section=txt(h,"GAME HUB  /  "+(h.isGame(app)?"GAME":"APPLICATION"),21,true,0xffc0dcfb);
