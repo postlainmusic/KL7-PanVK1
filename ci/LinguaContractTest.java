@@ -27,6 +27,18 @@ public final class LinguaContractTest {
         r.select("en-US");ok("GOOD".equals(r.text("x")));
         r.register("en-US",Map.of("bad","{0,broken}"));
         ok("Hello World".equals(r.format("greeting","World"))); // fallback to English before UI failure
+        long initial=r.revision();
+        final int[] updates={0};
+        LinguaRuntime.Listener observer=(tag,rev)->updates[0]++;
+        r.addListener(observer);
+        r.select("en");
+        ok(updates[0]==1 && r.revision()>initial);
+        r.select("en");ok(updates[0]==1);
+        r.notifyChanged();ok(updates[0]==2);
+        r.removeListener(observer);
+        r.select("ar");ok(r.isRtl());
+        r.select("he-IL");ok(r.isRtl());
+        r.select("vi");ok(!r.isRtl());
         System.out.println("LINGUA CONTRACT PASS");
     }
 }
