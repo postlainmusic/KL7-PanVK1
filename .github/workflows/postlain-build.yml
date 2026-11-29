@@ -428,6 +428,7 @@ jobs:
           set -euo pipefail
           base64 --decode kl7-gpu-system-app/app/ci-debug.keystore.b64 > kl7-gpu-system-app/app/ci-debug.keystore
           echo "APP_VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=0.7.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
           echo "APK versionCode: $((100000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
 
       - name: Restore Android app incremental build outputs
@@ -455,7 +456,7 @@ jobs:
 
       - name: Build KL7 GPU SYSTEM APK with bundled PanVK
         working-directory: kl7-gpu-system-app
-        run: gradle --no-daemon --build-cache --parallel -PAPP_VERSION_CODE="$APP_VERSION_CODE" assembleDebug
+        run: gradle --no-daemon --build-cache --parallel -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" assembleDebug
 
       - name: Validate APK and calculate checksum
         shell: bash
@@ -482,32 +483,35 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Resolve milestone release tag
-        id: milestone
-        if: github.ref == 'refs/heads/postlain-console-v4' && contains(github.event.head_commit.message, '[milestone:')
+      - name: Prepare OTA APK and verified release metadata
+        if: github.ref == 'refs/heads/postlain-console-v4'
         shell: bash
         run: |
-          MESSAGE="${{ github.event.head_commit.message }}"
-          TAG="$(printf '%s' "$MESSAGE" | grep -oE '\[milestone:v[^]]+\]' | sed 's/^\[milestone://' | tr -d ']')"
-          test -n "$TAG"
-          if [ "$TAG" = "v0.5.0" ]; then
-            NOTES="docs/releases/v0.5.0-50-percent.md"
-          else
-            NOTES="docs/releases/$TAG-notes.md"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "notes_path=$NOTES" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          DIR=kl7-gpu-system-app/app/build/outputs/apk/debug
+          cp "$DIR/app-debug.apk" "$DIR/POSTLAIN-Console.apk"
+          (cd "$DIR" && sha256sum POSTLAIN-Console.apk > POSTLAIN-Console.apk.sha256)
+          {
+            echo "POSTLAIN Console Development"
+            echo
+            echo "POSTLAIN_VERSION_CODE=$APP_VERSION_CODE"
+            echo "POSTLAIN_VERSION_NAME=$APP_VERSION_NAME"
+            echo
+            echo "PackageInstaller requires Android approval before installation."
+          } > "$DIR/ota-release-notes.md"
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || steps.milestone.outputs.tag != ''
+      - name: Publish OTA release from verified APK
+        if: github.ref == 'refs/heads/postlain-console-v4'
         uses: softprops/action-gh-release@v2
         with:
-          name: KL7 PanVK ${{ steps.milestone.outputs.tag || github.ref_name }}
-          tag_name: ${{ steps.milestone.outputs.tag || github.ref_name }}
+          tag_name: console-dev
           target_commitish: ${{ github.sha }}
-          body_path: ${{ steps.milestone.outputs.notes_path }}
-          generate_release_notes: false
+          name: POSTLAIN Console Development
+          body_path: kl7-gpu-system-app/app/build/outputs/apk/debug/ota-release-notes.md
           draft: false
           prerelease: true
+          overwrite_files: true
           files: |
-            kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+            kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console.apk
+            kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console.apk.sha256
+
