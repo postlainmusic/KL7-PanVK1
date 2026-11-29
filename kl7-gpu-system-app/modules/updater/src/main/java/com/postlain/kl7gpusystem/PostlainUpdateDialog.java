@@ -104,13 +104,13 @@ final class PostlainUpdateDialog {
      view.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f).setDuration(160).start());
   return v;
  }
- static PostlainUpdateDialog show(Activity a,int current,int latest,Runnable onDownload) {
+ static PostlainUpdateDialog show(Activity a,int current,int latest,java.util.function.Consumer<PostlainUpdateDialog> onDownload) {
   if(a.isFinishing()||a.isDestroyed())return null;
   PostlainUpdateDialog ui=new PostlainUpdateDialog(a,current,latest);
   ui.primary.setOnClickListener(v->{
    ui.primary.setOnClickListener(null);ui.secondary.setText("CLOSE");
    ui.setState("Downloading update","Preparing secure download…",true);
-   onDownload.run();
+   onDownload.accept(ui);
   });
   ui.dialog.show();
   Window w=ui.dialog.getWindow();
