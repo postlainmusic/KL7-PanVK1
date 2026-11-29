@@ -101,10 +101,14 @@ final class SystemScreen {
             host.v3Option(right,"Storage folder",PostlainStorage.ready(host)?"CONNECTED":"SET UP",
                 PostlainStorage.status(host),()->PostlainStorage.request(host));
             host.v3Option(right,"Automatic updates",PostlainUpdater.enabled(host)?"ON":"OFF",
-                "Checks verified POSTLAIN releases at startup",()->{
+                "Runs automatically in launcher tabs, pauses games and video",()->{
                     PostlainUpdater.toggle(host);host.v3SystemRight(right,category);
                 });
-            host.v3Option(right,"Check for updates","CHECK","Query verified GitHub release",()->PostlainUpdater.check(host,true));
+            host.v3Option(right,"OTA status",PostlainUpdater.state(host),"Cloudflare release gateway and signed APK verification",
+                ()->host.showInfo("AUTO UPDATE",PostlainUpdater.state(host)));
+            host.v3Option(right,"Firmware", "GEN "+host.firmware.generation(),
+                "A/B signed configuration: "+host.firmware.state(),()->host.showInfo("FIRMWARE","Generation "+host.firmware.generation()+" · "+host.firmware.state()));
+            host.v3Option(right,"Check for updates","CHECK","Query Cloudflare and GitHub release",()->PostlainUpdater.check(host,true));
             host.v3Option(right,"Install downloaded update","RETRY","Retry verified APK after failed installation",()->PostlainUpdater.retry(host));
         }else if("Diagnostics".equals(category)){
             host.v3Option(right,"Remote diagnostics",host.diagnostics.enabled()?"ON":"OFF",

@@ -214,3 +214,33 @@ assert 'c.user?.login===OWNER' in gateway
 assert 'issue.user?.login!==OWNER' in gateway
 assert "eval(" not in diag and "Runtime.getRuntime().exec(" not in diag
 print("POSTLAIN DIAGNOSTICS V1 authenticated two-way app inspection: PASS")
+
+# POSTLAIN CONTINUUM: OTA only while app is in control, with signed binary and firmware.
+continuum=(r.parent/"services/continuum-worker/src/index.js").read_text()
+firmware=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/PostlainFirmware.java").read_text()
+ui_update=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").read_text()
+assert "postlain-continuum.postlain-music.workers.dev/v1/release" in updater
+assert "FALLBACK_API" in updater and "CHECK_INTERVAL_MS=2L*60*1000" in updater
+assert "foreground(Activity a,boolean value)" in updater
+assert "activityState(Activity a,boolean playback,boolean leftLauncher)" in updater
+assert "private static boolean safe(Activity a)" in updater
+assert "resumePrepared(Activity a)" in updater
+assert "USER_ACTION_NOT_REQUIRED" in updater
+assert "verifySignedApk" in updater and "getApkContentsSigners" in updater
+assert "Signature[] current" in updater and "SHA-256 mismatch" in updater
+assert "UPDATE_PACKAGES_WITHOUT_USER_ACTION" in manifest
+assert "PostlainUpdateDialog.showAuto" in updater and "ui.dismiss()" in updater
+assert "dialog.setCancelable(false)" in ui_update
+assert "MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT" in ui_update
+assert "postlainPlaybackState(boolean active)" in h and "PostlainUpdater.activityState(this,false,true)" in h
+assert "PostlainUpdater.foreground(this,false)" in h and "PostlainUpdater.foreground(this,true)" in h
+assert "firmware.boot()" in h and "firmware.start()" in h and "firmware.pause()" in h
+assert "firmware.activateIfIdle()" in h and "firmware.animationsEnabled()" in h
+assert "ECDSA" in firmware and "SHA256withECDSA" in firmware
+assert "new AtomicFile" in firmware and "trial_boots" in firmware
+assert "public_key" not in continuum.lower() or "FIRMWARE_SIGNING_PKCS8" in continuum
+assert "FIRMWARE_SIGNING_PKCS8" in continuum and 'env.FIRMWARE.get("firmware-developer","json")' in continuum
+assert "/v1/release" in continuum and "/v1/firmware" in continuum
+assert "eval(" not in firmware and "DexClassLoader" not in firmware
+assert "firmware_generation" in diag and "PostlainUpdater.state(host)" in diag
+print("POSTLAIN CONTINUUM V1 secure auto-OTA and signed A/B firmware boundaries: PASS")

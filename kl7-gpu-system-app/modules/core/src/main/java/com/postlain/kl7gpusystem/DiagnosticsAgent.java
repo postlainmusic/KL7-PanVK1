@@ -227,6 +227,9 @@ public final class DiagnosticsAgent {
     private JSONObject snapshot()throws Exception{
         JSONObject result=new JSONObject();
         result.put("tab",host.tab);
+        result.put("ota",PostlainUpdater.state(host));
+        result.put("firmware_generation",host.firmware.generation());
+        result.put("firmware_status",host.firmware.state());
         result.put("focus",className(host.getCurrentFocus()));
         JSONArray elements=new JSONArray();int[] total={0},offscreen={0},zero={0};
         View root=host.stage;

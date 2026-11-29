@@ -40,6 +40,7 @@ final class PostlainFirmware {
     PostlainFirmware(ConsoleHost host){this.host=host;}
     boolean animationsEnabled(){return animationsEnabled;}
     int generation(){return generation;}
+    String state(){return prefs().getString("last_status","DEFAULT");}
 
     private File file(String slot){return new File(new File(host.getFilesDir(),"postlain-firmware"),"slot-"+slot+".json");}
     private static String other(String current){return "A".equals(current)?"B":"A";}
