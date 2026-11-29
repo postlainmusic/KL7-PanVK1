@@ -1,4 +1,4 @@
-name: build APK
+name: POSTLAIN BUILD
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
       - 'src/**'
       - 'include/**'
       - 'subprojects/**'
-      - 'kl7-gpu-system-app/shaders/**'
-      - '.github/workflows/kl7-android-arm64.yml'
-      - 'docs/releases/**'
+      - 'kl7-gpu-system-app/**'
+      - 'appicon/**'
+      - '.github/workflows/postlain-build.yml'
       - 'ci/**'
     tags:
       - 'v*'
@@ -20,14 +20,15 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: kl7-panvk-android-arm64-${{ github.ref }}
+  group: postlain-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build PanVK for Android ARM64 (KBase)
+    name: Build POSTLAIN APK with cached PanVK
     runs-on: ubuntu-24.04
     timeout-minutes: 180
 
@@ -44,6 +45,31 @@ jobs:
           path: dist/kl7-panvk-android-arm64
           key: kl7-panvk-driver-v3-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
 
+      - name: Restore previous native artifact when source matches
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        id: legacy-driver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OLD=46210590542
+          OLD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$OLD" --jq .head_sha || true)"
+          if [ -n "$OLD_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$OLD_SHA" || true
+            if git cat-file -e "$OLD_SHA^{commit}" 2>/dev/null && git diff --quiet "$OLD_SHA" HEAD -- meson.build meson_options.txt src include subprojects; then
+              mkdir -p dist
+              if gh run download "$OLD" -n kl7-panvk-android-arm64 -D dist; then
+                if (cd dist && sha256sum -c kl7-panvk-android-arm64.zip.sha256) || sha256sum -c dist/kl7-panvk-android-arm64.zip.sha256; then
+                  unzip -oq dist/kl7-panvk-android-arm64.zip -d dist
+                  if test -s dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so && test -s dist/kl7-panvk-android-arm64/lib64/libdrm.so; then
+                    echo "hit=true" >> "$GITHUB_OUTPUT"
+                  fi
+                fi
+              fi
+            fi
+          fi
+
       - name: Install shader compiler
         run: |
           sudo apt-get update
@@ -51,7 +77,7 @@ jobs:
 
 
       - name: Install host build dependencies
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -80,19 +106,19 @@ jobs:
             libwayland-dev
 
       - name: Set up Python build tools
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
       - name: Install Meson and Ninja
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         run: |
           python -m pip install --upgrade pip
           python -m pip install 'meson>=1.4,<2' ninja mako pyyaml packaging
 
       - name: Restore Android compiler cache
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
@@ -101,7 +127,7 @@ jobs:
             kl7-panvk-ccache-${{ runner.os }}-
 
       - name: Configure ccache
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         shell: bash
         run: |
           mkdir -p "$HOME/.cache/ccache"
@@ -127,12 +153,12 @@ jobs:
           sdkmanager --install "platforms;android-34" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install Android NDK for PanVK build
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         run: |
           sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Restore host Meson build directory
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         uses: actions/cache@v4
         with:
           path: build-host
@@ -141,7 +167,7 @@ jobs:
             kl7-panvk-host-meson-v2-${{ runner.os }}-
 
       - name: Build native PanVK precompiled shader tools
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         run: |
           export LLVM_CONFIG=llvm-config-18
           export CC="ccache clang-18"
@@ -190,7 +216,7 @@ jobs:
           spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
 
       - name: Create Android ARM64 Meson cross file
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         shell: bash
         run: |
           NDK="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
@@ -220,7 +246,7 @@ jobs:
           cat "$CROSS_FILE"
 
       - name: Restore Android Meson build directory
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         uses: actions/cache@v4
         with:
           path: build-android
@@ -229,7 +255,7 @@ jobs:
             kl7-panvk-android-meson-v2-${{ runner.os }}-
 
       - name: Configure PanVK for TECNO KL7 (Mali-G57 JM / KBase)
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         shell: bash
         run: |
           CROSS_FILE="$GITHUB_WORKSPACE/.kl7-android-aarch64.ini"
@@ -281,13 +307,13 @@ jobs:
           PY
 
       - name: Compile Android ARM64 Vulkan driver
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         run: |
           meson compile -C build-android -j 2
           find build-android -type f \( -name 'libvulkan_panfrost.so' -o -name 'panfrost_icd*.json' \) -print
 
       - name: Stage driver and diagnostic package
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -463,8 +489,8 @@ jobs:
         run: |
           set -euo pipefail
           base64 --decode kl7-gpu-system-app/app/ci-debug.keystore.b64 > kl7-gpu-system-app/app/ci-debug.keystore
-          echo "APP_VERSION_CODE=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
-          echo "APK versionCode: $((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
+          echo "APP_VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
+          echo "APK versionCode: $((100000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
 
       - name: Restore Android app incremental build outputs
         id: apk-build-cache
@@ -504,13 +530,13 @@ jobs:
           echo "APK size: $(du -h "$APK" | cut -f1)"
 
       - name: Report native compiler cache statistics
-        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         run: ccache --show-stats
 
       - name: Upload KL7 GPU SYSTEM APK
         uses: actions/upload-artifact@v4
         with:
-          name: KL7-GPU-SYSTEM-PanVK-alpha
+          name: POSTLAIN-Console-APK
           path: |
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk.sha256
