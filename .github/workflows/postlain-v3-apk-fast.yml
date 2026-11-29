@@ -1,4 +1,4 @@
-name: POSTLAIN V4 foundation APK build
+name: POSTLAIN Console V4 integration APK
 on:
   push:
     branches:
@@ -12,7 +12,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: postlain-v3-fast-apk-${{ github.ref }}
+  group: postlain-v4-incremental-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   apk:
@@ -83,7 +83,7 @@ jobs:
           path: |
             kl7-gpu-system-app/app/build
             kl7-gpu-system-app/app/.cxx
-          key: postlain-v3-apk-fast-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'appicon/appicon.png') }}
+          key: postlain-v4-apk-fast-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'appicon/appicon.png') }}
           restore-keys: |
             kl7-panvk-apk-build-v2-${{ runner.os }}-
             postlain-v3-apk-fast-${{ runner.os }}-
@@ -114,7 +114,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: POSTLAIN-Console-V4-foundation-APK
+          name: POSTLAIN-Console-V4-Integration-APK
           path: |
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk.sha256
