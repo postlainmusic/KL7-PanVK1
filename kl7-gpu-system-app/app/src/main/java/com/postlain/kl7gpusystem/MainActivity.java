@@ -881,7 +881,6 @@ public final class MainActivity extends Activity {
         int slash=text.lastIndexOf('/');return slash>=0?text.substring(slash+1):text;
     }
     private android.widget.VideoView cinemaVideo;
-    private android.widget.VideoView cinemaVideo;
     private Runnable cinemaTicker;
     private TextView cinemaPause;
     private void cinemaTogglePlayback(){
