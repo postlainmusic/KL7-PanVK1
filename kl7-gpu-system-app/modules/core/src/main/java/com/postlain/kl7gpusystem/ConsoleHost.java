@@ -657,6 +657,7 @@ public abstract class ConsoleHost extends Activity {
     abstract boolean cinemaPlayerInput(int key);
     abstract void cinemaPlayerRelease();
     abstract void cinemaPlayerPause();
+    abstract void postlainPlaybackState(boolean active);
 
     abstract void cinemaTogglePlayback();
 
