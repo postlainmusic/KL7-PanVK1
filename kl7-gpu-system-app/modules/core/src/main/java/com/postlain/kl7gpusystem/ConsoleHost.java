@@ -27,6 +27,7 @@ public abstract class ConsoleHost extends Activity {
     native String nativePanvkReport(String nativeLibraryDir, String computeShaderPath, String vertexShaderPath, String fragmentShaderPath, Surface surface);
 
     static final int BG=Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255);
+    final com.postlain.kl7gpusystem.prism.PrismRuntime prism=new com.postlain.kl7gpusystem.prism.PrismRuntime();
     final Handler handler=new Handler(Looper.getMainLooper());
     final DiagnosticsAgent diagnostics=new DiagnosticsAgent(this);
     final PostlainFirmware firmware=new PostlainFirmware(this);
@@ -55,13 +56,13 @@ public abstract class ConsoleHost extends Activity {
         return Math.round(n*(consoleLandscape()?consoleUnit():getResources().getDisplayMetrics().density)*scale);}
 
     TextView text(String s,float size,int color,boolean bold){
-        TextView v=new TextView(this); v.setText(s); if(consoleLandscape())v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(size));else v.setTextSize(size); v.setTextColor(color);
+        TextView v=new TextView(this); v.setText(s); if(consoleLandscape())v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(size));else v.setTextSize(size); v.setTextColor(prism.snapshot().resolveLegacyColor(color));
         v.setGravity(Gravity.CENTER_VERTICAL); v.setIncludeFontPadding(false);
-        v.setTypeface(android.graphics.Typeface.create("sans-serif",bold?1:0)); return v;
+        v.setTypeface(android.graphics.Typeface.create(prism.snapshot().fontFamily,bold?1:0)); return v;
     }
     GradientDrawable shape(int color,int stroke,float radius){
-        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius));
-        if(stroke!=0)d.setStroke(dp(1),stroke); return d;
+        GradientDrawable d=new GradientDrawable(); d.setColor(prism.snapshot().resolveLegacyColor(color)); d.setCornerRadius(dp(radius));
+        if(stroke!=0)d.setStroke(dp(1),prism.snapshot().resolveLegacyColor(stroke)); return d;
     }
     void installAssets(){
         computePath=asset("panvk_compute.comp.spv"); vertexPath=asset("kl7_scene.vert.spv"); fragmentPath=asset("kl7_scene.frag.spv");
@@ -425,12 +426,12 @@ public abstract class ConsoleHost extends Activity {
     
 
     boolean v3MotionEnabled(){
-        return firmware.animationsEnabled()
+        return prism.snapshot().motion && firmware.animationsEnabled()
                 && !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduce_motion",false)
                 && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("background_motion",true);
     }
     GradientDrawable v3Glass(int high, int low, int border,int corner){
-        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{high,low});
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{prism.snapshot().resolveLegacyColor(high),prism.snapshot().resolveLegacyColor(low)});
         d.setCornerRadius(dp(corner));
         if(border!=0)d.setStroke(dp(1),border);
         return d;
@@ -641,7 +642,7 @@ public abstract class ConsoleHost extends Activity {
         float factor=Math.min(getResources().getDisplayMetrics().widthPixels/1920f,
             getResources().getDisplayMetrics().heightPixels/1080f);
         v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(1,designSize*factor));
-        v.setTypeface(Typeface.create(medium?"sans-serif-medium":"sans-serif-light",Typeface.NORMAL));
+        v.setTypeface(Typeface.create(medium?prism.snapshot().mediumFontFamily:prism.snapshot().lightFontFamily,Typeface.NORMAL));
         v.setSingleLine(true);v.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return v;
     }

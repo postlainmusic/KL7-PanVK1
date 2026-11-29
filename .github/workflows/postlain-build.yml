@@ -52,6 +52,9 @@ jobs:
           python3 ci/verify_core_proplus.py
           python3 ci/verify_console_architecture.py
           node ci/test_diagnostics_worker.mjs
+          mkdir -p /tmp/postlain-prism-test
+          javac -d /tmp/postlain-prism-test kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
+          java -cp /tmp/postlain-prism-test PrismContractTest
       - name: Restore exact PanVK driver build for current Mesa sources
         id: panvk-driver-cache
         uses: actions/cache/restore@v4
