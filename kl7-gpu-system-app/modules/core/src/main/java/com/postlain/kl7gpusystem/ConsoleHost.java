@@ -437,7 +437,18 @@ public abstract class ConsoleHost extends Activity {
     }
     
     int iconEdgeColor(android.graphics.drawable.Drawable icon){
-        return HomeColorEngine.edge(icon);
+        if(icon==null)return 0xff283b59;
+        Bitmap bitmap=Bitmap.createBitmap(72,72,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);Rect previous=new Rect(icon.getBounds());
+        icon.setBounds(0,0,72,72);icon.draw(canvas);icon.setBounds(previous);
+        long[] rgb={0,0,0};int count=0;
+        for(int y=0;y<72;y+=2)for(int x=0;x<72;x+=2){
+            if(x>=12&&x<60&&y>=12&&y<60)continue;
+            int color=bitmap.getPixel(x,y);if(Color.alpha(color)<220)continue;
+            rgb[0]+=Color.red(color);rgb[1]+=Color.green(color);rgb[2]+=Color.blue(color);count++;
+        }
+        bitmap.recycle();
+        return count==0?0xff283b59:Color.rgb((int)(rgb[0]/count),(int)(rgb[1]/count),(int)(rgb[2]/count));
     }
     int ambientColor(android.graphics.drawable.Drawable icon){
         int sample=iconEdgeColor(icon);
@@ -447,10 +458,9 @@ public abstract class ConsoleHost extends Activity {
     }
     GradientDrawable adaptiveCard(android.graphics.drawable.Drawable icon,boolean focused){
         int edge=iconEdgeColor(icon);
-        int end=HomeColorEngine.blend(edge,HomeColorEngine.light(edge)?0xff8aa4c1:0xff10203a,.43f);
+        int end=Color.rgb((Color.red(edge)*3+100)/4,(Color.green(edge)*3+120)/4,(Color.blue(edge)*3+150)/4);
         GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{edge,edge,end});
-        g.setCornerRadius(ux(22));
-        g.setStroke(Math.max(1,ux(1)),focused?0xffe5f2ff:0x33ffffff);
+        g.setCornerRadius(ux(22));g.setStroke(Math.max(1,ux(1)),focused?0xffe5f2ff:0x33ffffff);
         return g;
     }
     // Full-HD design coordinates, scaled to the actual viewport.
