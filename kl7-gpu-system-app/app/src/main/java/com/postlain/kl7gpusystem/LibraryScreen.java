@@ -26,9 +26,6 @@ final class LibraryScreen {
     static void render(MainActivity host) {
         FrameLayout scene=new FrameLayout(host);
         host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        host.v3GlassBackdrop(scene,true);
-        ImageView libraryArt=new ImageView(host);libraryArt.setScaleType(ImageView.ScaleType.CENTER_CROP);scene.addView(libraryArt,new FrameLayout.LayoutParams(-1,-1));
-        View libraryShade=new View(host);libraryShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xe4071020,0xbf0b1425,0x790b1628}));scene.addView(libraryShade,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout page=new LinearLayout(host);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(host.ux(92),host.uy(118),host.ux(92),host.uy(94));
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
@@ -123,7 +120,7 @@ final class LibraryScreen {
             cell.setOnClickListener(v->{host.selected=game;host.showGameDetails(game);});
             cell.setOnLongClickListener(v->{host.selected=game;host.showGameDetails(game);return true;});
             cell.setOnFocusChangeListener((v,focus)->{
-                if(focus){host.cue(0);host.selected=game;((GlassMotionView)scene.getChildAt(0)).setBaseColor(host.ambientColor(appIcon));libraryArt.animate().cancel();if(art.isEmpty()){libraryArt.setTag("");libraryArt.setImageDrawable(null);}else{libraryArt.setAlpha(0f);host.loadCover(libraryArt,art,1920,true);}}
+                if(focus){host.cue(0);host.selected=game;}
                 card.setBackground(host.adaptiveCard(appIcon,focus));
                 cell.animate().scaleX(focus?1.055f:1f).scaleY(focus?1.055f:1f)
                     .setDuration(host.v3MotionEnabled()?220:0).start();

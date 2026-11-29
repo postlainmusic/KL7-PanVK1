@@ -25,7 +25,6 @@ final class CinemaScreen {
     private CinemaScreen() {}
     static void render(MainActivity host) {
         FrameLayout scene=new FrameLayout(host);host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        host.v3GlassBackdrop(scene,true);
         LinearLayout page=new LinearLayout(host);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(host.ux(92),host.uy(118),host.ux(92),host.uy(100));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         TextView heading=host.cinematicText("Cinema",52,false);

@@ -27,7 +27,6 @@ final class SystemScreen {
         if(!host.systemSection.isEmpty()){host.systemDetail();return;}
         FrameLayout scene=new FrameLayout(host);
         host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        host.v3GlassBackdrop(scene,true);
         LinearLayout content=new LinearLayout(host);
         content.setPadding(host.ux(92),host.uy(148),host.ux(110),host.uy(112));
         scene.addView(content,new FrameLayout.LayoutParams(-1,-1));
@@ -125,7 +124,6 @@ final class SystemScreen {
     static void systemDetail(MainActivity host) {
         FrameLayout scene=new FrameLayout(host);
         host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        host.v3GlassBackdrop(scene,true);
         LinearLayout page=new LinearLayout(host);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(host.ux(98),host.uy(123),host.ux(125),host.uy(112));
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));

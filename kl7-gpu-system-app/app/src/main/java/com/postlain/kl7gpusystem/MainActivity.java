@@ -215,6 +215,7 @@ public final class MainActivity extends Activity {
     }
 
     FrameLayout shell;
+    MainBackground mainBackground;
     View header, homeFooter;
     View quickReturn;
 
@@ -222,6 +223,8 @@ public final class MainActivity extends Activity {
     void buildConsole(){
         shell=new FrameLayout(this);
         shell.setBackgroundColor(Color.BLACK);
+        mainBackground=new MainBackground(this);
+        shell.addView(mainBackground,new FrameLayout.LayoutParams(-1,-1));
         stage=new FrameLayout(this);
         shell.addView(stage,new FrameLayout.LayoutParams(-1,-1));
         FrameLayout bar=new FrameLayout(this);
@@ -262,7 +265,7 @@ public final class MainActivity extends Activity {
     
     void buildNav(){
         nav.removeAllViews();
-        for(String n:new String[]{"HOME","LIBRARY","SYSTEM"}){
+        for(String n:new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}){
             LinearLayout entry=new LinearLayout(this);
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);
@@ -392,8 +395,8 @@ public final class MainActivity extends Activity {
             overlayHost.removeAllViews();quickReturn=null;
         }
         if(!"SYSTEM".equals(name))systemSection="";
-        tab="CINEMA".equals(name)?"HOME":name;quickOpen=false;buildNav();
-        if(homeAudio!=null)homeAudio.setAmbient("HOME".equals(name)&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
+        tab=name;quickOpen=false;buildNav();
+        if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         if(cinemaTicker!=null){handler.removeCallbacks(cinemaTicker);cinemaTicker=null;}
         if(cinemaVideo!=null){cinemaVideo.stopPlayback();cinemaVideo=null;cinemaPause=null;}
@@ -403,6 +406,7 @@ public final class MainActivity extends Activity {
         stage.setPadding(0,0,0,0);
         if("HOME".equals(name))home();
         else if("LIBRARY".equals(name))library();
+        else if("CINEMA".equals(name))cinema();
         else system();
         overlayHost.setVisibility(View.GONE);
         stage.setAlpha(v3MotionEnabled()?0f:1f);
@@ -498,7 +502,7 @@ public final class MainActivity extends Activity {
     void loadCover(ImageView target, String source, int width, boolean fade) { HomeScreen.loadCover(this, target, source, width, fade); }
 
     @Override protected void onPause(){if(homeAudio!=null)homeAudio.setAmbient(false);super.onPause();}
-    @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&"HOME".equals(tab)&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);}
+    @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);}
     @Override protected void onDestroy() {
         if(homeAudio!=null)homeAudio.close();
         WelcomeExperience.cancel();
@@ -546,7 +550,7 @@ public final class MainActivity extends Activity {
     final int[] cues=new int[3];
     long lastMove;
     void cue(int index) {
-        if(homeAudio!=null && "HOME".equals(tab) && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true) && homeAudio.cue(index))return;
+        if(homeAudio!=null && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true) && homeAudio.cue(index))return;
         if(sounds==null || !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))return;
         long now=android.os.SystemClock.uptimeMillis();
         if(index==0 && now-lastMove<90)return;

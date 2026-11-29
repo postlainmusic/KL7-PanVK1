@@ -14,8 +14,8 @@ for name, klass in screens.items():
     if not re.search(r"void " + name + r"\(\)\s*\{\s*" + klass
                      + r"\.render\(this\);\s*\}", main):
         raise SystemExit(f"MainActivity: {name} must delegate to {klass}")
-if 'new String[]{"HOME","LIBRARY","SYSTEM"}' not in main:
-    raise SystemExit("Console must present exactly HOME, LIBRARY and SYSTEM")
+if 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' not in main:
+    raise SystemExit("Console must present exactly HOME, CINEMA, LIBRARY and SYSTEM")
 if not (root / "WelcomeExperience.java").exists():
     raise SystemExit("Welcome experience must be independently maintained")
 if not (root / "HomeAudio.java").exists():

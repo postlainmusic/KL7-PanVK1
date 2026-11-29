@@ -26,23 +26,9 @@ final class HomeScreen {
     static void render(MainActivity host) {
         final FrameLayout scene=new FrameLayout(host);
         host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        final HomeGlass base=new HomeGlass(host,host.v3MotionEnabled(),false);
-        scene.addView(base,new FrameLayout.LayoutParams(-1,-1));
-        final HomeArtworkView generatedArtwork=new HomeArtworkView(host,host.v3MotionEnabled());
-        scene.addView(generatedArtwork,new FrameLayout.LayoutParams(-1,-1));
-        final ImageView previous=new ImageView(host);previous.setScaleType(ImageView.ScaleType.CENTER_CROP);scene.addView(previous,new FrameLayout.LayoutParams(-1,-1));
-        final ImageView backdrop=new ImageView(host);
-        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        scene.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-        View shade=new View(host);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{0xf308101d,0xb8081427,0x0006101e}));
-        scene.addView(shade,new FrameLayout.LayoutParams(-1,-1));
-        View bottom=new View(host);
-        bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-            new int[]{0xf3060c19,0x60122036,0x000a1020}));
-        scene.addView(bottom,new FrameLayout.LayoutParams(-1,-1));
-        HomeGlass atmosphere=new HomeGlass(host,host.v3MotionEnabled(),true);scene.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
+        final HomeArtworkView generatedArtwork=host.mainBackground.generatedArtwork;
+        final ImageView previous=host.mainBackground.previous;
+        final ImageView backdrop=host.mainBackground.backdrop;
 
         LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
         FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(host.ux(1000),host.uy(390),Gravity.TOP|Gravity.LEFT);
