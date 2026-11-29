@@ -51,6 +51,7 @@ jobs:
         run: |
           python3 ci/verify_core_proplus.py
           python3 ci/verify_console_architecture.py
+          node ci/test_diagnostics_worker.mjs
       - name: Restore exact PanVK driver build for current Mesa sources
         id: panvk-driver-cache
         uses: actions/cache/restore@v4
