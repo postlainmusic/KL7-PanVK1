@@ -97,8 +97,14 @@ final class SystemScreen {
             host.v3Option(right,host.L("language.system"),"system".equals(current)?host.L("status.active"):host.L("status.apply"),
                 host.L("language.region.description"),()->host.chooseInterfaceLanguage("system"));
             host.v3Option(right,host.L("language.region"),
-                host.linguaLocaleTag(),host.L("language.region.description"),
-                ()->host.showInfo(host.L("language.region"),host.L("language.region.description")));
+                host.linguaRegionTag(),host.L("language.region.choice"),
+                ()->{
+                    String currentRegion=host.linguaRegionPreference();
+                    String next="system".equals(currentRegion)?"en-US":"en-US".equals(currentRegion)?"vi-VN":"system";
+                    host.chooseRegion(next);
+                });
+            host.v3Option(right,host.L("language.current"),host.linguaLocaleTag(),host.L("language.note"),
+                ()->host.showInfo(host.L("language.title"),host.linguaLocaleTag()));
         }else if("Theme".equals(category)){
             com.postlain.kl7gpusystem.prism.PrismTheme active=host.prism.snapshot();
             TextView heading=host.cinematicText(host.L("theme.my"),28,true);
