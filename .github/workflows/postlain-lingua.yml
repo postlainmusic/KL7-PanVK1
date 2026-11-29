@@ -10,6 +10,8 @@ on:
       - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/**'
       - 'ci/LinguaContractTest.java'
       - 'ci/LinguaPackContractTest.java'
+      - 'ci/test_lingua_worker.mjs'
+      - 'cloudflare/lingua/**'
       - 'ci/lingua_validate.py'
       - 'ci/lingua_source_guard.py'
       - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java'
@@ -54,3 +56,5 @@ jobs:
           javac -encoding UTF-8 -d /tmp/postlain-lingua kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
           java -cp /tmp/postlain-lingua LinguaContractTest
           java -cp /tmp/postlain-lingua LinguaPackContractTest
+      - name: Verify Cloudflare signed delivery and catalog parity
+        run: node ci/test_lingua_worker.mjs
