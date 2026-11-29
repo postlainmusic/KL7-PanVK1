@@ -124,9 +124,10 @@ final class CinemaPlayer {
    osd=new FrameLayout(host);osd.setFocusable(false);
    page.addView(osd,new FrameLayout.LayoutParams(-1,-1));
    LinearLayout top=new LinearLayout(host);top.setGravity(Gravity.CENTER_VERTICAL);
-   top.setPadding(host.ux(50),host.uy(22),host.ux(52),host.uy(20));
+   top.setPadding(host.ux(50),host.uy(10),host.ux(52),host.uy(10));
    top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xc9000717,0x00000717}));
-   FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,host.uy(156),Gravity.TOP);osd.addView(top,topParams);
+   FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,host.uy(133),Gravity.TOP);
+   topParams.topMargin=host.uy(105);osd.addView(top,topParams);
    TextView back=button("◯  BACK",false);top.addView(back,new LinearLayout.LayoutParams(host.ux(195),host.uy(74)));
    back.setOnClickListener(v->exit());
    LinearLayout infoCol=new LinearLayout(host);infoCol.setOrientation(LinearLayout.VERTICAL);
@@ -135,9 +136,10 @@ final class CinemaPlayer {
    infoCol.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
    info=host.cinematicText(current.badge(),23,false);info.setTextColor(0xffb4c8e0);infoCol.addView(info);
    LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);
-   bottom.setPadding(host.ux(74),host.uy(22),host.ux(74),host.uy(38));
+   bottom.setPadding(host.ux(74),host.uy(10),host.ux(74),host.uy(12));
    bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xdd050a17,0x88091528,0x00091528}));
-   FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,host.uy(270),Gravity.BOTTOM);osd.addView(bottom,bp);
+   FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,host.uy(244),Gravity.BOTTOM);
+   bp.bottomMargin=host.uy(75);osd.addView(bottom,bp);
    LinearLayout timelineRow=new LinearLayout(host);timelineRow.setGravity(Gravity.CENTER_VERTICAL);
    bottom.addView(timelineRow,new LinearLayout.LayoutParams(-1,host.uy(82)));
    timeline=new SeekBar(host);timeline.setFocusable(true);
@@ -165,7 +167,7 @@ final class CinemaPlayer {
    repeatButton=button("LOOP OFF",false);
    seekPoster=new ImageView(host);seekPoster.setScaleType(ImageView.ScaleType.CENTER_CROP);
    FrameLayout.LayoutParams preview=new FrameLayout.LayoutParams(host.ux(270),host.uy(152),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-   preview.bottomMargin=host.uy(285);page.addView(seekPoster,preview);seekPoster.setVisibility(View.GONE);
+   preview.bottomMargin=host.uy(334);page.addView(seekPoster,preview);seekPoster.setVisibility(View.GONE);
    timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
     public void onStartTrackingTouch(SeekBar bar){dragging=true;showControls();seekPoster.setImageBitmap(current.thumbnail);seekPoster.setVisibility(current.thumbnail!=null?View.VISIBLE:View.GONE);}
     public void onProgressChanged(SeekBar bar,int value,boolean user){if(user){previewTime.setText("SEEK  "+CinemaCatalog.time(value));showControls();}}
