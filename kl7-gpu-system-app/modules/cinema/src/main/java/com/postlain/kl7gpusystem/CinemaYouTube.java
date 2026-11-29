@@ -73,6 +73,8 @@ final class CinemaYouTube {
   int reportedVolume=80;
   double reportedSpeed=1.0;
   long lastRealPositionMs,lastRealPositionAt;
+  long playbackStartedAt=android.os.SystemClock.elapsedRealtime();
+  boolean startupRecorded;
   String lastError="";
   long positionMs,durationMs;
   int playingState=-1,queueIndex=-1;
@@ -85,7 +87,8 @@ final class CinemaYouTube {
       "return JSON.stringify({ready:window.playerReady===true,"+
       "p:player.getCurrentTime(),d:player.getDuration(),s:player.getPlayerState(),"+
       "v:player.getVolume(),m:player.isMuted(),r:player.getPlaybackRate(),"+
-      "error:window.playerError||0});}catch(e){return JSON.stringify({ready:false})}})()",
+      "error:window.playerError||0,blocked:!!window.autoplayBlocked});"+
+      "}catch(e){return JSON.stringify({ready:false})}})()",
       result->update(result));
     handler.postDelayed(this,playingState==1?600:1100);
    }
@@ -202,8 +205,22 @@ final class CinemaYouTube {
    return value;
   }
   TextView button(String label,boolean primary){
-   TextView view=host.v3Action(label,primary);
+   // Minimal console controls: no row of permanent heavy bordered Android buttons.
+   TextView view=host.cinematicText(label,24,true);
+   view.setTextColor(0xffe3edf9);
+   view.setGravity(Gravity.CENTER);
    view.setFocusable(true);view.setClickable(true);
+   view.setSingleLine(true);
+   view.setBackgroundColor(Color.TRANSPARENT);
+   view.setOnFocusChangeListener((v,focused)->{
+    view.setTextColor(focused?0xff101923:0xffe3edf9);
+    view.setBackground(focused?
+      host.v3Glass(0xffedf5ff,0xffd2e3f4,0xfff9fdff,14):null);
+    view.animate().cancel();
+    view.animate().scaleX(focused?1.05f:1f).scaleY(focused?1.05f:1f)
+      .setDuration(host.v3MotionEnabled()?140:0).start();
+    if(focused)host.cue(0);
+   });
    return view;
   }
   TextView add(LinearLayout row,String label,int width,Runnable action){
@@ -220,12 +237,13 @@ final class CinemaYouTube {
    String html="<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>"+
     "</head><body style='margin:0;background:black'><div id='player'></div>"+
     "<script src='https://www.youtube.com/iframe_api'></script><script>"+
-    "var player=null;window.playerReady=false;window.playerError=0;"+
+    "var player=null;window.playerReady=false;window.playerError=0;window.autoplayBlocked=false;"+
     "function onYouTubeIframeAPIReady(){player=new YT.Player('player',{"+
     "width:'100%',height:'100%',videoId:'"+videoId+"',"+
     "playerVars:{playsinline:1,autoplay:1,controls:0,rel:0,origin:'https://postlain.com'},"+
     "events:{onReady:function(){window.playerReady=true;player.setVolume("+reportedVolume+");player.playVideo();},"+
     "onStateChange:function(e){window.playerState=e.data;},"+
+    "onAutoplayBlocked:function(){window.autoplayBlocked=true;},"+
     "onPlaybackRateChange:function(e){window.playerRate=e.data;},"+
     "onError:function(e){window.playerError=e.data;}}});}"+
     "</script><style>html,body,#player,iframe{width:100%;height:100%;overflow:hidden}</style>"+
@@ -261,6 +279,10 @@ final class CinemaYouTube {
     if(!(decoded instanceof String))return;
     JSONObject state=new JSONObject((String)decoded);
     ready=state.optBoolean("ready",false);
+    if(state.optBoolean("blocked",false)&&playingState!=1&&!hasPlaybackError){
+     hasPlaybackError=true;
+     message("Autoplay blocked. Press Play to begin the video.");
+    }
     int error=state.optInt("error",0);
     if(error!=0){
      if(!hasPlaybackError||!lastError.equals(String.valueOf(error))){
@@ -269,9 +291,18 @@ final class CinemaYouTube {
      }
      return;
     }
-    hasPlaybackError=false;lastError="";
     if(!ready)return;
     playingState=state.optInt("s",-1);
+    if(playingState==1){
+     hasPlaybackError=false;lastError="";
+     if(!startupRecorded){
+      startupRecorded=true;
+      long startup=android.os.SystemClock.elapsedRealtime()-playbackStartedAt;
+      host.getSharedPreferences("postlain_cinema",0).edit()
+        .putLong("youtube_last_startup_ms",startup).apply();
+      android.util.Log.i("POSTLAIN_CINEMA","YouTube IFrame first playing after "+startup+"ms");
+     }
+    }
     reportedVolume=Math.max(0,Math.min(100,state.optInt("v",reportedVolume)));
     muted=state.optBoolean("m",muted);
     reportedSpeed=state.optDouble("r",reportedSpeed);
@@ -320,6 +351,7 @@ final class CinemaYouTube {
    videoId=next.id;currentChannel=next.channel;
    queueIndex=index;positionMs=0;durationMs=0;
    playingState=-1;hasPlaybackError=false;lastError="";
+   startupRecorded=false;playbackStartedAt=android.os.SystemClock.elapsedRealtime();
    title.setText(next.title);
    subtitle.setText(next.channel+" · YouTube official player");
    timeline.setProgress(0);clock.setText("0:00 / 0:00");
