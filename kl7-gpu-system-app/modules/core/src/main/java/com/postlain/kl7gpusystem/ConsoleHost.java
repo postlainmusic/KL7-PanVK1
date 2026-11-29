@@ -465,6 +465,7 @@ public abstract class ConsoleHost extends Activity {
         }
         if(!"SYSTEM".equals(name))systemSection="";
         tab=name;quickOpen=false;buildNav();
+        PostlainUpdater.activityState(this,false,false);
         cinemaShellContext("CINEMA".equals(name)?"CINEMA":"DEFAULT");
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
@@ -564,13 +565,14 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
+    @Override protected void onPause(){PostlainUpdater.foreground(this,false);diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();PostlainUpdater.foreground(this,true);diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         diagnostics.shutdown();
+        PostlainUpdater.stop(this);
         if(storeInstall!=null)storeInstall.dispose();
         if(homeAudio!=null)homeAudio.close();
         cinemaPlayerRelease();
@@ -614,6 +616,7 @@ public abstract class ConsoleHost extends Activity {
     abstract boolean dismissGameHubDrawer();
     abstract boolean isGameHubShowing();
     void launch(ResolveInfo a){
+        PostlainUpdater.activityState(this,false,true);
         try{Intent i=new Intent(Intent.ACTION_MAIN);i.addCategory(Intent.CATEGORY_LAUNCHER);i.setClassName(a.activityInfo.packageName,a.activityInfo.name);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);cue(1);startActivity(i);getPreferences(MODE_PRIVATE).edit().putLong("played_"+a.activityInfo.packageName,System.currentTimeMillis()).apply();}catch(android.content.ActivityNotFoundException | SecurityException unavailable){Toast.makeText(this,"Game unavailable",Toast.LENGTH_SHORT).show();scanApps();loadSelectedApps();showTab("HOME");}
     }
 
@@ -687,6 +690,7 @@ public abstract class ConsoleHost extends Activity {
     }
     void phoneMode(boolean phone) {
         getPreferences(MODE_PRIVATE).edit().putBoolean("phone_mode", phone).apply();
+        PostlainUpdater.activityState(this,false,false);
         setRequestedOrientation(phone ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT :
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         if (!phone) {buildConsole(); showTab("HOME"); return;}
