@@ -30,6 +30,8 @@ final class HomeGlass extends View {
  "}";
  private final Paint paint=new Paint(3);
  private final boolean motion,front;
+ private boolean active=true;
+ void setAnimationActive(boolean enabled){if(active==enabled)return;active=enabled;if(enabled)invalidate();}
  private final long created=SystemClock.uptimeMillis();
  private RuntimeShader shader;
  private int accent=0xff5476b8;
@@ -50,7 +52,7 @@ final class HomeGlass extends View {
   float w=getWidth(),h=getHeight();
   if(shader!=null&&c.isHardwareAccelerated()){
    shader.setFloatUniform("res",w,h);
-   shader.setFloatUniform("time",motion?(SystemClock.uptimeMillis()-created)/1000f:0f);
+   shader.setFloatUniform("time",motion&&active?(SystemClock.uptimeMillis()-created)/1000f:0f);
    shader.setFloatUniform("accent",Color.red(accent)/255f,Color.green(accent)/255f,Color.blue(accent)/255f);
    shader.setFloatUniform("environment",Color.red(environment)/255f,Color.green(environment)/255f,Color.blue(environment)/255f);
    shader.setFloatUniform("flow",flow);
@@ -76,7 +78,7 @@ final class HomeGlass extends View {
     c.drawPath(p,paint);paint.setStyle(Paint.Style.FILL);
    }
   }
-  if(motion&&isShown()&&hasWindowFocus())postInvalidateDelayed(33);
+  if(motion&&active&&isShown()&&hasWindowFocus())postInvalidateDelayed(50);
  }
- @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)invalidate();}
+ @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f&&active)invalidate();}
 }

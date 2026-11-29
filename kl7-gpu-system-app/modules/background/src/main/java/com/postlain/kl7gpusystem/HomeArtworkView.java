@@ -16,6 +16,8 @@ final class HomeArtworkView extends View {
     private int environment=0xff345a9a;
     private float environmentPhase=0f;
     private final boolean animated;
+    private boolean animationActive=true;
+    void setAnimationActive(boolean enabled){if(animationActive==enabled)return;animationActive=enabled;if(enabled)invalidate();}
     private final long start=SystemClock.uptimeMillis();
     private float phase;
     HomeArtworkView(Context context,boolean animated){
@@ -29,7 +31,7 @@ final class HomeArtworkView extends View {
     }
     @Override protected void onDraw(Canvas canvas){
         float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
-        float time=animated?(SystemClock.uptimeMillis()-start)/1000f:0f;
+        float time=animated&&animationActive?(SystemClock.uptimeMillis()-start)/1000f:0f;
         int r=Math.round(Color.red(tint)*.38f+Color.red(environment)*.62f);
         int g=Math.round(Color.green(tint)*.38f+Color.green(environment)*.62f);
         int b=Math.round(Color.blue(tint)*.38f+Color.blue(environment)*.62f);
@@ -52,9 +54,9 @@ final class HomeArtworkView extends View {
         RectF orbit=new RectF(w*.37f,-h*.32f,w*1.18f,h*.98f);
         canvas.drawArc(orbit,196,123,false,paint);
         paint.setShader(null);paint.setStyle(Paint.Style.FILL);
-        if(animated&&isShown()&&hasWindowFocus())postInvalidateDelayed(50);
+        if(animated&&animationActive&&isShown()&&hasWindowFocus())postInvalidateDelayed(66);
     }
     @Override public void onWindowFocusChanged(boolean focused){
-        super.onWindowFocusChanged(focused);if(focused)invalidate();
+        super.onWindowFocusChanged(focused);if(focused&&animationActive)invalidate();
     }
 }

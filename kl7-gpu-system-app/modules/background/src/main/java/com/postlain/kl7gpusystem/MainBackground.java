@@ -51,6 +51,12 @@ final class MainBackground extends FrameLayout {
 
 
     }
+    /** HOME only: game artwork animates; other tabs retain a static cinematic scene. */
+    void setSceneAnimated(boolean enabled){
+        base.setAnimationActive(enabled);
+        atmosphere.setAnimationActive(enabled);
+        generatedArtwork.setAnimationActive(enabled);
+    }
     void setEnvironment(int palette,float phase,float energy){
         base.setEnvironment(palette,phase,energy);
         atmosphere.setEnvironment(palette,phase,energy);

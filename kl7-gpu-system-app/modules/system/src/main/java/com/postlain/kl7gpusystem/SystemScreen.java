@@ -124,7 +124,7 @@ final class SystemScreen {
                     host.v3SystemRight(right,category);
                 });
             host.v3Option(right,"Connection",host.diagnostics.status(),
-                "Automatic two-way check every 30 seconds",()->host.showInfo("DIAGNOSTICS",host.diagnostics.status()));
+                "Gateway check status and last confirmed response",()->host.showInfo("DIAGNOSTICS",host.diagnostics.detailStatus()));
             host.v3Option(right,"Send report","UPLOAD",
                 "Upload UI geometry and recent input events; no private text",()->{
                     host.diagnostics.manualReport();

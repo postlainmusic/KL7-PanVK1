@@ -40,7 +40,8 @@ public final class DiagnosticsAgent {
     private final AtomicBoolean busy=new AtomicBoolean(false);
     private final ArrayDeque<JSONObject> events=new ArrayDeque<>();
     private final Runnable poller=this::poll;
-    private volatile String status="STARTING";
+    private volatile String status="NOT CHECKED";
+    private volatile String lastSuccessfulCheck="NEVER";
     private volatile int pairingIssue=0;
     private boolean running=false;
     private String deviceId, deviceSecret;
@@ -53,6 +54,10 @@ public final class DiagnosticsAgent {
     private SharedPreferences prefs(){return host.getSharedPreferences(PREF,0);}
     public String status(){
         return (enabled()?"ON":"OFF")+" · "+status+(pairingIssue>0?" · Pair #"+pairingIssue:"");
+    }
+    public String detailStatus(){
+        return status()+"\nLast successful gateway response: "+lastSuccessfulCheck+
+                "\nRemote access requires owner-approved GitHub pairing.";
     }
     public String deviceId(){return deviceId==null?"Not initialized":deviceId;}
 
@@ -149,6 +154,7 @@ public final class DiagnosticsAgent {
                     pairingIssue=reply.optInt("issue",0);
                     prefs().edit().putBoolean("enrolled",true).apply();
                     status=reply.optString("status","PENDING").toUpperCase(java.util.Locale.ROOT);
+                    lastSuccessfulCheck=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date());
                 }else{
                     String waiting=prefs().getString("pending_result","");
                     if(!waiting.isEmpty()){
@@ -162,6 +168,7 @@ public final class DiagnosticsAgent {
                     }
                     JSONObject answer=call("GET","/v1/commands",null,true);
                     status=answer.optString("status","UNKNOWN").toUpperCase(java.util.Locale.ROOT);
+                    lastSuccessfulCheck=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date());
                     pairingIssue=answer.optInt("issue",pairingIssue);
                     JSONArray commands=answer.optJSONArray("commands");
                     if(commands!=null&&commands.length()>0){
@@ -174,7 +181,7 @@ public final class DiagnosticsAgent {
                     }
                 }
             }catch(Exception ex){
-                status="NETWORK / "+ex.getClass().getSimpleName();
+                status="CONNECTION FAILED ("+ex.getClass().getSimpleName()+")";
                 android.util.Log.w("POSTLAIN_DIAG","Network diagnostics unavailable: "+ex.getClass().getSimpleName());
             }finally{
                 busy.set(false);

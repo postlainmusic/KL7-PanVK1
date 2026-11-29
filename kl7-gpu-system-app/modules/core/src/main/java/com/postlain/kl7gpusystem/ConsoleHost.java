@@ -298,6 +298,7 @@ public abstract class ConsoleHost extends Activity {
         shell=new FrameLayout(this);
         shell.setBackgroundColor(Color.BLACK);
         mainBackground=new MainBackground(this,v3MotionEnabled());
+        mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));
         shell.addView(mainBackground,new FrameLayout.LayoutParams(-1,-1));
         tabTransition=new ConsoleTabTransition((palette,phase,energy)->mainBackground.setEnvironment(palette,phase,energy),uy(14));
         stage=new FrameLayout(this);
@@ -506,6 +507,7 @@ public abstract class ConsoleHost extends Activity {
         }
         if(!"SYSTEM".equals(name))systemSection="";
         tab=name;quickOpen=false;if(corePro!=null)corePro.recordView(name);buildNav();
+        if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name));
         PostlainUpdater.activityState(this,false,false);
         cinemaShellContext("CINEMA".equals(name)?"CINEMA":"DEFAULT");
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
@@ -606,11 +608,11 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){if(corePro!=null)corePro.background();PostlainUpdater.foreground(this,false);firmware.pause();diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
+    @Override protected void onPause(){if(mainBackground!=null)mainBackground.setSceneAnimated(false);if(corePro!=null)corePro.background();PostlainUpdater.foreground(this,false);firmware.pause();diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(corePro!=null)corePro.stop();
         diagnostics.shutdown();

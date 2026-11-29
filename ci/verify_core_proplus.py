@@ -88,4 +88,15 @@ assert 'String coreDiagnosticReport()' in host
 assert "PRODUCTION_SIGNING_BLOCKED" in (ROOT / ".github/workflows/postlain-build.yml").read_text()
 print(f"CORE PRO+ MODULE DAG, PORTABILITY AND SECURITY GUARDS: PASS ({len(graph)} modules)")
 
+# Source-level guard: inactive tabs must not keep cinematic background redraws alive.
+background = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/MainBackground.java").read_text()
+glass = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeGlass.java").read_text()
+artwork = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeArtworkView.java").read_text()
+diagnostics = (BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
+assert "setSceneAnimated(boolean enabled)" in background
+assert 'setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name))' in host
+assert "motion&&active&&isShown()" in glass
+assert "animated&&animationActive&&isShown()" in artwork
+assert "Last successful gateway response" in diagnostics
+print("CORE PRO+ BACKGROUND REDRAW AND DIAGNOSTICS STATUS CONTRACT: PASS")
 print("CORE PRO+ MANIFEST AND LIFECYCLE CONTRACTS: PASS")
