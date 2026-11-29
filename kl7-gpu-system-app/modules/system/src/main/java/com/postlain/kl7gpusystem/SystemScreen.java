@@ -43,8 +43,9 @@ final class SystemScreen {
         content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1.72f));
         LinearLayout right=new LinearLayout(host);right.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(right);
-        String[] groups={"Diagnostics","Theme","Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
-        String[] icons={"⌁","◈","◉","♫","✣","▦","▤","✦","⬆"};
+        String[] groups={"Diagnostics","Theme","Language & Region","Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
+        String[] groupKeys={"system.diagnostics","system.theme","language.title","system.appearance","system.audio","system.controllers","system.games","system.device","system.graphics","system.storage"};
+        String[] icons={"⌁","◈","文","◉","♫","✣","▦","▤","✦","⬆"};
         for(int index=0;index<groups.length;index++){
             String group=groups[index];boolean active=group.equals(host.v3SystemCategory);
             LinearLayout entry=new LinearLayout(host);entry.setGravity(Gravity.CENTER_VERTICAL);
@@ -54,7 +55,8 @@ final class SystemScreen {
             TextView glyph=host.cinematicText(icons[index],38,false);
             glyph.setGravity(Gravity.CENTER_VERTICAL);
             entry.addView(glyph,new LinearLayout.LayoutParams(host.ux(62),-1));
-            TextView name=host.cinematicText(group,28,active);
+            TextView name=host.cinematicText(host.L(groupKeys[index]),28,active);
+            name.setSingleLine(false);name.setMaxLines(2);
             name.setTextColor(active?Color.WHITE:0xffb9c8dc);
             entry.addView(name,new LinearLayout.LayoutParams(0,-1,1));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(100));
@@ -83,79 +85,93 @@ final class SystemScreen {
     static void v3SystemRight(ConsoleHost host, LinearLayout right,String category) {
         right.removeAllViews();
         
-        if("Theme".equals(category)){
+        if("Language & Region".equals(category)){
+            TextView heading=host.cinematicText(host.L("language.title"),28,true);
+            right.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
+            String current=host.interfaceLanguage();
+            host.v3Option(right,host.L("language.en"),"en".equals(current)?host.L("status.active"):host.L("status.apply"),
+                host.L("language.description"),()->host.chooseInterfaceLanguage("en"));
+            if(host.linguaAvailable("vi"))
+                host.v3Option(right,host.L("language.vi"),"vi".equals(current)?host.L("status.active"):host.L("status.apply"),
+                    host.L("language.description"),()->host.chooseInterfaceLanguage("vi"));
+            host.v3Option(right,host.L("language.system"),"system".equals(current)?host.L("status.active"):host.L("status.apply"),
+                host.L("language.region.description"),()->host.chooseInterfaceLanguage("system"));
+            host.v3Option(right,host.L("language.region"),
+                host.linguaLocaleTag(),host.L("language.region.description"),
+                ()->host.showInfo(host.L("language.region"),host.L("language.region.description")));
+        }else if("Theme".equals(category)){
             com.postlain.kl7gpusystem.prism.PrismTheme active=host.prism.snapshot();
-            TextView heading=host.cinematicText("MY THEMES",28,true);
+            TextView heading=host.cinematicText(host.L("theme.my"),28,true);
             right.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
             boolean selected="postlain.default".equals(active.id);
-            host.v3Option(right,"POSTLAIN Default",selected?"ACTIVE":"APPLY",
-                "Original POSTLAIN appearance · Built-in theme 01",()->{
+            host.v3Option(right,host.L("theme.default"),selected?host.L("status.active"):host.L("status.apply"),
+                host.L("theme.about"),()->{
                     if(!"postlain.default".equals(host.prism.snapshot().id)){
                         host.prism.reset();
                         host.recreate();
                     }
                 });
         }else if("Appearance".equals(category)){
-            host.v3Option(right,"Interface scale",Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%","Adjust legibility for this display",host::showScaleChoices);
-            host.v3Toggle(right,"Background motion","Slow animated glass gradient","background_motion",true);
-            host.v3Option(right,"Artwork transitions","SMOOTH","Crossfade and focus easing",()->host.showInfo("ARTWORK","Artwork crossfade is enabled."));
-            host.v3Toggle(right,"Reduce motion","Lower visual motion intensity","reduce_motion",false);
+            host.v3Option(right,host.L("appearance.scale"),Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",host.L("desc.interface"),host::showScaleChoices);
+            host.v3Toggle(right,host.L("appearance.motion"),host.L("desc.background"),"background_motion",true);
+            host.v3Option(right,host.L("appearance.artwork"),"SMOOTH",host.L("desc.artwork"),()->host.showInfo("ARTWORK","Artwork crossfade is enabled."));
+            host.v3Toggle(right,host.L("appearance.reduce"),host.L("desc.reduce"),"reduce_motion",false);
         }else if("Audio".equals(category)){
-            host.v3Toggle(right,"Startup audio","Soft original console chime","startup_sound",true);
-            host.v3Toggle(right,"Navigation sound","Quiet focus and confirm cues","ui_sound",true);
+            host.v3Toggle(right,host.L("audio.startup"),host.L("desc.startup"),"startup_sound",true);
+            host.v3Toggle(right,host.L("audio.navigation"),host.L("desc.navigation"),"ui_sound",true);
         }else if("Controllers".equals(category)){
-            host.v3Option(right,"Connected devices","VIEW","Check Bluetooth or USB controller input",()->host.openSystemSection("CONTROLLER"));
-            host.v3Option(right,"Button mapping","VIEW","D-pad / stick, A / Cross, B / Circle",()->host.openSystemSection("CONTROLLER"));
+            host.v3Option(right,host.L("controller.devices"),host.L("status.view"),host.L("desc.controller"),()->host.openSystemSection("CONTROLLER"));
+            host.v3Option(right,host.L("controller.mapping"),host.L("status.view"),host.L("desc.mapping"),()->host.openSystemSection("CONTROLLER"));
         }else if("Game library".equals(category)){
-            host.v3Option(right,"Manage installed games","OPEN","Choose which applications appear here",host::showAndroidAppPicker);
-            host.v3Option(right,"Change game artwork","OPEN","Assign your own high-quality cover imagery",()->host.showTab("HOME"));
-            host.v3Option(right,"Media folders","MANAGE","Grant access to local video folders",()->host.openSystemSection("MEDIA SOURCES"));
+            host.v3Option(right,host.L("games.installed"),host.L("status.open"),host.L("desc.games"),host::showAndroidAppPicker);
+            host.v3Option(right,host.L("games.artwork"),host.L("status.open"),host.L("desc.art"),()->host.showTab("HOME"));
+            host.v3Option(right,host.L("games.folders"),host.L("status.manage"),host.L("desc.folder"),()->host.openSystemSection("MEDIA SOURCES"));
         }else if("Storage & updates".equals(category)){
-            host.v3Option(right,"POSTLAIN version",PostlainUpdater.version(host),
+            host.v3Option(right,host.L("updates.version"),PostlainUpdater.version(host),
                 "Build "+PostlainUpdater.code(host)+" · Development",()->
                     host.showInfo("POSTLAIN VERSION",PostlainUpdater.version(host)+" · build "+PostlainUpdater.code(host)));
-            host.v3Option(right,"Storage folder",PostlainStorage.ready(host)?"CONNECTED":"SET UP",
+            host.v3Option(right,host.L("updates.storage"),PostlainStorage.ready(host)?"CONNECTED":"SET UP",
                 PostlainStorage.status(host),()->PostlainStorage.request(host));
-            host.v3Option(right,"Automatic updates",PostlainUpdater.enabled(host)?"ON":"OFF",
+            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?"ON":"OFF",
                 "Runs automatically in launcher tabs, pauses games and video",()->{
                     PostlainUpdater.toggle(host);host.v3SystemRight(right,category);
                 });
-            host.v3Option(right,"OTA status",PostlainUpdater.state(host),"Cloudflare release gateway and signed APK verification",
+            host.v3Option(right,host.L("updates.status"),PostlainUpdater.state(host),host.L("desc.updater"),
                 ()->host.showInfo("AUTO UPDATE",PostlainUpdater.state(host)));
-            host.v3Option(right,"Firmware", "GEN "+host.firmware.generation(),
+            host.v3Option(right,host.L("updates.firmware"), "GEN "+host.firmware.generation(),
                 "A/B signed configuration: "+host.firmware.state(),()->host.showInfo("FIRMWARE","Generation "+host.firmware.generation()+" · "+host.firmware.state()));
-            host.v3Option(right,"Check for updates","CHECK","Query Cloudflare and GitHub release",()->PostlainUpdater.check(host,true));
-            host.v3Option(right,"Install downloaded update","RETRY","Retry verified APK after failed installation",()->PostlainUpdater.retry(host));
+            host.v3Option(right,host.L("updates.check"),host.L("status.check"),"Query Cloudflare and GitHub release",()->PostlainUpdater.check(host,true));
+            host.v3Option(right,host.L("updates.retry"),host.L("status.retry"),"Retry verified APK after failed installation",()->PostlainUpdater.retry(host));
         }else if("Diagnostics".equals(category)){
-            host.v3Option(right,"CORE PRO+ capabilities","INSPECT",
-                "Real permission, lifecycle, resource and frame metrics",()->
+            host.v3Option(right,host.L("diag.cap"),host.L("status.inspect"),
+                host.L("desc.diag"),()->
                     host.openSystemSection("CORE PRO+"));
-            host.v3Option(right,"Remote diagnostics",host.diagnostics.enabled()?"ON":"OFF",
-                "Owner-approved tests, no prompt for each command",()->{
+            host.v3Option(right,host.L("diag.remote"),host.diagnostics.enabled()?"ON":"OFF",
+                host.L("desc.remote"),()->{
                     host.diagnostics.setEnabled(!host.diagnostics.enabled());
                     host.v3SystemRight(right,category);
                 });
-            host.v3Option(right,"Connection",host.diagnostics.status(),
+            host.v3Option(right,host.L("diag.connection"),host.diagnostics.status(),
                 "Gateway check status and last confirmed response",()->host.showInfo("DIAGNOSTICS",host.diagnostics.detailStatus()));
-            host.v3Option(right,"Send report","UPLOAD",
-                "Upload UI geometry and recent input events; no private text",()->{
+            host.v3Option(right,host.L("diag.upload"),host.L("status.upload"),
+                host.L("desc.report"),()->{
                     host.diagnostics.manualReport();
                     host.showInfo("DIAGNOSTICS","Report queued for the Cloudflare gateway.");
                 });
-            host.v3Option(right,"Pairing ID","VIEW",
-                "Approved by GitHub owner, not by an app popup",()->host.showInfo("DEVICE ID",host.diagnostics.deviceId()));
+            host.v3Option(right,host.L("diag.pair"),host.L("status.view"),
+                host.L("desc.pair"),()->host.showInfo("DEVICE ID",host.diagnostics.deviceId()));
         }else if("Device".equals(category)){
-            host.v3Option(right,"Permission center","MANAGE",
-                "Request HOME and notification permissions with Android consent",
+            host.v3Option(right,host.L("device.permissions"),host.L("status.manage"),
+                host.L("desc.permissions"),
                 ()->host.openSystemSection("PERMISSIONS"));
-            host.v3Option(right,"Phone launcher","SWITCH","Switch to portrait Android mode",()->host.phoneMode(true));
-            host.v3Option(right,"Default home","OPEN","Choose the Android home app",()->host.startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
-            host.v3Option(right,"Display mode","VIEW","Current mode and display capabilities",()->host.openSystemSection("DISPLAY"));
+            host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),()->host.phoneMode(true));
+            host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),()->host.startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
+            host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),()->host.openSystemSection("DISPLAY"));
         }else {
-            host.v3Option(right,"3D benchmark","STOCK VULKAN","Device graphics testing",()->host.benchmark(false));
-            host.v3Option(right,"Private PanVK","EXPERIMENTAL","Attempt driver diagnostic, not guaranteed game support",()->host.benchmark(true));
-            host.v3Option(right,"Frame timing","VIEW","Console UI rendering statistics",host::showTimings);
-            host.v3Option(right,"Graphics report","DETAILS","Inspect GPU, driver and renderer",()->host.openSystemSection("GRAPHICS & ENGINE"));
+            host.v3Option(right,host.L("graphics.benchmark"),"STOCK VULKAN","Device graphics testing",()->host.benchmark(false));
+            host.v3Option(right,host.L("graphics.panvk"),"EXPERIMENTAL","Attempt driver diagnostic, not guaranteed game support",()->host.benchmark(true));
+            host.v3Option(right,host.L("graphics.frames"),host.L("status.view"),host.L("desc.frame"),host::showTimings);
+            host.v3Option(right,host.L("graphics.report"),"DETAILS",host.L("desc.gpu"),()->host.openSystemSection("GRAPHICS & ENGINE"));
         }
     
     }
@@ -180,7 +196,7 @@ final class SystemScreen {
         LinearLayout page=new LinearLayout(host);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(host.ux(98),host.uy(123),host.ux(125),host.uy(112));
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView back=host.cinematicText("‹  Back to System",23,false);
+        TextView back=host.cinematicText("‹  "+host.L("ui.back"),23,false);
         back.setTextColor(0xffc5dcf3);back.setFocusable(true);back.setClickable(true);
         back.setOnClickListener(v->{host.systemSection="";host.showTab("SYSTEM");});
         back.setOnFocusChangeListener((v,focus)->{if(focus)host.cue(0);back.setTextColor(focus?Color.WHITE:0xffc5dcf3);});

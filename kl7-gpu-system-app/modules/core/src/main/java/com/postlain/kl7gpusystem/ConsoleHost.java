@@ -28,6 +28,20 @@ public abstract class ConsoleHost extends Activity {
 
     static final int BG=Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255);
     final com.postlain.kl7gpusystem.prism.PrismRuntime prism=new com.postlain.kl7gpusystem.prism.PrismRuntime();
+    private com.postlain.kl7gpusystem.lingua.AndroidLinguaController lingua;
+    String L(String key){return lingua==null?key:lingua.text(key);}
+    String interfaceLanguage(){return lingua==null?"en":lingua.preference();}
+    boolean linguaAvailable(String tag){return lingua!=null&&lingua.available(tag);}
+    String linguaLocaleTag(){return lingua==null?"en":lingua.runtime().selected();}
+    void chooseInterfaceLanguage(String selection){
+        if(lingua==null)return;
+        try {
+            lingua.choose(selection);
+            if(stage!=null)showTab("SYSTEM");
+        }catch(IllegalArgumentException|IllegalStateException invalid){
+            showInfo("LANGUAGE","This language catalog is unavailable.");
+        }
+    }
     final Handler handler=new Handler(Looper.getMainLooper());
     final DiagnosticsAgent diagnostics=new DiagnosticsAgent(this);
     final PostlainFirmware firmware=new PostlainFirmware(this);
@@ -227,6 +241,7 @@ public abstract class ConsoleHost extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this);
         corePro=new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this);
         corePro.start();
         diagnostics.install();
@@ -401,7 +416,9 @@ public abstract class ConsoleHost extends Activity {
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);
             entry.setPadding(ux(30),0,ux(30),0);
-            TextView name=cinematicText(n,24,n.equals(tab));
+            String key="nav."+n.toLowerCase(java.util.Locale.ROOT);
+            TextView name=cinematicText(L(key),24,n.equals(tab));
+            name.setMaxLines(2);name.setSingleLine(false);
             name.setTextColor(n.equals(tab)?Color.WHITE:0xffa5b2c4);
             name.setLetterSpacing(.10f);
             name.setGravity(Gravity.CENTER);
@@ -413,7 +430,7 @@ public abstract class ConsoleHost extends Activity {
             entry.addView(underline,line);
             entry.setFocusable(true);
             entry.setClickable(true);
-            entry.setContentDescription(n);
+            entry.setContentDescription(L(key));
             entry.setOnFocusChangeListener((v,focused)->{
                 if(focused)cue(0);
                 entry.animate().alpha(focused||n.equals(tab)?1f:.75f).setDuration(130).start();
@@ -524,8 +541,10 @@ public abstract class ConsoleHost extends Activity {
         row.setPadding(ux(23),0,ux(22),0);
         row.setBackground(v3Glass(0x0c7699bb,0x061b2c43,0,10));
         TextView name=cinematicText(title,28,false);
+        name.setSingleLine(false);name.setMaxLines(2);
         row.addView(name,new LinearLayout.LayoutParams(0,-1,1));
         TextView side=cinematicText(value,23,false);
+        side.setSingleLine(false);side.setMaxLines(2);
         side.setTextColor(0xffb7d7ee);side.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         row.addView(side,new LinearLayout.LayoutParams(ux(182),-1));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(94));
@@ -662,7 +681,7 @@ public abstract class ConsoleHost extends Activity {
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(lingua!=null && lingua.refreshSystemLocale() && stage!=null)showTab(tab);if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(corePro!=null)corePro.stop();
         diagnostics.shutdown();

@@ -1,0 +1,90 @@
+package com.postlain.kl7gpusystem.lingua;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Log;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/** Android-only catalog loader and user preference adapter. No global Locale mutation. */
+public final class AndroidLinguaController {
+    private static final String KEY="interface_language";
+    private final SharedPreferences preferences;
+    private final LinguaRuntime runtime=new LinguaRuntime();
+
+    public AndroidLinguaController(Context context){
+        Context app=context.getApplicationContext();
+        preferences=app.getSharedPreferences("postlain_console",Context.MODE_PRIVATE);
+        load(app,"en");
+        load(app,"vi");
+        if(!runtime.hasCatalog("en")){
+            Map<String,String> essentials=new LinkedHashMap<>();
+            essentials.put("nav.home","HOME");
+            essentials.put("nav.cinema","CINEMA");
+            essentials.put("nav.library","LIBRARY");
+            essentials.put("nav.system","SYSTEM");
+            essentials.put("language.title","Language & Region");
+            runtime.register("en",essentials);
+        }
+        resolvePreference();
+    }
+
+    private void load(Context context,String tag){
+        try(InputStream in=context.getAssets().open("lingua/"+tag+".json");
+            ByteArrayOutputStream data=new ByteArrayOutputStream()){
+            byte[] chunk=new byte[4096];int n;
+            while((n=in.read(chunk))!=-1){
+                if(data.size()+n>256*1024)throw new IllegalArgumentException("Catalog too large");
+                data.write(chunk,0,n);
+            }
+            JSONObject parsed=new JSONObject(new String(data.toByteArray(),StandardCharsets.UTF_8));
+            Map<String,String> messages=new LinkedHashMap<>();
+            Iterator<String> keys=parsed.keys();
+            while(keys.hasNext()){
+                String key=keys.next();
+                messages.put(key,parsed.getString(key));
+            }
+            runtime.register(tag,messages);
+        }catch(Exception e){
+            Log.e("PostlainLingua","Bundled "+tag+" catalog rejected: "+e.getClass().getSimpleName());
+        }
+    }
+
+    public LinguaRuntime runtime(){return runtime;}
+    public String text(String id){return runtime.text(id);}
+    public String preference(){
+        String value=preferences.getString(KEY,"en");
+        return value==null?"en":value;
+    }
+    public boolean available(String tag){return runtime.hasCatalog(tag);}
+    public void choose(String tag){
+        if(!"en".equals(tag)&&!"vi".equals(tag)&&!"system".equals(tag))
+            throw new IllegalArgumentException("Unsupported shipped language");
+        if(!"system".equals(tag)&&!runtime.hasCatalog(tag))
+            throw new IllegalStateException("Missing bundled catalog");
+        preferences.edit().putString(KEY,tag).apply();
+        resolvePreference();
+    }
+    public boolean refreshSystemLocale(){
+        if(!"system".equals(preference()))return false;
+        String before=runtime.selected();
+        resolvePreference();
+        return !before.equals(runtime.selected());
+    }
+    private void resolvePreference(){
+        String wanted=preference();
+        if("system".equals(wanted)){
+            try{wanted=LinguaRuntime.canonical(Locale.getDefault().toLanguageTag());}
+            catch(IllegalArgumentException ignored){wanted="en";}
+        }else if(!"en".equals(wanted)&&!"vi".equals(wanted)){wanted="en";}
+        String lang=Locale.forLanguageTag(wanted).getLanguage();
+        if(!runtime.hasCatalog(wanted)&&!runtime.hasCatalog(lang))wanted="en";
+        runtime.select(wanted);
+    }
+}

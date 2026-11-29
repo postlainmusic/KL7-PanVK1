@@ -18,3 +18,10 @@ Pure Java engine, UTF-8 en/vi catalog, CI contract and locale matrix are impleme
 - Complex plural/select via platform ICU; layout direction via platform locale APIs.
 - Locale selection must persist offline; remote packs require signature/hash/version/rollback before activation.
 - Cross-platform adapters must consume stable IDs and BCP 47, not copy Android Activity logic.
+
+## Source audit + guard repair (2026-11-30)
+- Fixed disconnected locale catalogs: Android adapter reads bundled JSON, persists explicit en/vi/system selection (English default) and resolves system locale without mutating process Locale.
+- SYSTEM now offers Language & Region, category labels and supported semantic options; HOME/CINEMA/LIBRARY/SYSTEM nav labels use stable IDs. Selecting a language re-renders console tabs without APK reinstall.
+- Corrected BCP47 validation, immutable catalog copy, fallback handling, prohibited unsafe reverse-string localization and added UI integration source checks.
+- **Still open:** text throughout HOME/CINEMA/LIBRARY/BOOT/updater/diagnostics outside migrated controls; real RTL mirroring, ICU plural/select, speech/subtitle locale, script font fallback, pseudolocale on-device screenshots, language packs/signing. Pseudolocale CI is a string-level stress check only, not evidence of layout safety.
+- PRISM theme state and OTA storage remain independent. Do not claim full universal localization or DEVICE PASS from these source changes.
