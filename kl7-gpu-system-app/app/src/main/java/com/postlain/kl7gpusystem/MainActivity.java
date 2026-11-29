@@ -624,7 +624,8 @@ public final class MainActivity extends Activity {
         long now=android.os.SystemClock.uptimeMillis();
         if(index==0 && now-lastMove<90)return;
         if(index==0)lastMove=now;
-        sounds.play(cues[index],.45f,.45f,1,0,1f);
+        if(index<0||index>=cues.length||cues[index]==0)return;
+        sounds.play(cues[index],.60f,.60f,1,0,1f);
     }
     private String search = "";
     
@@ -888,7 +889,7 @@ public final class MainActivity extends Activity {
                 }
                 v3SystemRight(right,group);
             });
-            row.setOnFocusChangeListener((v,focused)->{if(focused){cue(0);row.performClick();}});
+            row.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);});
         }
         v3SystemRight(right,v3SystemCategory);
     }
