@@ -370,6 +370,7 @@ public final class MainActivity extends Activity {
         else if("CINEMA".equals(name))cinema();
         else system();
         overlayHost.setVisibility(View.GONE);
+        if(stage!=null){stage.setAlpha(0f);stage.animate().alpha(1f).setDuration(v3MotionEnabled()?260:0).start();}
     }
 
     private static final int REQUEST_HERO_ART=4103;
