@@ -48,8 +48,8 @@ final class CinemaScreen {
   appViewport.setHorizontalScrollBarEnabled(false);
   appViewport.setClipToPadding(false);
   appViewport.setClipChildren(true);
-  FrameLayout.LayoutParams appPos=new FrameLayout.LayoutParams(-1,host.uy(283),Gravity.TOP);
-  appPos.topMargin=host.uy(132);scene.addView(appViewport,appPos);
+  FrameLayout.LayoutParams appPos=new FrameLayout.LayoutParams(-1,host.uy(265),Gravity.TOP);
+  appPos.topMargin=host.uy(112);scene.addView(appViewport,appPos);
   LinearLayout appRail=new LinearLayout(host);
   appRail.setOrientation(LinearLayout.HORIZONTAL);
   appRail.setGravity(Gravity.CENTER_VERTICAL);
@@ -59,18 +59,18 @@ final class CinemaScreen {
 
   FrameLayout detail=new FrameLayout(host);
   FrameLayout.LayoutParams detailPos=new FrameLayout.LayoutParams(-1,-1);
-  detailPos.topMargin=host.uy(418);detailPos.bottomMargin=host.uy(77);
+  detailPos.topMargin=host.uy(390);detailPos.bottomMargin=host.uy(77);
   scene.addView(detail,detailPos);
 
   FrameLayout appHero=new FrameLayout(host);
   detail.addView(appHero,new FrameLayout.LayoutParams(-1,-1));
-  TextView appBadge=text(host,"ENTERTAINMENT",23,false,0xffb7a5d9);
+  TextView appBadge=text(host,"",23,false,0xffb7a5d9);
   appBadge.setLetterSpacing(.17f);
   place(appHero,appBadge,host.ux(103),host.uy(45),host.ux(1120),host.uy(45));
   TextView appTitle=text(host,"YOUTUBE",76,true,0xfff7f5ff);
   appTitle.setSingleLine(true);
   place(appHero,appTitle,host.ux(102),host.uy(101),host.ux(1460),host.uy(112));
-  TextView appDescription=text(host,"Your entertainment, one selection away.",29,false,0xffbac4dc);
+  TextView appDescription=text(host,"",29,false,0xffbac4dc);
   place(appHero,appDescription,host.ux(105),host.uy(217),host.ux(1500),host.uy(56));
   TextView appAction=host.v3Action("OPEN",true);
   place(appHero,appAction,host.ux(103),host.uy(303),host.ux(270),host.uy(82));
@@ -159,7 +159,7 @@ final class CinemaScreen {
     long progress=CinemaCatalog.resume(host,e.uri);
     if("CONTINUE".equals(mode[0])&&progress<10000)continue;
     if("WATCHLIST".equals(mode[0])&&!CinemaCatalog.pinned(host,e.uri))continue;
-    if(!query[0].isEmpty()&&!e.name.toLowerCase(Locale.ROOT).contains(query[0].toLowerCase(Locale.ROOT)))continue;
+    if(!query[0].isEmpty()&&!e.displayTitle().toLowerCase(Locale.ROOT).contains(query[0].toLowerCase(Locale.ROOT)))continue;
     filtered.add(e);
    }
    if(filtered.isEmpty()){
@@ -180,7 +180,7 @@ final class CinemaScreen {
     if(!watching.isEmpty())lane(host,lanes,"CONTINUE WATCHING",watching,select,entries[0]);
     if(!pinned.isEmpty())lane(host,lanes,"YOUR WATCHLIST",pinned,select,entries[0]);
     lane(host,lanes,"LOCAL MEDIA LIBRARY",filtered,select,entries[0]);
-   }else lane(host,lanes,mode[0]+" VIDEOS",filtered,select,entries[0]);
+   }else lane(host,lanes,query[0].isEmpty()?mode[0]+" VIDEOS":"RESULTS · "+filtered.size(),filtered,select,entries[0]);
   };
 
   final TextView[] tabViews=new TextView[labels.length];
@@ -363,7 +363,7 @@ final class CinemaScreen {
    final boolean isLocal=pkg.isEmpty();
    LinearLayout column=new LinearLayout(h);
    column.setOrientation(LinearLayout.VERTICAL);column.setGravity(Gravity.CENTER_HORIZONTAL);
-   column.setFocusable(true);column.setClickable(true);
+   column.setFocusable(true);column.setFocusableInTouchMode(true);column.setClickable(true);
    column.setContentDescription(name);
    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(h.ux(220),-1);
    cp.rightMargin=h.ux(13);rail.addView(column,cp);
@@ -372,7 +372,7 @@ final class CinemaScreen {
    tile.setBackground(h.v3Glass((int)Long.decode(app[4]).longValue(),
        0xff10192c,0x53748da4,15));
    tile.setClipToOutline(true);
-   LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(h.ux(179),h.uy(181));
+   LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(h.ux(166),h.uy(166));
    column.addView(tile,tp);
    ImageView icon=new ImageView(h);
    icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -380,7 +380,7 @@ final class CinemaScreen {
    icon.setPadding(pad,pad,pad,pad);
    tile.addView(icon,new FrameLayout.LayoutParams(-1,-1));
    if(isLocal){
-    icon.setImageResource(h.getResources().getIdentifier("postlain_master","drawable",h.getPackageName()));
+    icon.setImageResource(android.R.drawable.ic_media_play);
    }else loadBrandLogo(h,icon,brand,app[3],pkg);
 
    TextView label=text(h,name,24,true,0xffeaf1ff);
@@ -391,6 +391,7 @@ final class CinemaScreen {
    state.setGravity(Gravity.CENTER);
    column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(23)));
    states.add(state);packages.add(pkg);
+   state.setVisibility(View.GONE);
 
    Runnable perform=()->{
     if(isLocal){
@@ -398,14 +399,14 @@ final class CinemaScreen {
      if(first!=null)first.requestFocus();
     }else action(h,name,pkg);
    };
-   column.setOnClickListener(v->perform.run());
+   column.setOnClickListener(v->{if(!column.hasFocus()){column.requestFocus();return;}perform.run();});
    column.setOnFocusChangeListener((v,focused)->{
     if(focused){
      h.cue(0);chosen[0]=name;
      local.setVisibility(isLocal?View.VISIBLE:View.GONE);
      external.setVisibility(isLocal?View.GONE:View.VISIBLE);
      if(!isLocal){
-      eyebrow.setText("MEDIA APP");
+      eyebrow.setText("");
       title.setText(name.toUpperCase(Locale.ROOT));
       description.setText(app[5]);
       primary.setText(installed(h,pkg)?"▶  OPEN":"↓  INSTALL");
@@ -414,11 +415,11 @@ final class CinemaScreen {
      int x=Math.max(0,column.getLeft()+column.getWidth()/2-viewport.getWidth()/2);
      if(h.v3MotionEnabled())viewport.smoothScrollTo(x,0);else viewport.scrollTo(x,0);
     }
-    tile.setBackground(h.v3Glass(focused?0xff405277:(int)Long.decode(app[4]).longValue(),
+    tile.setBackground(h.v3Glass((int)Long.decode(app[4]).longValue(),
         0xff10192c,focused?0xffdfd3ff:0x53748da4,15));
     column.setElevation(focused?h.dp(16):0);
     column.animate().cancel();
-    column.animate().scaleX(focused?1.16f:1f).scaleY(focused?1.16f:1f)
+    column.animate().scaleX(focused?1.28f:1f).scaleY(focused?1.16f:1f)
         .setDuration(h.v3MotionEnabled()?220:0).start();
    });
   }
