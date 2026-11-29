@@ -68,3 +68,13 @@ assert "new AlertDialog.Builder" not in updater
 assert "SHA-256 mismatch" in updater
 print("POSTLAIN HOME REBORN design-lock checks: PASS")
 
+
+# PS5 edge-push: focus moves within visible range without center-locking the rail.
+assert "activeIndex[0]=index" in home_screen
+assert "scrollOffset[0]" in home_screen
+assert "if(index>=first+visibleCount[0])" in home_screen
+assert "else if(index<first)" in home_screen
+assert "tile.slot.getLeft()+tile.slot.getWidth()/2" not in home_screen
+assert "download(a,latest,link,sha,null)" in updater
+assert "if(ui!=null)" in updater
+print("POSTLAIN edge-push navigation and verified auto-download: PASS")

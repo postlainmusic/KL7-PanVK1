@@ -63,11 +63,20 @@ final class HomeScreen {
         HorizontalScrollView scroll=new HorizontalScrollView(host);
         scroll.setTag("postlain-home-rail");scroll.setClipChildren(false);scroll.setClipToPadding(false);
         scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setFillViewport(false);
+        // D-pad / analog owns edge-push scrolling, not ScrollView focus-follow or touch flings.
+        scroll.setSmoothScrollingEnabled(true);
         FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,host.uy(405),Gravity.BOTTOM);
         sp.bottomMargin=host.uy(116);scene.addView(scroll,sp);
         LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.CENTER_VERTICAL);
         rail.setClipChildren(false);rail.setClipToPadding(false);
-        rail.setPadding(host.ux(104),host.uy(62),host.ux(1100),host.uy(58));
+        final int railStart=host.ux(104);
+        final int step=host.ux(490);
+        rail.setPadding(railStart,host.uy(62),host.ux(1100),host.uy(58));
+        // 75% of the last tile may be occupied by a peek; reserve 25% as an affordance.
+        final int[] activeIndex={0},scrollOffset={0};
+        final int[] visibleCount={1};
+        final Runnable[] updateOffset={null};
         scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
         HomeCardRenderer.Tile[] tiles=new HomeCardRenderer.Tile[games.size()];
         int initial=0;
@@ -87,6 +96,8 @@ final class HomeScreen {
             host.homeCards.add(card);
             card.setOnFocusChangeListener((view,focused)->{
                 if(!focused)return;
+                activeIndex[0]=index;
+                if(updateOffset[0]!=null)updateOffset[0].run();
                 host.cue(0);host.selected=game;play.setNextFocusDownId(card.getId());
                 ambient.setGame(icon,tint,false);
                 int hue=HomeColorEngine.accent(tint);
@@ -104,7 +115,7 @@ final class HomeScreen {
                 if(!artwork.isEmpty())host.loadHomeArtwork(backdrop,previous,artwork);
                 else if(gameBanner!=null)HomeMotionEngine.banner(host,gameBanner);
                 else HomeMotionEngine.clear(host);
-                scroll.post(()->scroll.smoothScrollTo(Math.max(0,tile.slot.getLeft()+tile.slot.getWidth()/2-Math.round(scroll.getWidth()*.36f)),0));
+                // Deliberately no center-locked smoothScrollTo here.
             });
             card.setOnClickListener(v->{if(host.selected==game)host.launch(game);else card.requestFocus();});
             card.setOnLongClickListener(v->{host.selected=game;host.showGameDetails(game);return true;});
@@ -119,8 +130,32 @@ final class HomeScreen {
             tiles[i].card.setNextFocusRightId(tiles[Math.min(tiles.length-1,i+1)].card.getId());
         }
         final int selectedIndex=initial;
+        activeIndex[0]=selectedIndex;
+        updateOffset[0]=()->{
+            // Full tiles are safe. A partial peek is never counted as visible.
+            int viewport=Math.max(1,scroll.getWidth()-railStart);
+            visibleCount[0]=Math.max(1,viewport/step);
+            int maxOffset=Math.max(0,tiles.length-visibleCount[0]);
+            int index=activeIndex[0];
+            int first=scrollOffset[0];
+            if(index>=first+visibleCount[0])first=index-visibleCount[0]+1;
+            else if(index<first)first=index;
+            first=Math.max(0,Math.min(maxOffset,first));
+            if(first!=scrollOffset[0]){
+                scrollOffset[0]=first;
+                final int target=first*step;
+                if(host.v3MotionEnabled())scroll.smoothScrollTo(target,0);
+                else scroll.scrollTo(target,0);
+            }
+        };
+        // Android's default focus-to-visible algorithm otherwise breaks PS5 lazy scrolling.
+        scroll.setOnFocusChangeListener((v,focused)->{});
         play.setNextFocusDownId(tiles[selectedIndex].card.getId());
-        scroll.post(()->tiles[selectedIndex].card.requestFocus());
+        scroll.post(()->{
+            updateOffset[0].run();
+            tiles[selectedIndex].card.requestFocus();
+            updateOffset[0].run();
+        });
     }
 
     static void loadHomeArtwork(ConsoleHost host,ImageView target,ImageView previous,String source){

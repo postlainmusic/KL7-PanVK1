@@ -52,17 +52,22 @@ public final class PostlainUpdater {
    String hash=text(sum).trim().split("\\s+")[0].toLowerCase(Locale.ROOT);
    if(!hash.matches("[a-f0-9]{64}"))throw new IOException("Invalid checksum");
    final String link=apk,sha=hash;
-   MAIN.post(()->{if(a.isDestroyed())return;
-    PostlainUpdateDialog.show(a,code(a),latest,ui->download(a,latest,link,sha,ui));
+   MAIN.post(()->{if(a.isDestroyed()||a.isFinishing())return;
+    if(!manual&&enabled(a)){
+     // Automatic download is safe; Android still requires user approval to install.
+     download(a,latest,link,sha,null);
+    }else{
+     PostlainUpdateDialog.show(a,code(a),latest,ui->download(a,latest,link,sha,ui));
+    }
    });
   }catch(Exception e){if(manual)show(a,"Update check failed: "+e.getMessage());}finally{busy=false;}});
  }
  private static void download(Activity a,int latest,String url,String expected,PostlainUpdateDialog ui){
   IO.execute(()->{File folder=a.getExternalFilesDir("updates");if(folder==null){
-   MAIN.post(()->ui.error("Storage unavailable",()->download(a,latest,url,expected,ui)));return;
+   MAIN.post(()->{if(ui!=null)ui.error("Storage unavailable",()->download(a,latest,url,expected,ui));else show(a,"Update storage unavailable");});return;
   }
    if(!folder.exists()&&!folder.mkdirs()){
-    MAIN.post(()->ui.error("Cannot create update folder",()->download(a,latest,url,expected,ui)));return;
+    MAIN.post(()->{if(ui!=null)ui.error("Cannot create update folder",()->download(a,latest,url,expected,ui));else show(a,"Cannot create update folder");});return;
    }
    File apk=new File(folder,"postlain-"+latest+".apk");
    try{MessageDigest sha=MessageDigest.getInstance("SHA-256");
@@ -76,22 +81,30 @@ public final class PostlainUpdater {
       long now=SystemClock.elapsedRealtime();
       if(now-last>=240){final long downloaded=size,total=expectedBytes;
        final double speed=downloaded*1000d/Math.max(1,now-began);
-       MAIN.post(()->ui.progress(downloaded,total,speed));last=now;
+       if(ui!=null)MAIN.post(()->ui.progress(downloaded,total,speed));last=now;
       }
      }
      out.getFD().sync();
      final long downloaded=size,total=expectedBytes;
      final double speed=downloaded*1000d/Math.max(1,SystemClock.elapsedRealtime()-began);
-     MAIN.post(()->{ui.progress(downloaded,total,speed);ui.setState("Verifying update",
+     if(ui!=null)MAIN.post(()->{ui.progress(downloaded,total,speed);ui.setState("Verifying update",
        "Checking SHA-256 integrity of downloaded APK…",true);});
     }
     StringBuilder got=new StringBuilder();for(byte v:sha.digest())got.append(String.format(Locale.ROOT,"%02x",v&255));
     if(!expected.equals(got.toString()))throw new SecurityException("SHA-256 mismatch");
     pref(a).edit().putInt("pending",latest).putString("file",apk.getName()).apply();
-    MAIN.post(()->{ui.verified();ui.installing();install(a,apk);});
+    MAIN.post(()->{
+     if(a.isDestroyed()||a.isFinishing())return;
+     if(ui!=null){ui.verified();ui.installing();}
+     else show(a,"POSTLAIN update downloaded and verified. Confirm Android installation.");
+     install(a,apk);
+    });
    }catch(Exception e){
-    apk.delete();MAIN.post(()->ui.error("Download/verification failed: "+e.getMessage(),
-       ()->download(a,latest,url,expected,ui)));
+    apk.delete();MAIN.post(()->{
+     if(ui!=null)ui.error("Download/verification failed: "+e.getMessage(),
+       ()->download(a,latest,url,expected,ui));
+     else show(a,"Update download failed: "+e.getMessage());
+    });
    }
   });
  }
