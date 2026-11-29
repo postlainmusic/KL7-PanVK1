@@ -788,47 +788,61 @@ public final class MainActivity extends Activity {
     }
 
     private static final int REQUEST_MEDIA_TREE=4102;
+    private final java.util.concurrent.ExecutorService cinemaWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private void cinema(){
         FrameLayout scene=new FrameLayout(this);stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        v3GlassBackdrop(scene,false);
-        View glow=new View(this);
-        glow.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{0x7a071222,0x181c3554,0x080b1524}));
-        scene.addView(glow,new FrameLayout.LayoutParams(-1,-1));
+        v3GlassBackdrop(scene,true);
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(ux(93),uy(144),ux(90),uy(108));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        page.setPadding(ux(92),uy(118),ux(92),uy(100));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         TextView heading=cinematicText("Cinema",52,false);
-        page.addView(heading,new LinearLayout.LayoutParams(-1,uy(106)));
+        page.addView(heading,new LinearLayout.LayoutParams(-1,uy(100)));
         LinearLayout commands=new LinearLayout(this);commands.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-1,uy(100));page.addView(commands,clp);
+        page.addView(commands,new LinearLayout.LayoutParams(-1,uy(90)));
         TextView add=v3Action("+ Add media folder",true);
-        commands.addView(add,new LinearLayout.LayoutParams(ux(350),uy(72)));add.setOnClickListener(v->{cue(1);openMediaFolderPicker();});
-        TextView sources=v3Action("Manage folders",false);LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(ux(290),uy(72));mlp.leftMargin=ux(25);commands.addView(sources,mlp);
-        sources.setOnClickListener(v->{cue(1);showMediaSources();});
-        ArrayList<android.net.Uri> videos=new ArrayList<>();
-        for(String source:getMediaSources()){
-            try{collectVideos(android.net.Uri.parse(source),videos,0);}catch(Exception unavailable){android.util.Log.w("Postlain","Media folder unavailable",unavailable);}
-        }
-        if(videos.isEmpty()){
-            TextView empty=text("Your movies and series will appear here.\nChoose a folder to begin.",18,0xffb4c4d6,false);
-            empty.setGravity(Gravity.CENTER);page.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
-            return;
-        }
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
-        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        GridLayout gallery=new GridLayout(this);int cols=4;gallery.setColumnCount(cols);scroll.addView(gallery);
-        int cell=(getResources().getDisplayMetrics().widthPixels-ux(180))/cols;
-        for(android.net.Uri uri:videos){
-            String display=mediaName(uri);
-            LinearLayout wrapper=new LinearLayout(this);wrapper.setOrientation(LinearLayout.VERTICAL);
-            GridLayout.LayoutParams gl=new GridLayout.LayoutParams();gl.width=cell-ux(18);gl.height=uy(260);gl.setMargins(ux(9),uy(9),ux(9),uy(9));gallery.addView(wrapper,gl);
-            FrameLayout poster=new FrameLayout(this);poster.setBackground(v3Glass(0x8e31465f,0x9e142437,0x556c93bc,16));wrapper.addView(poster,new LinearLayout.LayoutParams(-1,0,1));
-            TextView film=text("▶",38,0xffcfdeef,false);film.setGravity(Gravity.CENTER);poster.addView(film,new FrameLayout.LayoutParams(-1,-1));
-            TextView label=text(display,13,Color.WHITE,false);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            wrapper.addView(label,new LinearLayout.LayoutParams(-1,uy(40)));
-            wrapper.setFocusable(true);wrapper.setClickable(true);wrapper.setOnClickListener(v->playMedia(uri));
-            wrapper.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);poster.setBackground(v3Glass(focused?0xff6386a9:0x8e31465f,0x9e142437,focused?0xffc6e7ff:0x556c93bc,16));});
-        }
+        commands.addView(add,new LinearLayout.LayoutParams(ux(350),uy(72)));
+        add.setOnClickListener(v->openMediaFolderPicker());
+        TextView sources=v3Action("Manage folders",false);
+        LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(ux(290),uy(72));mlp.leftMargin=ux(25);
+        commands.addView(sources,mlp);sources.setOnClickListener(v->showMediaSources());
+        FrameLayout content=new FrameLayout(this);page.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        TextView status=cinematicText("Scanning your collection…",30,false);
+        status.setGravity(Gravity.CENTER);content.addView(status,new FrameLayout.LayoutParams(-1,-1));
+        Set<String> folders=getMediaSources();
+        cinemaWorker.execute(()->{
+            ArrayList<android.net.Uri> videos=new ArrayList<>();
+            for(String source:folders){try{collectVideos(android.net.Uri.parse(source),videos,0);}catch(Exception ignored){}}
+            runOnUiThread(()->{
+                if(!scene.isAttachedToWindow()||isFinishing()||isDestroyed())return;
+                if(videos.isEmpty()){status.setText("Add a folder to watch your movies and series.");return;}
+                content.removeAllViews();
+                ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
+                content.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+                GridLayout gallery=new GridLayout(this);gallery.setColumnCount(4);scroll.addView(gallery);
+                int cell=(getResources().getDisplayMetrics().widthPixels-ux(184))/4-ux(24);
+                for(android.net.Uri uri:videos){
+                    LinearLayout wrapper=new LinearLayout(this);wrapper.setOrientation(LinearLayout.VERTICAL);
+                    GridLayout.LayoutParams gl=new GridLayout.LayoutParams();gl.width=cell;gl.height=uy(280);
+                    gl.setMargins(ux(12),uy(10),ux(12),uy(10));gallery.addView(wrapper,gl);
+                    FrameLayout poster=new FrameLayout(this);poster.setBackground(v3Glass(0x8e31465f,0x9e142437,0x556c93bc,16));
+                    wrapper.addView(poster,new LinearLayout.LayoutParams(-1,0,1));
+                    ImageView preview=new ImageView(this);preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    poster.addView(preview,new FrameLayout.LayoutParams(-1,-1));
+                    TextView film=cinematicText("▶",44,false);film.setGravity(Gravity.CENTER);
+                    poster.addView(film,new FrameLayout.LayoutParams(-1,-1));
+                    TextView label=cinematicText(mediaName(uri),25,false);
+                    wrapper.addView(label,new LinearLayout.LayoutParams(-1,uy(48)));
+                    wrapper.setFocusable(true);wrapper.setClickable(true);wrapper.setOnClickListener(v->playMedia(uri));
+                    wrapper.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);poster.setBackground(v3Glass(focused?0xff6386a9:0x8e31465f,0x9e142437,focused?0xffc6e7ff:0x556c93bc,16));wrapper.animate().scaleX(focused?1.04f:1).scaleY(focused?1.04f:1).setDuration(200).start();});
+                    cinemaWorker.execute(()->{
+                        if(android.os.Build.VERSION.SDK_INT<29)return;
+                        try{
+                            Bitmap thumb=getContentResolver().loadThumbnail(uri,new android.util.Size(480,270),null);
+                            runOnUiThread(()->{if(preview.isAttachedToWindow())preview.setImageBitmap(thumb);});
+                        }catch(Exception ignored){}
+                    });
+                }
+            });
+        });
     }
     private void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth){
         if(depth>5||result.size()>=400)return;
