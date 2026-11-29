@@ -57,6 +57,7 @@ jobs:
           javac -encoding UTF-8 -d /tmp/postlain-lingua-build kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
           java -cp /tmp/postlain-lingua-build LinguaContractTest
           java -cp /tmp/postlain-lingua-build LinguaPackContractTest
+          node ci/test_lingua_worker.mjs
           python3 ci/verify_console_architecture.py
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
