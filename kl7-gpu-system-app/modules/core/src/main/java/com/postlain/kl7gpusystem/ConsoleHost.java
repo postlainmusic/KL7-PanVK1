@@ -222,6 +222,7 @@ public abstract class ConsoleHost extends Activity {
 
     FrameLayout shell;
     MainBackground mainBackground;
+    ConsoleTabTransition tabTransition;
     View header, homeFooter;
     View quickReturn;
 
@@ -231,6 +232,7 @@ public abstract class ConsoleHost extends Activity {
         shell.setBackgroundColor(Color.BLACK);
         mainBackground=new MainBackground(this,v3MotionEnabled());
         shell.addView(mainBackground,new FrameLayout.LayoutParams(-1,-1));
+        tabTransition=new ConsoleTabTransition(this,mainBackground);
         stage=new FrameLayout(this);
         shell.addView(stage,new FrameLayout.LayoutParams(-1,-1));
         FrameLayout bar=new FrameLayout(this);
@@ -437,6 +439,7 @@ public abstract class ConsoleHost extends Activity {
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         cinemaPlayerRelease();
+        boolean changing=tabTransition!=null&&!tabTransition.isCurrent(name);
         stage.animate().cancel();
         stage.setAlpha(1f);
         stage.removeAllViews();
@@ -446,8 +449,8 @@ public abstract class ConsoleHost extends Activity {
         else if("CINEMA".equals(name))cinema();
         else system();
         overlayHost.setVisibility(View.GONE);
-        stage.setAlpha(v3MotionEnabled()?0f:1f);
-        if(v3MotionEnabled())stage.animate().alpha(1f).setDuration(280).start();
+        if(tabTransition!=null)tabTransition.enter(name,stage,v3MotionEnabled(),changing);
+        else stage.setAlpha(1f);
     }
 
     static final int REQUEST_HERO_ART=4103;
@@ -527,6 +530,7 @@ public abstract class ConsoleHost extends Activity {
         if(homeAudio!=null)homeAudio.close();
         cinemaPlayerRelease();
         WelcomeExperience.cancel();
+        if(tabTransition!=null)tabTransition.cancel();
         handler.removeCallbacksAndMessages(null);
         if(sounds!=null)sounds.release();
         artworkWorker.shutdownNow();
