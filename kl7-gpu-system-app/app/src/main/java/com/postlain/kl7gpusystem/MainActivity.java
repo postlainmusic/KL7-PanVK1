@@ -41,9 +41,16 @@ public final class MainActivity extends Activity {
     private SurfaceView gpuSurface;
     private TextView stockStatus, panvkStatus;
 
-    private int dp(float n){float scale=getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f);return Math.round(n*getResources().getDisplayMetrics().density*scale);}
+    private float consoleUnit(){
+        android.util.DisplayMetrics m=getResources().getDisplayMetrics();
+        return Math.min(m.widthPixels/960f,m.heightPixels/540f);
+    }
+    private boolean consoleLandscape(){return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;}
+    private int dp(float n){float scale=getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f);
+        return Math.round(n*(consoleLandscape()?consoleUnit():getResources().getDisplayMetrics().density)*scale);}
+
     private TextView text(String s,float size,int color,boolean bold){
-        TextView v=new TextView(this); v.setText(s); v.setTextSize(size); v.setTextColor(color);
+        TextView v=new TextView(this); v.setText(s); if(consoleLandscape())v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(size));else v.setTextSize(size); v.setTextColor(color);
         v.setGravity(Gravity.CENTER_VERTICAL); v.setIncludeFontPadding(false);
         v.setTypeface(android.graphics.Typeface.create("sans-serif",bold?1:0)); return v;
     }
@@ -119,21 +126,21 @@ public final class MainActivity extends Activity {
         android.app.Dialog dialog=new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(24),dp(18),dp(24),dp(18));
+        body.setPadding(dp(24),dp(14),dp(24),dp(14));
         body.setBackground(v3Glass(0xff27374b,0xff0c1627,0xff93b4d2,18));
         TextView title=text(heading,20,Color.WHITE,false);
         body.addView(title,new LinearLayout.LayoutParams(-1,dp(45)));
         body.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         TextView close=v3Action("○  Close",false);
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(160),dp(43));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(120),dp(36));
         cp.gravity=Gravity.RIGHT;cp.topMargin=dp(12);body.addView(close,cp);
         close.setOnClickListener(v->{cue(2);dialog.dismiss();});
         dialog.setContentView(body);
         dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         dialog.setOnShowListener(d->{
             Window window=dialog.getWindow();if(window!=null)window.setLayout(
-                Math.min(dp(680),Math.round(getResources().getDisplayMetrics().widthPixels*.78f)),
-                Math.round(getResources().getDisplayMetrics().heightPixels*.82f));
+                Math.round(getResources().getDisplayMetrics().widthPixels*.62f),
+                Math.round(getResources().getDisplayMetrics().heightPixels*.86f));
         });
         return dialog;
     }
@@ -220,7 +227,7 @@ public final class MainActivity extends Activity {
         bar.addView(nav,new FrameLayout.LayoutParams(-2,-1,Gravity.CENTER));
         TextClock clock=new TextClock(this);
         clock.setTextColor(Color.WHITE);
-        clock.setTextSize(14);
+        clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(14));
         clock.setFormat24Hour("HH:mm");
         clock.setFormat12Hour("h:mm");
         clock.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
@@ -229,7 +236,7 @@ public final class MainActivity extends Activity {
         bar.addView(clock,c);
         TextView hints=text("✕  Select       ○  Back       L1 / R1  Switch tab",11,0xffb5c8dd,false);hints.setGravity(Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams hintPos=new FrameLayout.LayoutParams(-1,uy(70),Gravity.BOTTOM);hintPos.leftMargin=ux(90);shell.addView(hints,hintPos);
         header=bar;
-        shell.addView(bar,new FrameLayout.LayoutParams(-1,dp(56),Gravity.TOP));
+        shell.addView(bar,new FrameLayout.LayoutParams(-1,uy(105),Gravity.TOP));
         overlayHost=new FrameLayout(this);
         shell.addView(overlayHost,new FrameLayout.LayoutParams(-1,-1));
         overlayHost.setVisibility(View.GONE);
@@ -287,8 +294,10 @@ public final class MainActivity extends Activity {
     private TextView v3Action(String label, boolean filled){
         TextView b=text(label,13,Color.WHITE,true);
         b.setGravity(Gravity.CENTER);
-        b.setLetterSpacing(.05f);
-        b.setPadding(dp(20),0,dp(20),0);
+        b.setLetterSpacing(.015f);
+        b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        b.setPadding(dp(10),0,dp(10),0);
+        b.setAutoSizeTextTypeUniformWithConfiguration(Math.max(1,dp(9)),Math.max(2,dp(13)),1,android.util.TypedValue.COMPLEX_UNIT_PX);
         b.setBackground(v3Glass(filled?0x9b9baebe:0x331b3249,filled?0x9b23354a:0x330a1425,
                 filled?0xffc2e1fa:0x667e9ebc,30));
         b.setFocusable(true);b.setClickable(true);
@@ -452,7 +461,7 @@ public final class MainActivity extends Activity {
         TextView title=text("Your collection",37,Color.WHITE,false);
         title.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
         title.setSingleLine(true);title.setShadowLayer(dp(12),0,dp(2),0x85000000);
-        hero.addView(title,new LinearLayout.LayoutParams(-1,uy(88)));
+        hero.addView(title,new LinearLayout.LayoutParams(-1,uy(100)));
         TextView subtitle=text("Your games, ready when you are.",13,0xffd1deee,false);
         hero.addView(subtitle,new LinearLayout.LayoutParams(-1,uy(42)));
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
@@ -551,10 +560,7 @@ public final class MainActivity extends Activity {
                 scroll.post(()->scroll.smoothScrollTo(Math.max(0,slot.getLeft()-ux(110)),0));
             });
             halo.setTag("postlain_focus");
-            tile.setOnClickListener(v->{
-                if(tile.hasFocus()&&selected==game)showGameDetails(game);
-                else tile.requestFocus();
-            });
+            tile.setOnClickListener(v->{if(selected==game)launch(game);else tile.requestFocus();});
             tile.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
         }
         int start=initial;scroll.post(()->{if(start<tiles.size())tiles.get(start).requestFocus();});
@@ -634,7 +640,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(list);
         android.app.Dialog dialog=panel(game.loadLabel(getPackageManager()).toString(),scroll);
         ImageView icon=new ImageView(this);icon.setImageDrawable(game.loadIcon(getPackageManager()));
-        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(78),dp(78));
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(52),dp(52));
         ip.gravity=Gravity.CENTER_HORIZONTAL;ip.bottomMargin=dp(10);list.addView(icon,ip);
         settingRow(list,"▶  Play","Launch this application",()->{dialog.dismiss();launch(game);});
         settingRow(list,"▧  Change artwork","Choose cinematic artwork for this game",()->{dialog.dismiss();chooseHeroArtwork();});
@@ -717,14 +723,14 @@ public final class MainActivity extends Activity {
         grid.setColumnCount(4);scrolling.addView(grid);
         int available=getResources().getDisplayMetrics().widthPixels-ux(128);
         int width=Math.max(dp(125),available/4-ux(25));
-        int posterH=Math.round(width*.66f);
+        int posterH=Math.min(Math.round(width*.56f),uy(245));
         for(ResolveInfo game:games){
             String pkg=game.activityInfo.packageName;
             String title=game.loadLabel(getPackageManager()).toString();
             LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);
             cell.setFocusable(true);cell.setFocusableInTouchMode(true);cell.setClickable(true);
             GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=width;
-            gp.height=posterH+uy(62);gp.setMargins(ux(12),uy(12),ux(12),uy(12));grid.addView(cell,gp);
+            gp.height=posterH+uy(48);gp.setMargins(ux(12),uy(7),ux(12),uy(7));grid.addView(cell,gp);
             FrameLayout card=new FrameLayout(this);
             card.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),false));
             cell.addView(card,new LinearLayout.LayoutParams(-1,posterH));
@@ -740,7 +746,7 @@ public final class MainActivity extends Activity {
             }
             TextView label=text(title,13,Color.WHITE,false);label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            cell.addView(label,new LinearLayout.LayoutParams(-1,uy(50)));
+            cell.addView(label,new LinearLayout.LayoutParams(-1,uy(42)));
             cell.setOnClickListener(v->{selected=game;cue(1);showGameDetails(game);});
             cell.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
             cell.setOnFocusChangeListener((v,focus)->{
@@ -1046,9 +1052,9 @@ public final class MainActivity extends Activity {
         for(int i=0;i<labels.length;i++){final int which=i;settingRow(choices,labels[i],i==checked?"Selected":"",()->{getSharedPreferences(PREFS,MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();dialog.dismiss();systemSection="";showTab("SYSTEM");});}dialog.show();
     }
     private void settingRow(LinearLayout parent,String heading,String detail,Runnable action){
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(18),dp(13),dp(18),dp(13));
+        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(14),dp(8),dp(14),dp(8));
         row.setBackground(shape(Color.rgb(8,15,26),Color.rgb(27,42,60),5));row.setFocusable(true);row.setClickable(true);
-        TextView h=text(heading,11,TEXT,true);h.setLetterSpacing(.12f);row.addView(h);
+        TextView h=text(heading,11,TEXT,true);h.setLetterSpacing(.025f);row.addView(h);
         TextView d=text(detail,9,MUTED,false);d.setPadding(0,dp(5),0,0);row.addView(d);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);parent.addView(row,lp);
         row.setOnClickListener(v->{cue(1);action.run();});row.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5));});
