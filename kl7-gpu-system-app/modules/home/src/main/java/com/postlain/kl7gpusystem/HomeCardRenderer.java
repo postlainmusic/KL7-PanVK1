@@ -18,7 +18,7 @@ final class HomeCardRenderer {
    ring.setVisibility(focused?View.VISIBLE:View.INVISIBLE);
    ring.animate().cancel();
    ring.animate().scaleX(focused?1.12f:1f).scaleY(focused?1.12f:1f)
-      .translationY(focused?-h.uy(5):0).setDuration(duration).start();
+      .translationY(focused?-h.uy(5):0).alpha(focused?1f:0f).setDuration(duration).start();
    glow.animate().cancel();glow.animate().alpha(focused?1f:0f).setDuration(duration).start();
    reflection.animate().cancel();reflection.animate().alpha(focused?.52f:0f).setDuration(duration).start();
    slot.setTranslationZ(focused?h.ux(32):0);
@@ -42,7 +42,7 @@ final class HomeCardRenderer {
        edge,HomeColorEngine.blend(edge,end,.08f),end},new float[]{0,.35f,1},Shader.TileMode.CLAMP));
    c.drawRect(0,0,w,hh,p);p.setShader(null);
    // Controlled localized color bloom: glass has a light source, not a flat gradient.
-   int bloom=Color.argb(35,Color.red(accent),Color.green(accent),Color.blue(accent));
+   int bloom=Color.argb(22,Color.red(accent),Color.green(accent),Color.blue(accent));
    p.setShader(new RadialGradient(w*.72f,hh*1.04f,w*.78f,
        new int[]{bloom,0x08000000,0x00000000},null,Shader.TileMode.CLAMP));
    c.drawRect(0,0,w,hh,p);p.setShader(null);
@@ -58,29 +58,33 @@ final class HomeCardRenderer {
   int edge=HomeColorEngine.edge(icon),accent=HomeColorEngine.accent(edge);
   boolean hasArt=(art!=null&&!art.isEmpty())||banner!=null;
   FrameLayout slot=new FrameLayout(h);slot.setClipChildren(false);slot.setClipToPadding(false);
+  // Focus energy is a rounded stroke, never a rectangular radial-gradient View.
   View reflection=new View(h){
-   final Paint p=new Paint(3);
+   final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
    @Override protected void onDraw(Canvas c){
-    float w=getWidth(),hh=getHeight();if(w<=0||hh<=0)return;
-    p.setShader(new RadialGradient(w*.5f,hh*.18f,w*.52f,
-     new int[]{Color.argb(85,Color.red(accent),Color.green(accent),Color.blue(accent)),
-     0x160b1633,0x00000000},null,Shader.TileMode.CLAMP));
-    c.drawRect(0,0,w,hh,p);p.setShader(null);
+    float w=getWidth(),hh=getHeight();if(w<2||hh<2)return;
+    p.setShader(new RadialGradient(w*.5f,hh*.5f,w*.48f,
+      new int[]{Color.argb(72,Color.red(accent),Color.green(accent),Color.blue(accent)),0x00000000},null,Shader.TileMode.CLAMP));
+    c.drawOval(new RectF(w*.12f,hh*.32f,w*.88f,hh*.69f),p);p.setShader(null);
    }
   };
-  FrameLayout.LayoutParams refl=new FrameLayout.LayoutParams(width+h.ux(56),h.uy(125),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-  refl.bottomMargin=-h.uy(37);slot.addView(reflection,refl);reflection.setAlpha(0f);
+  FrameLayout.LayoutParams refl=new FrameLayout.LayoutParams(width,h.uy(98),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+  refl.bottomMargin=-h.uy(27);slot.addView(reflection,refl);reflection.setAlpha(0f);
   View glow=new View(h){
-   final Paint p=new Paint(3);
+   final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
    @Override protected void onDraw(Canvas c){
-    float w=getWidth(),hh=getHeight();if(w<=0||hh<=0)return;
-    p.setShader(new RadialGradient(w*.5f,hh*.56f,w*.60f,
-      new int[]{Color.argb(62,Color.red(accent),Color.green(accent),Color.blue(accent)),
-      0x2e7355cf,0x00000000},null,Shader.TileMode.CLAMP));
-    c.drawRect(0,0,w,hh,p);p.setShader(null);
+    float w=getWidth(),hh=getHeight();if(w<2||hh<2)return;
+    p.setStyle(Paint.Style.STROKE);
+    RectF bounds=new RectF(h.ux(11),h.uy(11),w-h.ux(11),hh-h.uy(11));
+    float rad=h.ux(26);
+    for(int i=3;i>=1;i--){
+      p.setColor(Color.argb(13+i*5,Color.red(accent),Color.green(accent),Color.blue(accent)));
+      p.setStrokeWidth(h.ux(2+i*4));c.drawRoundRect(bounds,rad,rad,p);
+    }
+    p.setShader(null);p.setStyle(Paint.Style.FILL);
    }
   };
-  slot.addView(glow,new FrameLayout.LayoutParams(width+h.ux(100),height+h.uy(82),Gravity.CENTER));
+  slot.addView(glow,new FrameLayout.LayoutParams(width+h.ux(18),height+h.uy(18),Gravity.CENTER));
   glow.setAlpha(0f);
   FrameLayout card=new FrameLayout(h);card.setClipToOutline(true);card.setClipChildren(true);
   card.setFocusable(true);card.setFocusableInTouchMode(true);card.setClickable(true);
@@ -118,18 +122,13 @@ final class HomeCardRenderer {
    @Override protected void onDraw(Canvas c){
     float w=getWidth(),hh=getHeight(),rad=h.ux(34);
     p.setStyle(Paint.Style.STROKE);
-    for(int i=4;i>=1;i--){
-     p.setColor(Color.argb(8+(8-i)*7,Color.red(accent),Color.green(accent),Color.blue(accent)));
-     p.setStrokeWidth(Math.max(1,h.ux(i*3)));
-     c.drawRoundRect(new RectF(h.ux(15),h.uy(14),w-h.ux(15),hh-h.uy(14)),rad,rad,p);
-    }
-    p.setColor(0xffe3efff);p.setStrokeWidth(Math.max(1,h.ux(2.5f)));
+    p.setColor(0xffdcecff);p.setStrokeWidth(Math.max(1,h.ux(2f)));
     c.drawRoundRect(new RectF(h.ux(10),h.uy(10),w-h.ux(10),hh-h.uy(10)),rad,rad,p);
     p.setStyle(Paint.Style.FILL);
    }
   };
   ring.setVisibility(View.INVISIBLE);
-  slot.addView(ring,new FrameLayout.LayoutParams(width+h.ux(22),height+h.uy(20),Gravity.CENTER));
+  slot.addView(ring,new FrameLayout.LayoutParams(width+h.ux(18),height+h.uy(18),Gravity.CENTER));
   return new Tile(card,slot,ring,glow,reflection);
  }
 }

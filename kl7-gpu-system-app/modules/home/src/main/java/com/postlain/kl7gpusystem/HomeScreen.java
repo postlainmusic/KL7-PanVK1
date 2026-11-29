@@ -61,7 +61,10 @@ final class HomeScreen {
             return;
         }
         HorizontalScrollView scroll=new HorizontalScrollView(host);
-        scroll.setTag("postlain-home-rail");scroll.setClipChildren(false);scroll.setClipToPadding(false);
+        scroll.setTag("postlain-home-rail");
+        // Clip the horizontally scrolled contents at the display edge. Focus strokes stay
+        // inside each tile's own safe padding; no offscreen icons may bleed into the hero.
+        scroll.setClipChildren(true);scroll.setClipToPadding(true);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFillViewport(false);
         // D-pad / analog owns edge-push scrolling, not ScrollView focus-follow or touch flings.

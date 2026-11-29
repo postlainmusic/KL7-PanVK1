@@ -113,3 +113,12 @@ assert 'homeFooter).setText' in hub
 assert 'homeFooter).setText' in home_screen
 assert 'reflection.setAlpha(0f)' in card
 print("POSTLAIN full-width Hub and one-footer contract: PASS")
+
+# Rounded-only focus effects and viewport clipping prohibit rectangular ghost glows.
+assert 'c.drawOval(new RectF(' in card
+assert 'c.drawRoundRect(bounds,rad,rad,p)' in card
+assert 'slot.addView(glow,new FrameLayout.LayoutParams(width+h.ux(18)' in card
+assert 'scroll.setClipChildren(true)' in home_screen
+assert 'scroll.setClipToPadding(true)' in home_screen
+assert 'c.drawRect(0,0,w,hh,p);p.setShader(null)' not in card.split('View glow=new View(h){',1)[1].split('FrameLayout card=new FrameLayout',1)[0]
+print("POSTLAIN rounded focus glow and clipped card viewport: PASS")
