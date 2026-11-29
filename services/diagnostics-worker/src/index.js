@@ -37,11 +37,29 @@ async function enroll(req,env){
  const existing=await env.STATE.get("device:"+b.id,"json");
  if(existing){if(!equal(hash,existing.hash))return err("invalid_identity",403);return json({status:existing.approved?"approved":"pending",device:b.id,issue:existing.enrollIssue})}
  const slot=await env.STATE.get("device_slot");
- if(slot&&slot!==b.id)return err("single_device_reserved",409);
+ if(slot&&slot!==b.id){
+  // A reserved slot without a device record is an incomplete registration.
+  // Never silently steal another device's slot; the owner must recover it.
+  const owner=await env.STATE.get("device:"+slot,"json");
+  return err(owner?"single_device_reserved":"orphaned_slot_requires_recovery",409);
+ }
  await env.STATE.put("device_slot",b.id);
- const issue=await gh(env,"/issues",{method:"POST",body:JSON.stringify({title:"POSTLAIN DIAGNOSTICS | Pair device "+b.id.slice(0,8),body:"Pending device ID: "+b.id+"\nBuild: "+clipped(b.build,80)+"\nApprove with a comment authored by postlainmusic:\n/postlain approve "+b.id+"\nNo device secret should be posted here."})});
- await env.STATE.put("device:"+b.id,JSON.stringify({hash,approved:false,enrollIssue:issue.number}));
- return json({status:"pending",device:b.id,issue:issue.number},202);
+ try{
+  const issue=await gh(env,"/issues",{method:"POST",body:JSON.stringify({title:"POSTLAIN DIAGNOSTICS | Pair device "+b.id.slice(0,8),body:"Pending device ID: "+b.id+"\nBuild: "+clipped(b.build,80)+"\nApprove with a comment authored by postlainmusic:\n/postlain approve "+b.id+"\nNo device secret should be posted here."})});
+  await env.STATE.put("device:"+b.id,JSON.stringify({hash,approved:false,enrollIssue:issue.number}));
+  return json({status:"pending",device:b.id,issue:issue.number},202);
+ }catch(failure){
+  // GitHub create-issue and KV writes are not atomic. A failed registration
+  // must not reserve the one-device slot forever.
+  try{
+   const owner=await env.STATE.get("device_slot");
+   const record=await env.STATE.get("device:"+b.id,"json");
+   if(owner===b.id&&!record)await env.STATE.delete("device_slot");
+  }catch(cleanupError){
+   console.error(JSON.stringify({service:"postlain-diagnostics",action:"recover_enroll_slot",error:String(cleanupError.message||cleanupError)}));
+  }
+  throw failure;
+ }
 }
 async function commands(env,d){
  if(!await approved(env,d))return json({status:"pending",issue:d.record.enrollIssue,commands:[]});
