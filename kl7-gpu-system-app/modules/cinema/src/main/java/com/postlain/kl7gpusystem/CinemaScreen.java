@@ -230,7 +230,7 @@ final class CinemaScreen {
    LinearLayout.LayoutParams col=new LinearLayout.LayoutParams(h.ux(154),-1);
    col.rightMargin=h.ux(18);rail.addView(column,col);
    FrameLayout square=new FrameLayout(h);
-   square.setBackground(h.v3Glass(Integer.decode(app[3]),0xff111b2b,0x55687c92,9));
+   square.setBackground(h.v3Glass((int)Long.decode(app[3]).longValue(),0xff111b2b,0x55687c92,9));
    square.setClipToOutline(true);
    column.addView(square,new LinearLayout.LayoutParams(h.ux(125),h.uy(118)));
    Drawable icon=null;
@@ -273,7 +273,7 @@ final class CinemaScreen {
      int x=Math.max(0,center-viewport.getWidth()/2);
      viewport.smoothScrollTo(x,0);
     }
-    square.setBackground(h.v3Glass(focus?0xff3e607d:Integer.decode(app[3]),0xff111b2b,
+    square.setBackground(h.v3Glass(focus?0xff3e607d:(int)Long.decode(app[3]).longValue(),0xff111b2b,
          focus?0xfff0f7ff:0x55687c92,9));
     column.animate().cancel();
     column.animate().scaleX(focus?1.07f:1f).scaleY(focus?1.07f:1f)
