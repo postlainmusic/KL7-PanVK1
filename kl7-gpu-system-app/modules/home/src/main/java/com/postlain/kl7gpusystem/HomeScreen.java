@@ -36,8 +36,8 @@ final class HomeScreen {
         TextView eyebrow=host.cinematicText("SELECTED GAME",22,false);
         eyebrow.setTextColor(0xffaabfdf);eyebrow.setLetterSpacing(.24f);
         hero.addView(eyebrow,new LinearLayout.LayoutParams(-1,host.uy(52)));
-        TextView title=host.cinematicText("Your collection",75,true);
-        title.setLetterSpacing(.09f);title.setShadowLayer(host.ux(22),0,host.uy(3),0x8b050915);
+        TextView title=host.cinematicText("YOUR COLLECTION",76,false);
+        title.setLetterSpacing(.13f);title.setShadowLayer(host.ux(22),0,host.uy(3),0x8b050915);
         hero.addView(title,new LinearLayout.LayoutParams(-1,host.uy(112)));
         TextView meta=host.cinematicText("ANDROID",27,false);
         meta.setTextColor(0xffb8c9df);hero.addView(meta,new LinearLayout.LayoutParams(-1,host.uy(50)));
@@ -89,11 +89,13 @@ final class HomeScreen {
                 if(!focused)return;
                 host.cue(0);host.selected=game;play.setNextFocusDownId(card.getId());
                 ambient.setGame(icon,tint,false);
-                int hue=host.ambientColor(icon);
+                int hue=HomeColorEngine.accent(tint);
                 host.mainBackground.base.setAccent(hue);
                 host.mainBackground.atmosphere.setAccent(hue);
-                host.mainBackground.setFallback(icon,tint,artwork.isEmpty()&&gameBanner==null);
-                title.setText(game.loadLabel(host.getPackageManager()).toString());
+                boolean hasArtwork=!artwork.isEmpty()||gameBanner!=null;
+                host.mainBackground.atmosphere.setArtworkPresent(hasArtwork);
+                host.mainBackground.setFallback(icon,tint,!hasArtwork);
+                title.setText(game.loadLabel(host.getPackageManager()).toString().toUpperCase(Locale.ROOT));
                 meta.setText("ANDROID  ·  "+(host.isGame(game)?"GAME":"APPLICATION"));
                 play.setOnClickListener(v->host.launch(game));
                 more.setOnClickListener(v->host.showHomeOptions(game));
@@ -125,7 +127,13 @@ final class HomeScreen {
         final Object token=new Object();target.setTag(token);
         host.artworkWorker.execute(()->{
             Bitmap bitmap=HomeArtworkCache.decode(host,source,1920);
-            if(bitmap==null)return;
+            if(bitmap==null){host.runOnUiThread(()->{
+                if(!host.isDestroyed()&&target.getTag()==token){
+                    HomeMotionEngine.clear(host);
+                    host.mainBackground.atmosphere.setArtworkPresent(false);
+                    host.mainBackground.setFallback(null,0xff334569,true);
+                }
+            });return;}
             host.runOnUiThread(()->{
                 if(host.isDestroyed()||target.getTag()!=token||!target.isAttachedToWindow())return;
                 target.animate().cancel();previous.animate().cancel();
