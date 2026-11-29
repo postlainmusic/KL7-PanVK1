@@ -97,5 +97,7 @@
   "media.auto": "Automatic",
   "ui.back": "Back to System",
   "locale.sample": "{0} items",
-  "locale.ok": "Available"
+  "locale.ok": "Available",
+  "language.region.choice": "Tap to cycle device, United States and Vietnam regional formats",
+  "language.unavailable": "This language catalog is unavailable."
 }
