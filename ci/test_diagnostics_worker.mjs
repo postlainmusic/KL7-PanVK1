@@ -51,7 +51,11 @@ try {
   // Old unpaired slot from an interrupted enrollment must not be silently reassigned.
   records.set("device_slot", otherId);
   records.delete("device:" + otherId);
-  const orphan = await worker.fetch(request(), env);
+  const newcomerId = "33333333-3333-4333-8333-333333333333";
+  const orphan = await worker.fetch(new Request("https://postlain-diagnostics.example/v1/enroll", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: newcomerId, secret, build: "test" })
+  }), env);
   assert.equal(orphan.status, 409);
   assert.equal((await orphan.json()).error, "orphaned_slot_requires_recovery");
   assert.equal(records.get("device_slot"), otherId);
