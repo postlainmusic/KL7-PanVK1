@@ -31,7 +31,17 @@ final class CinemaCatalog {
   }
   boolean vertical(){return height>0&&height>width;}
   String quality(){int pixels=Math.max(width,height);return pixels>=3800?"4K":pixels>=1900?"1080p":pixels>=1250?"720p":pixels>0?"SD":"VIDEO";}
-  String aspect(){return vertical()?"VERTICAL 9:16":width>0&&height>0&&width>=height*2?"ULTRAWIDE":"16:9";}
+  String aspect(){
+   if(width<=0||height<=0)return "VIDEO";
+   int a=width,b=height;
+   while(b!=0){int r=a%b;a=b;b=r;}
+   String ratio=(width/a)+":"+(height/a);
+   if(vertical())return "PORTRAIT "+ratio;
+   return width>=height*2?"ULTRAWIDE "+ratio:ratio;
+  }
+  String displayTitle(){
+   return name.replaceFirst("(?i)\\\\.(mp4|mkv|webm|avi|mov|m4v|ts|m3u8)$","").replace('_',' ').trim();
+  }
   String badge(){return "LOCAL MEDIA · "+format+" · "+quality()+" · "+aspect();}
   String length(){return time(duration);}
  }
