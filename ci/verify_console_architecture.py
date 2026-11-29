@@ -145,7 +145,7 @@ assert "CinemaCatalog.resume" in cinema and "CONTINUE WATCHING" in cinema
 assert "HorizontalScrollView viewport" in cinema and "if(index>=next+visible)" in cinema
 assert "cinemaPlayerRelease()" in h and "cinemaPlayerInput(int key)" in h
 assert 'host.cinemaShellContext("PLAYBACK")' in player
-assert 'host.cinemaShellContext("CINEMA")' in player
+assert 'host.cinemaShellContext("CINEMA".equals(host.tab)?"CINEMA":"DEFAULT")' in player
 assert 'void cinemaShellContext(String context)' in h
 assert 'PROMPT_YOUTUBE' in h and 'PROMPT_PLAYBACK' in h
 assert "postDelayed(hide,3500)" in player
