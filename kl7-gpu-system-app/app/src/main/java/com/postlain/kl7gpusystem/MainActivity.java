@@ -219,6 +219,7 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams c=new FrameLayout.LayoutParams(dp(82),-1,Gravity.RIGHT|Gravity.TOP);
         c.rightMargin=dp(15);
         bar.addView(clock,c);
+        TextView hints=text("✕  Select       ○  Back       L1 / R1  Switch tab",11,0xffb5c8dd,false);hints.setGravity(Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams hintPos=new FrameLayout.LayoutParams(-1,uy(70),Gravity.BOTTOM);hintPos.leftMargin=ux(90);shell.addView(hints,hintPos);
         header=bar;
         shell.addView(bar,new FrameLayout.LayoutParams(-1,dp(56),Gravity.TOP));
         overlayHost=new FrameLayout(this);
@@ -312,14 +313,14 @@ public final class MainActivity extends Activity {
         top.addView(side);
         TextView sub=text(description,10,0xffa3afbd,false);
         sub.setPadding(0,dp(4),0,0);
-        item.addView(sub);
+        
         View line=new View(this);line.setBackgroundColor(0x324c6884);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));
         lp.topMargin=dp(8);item.addView(line,lp);
         body.addView(item,new LinearLayout.LayoutParams(-1,-2));
         item.setFocusable(true);
         item.setClickable(true);
-        item.setOnClickListener(v->action.run());
+        item.setOnClickListener(v->{cue(1);action.run();});
         item.setOnFocusChangeListener((v,focus)->{
             if(focus)cue(0);
             item.setBackground(v3Glass(focus?0x666c8eae:0x1b9cbfe3,0x0a101c30,
@@ -370,168 +371,54 @@ public final class MainActivity extends Activity {
         int base=n==0?0xff354c64:Color.rgb((int)(r/n),(int)(g/n),(int)(bl/n));
         return shape(base,focused?0xffe1edff:0,8);
     }
+    // Full-HD design coordinates, scaled to the actual viewport.
+    private int ux(float x){return Math.round(getResources().getDisplayMetrics().widthPixels*x/1920f);}
+    private int uy(float y){return Math.round(getResources().getDisplayMetrics().heightPixels*y/1080f);}
     private void home(){
-        List<ResolveInfo> games=selectedApps();
-        FrameLayout scene=new FrameLayout(this);
-        stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout scene=new FrameLayout(this);stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,false);
-        ImageView artBackdrop=new ImageView(this);
-        artBackdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        artBackdrop.setImageDrawable(null);
-        artBackdrop.setAlpha(.78f);
-        scene.addView(artBackdrop,new FrameLayout.LayoutParams(-1,-1));
-        View shade=new View(this);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xd807101e,0xb5081526,0x490c1a2b,0x22060912}));
-        scene.addView(shade,new FrameLayout.LayoutParams(-1,-1));
-        View bottom=new View(this);
-        bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0xf108101b,0x8808101b,0x0008101b}));
-        scene.addView(bottom,new FrameLayout.LayoutParams(-1,-1));
-        FrameLayout content=new FrameLayout(this);
-        scene.addView(content,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout hero=new LinearLayout(this);
-        hero.setOrientation(LinearLayout.VERTICAL);
-        int screenH=getResources().getDisplayMetrics().heightPixels;
-        int screenW=getResources().getDisplayMetrics().widthPixels;
-        FrameLayout.LayoutParams heroPos=new FrameLayout.LayoutParams(
-                Math.round(screenW*.58f),-2,Gravity.LEFT|Gravity.TOP);
-        heroPos.leftMargin=dp(36);
-        heroPos.topMargin=Math.round(screenH*.205f);
-        content.addView(hero,heroPos);
-        TextView line=text("FEATURED EXPERIENCE",10,0xffbdd4e8,true);
-        line.setLetterSpacing(.20f);
-        line.setVisibility(View.GONE);
-        TextView title=text(games.isEmpty()?"YOUR GAME WORLD":"",30,Color.WHITE,true);
-        title.setMaxLines(2);
-        title.setLetterSpacing(.02f);title.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
-        title.setShadowLayer(dp(10),0,dp(2),0xff07101b);
-        LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);
-        titleLp.topMargin=dp(13);
-        hero.addView(title,titleLp);
-        TextView subtitle=text("Your collection, one moment away.",12,0xffd0dae8,false);
-        LinearLayout.LayoutParams subtitleLp=new LinearLayout.LayoutParams(-1,-2);
-        subtitleLp.topMargin=dp(6);
-        hero.addView(subtitle,subtitleLp);
-        LinearLayout buttons=new LinearLayout(this);
-        buttons.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams buttonRow=new LinearLayout.LayoutParams(-1,-2);
-        buttonRow.topMargin=dp(18);
-        hero.addView(buttons,buttonRow);
-        TextView play=v3Action("▶   PLAY",true);
-        buttons.addView(play,new LinearLayout.LayoutParams(dp(125),dp(39)));
-        TextView details=v3Action("⋯",false);
-        details.setSingleLine(true);details.setPadding(0,0,0,0);
-        LinearLayout.LayoutParams detailsLp=new LinearLayout.LayoutParams(dp(49),dp(39));
-        detailsLp.leftMargin=dp(10);
-        buttons.addView(details,detailsLp);
-        if(games.isEmpty()){
-            title.setText("YOUR GAME WORLD");
-            subtitle.setText("Make this space your own. Add a game to begin.");
-            play.setText("+   ADD GAME");
-            play.setOnClickListener(v->showAndroidAppPicker());
-            details.setVisibility(View.GONE);
-        }
-        LinearLayout bottomArea=new LinearLayout(this);
-        bottomArea.setOrientation(LinearLayout.VERTICAL);
-        bottomArea.setPadding(dp(27),0,dp(15),dp(11));
-        content.addView(bottomArea,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-        LinearLayout labelRow=new LinearLayout(this);
-        labelRow.setGravity(Gravity.CENTER_VERTICAL);
-        bottomArea.addView(labelRow);
-        TextView sectionTitle=text("YOUR GAMES",12,0xffeef3fb,true);
-        sectionTitle.setLetterSpacing(.13f);
-        sectionTitle.setVisibility(View.INVISIBLE);labelRow.addView(sectionTitle,new LinearLayout.LayoutParams(0,dp(26),1));
-        TextView all=text("ALL GAMES  ›",11,0xffc5def5,false);
-        all.setPadding(dp(9),0,dp(9),0);all.setFocusable(true);
-        labelRow.addView(all);
-        all.setOnClickListener(v->showTab("LIBRARY"));
-        HorizontalScrollView scroll=new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setClipChildren(false);
-        scroll.setClipToPadding(false);
-        bottomArea.addView(scroll);
-        LinearLayout rail=new LinearLayout(this);
-        rail.setGravity(Gravity.CENTER_VERTICAL);
-        rail.setClipChildren(false);
-        rail.setClipToPadding(false);
-        rail.setPadding(dp(6),dp(7),dp(6),dp(5));
-        scroll.addView(rail);
-        int cardW=Math.max(dp(97),Math.round(screenW*.15f));
-        int cardH=Math.max(dp(64),Math.round(screenH*.195f));
-        int focusW=Math.round(cardW*1.27f),focusH=Math.round(cardH*1.27f);
-        String previous=getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","");
-        View first=null;
-        for(ResolveInfo game:games){
-            String pkg=game.activityInfo.packageName;
-            String gameName=game.loadLabel(getPackageManager()).toString();
-            String uri=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
-            FrameLayout tile=new FrameLayout(this);
-            tile.setClipChildren(false);
-            tile.setFocusable(true);tile.setClickable(true);
-            tile.setContentDescription(gameName);
+        ImageView backdrop=new ImageView(this);backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        scene.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+        View shade=new View(this);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xe008101b,0x1008101b}));scene.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(ux(1100),-2);hp.leftMargin=ux(100);hp.topMargin=uy(210);scene.addView(hero,hp);
+        TextView title=text("Your collection",30,Color.WHITE,false);title.setTypeface(Typeface.create("sans-serif-light",0));title.setSingleLine(true);hero.addView(title);
+        LinearLayout actions=new LinearLayout(this);hero.addView(actions);
+        TextView play=v3Action("▶  Play",true),more=v3Action("···",false);
+        actions.addView(play,new LinearLayout.LayoutParams(ux(220),uy(76)));actions.addView(more,new LinearLayout.LayoutParams(ux(100),uy(76)));
+        List<ResolveInfo> games=selectedApps();
+        if(games.isEmpty()){play.setText("+ Add game");play.setOnClickListener(v->showAndroidAppPicker());more.setVisibility(View.GONE);return;}
+        HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);scroll.setClipChildren(false);scroll.setClipToPadding(false);
+        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,uy(330),Gravity.BOTTOM);sp.bottomMargin=uy(100);scene.addView(scroll,sp);
+        LinearLayout rail=new LinearLayout(this);rail.setGravity(Gravity.CENTER_VERTICAL);rail.setPadding(ux(90),0,ux(90),0);rail.setClipChildren(false);scroll.addView(rail);
+        ArrayList<View> tiles=new ArrayList<>();int w=ux(290),h=uy(210);
+        String saved=getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","");
+        int initial=0;
+        for(int i=0;i<games.size();i++){
+            ResolveInfo game=games.get(i);String pkg=game.activityInfo.packageName; if(pkg.equals(saved))initial=i;
+            FrameLayout slot=new FrameLayout(this);rail.addView(slot,new LinearLayout.LayoutParams(ux(365),-1));slot.setClipChildren(false);
+            FrameLayout tile=new FrameLayout(this);tile.setFocusable(true);tile.setFocusableInTouchMode(true);tile.setClickable(true);tile.setClipToOutline(true);
             tile.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),false));
-            tile.setClipToOutline(true);
-            ImageView thumb=new ImageView(this);
-            thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            thumb.setImageDrawable(game.loadIcon(getPackageManager()));
-            thumb.setScaleType(uri.isEmpty()?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);
-            int iconSize=Math.round(cardW/3f);
-            tile.addView(thumb,uri.isEmpty()?new FrameLayout.LayoutParams(iconSize,iconSize,Gravity.CENTER):new FrameLayout.LayoutParams(-1,-1));
-            if(!uri.isEmpty())loadCover(thumb,uri,cardW*2,false);
-            View dim=new View(this);
-            dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                    new int[]{0xe0081120,0x00081120}));
-            if(!uri.isEmpty())tile.addView(dim,new FrameLayout.LayoutParams(-1,-1));
-            TextView name=text(gameName,12,Color.WHITE,true);
-            name.setMaxLines(2);name.setShadowLayer(dp(4),0,dp(1),Color.BLACK);
-            FrameLayout.LayoutParams label=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
-            label.leftMargin=dp(11);label.rightMargin=dp(8);label.bottomMargin=dp(9);
-            if(!uri.isEmpty())tile.addView(name,label);
-            LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(cardW,cardH);
-            layout.rightMargin=dp(9);
-            rail.addView(tile,layout);
-            tile.setOnFocusChangeListener((v,focus)->{
-                tile.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),focus));
-                LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)tile.getLayoutParams();
-                int fromW=p.width,fromH=p.height;
-                int toW=focus?focusW:cardW,toH=focus?focusH:cardH;
-                if(tile.getTag() instanceof android.animation.ValueAnimator)((android.animation.ValueAnimator)tile.getTag()).cancel();
-                android.animation.ValueAnimator animator=android.animation.ValueAnimator.ofFloat(0f,1f);
-                tile.setTag(animator);
-                animator.setDuration(v3MotionEnabled()?240:0);
-                animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                animator.addUpdateListener(a->{
-                    float v1=(Float)a.getAnimatedValue();
-                    p.width=fromW+Math.round((toW-fromW)*v1);
-                    p.height=fromH+Math.round((toH-fromH)*v1);
-                    tile.setLayoutParams(p);
-                });
-                animator.start();
-                if(!focus)return;
-                cue(0);
-                selected=game;
-                title.setText(gameName);
-                subtitle.setText("Installed on this device");
-                play.setOnClickListener(w->launch(game));
-                details.setOnClickListener(w->showGameDetails(game));
+            slot.addView(tile,new FrameLayout.LayoutParams(w,h,Gravity.CENTER));tiles.add(tile);
+            ImageView icon=new ImageView(this);String uri=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
+            icon.setImageDrawable(game.loadIcon(getPackageManager()));icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.addView(icon,uri.isEmpty()?new FrameLayout.LayoutParams(w/3,w/3,Gravity.CENTER):new FrameLayout.LayoutParams(-1,-1));
+            if(!uri.isEmpty())loadCover(icon,uri,w*2,false);
+            tile.setContentDescription(game.loadLabel(getPackageManager()));
+            tile.setOnFocusChangeListener((v,focused)->{
+                if(!focused)return;
+                cue(0);selected=game;title.setText(game.loadLabel(getPackageManager()));
+                for(int j=0;j<tiles.size();j++){View t=tiles.get(j);boolean active=t==tile;t.animate().cancel();t.animate().scaleX(active?1.24f:1f).scaleY(active?1.24f:1f).setDuration(v3MotionEnabled()?280:0).start();t.setBackground(adaptiveCard(games.get(j).loadIcon(getPackageManager()),active));}
+                play.setOnClickListener(a->launch(game));more.setOnClickListener(a->showGameDetails(game));
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
-                if(!uri.isEmpty()){
-                    artBackdrop.setTag(uri);loadCover(artBackdrop,uri,screenW,true);
-                }else{
-                    artBackdrop.setImageResource(R.drawable.postlain_v3_hero);
-                    artBackdrop.setAlpha(.78f);
-                }
-                scroll.post(()->scroll.smoothScrollTo(Math.max(0,tile.getLeft()-dp(14)),0));
+                backdrop.setTag(uri);backdrop.setImageDrawable(null);if(!uri.isEmpty())loadCover(backdrop,uri,1920,true);
+                scroll.smoothScrollTo(Math.max(0,slot.getLeft()-ux(90)),0);
             });
-            tile.setFocusableInTouchMode(true);
-            tile.setOnClickListener(v->{cue(1);tile.requestFocus();if(selected==game)showGameDetails(game);});
-            tile.setOnLongClickListener(v->{selected=game;chooseHeroArtwork();return true;});
-            if(first==null||previous.equals(pkg))first=tile;
+            tile.setOnClickListener(v->{if(tile.hasFocus()&&selected==game)showGameDetails(game);else tile.requestFocus();});
+            tile.setOnLongClickListener(v->{showGameDetails(game);return true;});
         }
-        if(first!=null){first.setFocusableInTouchMode(true);first.requestFocus();}
+        tiles.get(initial).requestFocus();
     }
-
 
     private final android.util.LruCache<String,Bitmap> images=new android.util.LruCache<String,Bitmap>(16*1024*1024){
         @Override protected int sizeOf(String key,Bitmap image){return image.getAllocationByteCount();}
@@ -659,11 +546,11 @@ public final class MainActivity extends Activity {
         tabsLp.bottomMargin=dp(12);
         page.addView(tabs,tabsLp);
         TextView all=v3Action("ALL GAMES",false);
-        tabs.addView(all);all.setOnClickListener(v->{search="";filter="NAME";showTab("LIBRARY");});
+        tabs.addView(all,new LinearLayout.LayoutParams(-2,-1));all.setOnClickListener(v->{search="";filter="NAME";showTab("LIBRARY");});
         TextView recent=v3Action("RECENT",false);
-        tabs.addView(recent);recent.setOnClickListener(v->{filter="RECENT";showTab("LIBRARY");});
+        tabs.addView(recent,new LinearLayout.LayoutParams(-2,-1));recent.setOnClickListener(v->{filter="RECENT";showTab("LIBRARY");});
         TextView find=v3Action("⌕  SEARCH",false);
-        tabs.addView(find);find.setOnClickListener(v->{
+        tabs.addView(find,new LinearLayout.LayoutParams(-2,-1));find.setOnClickListener(v->{
             EditText query=new EditText(this);
             query.setSingleLine(true);query.setTextColor(Color.WHITE);query.setText(search);
             query.setHint("Game title");
@@ -677,7 +564,7 @@ public final class MainActivity extends Activity {
             dialog.show();
         });
         TextView add=v3Action("+ ADD",true);
-        tabs.addView(add);add.setOnClickListener(v->showAndroidAppPicker());
+        tabs.addView(add,new LinearLayout.LayoutParams(-2,-1));add.setOnClickListener(v->showAndroidAppPicker());
         if(filter.equals("RECENT"))games.sort(Comparator.comparingLong((ResolveInfo a)->
                 getPreferences(MODE_PRIVATE).getLong("played_"+a.activityInfo.packageName,0)).reversed());
         games.removeIf(g->!g.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)
@@ -704,7 +591,7 @@ public final class MainActivity extends Activity {
             cellContainer.setOrientation(LinearLayout.VERTICAL);
             cellContainer.setFocusable(true);cellContainer.setClickable(true);
             GridLayout.LayoutParams lp=new GridLayout.LayoutParams();
-            lp.width=cell;lp.height=Math.round(cell*1.32f)+dp(33);
+            lp.width=cell;lp.height=Math.round(cell*.62f)+dp(33);
             lp.setMargins(dp(6),dp(4),dp(6),dp(13));grid.addView(cellContainer,lp);
             FrameLayout poster=new FrameLayout(this);
             poster.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),false));
@@ -829,7 +716,7 @@ public final class MainActivity extends Activity {
         scroll.addView(right);
         TextView heading=text("SYSTEM",14,0xfff4f8fc,true);
         heading.setLetterSpacing(.20f);
-        categories.addView(heading,new LinearLayout.LayoutParams(-1,dp(35)));
+        categories.addView(heading,new LinearLayout.LayoutParams(-1,0));
         String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance"};
         for(String group:groups){
             TextView entry=text(group,14,group.equals(v3SystemCategory)?Color.WHITE:0xffb2c0ce,
@@ -869,7 +756,7 @@ public final class MainActivity extends Activity {
         right.removeAllViews();
         TextView title=text(category,25,Color.WHITE,true);
         title.setPadding(dp(10),0,0,dp(15));
-        right.addView(title);
+        
         if("Appearance".equals(category)){
             v3Option(right,"Interface scale","100%","Adjust legibility for this display",this::showScaleChoices);
             v3Toggle(right,"Background motion","Slow animated glass gradient","background_motion",true);
