@@ -1,71 +1,60 @@
 package com.postlain.kl7gpusystem;
-
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
+import android.graphics.*;
 import android.os.SystemClock;
 import android.view.View;
 
-/**
- * Lightweight animated glass atmosphere shared by Console and Welcome.
- * All rendering is locally generated; no blur of the application framebuffer.
- */
+/** Layered translucent surfaces, cached as a low-resolution atmosphere texture. */
 public final class GlassMotionView extends View {
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path ribbon = new Path();
-    private long origin = SystemClock.uptimeMillis();
-    private boolean motion = true;
-    private boolean running = true;
-    private boolean welcome = false;
-    private int base = 0xff090f1b;
-
-    public GlassMotionView(Context context) { super(context); setLayerType(View.LAYER_TYPE_HARDWARE, null); }
-    public void setWelcome(boolean value) { welcome = value; invalidate(); }
-    public void setMotion(boolean value) { motion = value; invalidate(); }
-    public void setBaseColor(int value) { base = value; invalidate(); }
-    public void stop() { running = false; }
-    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); running = true; }
-    @Override protected void onDetachedFromWindow() { running = false; super.onDetachedFromWindow(); }
-
-    @Override protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
-        final int w = getWidth(), h = getHeight();
-        if (w < 1 || h < 1) return;
-        float t = motion ? ((SystemClock.uptimeMillis() - origin) % 240000L) / 1000f : 0;
-        canvas.drawColor(base);
-        float x = w * (0.82f + 0.12f * (float)Math.sin(t * .13));
-        float y = h * (0.49f + 0.10f * (float)Math.cos(t * .11));
-        paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new RadialGradient(x, y, w * .85f,
-                new int[]{welcome ? 0xff344c67 : 0xff263a56, 0xff141e30, base},
-                new float[]{0, .45f, 1}, Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, w, h, paint);
-        paint.setShader(new LinearGradient(0,h,w*.9f,0,
-                new int[]{0x8d050b16,0x10142032,0x30263e5c,0x00000000},
-                new float[]{0,.35f,.7f,1}, Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, w, h, paint);
-        paint.setShader(null);
-        for(int i=0;i<3;i++){
-            float phase=t*.12f+i*.42f;
-            float y0=h*(welcome?.56f:.78f)+h*(float)Math.sin(phase)*.09f+i*h*.065f;
-            ribbon.reset();
-            ribbon.moveTo(-w*.08f,y0+h*.2f);
-            ribbon.cubicTo(w*.23f,y0-h*.30f,w*.52f,y0+h*.14f,w*1.09f,y0-h*.27f);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(h*(i==0?.08f:i==1?.024f:.003f));
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            int alpha=i==0?28:i==1?32:96;
-            paint.setShader(new LinearGradient(0,y0,w,y0-h*.13f,
-                    new int[]{Color.argb(0,125,174,228),Color.argb(alpha,148,185,231),
-                            Color.argb(alpha,220,238,255),0x00000000},null,Shader.TileMode.CLAMP));
-            canvas.drawPath(ribbon,paint);
+    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final Path surface=new Path();
+    private Bitmap texture;
+    private boolean motion=true,running=true,welcome=false,dirty=true;
+    private int base=0xff080d18;
+    private long origin=SystemClock.uptimeMillis(),last=0;
+    public GlassMotionView(Context c){super(c);}
+    public void setWelcome(boolean v){welcome=v;dirty=true;invalidate();}
+    public void setMotion(boolean v){motion=v;dirty=true;invalidate();}
+    public void setBaseColor(int v){base=v;dirty=true;invalidate();}
+    public void stop(){running=false;}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();running=true;dirty=true;}
+    @Override protected void onDetachedFromWindow(){running=false;if(texture!=null){texture.recycle();texture=null;}super.onDetachedFromWindow();}
+    private void light(Canvas c,float x,float y,float radius,int color){
+        p.setShader(new RadialGradient(x,y,radius,new int[]{color,Color.TRANSPARENT},null,Shader.TileMode.CLAMP));
+        c.drawRect(0,0,c.getWidth(),c.getHeight(),p);
+    }
+    private void render(Canvas c,float w,float h,float t){
+        c.drawColor(base);
+        light(c,w*.78f,h*.35f,w*.68f,0x99426791);
+        light(c,w*.20f,h*.92f,w*.60f,0x803a315f);
+        light(c,w*.96f,h*.88f,w*.48f,0x885f91b4);
+        for(int i=0;i<4;i++){
+            float y=h*(welcome?.48f:.72f)+i*h*.105f+(float)Math.sin(t*.16+i*.9)*h*.035f;
+            float thickness=h*(.18f+i*.022f);
+            surface.reset();surface.moveTo(-w*.15f,y+h*.22f);
+            surface.cubicTo(w*.17f,y-h*.36f,w*.57f,y+h*.28f,w*1.15f,y-h*.37f);
+            surface.lineTo(w*1.15f,y-h*.37f+thickness);
+            surface.cubicTo(w*.57f,y+h*.28f+thickness,w*.17f,y-h*.36f+thickness,-w*.15f,y+h*.22f+thickness);
+            surface.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0,y-thickness,w*.65f,y+thickness,
+                new int[]{0x006d9bc4,0x705b7ca5,0x14334769,0x9ba6c9e4,0x15465b89},
+                new float[]{0,.22f,.48f,.79f,1},Shader.TileMode.CLAMP));
+            c.drawPath(surface,p);
+            p.setShader(new LinearGradient(0,y,w,y-h*.1f,new int[]{0x005c7c9c,0x65d9ecff,0x126e8ba8,0x99d7edff},null,Shader.TileMode.CLAMP));
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.1f);c.drawPath(surface,p);
+            p.setStyle(Paint.Style.FILL);
         }
-        paint.setShader(null);paint.setStyle(Paint.Style.FILL);
-        if(running && motion && getVisibility()==VISIBLE) postInvalidateDelayed(34);
+        p.setShader(new LinearGradient(0,0,0,h,new int[]{0x66050a14,0x00050a14,0x33050a14},null,Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,p);p.setShader(null);
+    }
+    @Override protected void onDraw(Canvas c){
+        super.onDraw(c);int w=getWidth(),h=getHeight();if(w<1||h<1)return;
+        int tw=Math.min(960,w),th=Math.max(1,Math.round((float)h*tw/w));
+        if(texture==null||texture.getWidth()!=tw||texture.getHeight()!=th){if(texture!=null)texture.recycle();texture=Bitmap.createBitmap(tw,th,Bitmap.Config.ARGB_8888);dirty=true;}
+        long now=SystemClock.uptimeMillis();
+        if(dirty||(motion&&now-last>=50)){render(new Canvas(texture),tw,th,motion?(now-origin)/1000f:0);last=now;dirty=false;}
+        c.drawBitmap(texture,null,new Rect(0,0,w,h),p);
+        if(running&&motion&&getVisibility()==VISIBLE)postInvalidateDelayed(50);
     }
 }
