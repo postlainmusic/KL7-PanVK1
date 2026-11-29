@@ -440,6 +440,19 @@ public abstract class ConsoleHost extends Activity {
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         cinemaPlayerRelease();
         boolean changing=tabTransition!=null&&!tabTransition.isCurrent(name);
+        // Keep HOME game artwork out of non-HOME environments. A new HOME hero
+        // supplies its own actual artwork after content is mounted.
+        if(changing && !"HOME".equals(name)){
+            mainBackground.backdrop.animate().cancel();
+            mainBackground.previous.animate().cancel();
+            mainBackground.ambientFallback.animate().cancel();
+            mainBackground.backdrop.setImageDrawable(null);
+            mainBackground.previous.setImageDrawable(null);
+            mainBackground.ambientFallback.setImageDrawable(null);
+            mainBackground.backdrop.setAlpha(0f);
+            mainBackground.previous.setAlpha(0f);
+            mainBackground.ambientFallback.setAlpha(0f);
+        }
         stage.animate().cancel();
         stage.setAlpha(1f);
         stage.removeAllViews();
