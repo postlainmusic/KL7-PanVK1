@@ -541,9 +541,9 @@ public final class MainActivity extends Activity {
                 backdrop.animate().cancel();
                 if(artwork.isEmpty()){
                     backdrop.setTag("");
-                    backdrop.animate().alpha(0f).setDuration(220).withEndAction(()->backdrop.setImageDrawable(null)).start();
+                    backdrop.animate().alpha(0f).setDuration(220).withEndAction(()->{if("".equals(backdrop.getTag()))backdrop.setImageDrawable(null);}).start();
                 }else{
-                    backdrop.setTag(artwork);backdrop.setAlpha(0f);
+                    backdrop.animate().cancel();backdrop.setTag(artwork);backdrop.setAlpha(0f);
                     loadCover(backdrop,artwork,1920,true);
                 }
                 scroll.post(()->scroll.smoothScrollTo(Math.max(0,slot.getLeft()-ux(110)),0));
