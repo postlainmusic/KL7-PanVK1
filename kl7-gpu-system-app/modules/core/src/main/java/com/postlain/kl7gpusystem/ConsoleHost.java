@@ -232,7 +232,7 @@ public abstract class ConsoleHost extends Activity {
         shell.setBackgroundColor(Color.BLACK);
         mainBackground=new MainBackground(this,v3MotionEnabled());
         shell.addView(mainBackground,new FrameLayout.LayoutParams(-1,-1));
-        tabTransition=new ConsoleTabTransition(this,mainBackground);
+        tabTransition=new ConsoleTabTransition((palette,phase,energy)->mainBackground.setEnvironment(palette,phase,energy),uy(14));
         stage=new FrameLayout(this);
         shell.addView(stage,new FrameLayout.LayoutParams(-1,-1));
         FrameLayout bar=new FrameLayout(this);
