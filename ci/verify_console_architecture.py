@@ -175,5 +175,17 @@ assert "youtube_cache" not in youtube
 assert "youtube_cache" not in workspace
 assert 'env.YOUTUBE_API_KEY' in worker and 'cache.put' in worker
 assert "AIza" not in worker and "AIza" not in workspace and "AIza" not in service
+# YouTube playback lab: official player-only mode, real controls and no WebView resize.
+assert "controls:0" in youtube and "controls:1" not in youtube
+assert "player.setVolume(" in youtube and "player.mute()" in youtube and "player.unMute()" in youtube
+assert "player.getPlaybackRate()" in youtube and "player.getCurrentTime()" in youtube
+assert "player.loadVideoById(" in youtube and "void loadNextVideo(" in youtube
+assert "youtube_last_startup_ms" in youtube and "onAutoplayBlocked" in youtube
+assert "video surface stays fixed" in youtube.lower()
+assert "web.reload()" not in youtube
+manifest=(r/"app/src/main/AndroidManifest.xml").read_text()
+assert 'android:supportsPictureInPicture="true"' in manifest
+assert "smallestScreenSize|screenLayout" in manifest
+assert "if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}" in player
 assert "org.videolan.libvlc.Media" in fallback
 print("POSTLAIN CINEMA V3 native workspace, YouTube metadata, Local engine and shell: PASS")
