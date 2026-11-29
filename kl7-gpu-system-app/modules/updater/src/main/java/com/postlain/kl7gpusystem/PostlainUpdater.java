@@ -3,8 +3,22 @@ import android.app.*;import android.content.*;import android.content.pm.*;import
 import java.io.*;import java.net.*;import java.security.*;import java.util.Locale;import java.util.concurrent.*;import java.util.regex.*;import org.json.*;
 /** Signed GitHub Release updater. Downloaded APK stays in private scoped storage until confirmed installed. */
 public final class PostlainUpdater {
- private static final String API="https://github.com/postlainmusic/KL7-PanVK1/releases/download/console-dev/latest.json";
- private static final long CHECK_INTERVAL_MS=4L*60*60*1000;
+ private static final String API="https://postlain-continuum.postlain-music.workers.dev/v1/release";
+ private static final String FALLBACK_API="https://github.com/postlainmusic/KL7-PanVK1/releases/download/console-dev/latest.json";
+ private static final long CHECK_INTERVAL_MS=2L*60*1000;
+ private static final long BACKOFF_MS=60L*1000;
+ private static final long SAFE_RECHECK_MS=3000;
+ private static final String KEY_IGNORED="ignored_version";
+ private static volatile PostlainUpdateDialog activeUi;
+ private static volatile boolean foreground=false;
+ private static volatile boolean inPlayback=false;
+ private static volatile boolean outsideLauncher=false;
+ private static volatile boolean ready=false;
+ private static final Runnable LOOP=new Runnable(){public void run(){Activity activity=activeActivity;
+  if(activity!=null&&foreground&&enabled(activity))check(activity,false);
+  MAIN.postDelayed(this,CHECK_INTERVAL_MS);
+ }};
+ private static Activity activeActivity;
  private static final String KEY_CHECKED_AT="checked_at";
  private static final String ORIGIN="https://github.com/postlainmusic/KL7-PanVK1/releases/download/";
  private static final ExecutorService IO=Executors.newSingleThreadExecutor();private static final Handler MAIN=new Handler(Looper.getMainLooper());
@@ -14,12 +28,39 @@ public final class PostlainUpdater {
  public static int code(Context c){try{return (int)c.getPackageManager().getPackageInfo(c.getPackageName(),0).getLongVersionCode();}catch(Exception ex){return 0;}}
  public static String version(Context c){try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception ex){return "unknown";}}
  public static boolean enabled(Context c){return pref(c).getBoolean("enabled",true);}
- public static void toggle(Context c){pref(c).edit().putBoolean("enabled",!enabled(c)).apply();}
+ public static void toggle(Context c){
+  boolean on=!enabled(c);pref(c).edit().putBoolean("enabled",on).putLong(KEY_CHECKED_AT,0L).apply();
+  if(c instanceof Activity){Activity a=(Activity)c;if(on){foreground(a,true);check(a,false);}else{MAIN.removeCallbacks(LOOP);if(activeUi!=null){activeUi.dismiss();activeUi=null;}}}
+ }
  public static void cleanup(Context c){int pending=pref(c).getInt("pending",0);String filename=pref(c).getString("file","");
   if(pending>0&&code(c)>=pending){File folder=c.getExternalFilesDir("updates");if(folder!=null&&!filename.isEmpty())new File(folder,filename).delete();
    pref(c).edit().remove("pending").remove("file").apply();}
  }
- public static void init(Activity a){cleanup(a);if(enabled(a))check(a,false);}
+ public static void init(Activity a){cleanup(a);ready=true;activeActivity=a;if(enabled(a))check(a,false);}
+ public static void foreground(Activity a,boolean value){
+  activeActivity=a;foreground=value;
+  if(value){
+   outsideLauncher=false;
+   MAIN.removeCallbacks(LOOP);MAIN.postDelayed(LOOP,10000);
+   if(ready)check(a,false);
+  }else MAIN.removeCallbacks(LOOP);
+ }
+ public static void activityState(Activity a,boolean playback,boolean leftLauncher){
+  activeActivity=a;inPlayback=playback;outsideLauncher=leftLauncher;
+  if(!playback&&!leftLauncher&&ready&&foreground){
+    MAIN.postDelayed(()->{if(!a.isDestroyed()&&foreground&&ready)check(a,false);},SAFE_RECHECK_MS);
+  }
+ }
+ public static void stop(Activity a){if(activeActivity==a){activeActivity=null;foreground=false;MAIN.removeCallbacks(LOOP);activeUi=null;}}
+ private static boolean safe(Activity a){return foreground&&ready&&!a.isDestroyed()&&!a.isFinishing()&&!inPlayback&&!outsideLauncher;}
+ private static void applyWhenSafe(Activity a,int latest,String versionName,String changelog,boolean mandatory,String link,String sha){
+  if(!safe(a)){pref(a).edit().putLong(KEY_CHECKED_AT,0).apply();return;}
+  if(activeUi!=null&&activeUi.isShowing())return;
+  PostlainUpdateDialog ui=PostlainUpdateDialog.showAuto(a,code(a),latest,versionName,changelog,mandatory);
+  if(ui==null)return;
+  activeUi=ui;
+  download(a,latest,link,sha,ui);
+ }
  private static void show(Activity a,String text){MAIN.post(()->{if(!a.isDestroyed())Toast.makeText(a,text,Toast.LENGTH_LONG).show();});}
  private static final class ReleaseStream extends FilterInputStream {
   final HttpURLConnection connection;final long size;
@@ -41,10 +82,13 @@ public final class PostlainUpdater {
   byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>512*1024)throw new IOException("Metadata oversized");}return out.toString("UTF-8");}}
  public static void check(Activity a,boolean manual){
   long now=System.currentTimeMillis();
+  if(!enabled(a)&&!manual)return;
+  if(!manual&&(!foreground||!ready))return;
   if(!manual&&now-pref(a).getLong(KEY_CHECKED_AT,0L)<CHECK_INTERVAL_MS)return;
   if(busy){if(manual)show(a,"Already checking updates");return;}busy=true;
   IO.execute(()->{try{
-   JSONObject manifest=new JSONObject(text(API));
+   JSONObject manifest;
+   try{manifest=new JSONObject(text(API));}catch(Exception cloudUnavailable){manifest=new JSONObject(text(FALLBACK_API));}
    int latest=manifest.getInt("versionCode");
    String versionName=manifest.getString("versionName");
    String link=manifest.getString("apkUrl");
@@ -56,10 +100,15 @@ public final class PostlainUpdater {
    pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()).apply();
    if(latest<=code(a)){if(manual)show(a,"You have the latest POSTLAIN");return;}
    MAIN.post(()->{if(a.isDestroyed()||a.isFinishing())return;
-    PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
-      ui->download(a,latest,link,sha,ui));
+    if(manual){
+      if(activeUi!=null&&activeUi.isShowing())return;
+      activeUi=PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
+       ui->download(a,latest,link,sha,ui));
+    }else{
+      applyWhenSafe(a,latest,versionName,changelog,mandatory,link,sha);
+    }
    });
-  }catch(Exception e){if(manual)show(a,"Update check failed: "+e.getMessage());}finally{busy=false;}});
+  }catch(Exception e){if(manual)show(a,"Update check failed: "+e.getMessage());else pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()-CHECK_INTERVAL_MS+BACKOFF_MS).apply();}finally{busy=false;}});
  }
  private static void download(Activity a,int latest,String url,String expected,PostlainUpdateDialog ui){
   IO.execute(()->{File folder=a.getExternalFilesDir("updates");if(folder==null){
@@ -91,9 +140,11 @@ public final class PostlainUpdater {
     }
     StringBuilder got=new StringBuilder();for(byte v:sha.digest())got.append(String.format(Locale.ROOT,"%02x",v&255));
     if(!expected.equals(got.toString()))throw new SecurityException("SHA-256 mismatch");
+    // Keep a verified file ready without interrupting external games or playback.
     pref(a).edit().putInt("pending",latest).putString("file",apk.getName()).apply();
     MAIN.post(()->{
      if(a.isDestroyed()||a.isFinishing())return;
+     if(!safe(a)){if(ui!=null)ui.setState("Ready when safe","Update verified. Waiting for launcher idle state.",true);pref(a).edit().putLong(KEY_CHECKED_AT,0).apply();return;}
      if(ui!=null){ui.verified();ui.installing();}
      else show(a,"POSTLAIN update downloaded and verified. Confirm Android installation.");
      install(a,apk);
@@ -116,7 +167,9 @@ public final class PostlainUpdater {
   IO.execute(()->{try{
    PackageInstaller installer=a.getPackageManager().getPackageInstaller();
    PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-   params.setAppPackageName(a.getPackageName());int sessionId=installer.createSession(params);
+   params.setAppPackageName(a.getPackageName());
+   if(Build.VERSION.SDK_INT>=31)params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+   int sessionId=installer.createSession(params);
    try(PackageInstaller.Session session=installer.openSession(sessionId)){
     try(InputStream in=new FileInputStream(apk);OutputStream out=session.openWrite("POSTLAIN.apk",0,apk.length())){
      byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1)out.write(b,0,n);session.fsync(out);
