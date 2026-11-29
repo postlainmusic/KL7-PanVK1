@@ -131,4 +131,34 @@ final class LibraryScreen {
         }
     
     }
+
+    static void showAndroidAppPicker(MainActivity host) {
+        host.scanApps();host.openHomeOverlay();
+        LinearLayout sheet=host.homeSheet("ADD TO LIBRARY",1100);
+        ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
+        sheet.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(490)));
+        LinearLayout list=new LinearLayout(host);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
+        int count=0;
+        for(ResolveInfo game:apps){
+            String pkg=game.activityInfo.packageName;if(host.selectedPackages.contains(pkg))continue;count++;
+            LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(host.ux(18),0,host.ux(18),0);row.setFocusable(true);row.setClickable(true);
+            ImageView icon=new ImageView(host);icon.setImageDrawable(game.loadIcon(host.getPackageManager()));
+            row.addView(icon,new LinearLayout.LayoutParams(host.uy(60),host.uy(60)));
+            TextView label=host.cinematicText(game.loadLabel(host.getPackageManager()).toString(),26,true);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.leftMargin=host.ux(22);
+            row.addView(label,lp);TextView plus=host.cinematicText("+",30,false);row.addView(plus);
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,host.uy(84));rp.bottomMargin=host.uy(5);list.addView(row,rp);
+            row.setBackground(host.v3Glass(0x17324b67,0x10151e30,0,12));
+            row.setOnFocusChangeListener((v,f)->{if(f)host.cue(0);row.setBackground(host.v3Glass(f?0x865e7e9c:0x17324b67,0x10151e30,f?0xffd9e8ff:0,12));});
+            row.setOnClickListener(v->{host.cue(1);host.selectedPackages.add(pkg);host.persistSelectedApps();
+                host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
+                host.closeHomeOverlay();host.showTab("HOME");});
+        }
+        if(count==0)host.homeAction(list,"No more apps","Every available app is already added",host::closeHomeOverlay);
+        host.homeAction(sheet,"○  Back","Close library picker",host::closeHomeOverlay);
+        View focus=host.firstFocusable(list);if(focus!=null)focus.requestFocus();
+    
+    }
+
 }

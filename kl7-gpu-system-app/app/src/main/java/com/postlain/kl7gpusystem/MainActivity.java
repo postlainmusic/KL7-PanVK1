@@ -96,33 +96,8 @@ public final class MainActivity extends Activity {
         return result;
     }
     ResolveInfo firstGame(){List<ResolveInfo> chosen=selectedApps();return chosen.isEmpty()?null:chosen.get(0);}
-    void showAndroidAppPicker(){
-        scanApps();openHomeOverlay();
-        LinearLayout sheet=homeSheet("ADD TO LIBRARY",1100);
-        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
-        sheet.addView(scroll,new LinearLayout.LayoutParams(-1,uy(490)));
-        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
-        int count=0;
-        for(ResolveInfo game:apps){
-            String pkg=game.activityInfo.packageName;if(selectedPackages.contains(pkg))continue;count++;
-            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(ux(18),0,ux(18),0);row.setFocusable(true);row.setClickable(true);
-            ImageView icon=new ImageView(this);icon.setImageDrawable(game.loadIcon(getPackageManager()));
-            row.addView(icon,new LinearLayout.LayoutParams(uy(60),uy(60)));
-            TextView label=cinematicText(game.loadLabel(getPackageManager()).toString(),26,true);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.leftMargin=ux(22);
-            row.addView(label,lp);TextView plus=cinematicText("+",30,false);row.addView(plus);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,uy(84));rp.bottomMargin=uy(5);list.addView(row,rp);
-            row.setBackground(v3Glass(0x17324b67,0x10151e30,0,12));
-            row.setOnFocusChangeListener((v,f)->{if(f)cue(0);row.setBackground(v3Glass(f?0x865e7e9c:0x17324b67,0x10151e30,f?0xffd9e8ff:0,12));});
-            row.setOnClickListener(v->{cue(1);selectedPackages.add(pkg);persistSelectedApps();
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
-                closeHomeOverlay();showTab("HOME");});
-        }
-        if(count==0)homeAction(list,"No more apps","Every available app is already added",this::closeHomeOverlay);
-        homeAction(sheet,"○  Back","Close library picker",this::closeHomeOverlay);
-        View focus=firstFocusable(list);if(focus!=null)focus.requestFocus();
-    }
+
+    void showAndroidAppPicker() { LibraryScreen.showAndroidAppPicker(this); }
     android.app.Dialog panel(String heading,View content){
         android.app.Dialog dialog=new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -518,68 +493,9 @@ public final class MainActivity extends Activity {
     final java.util.concurrent.ExecutorService artworkWorker =
             java.util.concurrent.Executors.newFixedThreadPool(2);
 
-    void loadHomeArtwork(ImageView target,ImageView previous,String source){
-        Object token=new Object();target.setTag(token);
-        java.util.function.Consumer<Bitmap> display=bitmap->{
-            if(target.getTag()!=token||!target.isAttachedToWindow()||isDestroyed())return;
-            target.animate().cancel();previous.animate().cancel();
-            previous.setImageDrawable(target.getDrawable());previous.setAlpha(target.getAlpha());
-            target.setImageBitmap(bitmap);target.setAlpha(0f);
-            long duration=v3MotionEnabled()?350:0;
-            target.animate().alpha(1f).setDuration(duration).start();
-            previous.animate().alpha(0f).setDuration(duration).withEndAction(()->{if(target.getTag()==token)previous.setImageDrawable(null);}).start();
-        };
-        String key=source+"@1920";Bitmap cached=images.get(key);
-        if(cached!=null){target.post(()->display.accept(cached));return;}
-        artworkWorker.execute(()->{
-            try{
-                android.net.Uri uri=android.net.Uri.parse(source);
-                BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
-                try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}
-                o.inJustDecodeBounds=false;o.inSampleSize=1;
-                while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1920)o.inSampleSize*=2;
-                Bitmap b;try(InputStream in=getContentResolver().openInputStream(uri)){b=BitmapFactory.decodeStream(in,null,o);}
-                if(b!=null){images.put(key,b);runOnUiThread(()->display.accept(b));}
-            }catch(IOException|RuntimeException e){android.util.Log.w("Postlain","Home artwork unavailable",e);}
-        });
-    }
+    void loadHomeArtwork(ImageView target,ImageView previous,String source) { HomeScreen.loadHomeArtwork(this, target, previous, source); }
 
-    void loadCover(ImageView target, String source, int width, boolean fade) {
-        target.setTag(source);
-        String cacheKey=source+"@"+width;
-        Bitmap cached=images.get(cacheKey);
-        if(cached!=null){target.setScaleType(ImageView.ScaleType.CENTER_CROP);target.setImageBitmap(cached);target.animate().cancel();if(fade){target.setAlpha(0f);target.animate().alpha(1f).setDuration(v3MotionEnabled()?480:0).start();}else target.setAlpha(1f);return;}
-        artworkWorker.execute(() -> {
-            android.net.Uri uri = android.net.Uri.parse(source);
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inJustDecodeBounds = true;
-            try {
-                try (InputStream input = getContentResolver().openInputStream(uri)) {
-                    BitmapFactory.decodeStream(input, null, options);
-                }
-                options.inJustDecodeBounds = false;
-                options.inSampleSize = 1;
-                while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > width * 2)
-                    options.inSampleSize *= 2;
-                try (InputStream input = getContentResolver().openInputStream(uri)) {
-                    Bitmap bitmap = BitmapFactory.decodeStream(input, null, options);
-                    if (bitmap == null) return;
-                    images.put(cacheKey,bitmap);
-                    runOnUiThread(() -> {
-                        if (!source.equals(target.getTag()) || isDestroyed()) return;
-                        target.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                        target.setImageBitmap(bitmap);
-                        if (fade) {
-                            target.setAlpha(0f);
-                            target.animate().alpha(1f).setDuration(v3MotionEnabled()?480:0).start();
-                        }
-                    });
-                }
-            } catch (IOException | RuntimeException unavailable) {
-                android.util.Log.w("Postlain", "Artwork unavailable", unavailable);
-            }
-        });
-    }
+    void loadCover(ImageView target, String source, int width, boolean fade) { HomeScreen.loadCover(this, target, source, width, fade); }
 
     @Override protected void onPause(){if(homeAudio!=null)homeAudio.setAmbient(false);super.onPause();}
     @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&"HOME".equals(tab)&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);}
@@ -610,85 +526,17 @@ public final class MainActivity extends Activity {
         return v;
     }
 
-    void showHomeOptions(ResolveInfo game){
-        if(game==null)return;selected=game;openHomeOverlay();
-        LinearLayout sheet=homeSheet(game.loadLabel(getPackageManager()).toString(),820);
-        homeAction(sheet,"▶  Play","Launch this Android title",()->{closeHomeOverlay();launch(game);});
-        homeAction(sheet,"▣  Change artwork","Choose a local image",()->{closeHomeOverlay();chooseHeroArtwork();});
-        homeAction(sheet,"◇  Game Hub","Details and library management",()->{closeHomeOverlay();showGameDetails(game);});
-        homeAction(sheet,"○  Back","Close options",this::closeHomeOverlay);
-        View first=firstFocusable(sheet);if(first!=null)first.requestFocus();
-    }
-    void openHomeOverlay(){
-        if(quickOpen)closeHomeOverlay();
-        quickReturn=getCurrentFocus();quickOpen=true;
-        stage.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        nav.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        overlayHost.removeAllViews();overlayHost.setVisibility(View.VISIBLE);
-        View dim=new View(this);dim.setBackgroundColor(0xba050a16);
-        overlayHost.addView(dim,new FrameLayout.LayoutParams(-1,-1));
-        dim.setOnClickListener(v->closeHomeOverlay());
-    }
-    void closeHomeOverlay(){
-        if(!quickOpen)return;
-        overlayHost.removeAllViews();overlayHost.setVisibility(View.GONE);quickOpen=false;
-        stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if(quickReturn!=null&&quickReturn.isAttachedToWindow())quickReturn.requestFocus();
-        quickReturn=null;
-    }
-    LinearLayout homeSheet(String title,int w){
-        LinearLayout sheet=new LinearLayout(this);sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setPadding(ux(40),uy(20),ux(40),uy(24));
-        sheet.setBackground(v3Glass(0xec3c5371,0xf80c1729,0x8898bce5,24));
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(ux(w),-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        lp.bottomMargin=uy(80);overlayHost.addView(sheet,lp);
-        TextView heading=cinematicText(title,32,true);
-        sheet.addView(heading,new LinearLayout.LayoutParams(-1,uy(73)));
-        sheet.setTranslationY(uy(400));sheet.animate().translationY(0).setDuration(v3MotionEnabled()?380:0).start();
-        return sheet;
-    }
-    void homeAction(LinearLayout parent,String title,String subtitle,Runnable action){
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(ux(17),0,ux(12),0);
-        row.setBackground(v3Glass(0x19384b69,0x17121c30,0,11));
-        TextView label=cinematicText(title,26,true);row.addView(label,new LinearLayout.LayoutParams(-1,uy(38)));
-        TextView detail=cinematicText(subtitle,19,false);detail.setTextColor(0xffb0c3da);
-        row.addView(detail,new LinearLayout.LayoutParams(-1,uy(30)));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(80));lp.bottomMargin=uy(6);parent.addView(row,lp);
-        row.setFocusable(true);row.setClickable(true);
-        row.setOnClickListener(v->{cue(1);action.run();});
-        row.setOnFocusChangeListener((v,f)->{if(f)cue(0);row.setBackground(v3Glass(f?0x9c607ba3:0x19384b69,0x17121c30,f?0xffd5eaff:0,11));});
-    }
-    void showGameDetails(ResolveInfo game){
-        if(game==null)return;selected=game;openHomeOverlay();
-        LinearLayout sheet=homeSheet("GAME HUB",1080);
-        LinearLayout titleRow=new LinearLayout(this);titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        sheet.addView(titleRow,new LinearLayout.LayoutParams(-1,uy(98)));
-        ImageView icon=new ImageView(this);icon.setImageDrawable(game.loadIcon(getPackageManager()));
-        titleRow.addView(icon,new LinearLayout.LayoutParams(uy(72),uy(72)));
-        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams labelLp=new LinearLayout.LayoutParams(0,-1,1);labelLp.leftMargin=ux(20);
-        titleRow.addView(labels,labelLp);
-        TextView title=cinematicText(game.loadLabel(getPackageManager()).toString(),31,true);
-        labels.addView(title,new LinearLayout.LayoutParams(-1,uy(50)));
-        long last=getPreferences(MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0);
-        String recent=last==0?"Never launched through POSTLAIN":
-            ("Last opened "+new java.text.SimpleDateFormat("dd MMM yyyy",java.util.Locale.getDefault()).format(new java.util.Date(last)));
-        TextView time=cinematicText(recent,19,false);time.setTextColor(0xffabc4dc);
-        labels.addView(time,new LinearLayout.LayoutParams(-1,uy(30)));
-        homeAction(sheet,"▶  Play","Start this installed application",()->{closeHomeOverlay();launch(game);});
-        homeAction(sheet,"▣  Artwork","Import a local cinematic image",()->{closeHomeOverlay();chooseHeroArtwork();});
-        homeAction(sheet,"◇  Graphics and performance","Open real device diagnostics and limitations",()->{closeHomeOverlay();openSystemSection("GAME BOOSTER");});
-        homeAction(sheet,"−  Remove from Library","Does not uninstall the application",()->{
-            String pkg=game.activityInfo.packageName;selectedPackages.remove(pkg);persistSelectedApps();
-            if(pkg.equals(getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","")))
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("focused_game").apply();
-            selected=null;closeHomeOverlay();showTab(tab);
-        });
-        homeAction(sheet,"○  Back","Return to the collection",this::closeHomeOverlay);
-        View first=firstFocusable(sheet);if(first!=null)first.requestFocus();
-    }
+    void showHomeOptions(ResolveInfo game) { HomeScreen.showHomeOptions(this, game); }
+
+    void openHomeOverlay() { HomeScreen.openHomeOverlay(this); }
+
+    void closeHomeOverlay() { HomeScreen.closeHomeOverlay(this); }
+
+    LinearLayout homeSheet(String title,int w) { return HomeScreen.homeSheet(this, title, w); }
+
+    void homeAction(LinearLayout parent,String title,String subtitle,Runnable action) { HomeScreen.homeAction(this, parent, title, subtitle, action); }
+
+    void showGameDetails(ResolveInfo game) { HomeScreen.showGameDetails(this, game); }
     void launch(ResolveInfo a){
         try{Intent i=new Intent(Intent.ACTION_MAIN);i.addCategory(Intent.CATEGORY_LAUNCHER);i.setClassName(a.activityInfo.packageName,a.activityInfo.name);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);cue(1);startActivity(i);getPreferences(MODE_PRIVATE).edit().putLong("played_"+a.activityInfo.packageName,System.currentTimeMillis()).apply();}catch(android.content.ActivityNotFoundException | SecurityException unavailable){Toast.makeText(this,"Game unavailable",Toast.LENGTH_SHORT).show();scanApps();loadSelectedApps();showTab("HOME");}
     }
@@ -713,117 +561,27 @@ public final class MainActivity extends Activity {
     static final int REQUEST_MEDIA_TREE=4102;
     final java.util.concurrent.ExecutorService cinemaWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     void cinema(){ CinemaScreen.render(this); }
-    void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth){
-        if(depth>5||result.size()>=400)return;
-        androidx.documentfile.provider.DocumentFile parent=androidx.documentfile.provider.DocumentFile.fromTreeUri(this,folder);
-        if(parent==null)return;
-        collectVideosRecursive(parent,result,0);
-    }
-    void collectVideosRecursive(androidx.documentfile.provider.DocumentFile parent,List<android.net.Uri> result,int depth){
-        if(depth>5||result.size()>=400)return;
-        for(androidx.documentfile.provider.DocumentFile file:parent.listFiles()){
-            if(result.size()>=400)break;
-            if(file.isDirectory())collectVideosRecursive(file,result,depth+1);
-            else if(file.isFile()){
-                String mime=file.getType();String name=file.getName();
-                if((mime!=null&&mime.startsWith("video/"))||(name!=null&&name.toLowerCase(Locale.ROOT).matches(".*[.](mp4|mkv|webm|avi|mov|m4v)")))result.add(file.getUri());
-            }
-        }
-    }
-    String mediaName(android.net.Uri uri){
-        String text=uri.getLastPathSegment();if(text==null)return "Video";
-        int slash=text.lastIndexOf('/');return slash>=0?text.substring(slash+1):text;
-    }
+
+    void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth) { CinemaScreen.collectVideos(this, folder, result, depth); }
+
+    void collectVideosRecursive(androidx.documentfile.provider.DocumentFile parent,List<android.net.Uri> result,int depth) { CinemaScreen.collectVideosRecursive(this, parent, result, depth); }
+
+    String mediaName(android.net.Uri uri) { return CinemaScreen.mediaName(this, uri); }
     android.widget.VideoView cinemaVideo;
     Runnable cinemaTicker;
     TextView cinemaPause;
-    void cinemaTogglePlayback(){
-        if(cinemaVideo==null)return;
-        if(cinemaVideo.isPlaying()){cinemaVideo.pause();if(cinemaPause!=null)cinemaPause.setText("▶ Play");}
-        else{cinemaVideo.start();if(cinemaPause!=null)cinemaPause.setText("Ⅱ Pause");}
-        cue(1);
-    }
-    void cinemaSeek(int offsetMs){
-        if(cinemaVideo==null)return;
-        int duration=cinemaVideo.getDuration();
-        int target=cinemaVideo.getCurrentPosition()+offsetMs;
-        if(duration>0)target=Math.min(duration,target);
-        cinemaVideo.seekTo(Math.max(0,target));cue(0);
-    }
-    String videoTime(int ms){
-        int seconds=Math.max(0,ms/1000);
-        return String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);
-    }
-    void playMedia(android.net.Uri uri){
-        cue(1);
-        FrameLayout player=new FrameLayout(this);player.setBackgroundColor(0xff02050b);
-        VideoView video=new VideoView(this);cinemaVideo=video;
-        player.addView(video,new FrameLayout.LayoutParams(-1,-1));
-        View dim=new View(this);
-        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-            new int[]{0xd5020b16,0x00020b16}));
-        FrameLayout.LayoutParams dimLp=new FrameLayout.LayoutParams(-1,uy(260),Gravity.BOTTOM);
-        player.addView(dim,dimLp);
-        TextView back=v3Action("○ Back",false);
-        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(ux(210),uy(69),Gravity.TOP|Gravity.LEFT);
-        bp.leftMargin=ux(62);bp.topMargin=uy(43);player.addView(back,bp);
-        back.setOnClickListener(v->showTab("CINEMA"));
-        LinearLayout controls=new LinearLayout(this);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.setPadding(ux(16),0,ux(16),0);
-        controls.setBackground(v3Glass(0x70556f8b,0x98212e42,0x5596b0cc,18));
-        FrameLayout.LayoutParams controlsLp=new FrameLayout.LayoutParams(ux(1080),uy(110),
-            Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        controlsLp.bottomMargin=uy(103);player.addView(controls,controlsLp);
-        TextView reverse=v3Action("−10s",false);
-        cinemaPause=v3Action("Ⅱ Pause",true);
-        TextView forward=v3Action("+10s",false);
-        LinearLayout.LayoutParams keySize=new LinearLayout.LayoutParams(ux(175),uy(70));
-        controls.addView(reverse,keySize);
-        LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(ux(185),uy(70));
-        pp.leftMargin=ux(12);controls.addView(cinemaPause,pp);
-        LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(ux(175),uy(70));
-        fp.leftMargin=ux(12);controls.addView(forward,fp);
-        reverse.setOnClickListener(v->cinemaSeek(-10000));
-        forward.setOnClickListener(v->cinemaSeek(10000));
-        cinemaPause.setOnClickListener(v->cinemaTogglePlayback());
-        TextView time=cinematicText("0:00 / 0:00",25,false);
-        time.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        controls.addView(time,new LinearLayout.LayoutParams(0,-1,1f));
-        for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
-        stage.animate().cancel();stage.setAlpha(1f);stage.removeAllViews();
-        stage.addView(player,new FrameLayout.LayoutParams(-1,-1));
-        if(cinemaTicker!=null)handler.removeCallbacks(cinemaTicker);
-        cinemaTicker=new Runnable(){
-            @Override public void run(){
-                if(cinemaVideo!=video||isFinishing()||isDestroyed())return;
-                time.setText(videoTime(video.getCurrentPosition())+" / "+videoTime(video.getDuration()));
-                handler.postDelayed(this,750);
-            }
-        };
-        handler.post(cinemaTicker);
-        try{
-            video.setOnPreparedListener(mp->{mp.setLooping(false);video.start();cinemaPause.setText("Ⅱ Pause");});
-            video.setOnCompletionListener(mp->cinemaPause.setText("▶ Replay"));
-            video.setOnErrorListener((mp,what,extra)->{
-                showInfo("Cinema","The selected video could not be decoded on this device.");
-                return true;
-            });
-            video.setVideoURI(uri);
-            cinemaPause.requestFocus();
-        }catch(Exception unavailable){
-            showTab("CINEMA");
-            showInfo("Cinema","Unable to open this video.");
-        }
-    }
-    Set<String> getMediaSources(){
-        return new LinkedHashSet<>(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("media_tree_uris",Collections.emptySet()));
-    }
-    void openMediaFolderPicker(){
-        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try{startActivityForResult(intent,REQUEST_MEDIA_TREE);}catch(Exception e){android.widget.Toast.makeText(this,"Folder picker unavailable",android.widget.Toast.LENGTH_SHORT).show();}
-    }
+
+    void cinemaTogglePlayback() { CinemaScreen.cinemaTogglePlayback(this); }
+
+    void cinemaSeek(int offsetMs) { CinemaScreen.cinemaSeek(this, offsetMs); }
+
+    String videoTime(int ms) { return CinemaScreen.videoTime(this, ms); }
+
+    void playMedia(android.net.Uri uri) { CinemaScreen.playMedia(this, uri); }
+
+    Set<String> getMediaSources() { return CinemaScreen.getMediaSources(this); }
+
+    void openMediaFolderPicker() { CinemaScreen.openMediaFolderPicker(this); }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==REQUEST_HERO_ART&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
@@ -864,163 +622,29 @@ public final class MainActivity extends Activity {
 
     
     void system(){ SystemScreen.render(this); }
-    void v3SystemRight(LinearLayout right,String category){
-        right.removeAllViews();
-        
-        if("Appearance".equals(category)){
-            v3Option(right,"Interface scale",Math.round(getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%","Adjust legibility for this display",this::showScaleChoices);
-            v3Toggle(right,"Background motion","Slow animated glass gradient","background_motion",true);
-            v3Option(right,"Artwork transitions","SMOOTH","Crossfade and focus easing",()->showInfo("ARTWORK","Artwork crossfade is enabled."));
-            v3Toggle(right,"Reduce motion","Lower visual motion intensity","reduce_motion",false);
-        }else if("Audio".equals(category)){
-            v3Toggle(right,"Startup audio","Soft original console chime","startup_sound",true);
-            v3Toggle(right,"Navigation sound","Quiet focus and confirm cues","ui_sound",true);
-        }else if("Controllers".equals(category)){
-            v3Option(right,"Connected devices","VIEW","Check Bluetooth or USB controller input",()->openSystemSection("CONTROLLER"));
-            v3Option(right,"Button mapping","VIEW","D-pad / stick, A / Cross, B / Circle",()->openSystemSection("CONTROLLER"));
-        }else if("Game library".equals(category)){
-            v3Option(right,"Manage installed games","OPEN","Choose which applications appear here",this::showAndroidAppPicker);
-            v3Option(right,"Change game artwork","OPEN","Assign your own high-quality cover imagery",()->showTab("HOME"));
-            v3Option(right,"Media folders","MANAGE","Grant access to local video folders",()->openSystemSection("MEDIA SOURCES"));
-        }else if("Device".equals(category)){
-            v3Option(right,"Phone launcher","SWITCH","Switch to portrait Android mode",()->phoneMode(true));
-            v3Option(right,"Default home","OPEN","Choose the Android home app",()->startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
-            v3Option(right,"Display mode","VIEW","Current mode and display capabilities",()->openSystemSection("DISPLAY"));
-        }else {
-            v3Option(right,"3D benchmark","STOCK VULKAN","Device graphics testing",()->benchmark(false));
-            v3Option(right,"Private PanVK","EXPERIMENTAL","Attempt driver diagnostic, not guaranteed game support",()->benchmark(true));
-            v3Option(right,"Frame timing","VIEW","Console UI rendering statistics",this::showTimings);
-            v3Option(right,"Graphics report","DETAILS","Inspect GPU, driver and renderer",()->openSystemSection("GRAPHICS & ENGINE"));
-        }
-    }
+
+    void v3SystemRight(LinearLayout right,String category) { SystemScreen.v3SystemRight(this, right, category); }
 
     final long[] frames=new long[1800];
     int frameCount;
     int lateFrames;
-    void showTimings(){
-        int count=Math.min(frameCount,frames.length);
-        if(count==0){showInfo("Performance","No frames captured yet");return;}
-        long[] sorted=Arrays.copyOf(frames,count);
-        Arrays.sort(sorted);
-        showInfo("Performance",String.format(Locale.ROOT,
-                "Last %d frames · p95 %.1f ms\n%d late frames in this session",count,
-                sorted[(int)Math.ceil(count*.95)-1]/1e6,lateFrames));
-    }
-    void openSystemSection(String section){systemSection=section;showTab("SYSTEM");}
-    void systemDetail(){
-        FrameLayout scene=new FrameLayout(this);
-        stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        v3GlassBackdrop(scene,true);
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(ux(98),uy(123),ux(125),uy(112));
-        scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView back=cinematicText("‹  Back to System",23,false);
-        back.setTextColor(0xffc5dcf3);back.setFocusable(true);back.setClickable(true);
-        back.setOnClickListener(v->{systemSection="";showTab("SYSTEM");});
-        back.setOnFocusChangeListener((v,focus)->{if(focus)cue(0);back.setTextColor(focus?Color.WHITE:0xffc5dcf3);});
-        page.addView(back,new LinearLayout.LayoutParams(-1,uy(68)));
-        TextView title=cinematicText(systemSection,48,false);
-        page.addView(title,new LinearLayout.LayoutParams(-1,uy(103)));
-        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
-        scroll.setClipToPadding(false);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(body);
-        if("PERSONALIZATION".equals(systemSection)){
-            settingRow(body,"INTERFACE SIZE","Choose a scale that fits the display",()->showScaleChoices());
-            settingRow(body,"GAME ARTWORK","Assign title artwork from HOME",()->{systemSection="";showTab("HOME");});
-        }else if("DISPLAY".equals(systemSection)){
-            TextView note=text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(this),11,MUTED,false);
-            note.setPadding(0,dp(8),0,dp(18));body.addView(note);
-            settingRow(body,"INTERFACE SCALE","Current: "+Math.round(getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",this::showScaleChoices);
-            settingRow(body,"FULLSCREEN","Immersive fullscreen is active for the console",()->showInfo("FULLSCREEN","Android immersive fullscreen is already enabled for KL7 Console."));
-        }else if("AUDIO".equals(systemSection)){
-            boolean ui=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true);
-            settingRow(body,"Navigation sounds",ui?"On":"Off",()->{
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("ui_sound",!ui).apply();
-                showTab("SYSTEM");
-            });
-            boolean enabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true);
-            settingRow(body,"STARTUP SOUND",enabled?"ON  •  plays during the welcome sequence":"OFF  •  welcome sequence is silent",()->{
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply();
-                systemSection="AUDIO";showTab("SYSTEM");
-            });
-        }else if("CONTROLLER".equals(systemSection)){
-            int[] ids=android.view.InputDevice.getDeviceIds();
-            if(ids.length==0){TextView empty=text("No external controller detected. Connect a Bluetooth or USB controller and return here.",12,MUTED,false);empty.setPadding(0,dp(12),0,dp(16));body.addView(empty);}
-            for(int id:ids){android.view.InputDevice device=android.view.InputDevice.getDevice(id);if(device!=null){
-                int sources=device.getSources();
-                String type=(sources&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0?"GAME CONTROLLER":"INPUT DEVICE";
-                settingRow(body,device.getName(),type+"  •  "+device.getDescriptor(),()->showInfo(device.getName(),"Input sources: "+device.getSources()+"\nKeyboard type: "+device.getKeyboardType()));
-            }}
-            settingRow(body,"BUTTON MAP","D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",()->showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys."));
-        }else if("ANDROID GAMES".equals(systemSection)){
-            settingRow(body,"MANAGE LIBRARY",selectedPackages.size()+" selected apps",this::showAndroidAppPicker);
-        }else if("MEDIA SOURCES".equals(systemSection)){
-            settingRow(body,"MANAGE FOLDERS",getMediaSources().size()+" authorized folders",this::showMediaSources);
-            settingRow(body,"ADD VIDEO FOLDER","Grant access to a folder using Android's picker",this::openMediaFolderPicker);
-        }else if("GAME BOOSTER".equals(systemSection)){
-            TextView note=text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12,MUTED,false);
-            note.setPadding(0,dp(10),0,dp(16));body.addView(note);
-            settingRow(body,"LAUNCHER MODE","Immersive console shell is active",()->showInfo("LAUNCHER MODE","KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground."));
-        }else if("GRAPHICS & ENGINE".equals(systemSection)){
-            settingRow(body,"3D Benchmark","Stock Vulkan",()->benchmark(false));
-            settingRow(body,"Private PanVK","Experimental driver test",()->benchmark(true));
-            TextView report=text(nativeSystemReport(),10,Color.rgb(190,205,223),false);
-            report.setGravity(Gravity.TOP|Gravity.LEFT);report.setTextIsSelectable(true);
-            report.setPadding(dp(14),dp(14),dp(14),dp(14));
-            report.setBackground(shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5));body.addView(report,new LinearLayout.LayoutParams(-1,-2));
-        }else if("ABOUT POSTLAIN".equals(systemSection)){
-            TextView about=text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,TEXT,false);
-            about.setPadding(0,dp(14),0,dp(14));body.addView(about);
-        }
-    }
-    void showScaleChoices(){
-        String[] labels={"90%  COMPACT","100%  STANDARD","110%  LARGE"};
-        float[] values={.9f,1f,1.1f};float current=getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f);
-        int checked=Math.abs(current-.9f)<.01f?0:(Math.abs(current-1.1f)<.01f?2:1);
-        LinearLayout choices=new LinearLayout(this);choices.setOrientation(LinearLayout.VERTICAL);
-        android.app.Dialog dialog=panel("Interface scale",choices);
-        for(int i=0;i<labels.length;i++){final int which=i;settingRow(choices,labels[i],i==checked?"Selected":"",()->{getSharedPreferences(PREFS,MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();dialog.dismiss();systemSection="";showTab("SYSTEM");});}dialog.show();
-    }
-    void settingRow(LinearLayout parent,String heading,String detail,Runnable action){
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(ux(22),uy(14),ux(20),uy(12));
-        row.setBackground(v3Glass(0x2a7896b7,0x1c13243a,0,13));
-        row.setFocusable(true);row.setClickable(true);
-        TextView title=cinematicText(heading,24,false);
-        row.addView(title,new LinearLayout.LayoutParams(-1,uy(41)));
-        TextView subtitle=cinematicText(detail,17,false);
-        subtitle.setTextColor(0xffadc3d8);row.addView(subtitle,new LinearLayout.LayoutParams(-1,uy(31)));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(100));
-        lp.bottomMargin=uy(9);parent.addView(row,lp);
-        row.setOnClickListener(v->{cue(1);action.run();});
-        row.setOnFocusChangeListener((v,focused)->{
-            if(focused)cue(0);
-            row.setBackground(v3Glass(focused?0x8a7392af:0x2a7896b7,
-                0x1c13243a,focused?0xffbfdfff:0,13));
-        });
-    }
+
+    void showTimings() { SystemScreen.showTimings(this); }
+
+    void openSystemSection(String section) { SystemScreen.openSystemSection(this, section); }
+
+    void systemDetail() { SystemScreen.systemDetail(this); }
+
+    void showScaleChoices() { SystemScreen.showScaleChoices(this); }
+
+    void settingRow(LinearLayout parent,String heading,String detail,Runnable action) { SystemScreen.settingRow(this, parent, heading, detail, action); }
     void showInfo(String title,String message){
         ScrollView scroll=new ScrollView(this);scroll.addView(text(message,14,TEXT,false));panel(title,scroll).show();
     }
-    void showMediaSources(){
-        LinearLayout rows=new LinearLayout(this);rows.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll=new ScrollView(this);scroll.addView(rows);
-        android.app.Dialog dialog=panel("Media folders",scroll);
-        settingRow(rows,"+ Add folder","Choose a local folder",()->{dialog.dismiss();openMediaFolderPicker();});
-        for(String source:getMediaSources()){
-            android.net.Uri uri=android.net.Uri.parse(source);
-            settingRow(rows,uri.getLastPathSegment()==null?"Media folder":uri.getLastPathSegment(),
-                "Remove this folder from Cinema",()->{
-                    Set<String> updated=getMediaSources();updated.remove(source);
-                    getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("media_tree_uris",updated).apply();
-                    try{getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
-                    dialog.dismiss();showTab("CINEMA");
-                });
-        }
-        dialog.show();
-    }
-    LinearLayout systemPanel(){LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);p.setBackground(shape(Color.rgb(8,15,26),Color.rgb(31,48,68),4));return p;}
+
+    void showMediaSources() { SystemScreen.showMediaSources(this); }
+
+    LinearLayout systemPanel() { return SystemScreen.systemPanel(this); }
     void benchmark(boolean privateDriver) {
         if(probeRunning)return;
         LinearLayout body=new LinearLayout(this);

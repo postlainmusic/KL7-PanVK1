@@ -79,4 +79,131 @@ final class CinemaScreen {
         });
     
     }
+
+    static void collectVideos(MainActivity host, android.net.Uri folder,List<android.net.Uri> result,int depth) {
+        if(depth>5||result.size()>=400)return;
+        androidx.documentfile.provider.DocumentFile parent=androidx.documentfile.provider.DocumentFile.fromTreeUri(host,folder);
+        if(parent==null)return;
+        host.collectVideosRecursive(parent,result,0);
+    
+    }
+
+    static void collectVideosRecursive(MainActivity host, androidx.documentfile.provider.DocumentFile parent,List<android.net.Uri> result,int depth) {
+        if(depth>5||result.size()>=400)return;
+        for(androidx.documentfile.provider.DocumentFile file:parent.listFiles()){
+            if(result.size()>=400)break;
+            if(file.isDirectory())host.collectVideosRecursive(file,result,depth+1);
+            else if(file.isFile()){
+                String mime=file.getType();String name=file.getName();
+                if((mime!=null&&mime.startsWith("video/"))||(name!=null&&name.toLowerCase(Locale.ROOT).matches(".*[.](mp4|mkv|webm|avi|mov|m4v)")))result.add(file.getUri());
+            }
+        }
+    
+    }
+
+    static String mediaName(MainActivity host, android.net.Uri uri) {
+        String text=uri.getLastPathSegment();if(text==null)return "Video";
+        int slash=text.lastIndexOf('/');return slash>=0?text.substring(slash+1):text;
+    
+    }
+
+    static void cinemaTogglePlayback(MainActivity host) {
+        if(host.cinemaVideo==null)return;
+        if(host.cinemaVideo.isPlaying()){host.cinemaVideo.pause();if(host.cinemaPause!=null)host.cinemaPause.setText("▶ Play");}
+        else{host.cinemaVideo.start();if(host.cinemaPause!=null)host.cinemaPause.setText("Ⅱ Pause");}
+        host.cue(1);
+    
+    }
+
+    static void cinemaSeek(MainActivity host, int offsetMs) {
+        if(host.cinemaVideo==null)return;
+        int duration=host.cinemaVideo.getDuration();
+        int target=host.cinemaVideo.getCurrentPosition()+offsetMs;
+        if(duration>0)target=Math.min(duration,target);
+        host.cinemaVideo.seekTo(Math.max(0,target));host.cue(0);
+    
+    }
+
+    static String videoTime(MainActivity host, int ms) {
+        int seconds=Math.max(0,ms/1000);
+        return String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);
+    
+    }
+
+    static void playMedia(MainActivity host, android.net.Uri uri) {
+        host.cue(1);
+        FrameLayout player=new FrameLayout(host);player.setBackgroundColor(0xff02050b);
+        VideoView video=new VideoView(host);host.cinemaVideo=video;
+        player.addView(video,new FrameLayout.LayoutParams(-1,-1));
+        View dim=new View(host);
+        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+            new int[]{0xd5020b16,0x00020b16}));
+        FrameLayout.LayoutParams dimLp=new FrameLayout.LayoutParams(-1,host.uy(260),Gravity.BOTTOM);
+        player.addView(dim,dimLp);
+        TextView back=host.v3Action("○ Back",false);
+        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(host.ux(210),host.uy(69),Gravity.TOP|Gravity.LEFT);
+        bp.leftMargin=host.ux(62);bp.topMargin=host.uy(43);player.addView(back,bp);
+        back.setOnClickListener(v->host.showTab("CINEMA"));
+        LinearLayout controls=new LinearLayout(host);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        controls.setPadding(host.ux(16),0,host.ux(16),0);
+        controls.setBackground(host.v3Glass(0x70556f8b,0x98212e42,0x5596b0cc,18));
+        FrameLayout.LayoutParams controlsLp=new FrameLayout.LayoutParams(host.ux(1080),host.uy(110),
+            Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        controlsLp.bottomMargin=host.uy(103);player.addView(controls,controlsLp);
+        TextView reverse=host.v3Action("−10s",false);
+        host.cinemaPause=host.v3Action("Ⅱ Pause",true);
+        TextView forward=host.v3Action("+10s",false);
+        LinearLayout.LayoutParams keySize=new LinearLayout.LayoutParams(host.ux(175),host.uy(70));
+        controls.addView(reverse,keySize);
+        LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(host.ux(185),host.uy(70));
+        pp.leftMargin=host.ux(12);controls.addView(host.cinemaPause,pp);
+        LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(host.ux(175),host.uy(70));
+        fp.leftMargin=host.ux(12);controls.addView(forward,fp);
+        reverse.setOnClickListener(v->host.cinemaSeek(-10000));
+        forward.setOnClickListener(v->host.cinemaSeek(10000));
+        host.cinemaPause.setOnClickListener(v->host.cinemaTogglePlayback());
+        TextView time=host.cinematicText("0:00 / 0:00",25,false);
+        time.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        controls.addView(time,new LinearLayout.LayoutParams(0,-1,1f));
+        for(int i=0;i<host.stage.getChildCount();i++)host.stopGlassRecursive(host.stage.getChildAt(i));
+        host.stage.animate().cancel();host.stage.setAlpha(1f);host.stage.removeAllViews();
+        host.stage.addView(player,new FrameLayout.LayoutParams(-1,-1));
+        if(host.cinemaTicker!=null)host.handler.removeCallbacks(host.cinemaTicker);
+        host.cinemaTicker=new Runnable(){
+            @Override public void run(){
+                if(host.cinemaVideo!=video||host.isFinishing()||host.isDestroyed())return;
+                time.setText(host.videoTime(video.getCurrentPosition())+" / "+host.videoTime(video.getDuration()));
+                host.handler.postDelayed(host,750);
+            }
+        };
+        host.handler.post(host.cinemaTicker);
+        try{
+            video.setOnPreparedListener(mp->{mp.setLooping(false);video.start();host.cinemaPause.setText("Ⅱ Pause");});
+            video.setOnCompletionListener(mp->host.cinemaPause.setText("▶ Replay"));
+            video.setOnErrorListener((mp,what,extra)->{
+                host.showInfo("Cinema","The selected video could not be decoded on this device.");
+                return true;
+            });
+            video.setVideoURI(uri);
+            host.cinemaPause.requestFocus();
+        }catch(Exception unavailable){
+            host.showTab("CINEMA");
+            host.showInfo("Cinema","Unable to open this video.");
+        }
+    
+    }
+
+    static Set<String> getMediaSources(MainActivity host) {
+        return new LinkedHashSet<>(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getStringSet("media_tree_uris",Collections.emptySet()));
+    
+    }
+
+    static void openMediaFolderPicker(MainActivity host) {
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{host.startActivityForResult(intent,host.REQUEST_MEDIA_TREE);}catch(Exception e){android.widget.Toast.makeText(host,"Folder picker unavailable",android.widget.Toast.LENGTH_SHORT).show();}
+    
+    }
+
 }

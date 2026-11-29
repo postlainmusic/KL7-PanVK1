@@ -210,4 +210,161 @@ final class HomeScreen {
         });
     
     }
+
+    static void loadHomeArtwork(MainActivity host, ImageView target,ImageView previous,String source) {
+        Object token=new Object();target.setTag(token);
+        java.util.function.Consumer<Bitmap> display=bitmap->{
+            if(target.getTag()!=token||!target.isAttachedToWindow()||host.isDestroyed())return;
+            target.animate().cancel();previous.animate().cancel();
+            previous.setImageDrawable(target.getDrawable());previous.setAlpha(target.getAlpha());
+            target.setImageBitmap(bitmap);target.setAlpha(0f);
+            long duration=host.v3MotionEnabled()?350:0;
+            target.animate().alpha(1f).setDuration(duration).start();
+            previous.animate().alpha(0f).setDuration(duration).withEndAction(()->{if(target.getTag()==token)previous.setImageDrawable(null);}).start();
+        };
+        String key=source+"@1920";Bitmap cached=host.images.get(key);
+        if(cached!=null){target.post(()->display.accept(cached));return;}
+        host.artworkWorker.execute(()->{
+            try{
+                android.net.Uri uri=android.net.Uri.parse(source);
+                BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+                try(InputStream in=host.getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}
+                o.inJustDecodeBounds=false;o.inSampleSize=1;
+                while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1920)o.inSampleSize*=2;
+                Bitmap b;try(InputStream in=host.getContentResolver().openInputStream(uri)){b=BitmapFactory.decodeStream(in,null,o);}
+                if(b!=null){host.images.put(key,b);host.runOnUiThread(()->display.accept(b));}
+            }catch(IOException|RuntimeException e){android.util.Log.w("Postlain","Home artwork unavailable",e);}
+        });
+    
+    }
+
+    static void loadCover(MainActivity host, ImageView target, String source, int width, boolean fade) {
+        target.setTag(source);
+        String cacheKey=source+"@"+width;
+        Bitmap cached=host.images.get(cacheKey);
+        if(cached!=null){target.setScaleType(ImageView.ScaleType.CENTER_CROP);target.setImageBitmap(cached);target.animate().cancel();if(fade){target.setAlpha(0f);target.animate().alpha(1f).setDuration(host.v3MotionEnabled()?480:0).start();}else target.setAlpha(1f);return;}
+        host.artworkWorker.execute(() -> {
+            android.net.Uri uri = android.net.Uri.parse(source);
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            try {
+                try (InputStream input = host.getContentResolver().openInputStream(uri)) {
+                    BitmapFactory.decodeStream(input, null, options);
+                }
+                options.inJustDecodeBounds = false;
+                options.inSampleSize = 1;
+                while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > width * 2)
+                    options.inSampleSize *= 2;
+                try (InputStream input = host.getContentResolver().openInputStream(uri)) {
+                    Bitmap bitmap = BitmapFactory.decodeStream(input, null, options);
+                    if (bitmap == null) return;
+                    host.images.put(cacheKey,bitmap);
+                    host.runOnUiThread(() -> {
+                        if (!source.equals(target.getTag()) || host.isDestroyed()) return;
+                        target.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        target.setImageBitmap(bitmap);
+                        if (fade) {
+                            target.setAlpha(0f);
+                            target.animate().alpha(1f).setDuration(host.v3MotionEnabled()?480:0).start();
+                        }
+                    });
+                }
+            } catch (IOException | RuntimeException unavailable) {
+                android.util.Log.w("Postlain", "Artwork unavailable", unavailable);
+            }
+        });
+    
+    }
+
+    static void showHomeOptions(MainActivity host, ResolveInfo game) {
+        if(game==null)return;host.selected=game;host.openHomeOverlay();
+        LinearLayout sheet=host.homeSheet(game.loadLabel(host.getPackageManager()).toString(),820);
+        host.homeAction(sheet,"▶  Play","Launch this Android title",()->{host.closeHomeOverlay();host.launch(game);});
+        host.homeAction(sheet,"▣  Change artwork","Choose a local image",()->{host.closeHomeOverlay();host.chooseHeroArtwork();});
+        host.homeAction(sheet,"◇  Game Hub","Details and library management",()->{host.closeHomeOverlay();host.showGameDetails(game);});
+        host.homeAction(sheet,"○  Back","Close options",host::closeHomeOverlay);
+        View first=host.firstFocusable(sheet);if(first!=null)first.requestFocus();
+    
+    }
+
+    static void openHomeOverlay(MainActivity host) {
+        if(host.quickOpen)host.closeHomeOverlay();
+        host.quickReturn=host.getCurrentFocus();host.quickOpen=true;
+        host.stage.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        host.nav.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        host.overlayHost.removeAllViews();host.overlayHost.setVisibility(View.VISIBLE);
+        View dim=new View(host);dim.setBackgroundColor(0xba050a16);
+        host.overlayHost.addView(dim,new FrameLayout.LayoutParams(-1,-1));
+        dim.setOnClickListener(v->host.closeHomeOverlay());
+    
+    }
+
+    static void closeHomeOverlay(MainActivity host) {
+        if(!host.quickOpen)return;
+        host.overlayHost.removeAllViews();host.overlayHost.setVisibility(View.GONE);host.quickOpen=false;
+        host.stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        host.nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if(host.quickReturn!=null&&host.quickReturn.isAttachedToWindow())host.quickReturn.requestFocus();
+        host.quickReturn=null;
+    
+    }
+
+    static LinearLayout homeSheet(MainActivity host, String title,int w) {
+        LinearLayout sheet=new LinearLayout(host);sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(host.ux(40),host.uy(20),host.ux(40),host.uy(24));
+        sheet.setBackground(host.v3Glass(0xec3c5371,0xf80c1729,0x8898bce5,24));
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(host.ux(w),-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin=host.uy(80);host.overlayHost.addView(sheet,lp);
+        TextView heading=host.cinematicText(title,32,true);
+        sheet.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(73)));
+        sheet.setTranslationY(host.uy(400));sheet.animate().translationY(0).setDuration(host.v3MotionEnabled()?380:0).start();
+        return sheet;
+    
+    }
+
+    static void homeAction(MainActivity host, LinearLayout parent,String title,String subtitle,Runnable action) {
+        LinearLayout row=new LinearLayout(host);row.setOrientation(LinearLayout.VERTICAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(host.ux(17),0,host.ux(12),0);
+        row.setBackground(host.v3Glass(0x19384b69,0x17121c30,0,11));
+        TextView label=host.cinematicText(title,26,true);row.addView(label,new LinearLayout.LayoutParams(-1,host.uy(38)));
+        TextView detail=host.cinematicText(subtitle,19,false);detail.setTextColor(0xffb0c3da);
+        row.addView(detail,new LinearLayout.LayoutParams(-1,host.uy(30)));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(80));lp.bottomMargin=host.uy(6);parent.addView(row,lp);
+        row.setFocusable(true);row.setClickable(true);
+        row.setOnClickListener(v->{host.cue(1);action.run();});
+        row.setOnFocusChangeListener((v,f)->{if(f)host.cue(0);row.setBackground(host.v3Glass(f?0x9c607ba3:0x19384b69,0x17121c30,f?0xffd5eaff:0,11));});
+    
+    }
+
+    static void showGameDetails(MainActivity host, ResolveInfo game) {
+        if(game==null)return;host.selected=game;host.openHomeOverlay();
+        LinearLayout sheet=host.homeSheet("GAME HUB",1080);
+        LinearLayout titleRow=new LinearLayout(host);titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        sheet.addView(titleRow,new LinearLayout.LayoutParams(-1,host.uy(98)));
+        ImageView icon=new ImageView(host);icon.setImageDrawable(game.loadIcon(host.getPackageManager()));
+        titleRow.addView(icon,new LinearLayout.LayoutParams(host.uy(72),host.uy(72)));
+        LinearLayout labels=new LinearLayout(host);labels.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams labelLp=new LinearLayout.LayoutParams(0,-1,1);labelLp.leftMargin=host.ux(20);
+        titleRow.addView(labels,labelLp);
+        TextView title=host.cinematicText(game.loadLabel(host.getPackageManager()).toString(),31,true);
+        labels.addView(title,new LinearLayout.LayoutParams(-1,host.uy(50)));
+        long last=host.getPreferences(host.MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0);
+        String recent=last==0?"Never launched through POSTLAIN":
+            ("Last opened "+new java.text.SimpleDateFormat("dd MMM yyyy",java.util.Locale.getDefault()).format(new java.util.Date(last)));
+        TextView time=host.cinematicText(recent,19,false);time.setTextColor(0xffabc4dc);
+        labels.addView(time,new LinearLayout.LayoutParams(-1,host.uy(30)));
+        host.homeAction(sheet,"▶  Play","Start this installed application",()->{host.closeHomeOverlay();host.launch(game);});
+        host.homeAction(sheet,"▣  Artwork","Import a local cinematic image",()->{host.closeHomeOverlay();host.chooseHeroArtwork();});
+        host.homeAction(sheet,"◇  Graphics and performance","Open real device diagnostics and limitations",()->{host.closeHomeOverlay();host.openSystemSection("GAME BOOSTER");});
+        host.homeAction(sheet,"−  Remove from Library","Does not uninstall the application",()->{
+            String pkg=game.activityInfo.packageName;host.selectedPackages.remove(pkg);host.persistSelectedApps();
+            if(pkg.equals(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("focused_game","")))
+                host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().remove("focused_game").apply();
+            host.selected=null;host.closeHomeOverlay();host.showTab(host.tab);
+        });
+        host.homeAction(sheet,"○  Back","Return to the collection",host::closeHomeOverlay);
+        View first=host.firstFocusable(sheet);if(first!=null)first.requestFocus();
+    
+    }
+
 }
