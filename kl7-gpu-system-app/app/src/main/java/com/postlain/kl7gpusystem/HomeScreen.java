@@ -153,7 +153,7 @@ final class HomeScreen {
             card.setOnFocusChangeListener((view,focused)->{
                 if(!focused)return;
                 host.cue(0);host.selected=game;
-                base.setAccent(host.ambientColor(iconDrawable));atmosphere.setAccent(host.ambientColor(iconDrawable));
+                host.mainBackground.base.setAccent(host.ambientColor(iconDrawable));host.mainBackground.atmosphere.setAccent(host.ambientColor(iconDrawable));
                 generatedArtwork.setGame(iconDrawable,tint,false);
                 title.setText(game.loadLabel(host.getPackageManager()));
                 meta.setText("ANDROID  ·  "+(host.isGame(game)?"GAME":"APPLICATION"));
