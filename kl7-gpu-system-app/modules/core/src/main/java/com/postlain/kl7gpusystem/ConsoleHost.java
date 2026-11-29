@@ -237,6 +237,16 @@ public abstract class ConsoleHost extends Activity {
         }
         if(header!=null)header.setVisibility("PLAYBACK".equals(context)?View.GONE:View.VISIBLE);
     }
+    /** Reveal the same console header/footer only while player OSD is active. */
+    void cinemaPlaybackChrome(boolean visible){
+        if(!"CINEMA".equals(tab))return;
+        if(homeFooter instanceof TextView){
+            TextView prompts=(TextView)homeFooter;
+            prompts.setText(PROMPT_PLAYBACK);
+            prompts.setVisibility(visible?View.VISIBLE:View.GONE);
+        }
+        if(header!=null)header.setVisibility(visible?View.VISIBLE:View.GONE);
+    }
     MainBackground mainBackground;
     ConsoleTabTransition tabTransition;
     View header, homeFooter;
@@ -635,6 +645,7 @@ public abstract class ConsoleHost extends Activity {
 
     abstract String mediaName(android.net.Uri uri);
     // Cinema player engine lives in the cinema module; core never holds VideoView.
+    boolean cinemaBrowseInput(int key){return false;}
     abstract boolean cinemaPlayerActive();
     abstract boolean cinemaPlayerInput(int key);
     abstract void cinemaPlayerRelease();
@@ -913,6 +924,8 @@ public abstract class ConsoleHost extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         if(WelcomeExperience.handleKey(event))return true;
         if(event.getAction()==KeyEvent.ACTION_DOWN&&cinemaPlayerActive()&&cinemaPlayerInput(event.getKeyCode()))return true;
+        if(event.getAction()==KeyEvent.ACTION_DOWN&&"CINEMA".equals(tab)&&
+            !cinemaPlayerActive()&&cinemaBrowseInput(event.getKeyCode()))return true;
         if(event.getAction()==KeyEvent.ACTION_DOWN && !getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
             int key=event.getKeyCode();
             if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT
