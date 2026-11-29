@@ -88,45 +88,53 @@ public final class MainActivity extends Activity {
         return result;
     }
     private ResolveInfo firstGame(){List<ResolveInfo> chosen=selectedApps();return chosen.isEmpty()?null:chosen.get(0);}
-    private void showAndroidAppPicker() {
+    private void showAndroidAppPicker(){
         scanApps();
-        LinearLayout choices = new LinearLayout(this);
-        choices.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(choices);
-        android.app.Dialog picker = panel("Add game", scroll);
-        for (ResolveInfo game : apps) {
-            String pkg = game.activityInfo.packageName;
-            if (selectedPackages.contains(pkg)) continue;
-            settingRow(choices, game.loadLabel(getPackageManager()).toString(), pkg, () -> {
-                selectedPackages.add(pkg);
-                persistSelectedApps();
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("focused_game", pkg).apply();
-                picker.dismiss();
-                showTab("HOME");
-            });
+        LinearLayout choices=new LinearLayout(this);choices.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(choices);
+        android.app.Dialog picker=panel("Choose applications",scroll);
+        for(ResolveInfo game:apps){
+            String pkg=game.activityInfo.packageName;
+            if(selectedPackages.contains(pkg))continue;
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(10),dp(6),dp(10),dp(6));row.setFocusable(true);
+            row.setBackground(v3Glass(0x303d5673,0x14121e32,0,9));
+            ImageView icon=new ImageView(this);icon.setImageDrawable(game.loadIcon(getPackageManager()));
+            row.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
+            TextView name=text(game.loadLabel(getPackageManager()).toString(),14,TEXT,false);
+            LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-1,1);np.leftMargin=dp(17);row.addView(name,np);
+            TextView plus=text("+",20,ACCENT,true);row.addView(plus);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(63));lp.bottomMargin=dp(7);choices.addView(row,lp);
+            row.setOnClickListener(v->{cue(1);selectedPackages.add(pkg);persistSelectedApps();
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
+                picker.dismiss();showTab("LIBRARY");});
+            row.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);
+                row.setBackground(v3Glass(focused?0x9b738aa6:0x303d5673,0x14121e32,focused?ACCENT:0,9));});
         }
-        if (choices.getChildCount()==0) choices.addView(text("All available apps are in your library",14,TEXT,false));
+        if(choices.getChildCount()==0)choices.addView(text("Every available application is already added.",14,TEXT,false));
         picker.show();
     }
 
     private android.app.Dialog panel(String heading, View content) {
-        android.app.Dialog dialog = new android.app.Dialog(this);
+        android.app.Dialog dialog=new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(18),dp(12),dp(18),dp(12));
-        body.setBackground(shape(0xff112133,0xff52677a,10));
-        TextView title = text(heading,18,TEXT,true);
-        body.addView(title);
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(24),dp(18),dp(24),dp(18));
+        body.setBackground(v3Glass(0xff27374b,0xff0c1627,0xff93b4d2,18));
+        TextView title=text(heading,20,Color.WHITE,false);
+        body.addView(title,new LinearLayout.LayoutParams(-1,dp(45)));
         body.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        TextView close = heroAction("Close",false);
-        body.addView(close);
-        close.setOnClickListener(v -> dialog.dismiss());
+        TextView close=v3Action("○  Close",false);
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(160),dp(43));
+        cp.gravity=Gravity.RIGHT;cp.topMargin=dp(12);body.addView(close,cp);
+        close.setOnClickListener(v->{cue(2);dialog.dismiss();});
         dialog.setContentView(body);
         dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        dialog.getWindow().setLayout(Math.min(dp(460), getResources().getDisplayMetrics().widthPixels),
-                Math.round(getResources().getDisplayMetrics().heightPixels*.84f));
+        dialog.setOnShowListener(d->{
+            Window window=dialog.getWindow();if(window!=null)window.setLayout(
+                Math.min(dp(680),Math.round(getResources().getDisplayMetrics().widthPixels*.78f)),
+                Math.round(getResources().getDisplayMetrics().heightPixels*.82f));
+        });
         return dialog;
     }
 
@@ -302,7 +310,7 @@ public final class MainActivity extends Activity {
         LinearLayout item=new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setPadding(dp(18),dp(12),dp(14),dp(11));
-        item.setBackground(v3Glass(0x1b9cbfe3,0x0a101c30,0,5));
+        item.setBackground(v3Glass(0x304d6179,0x10101b2c,0,12));
         LinearLayout top=new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         item.addView(top);
@@ -329,6 +337,7 @@ public final class MainActivity extends Activity {
     }
     private String v3SystemCategory="Appearance";
     private void showTab(String name){
+        if(!name.equals(tab))cue(1);
         tab=name;quickOpen=false;buildNav();
         stage.removeAllViews();
         stage.setPadding(0,0,0,0);
@@ -758,7 +767,7 @@ public final class MainActivity extends Activity {
         title.setPadding(dp(10),0,0,dp(15));
         
         if("Appearance".equals(category)){
-            v3Option(right,"Interface scale","100%","Adjust legibility for this display",this::showScaleChoices);
+            v3Option(right,"Interface scale",Math.round(getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%","Adjust legibility for this display",this::showScaleChoices);
             v3Toggle(right,"Background motion","Slow animated glass gradient","background_motion",true);
             v3Option(right,"Artwork transitions","SMOOTH","Crossfade and focus easing",()->showInfo("ARTWORK","Animated artwork transitions are enabled."));
             v3Toggle(right,"Reduce motion","Lower visual motion intensity","reduce_motion",false);
@@ -877,16 +886,21 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.addView(text(message,14,TEXT,false));panel(title,scroll).show();
     }
     private void showMediaSources(){
-        List<String> uris=new ArrayList<>(getMediaSources());
-        String[] labels=new String[uris.size()+1];labels[0]="+ Add folder";
-        for(int i=0;i<uris.size();i++)labels[i+1]=android.net.Uri.parse(uris.get(i)).getLastPathSegment();
-        new android.app.AlertDialog.Builder(this).setTitle("MEDIA SOURCES")
-            .setItems(labels,(d,which)->{if(which==0){openMediaFolderPicker();return;}
-                String uri=uris.get(which-1);Set<String> updated=getMediaSources();updated.remove(uri);
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("media_tree_uris",updated).apply();
-                try{getContentResolver().releasePersistableUriPermission(android.net.Uri.parse(uri),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
-                showTab("SYSTEM");
-            }).setNegativeButton("CLOSE",null).show();
+        LinearLayout rows=new LinearLayout(this);rows.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll=new ScrollView(this);scroll.addView(rows);
+        android.app.Dialog dialog=panel("Media folders",scroll);
+        settingRow(rows,"+ Add folder","Choose a local folder",()->{dialog.dismiss();openMediaFolderPicker();});
+        for(String source:getMediaSources()){
+            android.net.Uri uri=android.net.Uri.parse(source);
+            settingRow(rows,uri.getLastPathSegment()==null?"Media folder":uri.getLastPathSegment(),
+                "Remove this folder from Cinema",()->{
+                    Set<String> updated=getMediaSources();updated.remove(source);
+                    getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("media_tree_uris",updated).apply();
+                    try{getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+                    dialog.dismiss();showTab("CINEMA");
+                });
+        }
+        dialog.show();
     }
     private LinearLayout systemPanel(){LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);p.setBackground(shape(Color.rgb(8,15,26),Color.rgb(31,48,68),4));return p;}
     private void benchmark(boolean privateDriver) {
@@ -970,8 +984,7 @@ public final class MainActivity extends Activity {
         if(key==KeyEvent.KEYCODE_BUTTON_B){if(!"HOME".equals(tab)){showTab("HOME");return true;}return super.onKeyDown(key,e);}
         if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null){showGameDetails(selected);return true;}}
         if(key==KeyEvent.KEYCODE_BUTTON_Y){toggleQuick();return true;}
-        if(key==KeyEvent.KEYCODE_BUTTON_L1){showTab("HOME");return true;}
-        if(key==KeyEvent.KEYCODE_BUTTON_R1){showTab("LIBRARY");return true;}
+        
         return super.onKeyDown(key,e);
     }
     private int heldDirection;
@@ -995,14 +1008,15 @@ public final class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event){
-        if(event.getAction()==KeyEvent.ACTION_DOWN){
-            int k=event.getKeyCode();
-            if(event.getRepeatCount()==0 && (k==KeyEvent.KEYCODE_BUTTON_L1||k==KeyEvent.KEYCODE_BUTTON_R1)){String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};int i=java.util.Arrays.asList(tabs).indexOf(tab);cue(1);showTab(tabs[(i+(k==KeyEvent.KEYCODE_BUTTON_R1?1:3))%4]);return true;}
-            if(k==KeyEvent.KEYCODE_BUTTON_B){cue(2);onBackPressed();return true;}
-            if(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT||k==KeyEvent.KEYCODE_DPAD_UP||k==KeyEvent.KEYCODE_DPAD_DOWN){
-                View focused=getCurrentFocus();if(stage!=null && focused==null){stage.requestFocus();return true;}
+        if(event.getAction()==KeyEvent.ACTION_DOWN && !getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
+            int key=event.getKeyCode();
+            if(event.getRepeatCount()==0&&(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)){
+                String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};
+                int i=java.util.Arrays.asList(tabs).indexOf(tab);
+                cue(1);showTab(tabs[(i+(key==KeyEvent.KEYCODE_BUTTON_R1?1:3))%4]);return true;
             }
         }
         return super.dispatchKeyEvent(event);
     }
+
 }
