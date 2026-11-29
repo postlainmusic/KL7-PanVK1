@@ -420,6 +420,8 @@ final class CinemaScreen {
    column.setOnFocusChangeListener((v,focused)->{
     if(focused){
      h.cue(0);chosen[0]=name;
+     h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE).edit()
+        .putString("cinemaLastSelectedPackage",pkg).apply();
      local.setVisibility(isLocal?View.VISIBLE:View.GONE);
      external.setVisibility(isLocal?View.GONE:View.VISIBLE);
      if(!isLocal){
@@ -449,7 +451,11 @@ final class CinemaScreen {
   }
   rail.post(()->{
    if(!rail.isAttachedToWindow()||rail.getChildCount()==0)return;
-   rail.getChildAt(0).requestFocus();
+   String remembered=h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE)
+       .getString("cinemaLastSelectedPackage",MEDIA_APPS[0][1]);
+   View target=focusTargets.get(remembered);
+   if(target==null)target=rail.getChildAt(0);
+   target.requestFocus();
    refresh[0].run();
   });
  }
