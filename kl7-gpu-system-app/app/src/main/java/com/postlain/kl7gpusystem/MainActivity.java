@@ -1126,8 +1126,15 @@ public final class MainActivity extends Activity {
         if(key==KeyEvent.KEYCODE_BACK){if(quickOpen){toggleQuick();return true;}if(!"HOME".equals(tab)){showTab("HOME");return true;}}
         if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER){return super.onKeyDown(key,e);}
         if(key==KeyEvent.KEYCODE_BUTTON_B){if(!"HOME".equals(tab)){showTab("HOME");return true;}return super.onKeyDown(key,e);}
-        if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null){showGameDetails(selected);return true;}}
+        if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null&&"HOME".equals(tab)){showGameDetails(selected);return true;}}
         if(key==KeyEvent.KEYCODE_BUTTON_Y){toggleQuick();return true;}
+        if(key==KeyEvent.KEYCODE_BUTTON_L2||key==KeyEvent.KEYCODE_BUTTON_R2){
+            if("HOME".equals(tab)){
+                View focus=getCurrentFocus();int d=key==KeyEvent.KEYCODE_BUTTON_R2?View.FOCUS_RIGHT:View.FOCUS_LEFT;
+                if(focus!=null){View next=focus.focusSearch(d);if(next!=null)next.requestFocus();}
+                return true;
+            }
+        }
         
         return super.onKeyDown(key,e);
     }
