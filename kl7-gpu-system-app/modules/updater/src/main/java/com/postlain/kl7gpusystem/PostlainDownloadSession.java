@@ -86,11 +86,19 @@ final class PostlainDownloadSession {
   if(apk.isFile()&&expected.equals(checksum(apk)))return apk;
   if(apk.exists()&&!apk.delete())throw new IOException("Cannot clear obsolete APK");
   File part=new File(apk.getParentFile(),apk.getName()+".part");
+  if(part.isFile()&&part.length()>0&&expected.equals(checksum(part))){
+   if(!part.renameTo(apk))throw new IOException("Cannot finalize recovered APK");
+   return apk;
+  }
   if(part.isFile()&&part.length()>MAX_APK&&!part.delete())throw new IOException("Oversized partial APK");
   int checksumRestarts=0;
   Exception last=null;
   for(int attempt=1;attempt<=MAX_ATTEMPTS;attempt++){
    long offset=part.isFile()?part.length():0L;
+   if(offset>0&&expected.equals(checksum(part))){
+    if(!part.renameTo(apk))throw new IOException("Cannot finalize complete partial APK");
+    return apk;
+   }
    long began=SystemClock.elapsedRealtime(),lastUi=0L;
    try(DownloadResponse response=open(url,offset)){
     if(offset>0&&!response.partial){
