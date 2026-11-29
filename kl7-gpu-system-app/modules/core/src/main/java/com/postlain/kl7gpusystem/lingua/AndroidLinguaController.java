@@ -78,6 +78,8 @@ public final class AndroidLinguaController {
         preferences.edit().putString(REGION,tag).apply();
         runtime.notifyChanged();
     }
+    public String formattedNumber(long value){return numberFormat().format(value);}
+    public String formattedDate(long timestampMs){return dateFormat().format(new java.util.Date(timestampMs));}
     public java.text.NumberFormat numberFormat(){return java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag(regionalLocale()));}
     public java.text.DateFormat dateFormat(){return java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM,Locale.forLanguageTag(regionalLocale()));}
     public String mediaAudio(){return preferences.getString(MEDIA_AUDIO,"auto");}
