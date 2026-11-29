@@ -64,10 +64,10 @@ final class HomeScreen {
         scroll.setTag("postlain-home-rail");scroll.setClipChildren(false);scroll.setClipToPadding(false);
         scroll.setHorizontalScrollBarEnabled(false);
         FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,host.uy(405),Gravity.BOTTOM);
-        sp.bottomMargin=host.uy(170);scene.addView(scroll,sp);
+        sp.bottomMargin=host.uy(116);scene.addView(scroll,sp);
         LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.CENTER_VERTICAL);
         rail.setClipChildren(false);rail.setClipToPadding(false);
-        rail.setPadding(host.ux(85),host.uy(40),host.ux(1100),host.uy(40));
+        rail.setPadding(host.ux(104),host.uy(62),host.ux(1100),host.uy(58));
         scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
         HomeCardRenderer.Tile[] tiles=new HomeCardRenderer.Tile[games.size()];
         int initial=0;
@@ -81,8 +81,8 @@ final class HomeScreen {
             final Drawable gameBanner=banner;
             String artwork=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("hero_art_"+pkg,"");
             final int tint=HomeColorEngine.edge(icon);
-            HomeCardRenderer.Tile tile=HomeCardRenderer.build(host,game,icon,banner,artwork,host.ux(390),host.ux(214));
-            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(475),host.ux(285)));
+            HomeCardRenderer.Tile tile=HomeCardRenderer.build(host,game,icon,banner,artwork,host.ux(400),host.uy(220));
+            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(490),host.uy(320)));
             FrameLayout card=tile.card;card.setId(View.generateViewId());card.setNextFocusUpId(play.getId());
             host.homeCards.add(card);
             card.setOnFocusChangeListener((view,focused)->{
