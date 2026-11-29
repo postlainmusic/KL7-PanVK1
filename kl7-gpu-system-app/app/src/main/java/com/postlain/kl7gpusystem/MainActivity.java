@@ -637,6 +637,7 @@ public final class MainActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         if(sounds!=null)sounds.release();
         artworkWorker.shutdownNow();
+        cinemaWorker.shutdownNow();
         super.onDestroy();
     }
 
@@ -875,6 +876,7 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(205),dp(48),Gravity.LEFT|Gravity.TOP);
         bp.leftMargin=dp(30);bp.topMargin=dp(20);player.addView(back,bp);
         back.setOnClickListener(v->{video.stopPlayback();cinemaVideo=null;showTab("CINEMA");});
+        for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         stage.removeAllViews();
         stage.addView(player,new FrameLayout.LayoutParams(-1,-1));
         try{
