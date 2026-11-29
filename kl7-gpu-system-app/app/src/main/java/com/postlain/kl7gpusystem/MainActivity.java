@@ -380,7 +380,6 @@ public final class MainActivity extends Activity {
         startActivityForResult(pick,REQUEST_HERO_ART);
     }
     
-    private final android.util.LruCache<String,Integer> iconEdges=new android.util.LruCache<>(150);
     private int iconEdgeColor(android.graphics.drawable.Drawable icon){
         if(icon==null)return 0xff304356;
         android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(64,64,android.graphics.Bitmap.Config.ARGB_8888);
