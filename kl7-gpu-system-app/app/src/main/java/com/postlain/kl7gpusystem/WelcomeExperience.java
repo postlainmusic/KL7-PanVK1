@@ -128,27 +128,40 @@ public final class WelcomeExperience {
                 phase=Phase.WELCOME;
                 for(View v:new View[]{mark,brand,console,greeting,prompt})
                     v.animate().alpha(1f).setDuration(950).setInterpolator(ease).start();
-                if(sound)audio.confirm();
+                if(sound)audio.chime();
             },3300);
         }
         void enter(){
             if(!alive() || phase!=Phase.WELCOME)return;
-            finished=true;phase=Phase.LEAVING;
+            phase=Phase.LEAVING;
             if(sound){audio.confirm();audio.fadeOut(handler);}
-            try{
-                // MainActivity rebuilds Home while this scene is still visible.
+            scene.setBackgroundColor(Color.BLACK);
+            float h=scene.getHeight();
+            View[] items={prompt,greeting,console,brand,mark};
+            for(int i=0;i<items.length;i++){
+                View v=items[i];v.animate().cancel();
+                v.animate().translationY(i<2?h*.20f:-h*.24f)
+                    .alpha(0f).setStartDelay(i*35L).setDuration(550)
+                    .setInterpolator(ease).start();
+            }
+            mark.animate().scaleX(.90f).scaleY(.90f);
+            android.animation.ValueAnimator exit=android.animation.ValueAnimator.ofFloat(0f,1f);
+            exit.setDuration(780);exit.setInterpolator(ease);
+            exit.addUpdateListener(v->{sky.departure=(Float)v.getAnimatedValue();sky.invalidate();});
+            exit.start();
+            handler.postDelayed(()->{
+                if(!alive())return;
+                finished=true;sky.stop();mark.stop();
                 enterHome.run();
                 ViewGroup host=activity.findViewById(android.R.id.content);
-                if(host==null){cleanup();return;}
-                ViewGroup parent=(ViewGroup)scene.getParent();
-                if(parent!=null)parent.removeView(scene);
-                host.addView(scene,new ViewGroup.LayoutParams(-1,-1));
-                scene.bringToFront();
-                scene.animate().alpha(0f).scaleX(1.012f).scaleY(1.012f)
-                    .setDuration(650).setInterpolator(ease)
-                    .withEndAction(()->{host.removeView(scene);cleanup();}).start();
-            }catch(RuntimeException error){cleanup();throw error;}
-            current.clear();
+                if(host!=null){
+                    View curtain=new View(activity);curtain.setBackgroundColor(Color.BLACK);
+                    host.addView(curtain,new ViewGroup.LayoutParams(-1,-1));
+                    curtain.animate().alpha(0f).setDuration(380).setInterpolator(ease)
+                        .withEndAction(()->host.removeView(curtain)).start();
+                }
+                cleanup();current.clear();
+            },820);
         }
         void cleanup(){sky.stop();mark.stop();audio.stopNow();}
     }
@@ -161,12 +174,13 @@ public final class WelcomeExperience {
         final Paint p=new Paint(3);
         final long begin=SystemClock.uptimeMillis();
         boolean running=true;
+        float departure=0f;
         android.graphics.RuntimeShader shader;
         SilkGlass(Activity a){
             super(a);
             if(android.os.Build.VERSION.SDK_INT>=33)try{
                 shader=new android.graphics.RuntimeShader(
-                    "uniform float2 resolution; uniform float time;"+
+                    "uniform float2 resolution; uniform float time; uniform float departure;"+
                     "float bell(float x,float w){return exp(-x*x/(w*w));}"+
                     "float3 sheet(float2 p,float y,float width,float phase,float3 tint){"+
                     "float d=p.y-y; float q=d/width;"+
@@ -180,19 +194,20 @@ public final class WelcomeExperience {
                     "float y1=0.69+0.13*sin(x*4.5+t*0.7)-0.18*x*x;"+
                     "float y2=0.66+0.23*sin(x*3.2+0.2+t*0.5)-0.25*x*x;"+
                     "float y3=1.13-0.36*x+0.06*sin(x*5.0-t);"+
-                    "c+=sheet(p,y0,0.20,0.0,float3(0.38,0.48,0.98));"+
+                    "y0-=departure*1.3; y1+=departure*1.2; y2+=departure*1.4; y3+=departure*1.5; c+=sheet(p,y0,0.20,0.0,float3(0.38,0.48,0.98));"+
                     "c+=sheet(p,y1,0.19,1.2,float3(0.44,0.40,1.0));"+
                     "c+=sheet(p,y2,0.14,2.2,float3(0.32,0.55,1.0));"+
                     "c+=sheet(p,y3,0.18,3.0,float3(0.48,0.39,0.95));"+
                     "float cross=bell(y1-y2,0.026)*bell(p.y-y1,0.07);"+
                     "c+=float3(0.32,0.37,0.7)*cross;"+
-                    "return half4(half3(clamp(c,0.0,1.0)),1.0);}");
+                    "return half4(half3(clamp(c*(1.0-departure),0.0,1.0)),1.0);}");
             }catch(RuntimeException e){android.util.Log.e("PostlainWelcome","Glass shader",e);}
         }
         void stop(){running=false;}
         @Override protected void onDraw(Canvas c){
             if(getWidth()==0||getHeight()==0)return;
             if(shader!=null){
+                shader.setFloatUniform("departure",departure);
                 shader.setFloatUniform("resolution",getWidth(),getHeight());
                 shader.setFloatUniform("time",(SystemClock.uptimeMillis()-begin)/1000f);
                 p.setShader(shader);
@@ -245,20 +260,39 @@ public final class WelcomeExperience {
         final java.util.ArrayList<MediaPlayer> cues=new java.util.ArrayList<>();
         final Activity activity;
         WelcomeSoundscape(Activity a){activity=a;}
-        java.io.File render(boolean loop) throws java.io.IOException {
-            int rate=44100, n=rate*(loop?8:2);
-            java.io.File file=new java.io.File(activity.getCacheDir(),loop?"welcome-pad-v5.wav":"welcome-chime-v5.wav");
+        java.io.File render(int kind) throws java.io.IOException {
+            boolean loop=kind==0;
+            int rate=44100, seconds=loop?16:kind==1?4:1, n=rate*seconds;
+            java.io.File file=new java.io.File(activity.getCacheDir(),"welcome-v6-"+kind+".wav");
+            double[] notes={110,164.8125,220,277.1875,329.625,415.3125};
             try(java.io.DataOutputStream out=new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(file)))){
                 out.writeBytes("RIFF");le32(out,36+n*4);out.writeBytes("WAVEfmt ");le32(out,16);
                 le16(out,1);le16(out,2);le32(out,rate);le32(out,rate*4);le16(out,4);le16(out,16);
                 out.writeBytes("data");le32(out,n*4);
                 for(int i=0;i<n;i++){
                     double t=(double)i/rate;
-                    double env=loop?.65+.35*Math.cos(2*Math.PI*t/8):Math.min(1,t*12)*Math.exp(-2.5*t)*Math.min(1,(2-t)*8);
                     for(int ch=0;ch<2;ch++){
-                        double p=ch*.5;
-                        double wave=loop?(.32*Math.sin(2*Math.PI*220*t)+.24*Math.sin(2*Math.PI*330*t+p)+.16*Math.sin(2*Math.PI*440*t)+.10*Math.sin(2*Math.PI*550*t+p)):(.42*Math.sin(2*Math.PI*440*t)+.25*Math.sin(2*Math.PI*660*t+p)+.14*Math.sin(2*Math.PI*880*t));
-                        le16(out,(int)(wave*env*22000));
+                        double wave=0;
+                        if(loop){
+                            for(int j=0;j<notes.length;j++){
+                                double f=notes[j], phase=2*Math.PI*f*t;
+                                double swell=.55+.45*Math.sin(2*Math.PI*t/16*(1+j%2)+j*1.7+ch*.35);
+                                wave+=swell*(Math.sin(phase+.25*Math.sin(2*Math.PI*t/16+j))+ .16*Math.sin(phase*2+ch*.6))*(j<2?.095:.047);
+                            }
+                        }else{
+                            for(int j=0;j<(kind==1?4:2);j++){
+                                double f=notes[j+2]*(kind==2?2:1);
+                                for(int echo=0;echo<4;echo++){
+                                    double u=t-j*(kind==1?.16:.055)-echo*(.12+ch*.017);
+                                    if(u<0)continue;
+                                    double env=(1-Math.exp(-u*35))*Math.exp(-u*(kind==1?1.8:7))*Math.pow(.36,echo);
+                                    double phase=2*Math.PI*f*u;
+                                    wave+=.11*env*(Math.sin(phase+.65*Math.exp(-u*3)*Math.sin(phase*2))+.10*Math.sin(phase*3));
+                                }
+                            }
+                            wave*=Math.min(1,(seconds-t)*5);
+                        }
+                        le16(out,(int)(Math.tanh(wave)*28000));
                     }
                 }
             }
@@ -266,10 +300,11 @@ public final class WelcomeExperience {
         }
         static void le16(java.io.DataOutputStream o,int v)throws java.io.IOException{o.writeByte(v);o.writeByte(v>>8);}
         static void le32(java.io.DataOutputStream o,int v)throws java.io.IOException{le16(o,v);le16(o,v>>16);}
-        void play(boolean loop){
+        void play(int kind){
+            boolean loop=kind==0;
             new Thread(()->{
                 try{
-                    java.io.File file=render(loop);
+                    java.io.File file=render(kind);
                     activity.runOnUiThread(()->{
                         if(stopping)return;
                         MediaPlayer player=new MediaPlayer();
@@ -288,8 +323,9 @@ public final class WelcomeExperience {
                 }catch(Exception e){android.util.Log.e("PostlainWelcome","WAV generation failed",e);}
             },"POSTLAIN-WAV").start();
         }
-        void start(){play(true);}
-        void confirm(){play(false);}
+        void start(){play(0);}
+        void chime(){play(1);}
+        void confirm(){play(2);}
         void fadeOut(Handler h){
             for(int i=1;i<=9;i++){final float v=.65f*(1-i/9f);h.postDelayed(()->{MediaPlayer m=ambient;if(m!=null)try{m.setVolume(v,v);}catch(Exception ignored){}},i*65);}
             h.postDelayed(this::stopNow,650);
