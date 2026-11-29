@@ -378,10 +378,10 @@ public final class MainActivity extends Activity {
     private void showTab(String name){
         if(!name.equals(tab))cue(1);
         tab=name;quickOpen=false;buildNav();
-        for(int i=0;i<stage.getChildCount();i++){
-            stopGlassRecursive(stage.getChildAt(i));
-        }
+        for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         if(cinemaVideo!=null){cinemaVideo.stopPlayback();cinemaVideo=null;}
+        stage.animate().cancel();
+        stage.setAlpha(1f);
         stage.removeAllViews();
         stage.setPadding(0,0,0,0);
         if("HOME".equals(name))home();
@@ -389,7 +389,8 @@ public final class MainActivity extends Activity {
         else if("CINEMA".equals(name))cinema();
         else system();
         overlayHost.setVisibility(View.GONE);
-        if(stage!=null){stage.setAlpha(0f);stage.animate().alpha(1f).setDuration(v3MotionEnabled()?260:0).start();}
+        stage.setAlpha(v3MotionEnabled()?0f:1f);
+        if(v3MotionEnabled())stage.animate().alpha(1f).setDuration(280).start();
     }
 
     private static final int REQUEST_HERO_ART=4103;
