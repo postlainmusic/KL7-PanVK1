@@ -57,32 +57,67 @@ final class CinemaYouTube {
   WebView web;
   Session(ConsoleHost h){
    host=h;
-   page=new FrameLayout(h);page.setBackgroundColor(0xff061022);
-   LinearLayout layout=new LinearLayout(h);layout.setPadding(h.ux(86),h.uy(130),h.ux(86),h.uy(80));
-   layout.setOrientation(LinearLayout.VERTICAL);page.addView(layout,new FrameLayout.LayoutParams(-1,-1));
-   TextView heading=h.cinematicText("YOUTUBE IN POSTLAIN CINEMA",52,true);
-   layout.addView(heading,new LinearLayout.LayoutParams(-1,h.uy(85)));
-   message=h.cinematicText("Search via official YouTube Data API. Playback uses YouTube's embedded player.",24,false);
-   message.setTextColor(0xffb8cce2);layout.addView(message,new LinearLayout.LayoutParams(-1,h.uy(55)));
-   LinearLayout keys=new LinearLayout(h);layout.addView(keys,new LinearLayout.LayoutParams(-1,h.uy(76)));
-   keyField=new EditText(h);keyField.setSingleLine(true);keyField.setHint("Your YouTube Data API key (saved only on device)");
-   keyField.setTextColor(Color.WHITE);keyField.setHintTextColor(0xff7899bc);
-   keyField.setText(h.getSharedPreferences("postlain_cinema",0).getString("youtube_api_key",""));
-   keys.addView(keyField,new LinearLayout.LayoutParams(0,-1,1f));
-   TextView save=h.v3Action("SAVE KEY",false);
-   keys.addView(save,new LinearLayout.LayoutParams(h.ux(200),-1));
-   save.setOnClickListener(v->{h.getSharedPreferences("postlain_cinema",0).edit().putString("youtube_api_key",keyField.getText().toString().trim()).apply();message.setText("Key saved locally");});
-   LinearLayout searchRow=new LinearLayout(h);layout.addView(searchRow,new LinearLayout.LayoutParams(-1,h.uy(92)));
+   page=new FrameLayout(h);page.setBackgroundColor(0xff080d17);
+   LinearLayout layout=new LinearLayout(h);
+   layout.setPadding(h.ux(96),h.uy(88),h.ux(96),h.uy(54));
+   layout.setOrientation(LinearLayout.VERTICAL);
+   page.addView(layout,new FrameLayout.LayoutParams(-1,-1));
+   TextView heading=h.cinematicText("YOUTUBE",57,true);
+   layout.addView(heading,new LinearLayout.LayoutParams(-1,h.uy(75)));
+   message=h.cinematicText("Find videos and channels",25,false);
+   message.setTextColor(0xffb7c7d9);
+   layout.addView(message,new LinearLayout.LayoutParams(-1,h.uy(57)));
+   LinearLayout searchRow=new LinearLayout(h);searchRow.setGravity(Gravity.CENTER_VERTICAL);
+   layout.addView(searchRow,new LinearLayout.LayoutParams(-1,h.uy(96)));
    search=new EditText(h);search.setSingleLine(true);search.setTextColor(Color.WHITE);
-   search.setHint("Search videos or channels");search.setHintTextColor(0xff7899bc);
-   searchRow.addView(search,new LinearLayout.LayoutParams(0,-1,1f));
-   TextView go=h.v3Action("SEARCH",true);searchRow.addView(go,new LinearLayout.LayoutParams(h.ux(230),-1));
+   search.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,h.ux(32));
+   search.setPadding(h.ux(24),0,h.ux(24),0);
+   search.setHint("Search YouTube");search.setHintTextColor(0xffa9bbcb);
+   search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+   search.setBackground(h.v3Glass(0xff17273b,0xff0b1727,0xff6683a1,16));
+   LinearLayout.LayoutParams inputParams=new LinearLayout.LayoutParams(0,h.uy(88),1f);
+   searchRow.addView(search,inputParams);
+   TextView go=h.v3Action("SEARCH",true);
+   LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(h.ux(220),h.uy(72));
+   gp.leftMargin=h.ux(24);searchRow.addView(go,gp);
    go.setOnClickListener(v->query());
-   TextView back=h.v3Action("◯ BACK TO CINEMA",false);
-   layout.addView(back,new LinearLayout.LayoutParams(h.ux(305),h.uy(68)));
+   search.setOnEditorActionListener((v,id,event)->{query();return true;});
+   LinearLayout actions=new LinearLayout(h);actions.setGravity(Gravity.CENTER_VERTICAL);
+   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,h.uy(96));
+   layout.addView(actions,ap);
+   TextView back=h.v3Action("◯  BACK",false);
+   actions.addView(back,new LinearLayout.LayoutParams(h.ux(230),h.uy(67)));
    back.setOnClickListener(v->{CinemaYouTube.close(h);h.showTab("CINEMA");});
-   ScrollView scroll=new ScrollView(h);layout.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
-   results=new LinearLayout(h);results.setOrientation(LinearLayout.VERTICAL);scroll.addView(results);
+   TextView config=h.v3Action("API SETTINGS",false);
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(h.ux(280),h.uy(67));
+   cp.leftMargin=h.ux(20);actions.addView(config,cp);
+   keyField=new EditText(h);keyField.setSingleLine(true);
+   keyField.setTextColor(Color.WHITE);keyField.setHintTextColor(0xffa1b3c7);
+   keyField.setHint("YouTube Data API v3 key");
+   keyField.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+   keyField.setText(h.getSharedPreferences("postlain_cinema",0).getString("youtube_api_key",""));
+   LinearLayout settings=new LinearLayout(h);settings.setOrientation(LinearLayout.HORIZONTAL);
+   settings.setGravity(Gravity.CENTER_VERTICAL);settings.setVisibility(View.GONE);
+   LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,h.uy(88));
+   layout.addView(settings,sp);
+   keyField.setBackground(h.v3Glass(0xff17273b,0xff0b1727,0xff6683a1,14));
+   keyField.setPadding(h.ux(22),0,h.ux(22),0);
+   settings.addView(keyField,new LinearLayout.LayoutParams(0,h.uy(77),1f));
+   TextView save=h.v3Action("SAVE KEY",false);
+   LinearLayout.LayoutParams sv=new LinearLayout.LayoutParams(h.ux(210),h.uy(67));
+   sv.leftMargin=h.ux(20);settings.addView(save,sv);
+   save.setOnClickListener(v->{
+    h.getSharedPreferences("postlain_cinema",0).edit().putString("youtube_api_key",keyField.getText().toString().trim()).apply();
+    message.setText("YouTube API key saved on this device");
+    settings.setVisibility(View.GONE);
+   });
+   config.setOnClickListener(v->settings.setVisibility(settings.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
+   ScrollView scroll=new ScrollView(h);scroll.setFillViewport(false);
+   layout.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+   results=new LinearLayout(h);results.setOrientation(LinearLayout.VERTICAL);
+   results.setPadding(0,h.uy(20),0,h.uy(22));scroll.addView(results);
+   TextView empty=h.cinematicText("Search YouTube to explore videos. API access can be configured in API Settings.",27,false);
+   empty.setTextColor(0xff91a8bd);results.addView(empty);
   }
   void open(){
    host.stage.removeAllViews();host.stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
@@ -90,10 +125,9 @@ final class CinemaYouTube {
    host.mainBackground.setVisibility(View.GONE);search.requestFocus();
   }
   void query(){
-   String key=keyField.getText().toString().trim(),text=search.getText().toString().trim();
-   if(key.isEmpty()){message.setText("Add a YouTube Data API v3 key to search. No key is bundled in the APK.");return;}
+   String key=host.getSharedPreferences("postlain_cinema",0).getString("youtube_api_key","").trim(),text=search.getText().toString().trim();
+   if(key.isEmpty()){message.setText("Set up your YouTube API key in API SETTINGS to enable search.");return;}
    if(text.isEmpty()){message.setText("Enter a search term");return;}
-   host.getSharedPreferences("postlain_cinema",0).edit().putString("youtube_api_key",key).apply();
    message.setText("Searching YouTube…");results.removeAllViews();
    new Thread(()->{
     try{
