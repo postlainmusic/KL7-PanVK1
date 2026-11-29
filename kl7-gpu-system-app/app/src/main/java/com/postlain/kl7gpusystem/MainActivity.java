@@ -380,20 +380,43 @@ public final class MainActivity extends Activity {
         startActivityForResult(pick,REQUEST_HERO_ART);
     }
     
-    private GradientDrawable adaptiveCard(android.graphics.drawable.Drawable icon, boolean focused){
-        android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(48,48,android.graphics.Bitmap.Config.ARGB_8888);
-        android.graphics.Canvas c=new android.graphics.Canvas(b);
-        android.graphics.Rect old=new android.graphics.Rect(icon.getBounds());
-        icon.setBounds(0,0,48,48);icon.draw(c);icon.setBounds(old);
-        long r=0,g=0,bl=0,n=0;
-        for(int y=0;y<48;y++)for(int x=0;x<48;x++){
-            if(x>8&&x<39&&y>8&&y<39)continue;
-            int p=b.getPixel(x,y);if(Color.alpha(p)<200)continue;
-            r+=Color.red(p);g+=Color.green(p);bl+=Color.blue(p);n++;
+    private final android.util.LruCache<String,Integer> iconEdges=new android.util.LruCache<>(150);
+    private int iconEdgeColor(android.graphics.drawable.Drawable icon){
+        if(icon==null)return 0xff304356;
+        android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(64,64,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas=new android.graphics.Canvas(bitmap);
+        android.graphics.Rect prior=new android.graphics.Rect(icon.getBounds());
+        icon.setBounds(0,0,64,64);icon.draw(canvas);icon.setBounds(prior);
+        // Pick the dominant *opaque* outer perimeter color. Transparent edge pixels
+        // are deliberately ignored, not treated as a dark tint or a gradient.
+        java.util.HashMap<Integer,Integer> clusters=new java.util.HashMap<>();
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+            if(x>=9&&x<55&&y>=9&&y<55)continue;
+            int color=bitmap.getPixel(x,y);
+            if(Color.alpha(color)<235)continue;
+            int key=((Color.red(color)>>4)<<8)|((Color.green(color)>>4)<<4)|(Color.blue(color)>>4);
+            clusters.put(key,clusters.getOrDefault(key,0)+1);
         }
-        b.recycle();
-        int base=n==0?0xff354c64:Color.rgb((int)(r/n),(int)(g/n),(int)(bl/n));
-        return shape(base,focused?0xffe1edff:0,8);
+        int winner=-1,best=0;
+        for(java.util.Map.Entry<Integer,Integer> entry:clusters.entrySet()){
+            if(entry.getValue()>best){winner=entry.getKey();best=entry.getValue();}
+        }
+        if(winner<0){bitmap.recycle();return 0xff304356;}
+        long red=0,green=0,blue=0,count=0;
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+            if(x>=9&&x<55&&y>=9&&y<55)continue;
+            int color=bitmap.getPixel(x,y);
+            int key=((Color.red(color)>>4)<<8)|((Color.green(color)>>4)<<4)|(Color.blue(color)>>4);
+            if(Color.alpha(color)>=235&&key==winner){
+                red+=Color.red(color);green+=Color.green(color);blue+=Color.blue(color);count++;
+            }
+        }
+        bitmap.recycle();
+        return count>0?Color.rgb((int)(red/count),(int)(green/count),(int)(blue/count)):0xff304356;
+    }
+    private GradientDrawable adaptiveCard(android.graphics.drawable.Drawable icon,boolean focused){
+        // App icon card: flat, full-bleed, exact perimeter-derived color. No gradient.
+        return shape(iconEdgeColor(icon),focused?0xffe1edff:0,10);
     }
     // Full-HD design coordinates, scaled to the actual viewport.
     private int ux(float x){return Math.round(getResources().getDisplayMetrics().widthPixels*x/1920f);}
