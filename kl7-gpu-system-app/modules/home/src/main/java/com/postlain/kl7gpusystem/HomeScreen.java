@@ -69,7 +69,7 @@ final class HomeScreen {
         ArrayList<FrameLayout> tiles=new ArrayList<>();
         ArrayList<View> focusRings=new ArrayList<>();
         ArrayList<View> reflections=new ArrayList<>();ArrayList<View> glows=new ArrayList<>();
-        int slotW=host.ux(410),cardW=host.ux(380),cardH=host.uy(218);
+        int slotW=host.ux(450),cardW=host.ux(410),cardH=host.uy(236);
         String preferred=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("focused_game","");
         int initial=0;
         for(int i=0;i<games.size();i++){
@@ -81,6 +81,7 @@ final class HomeScreen {
             FrameLayout slot=new FrameLayout(host);slot.setClipChildren(false);slot.setClipToPadding(false);
             rail.addView(slot,new LinearLayout.LayoutParams(slotW,host.uy(276)));
             final int tint=host.iconEdgeColor(iconDrawable);
+            final int accent=Color.rgb(Math.min(255,Color.red(tint)+36),Math.min(255,Color.green(tint)+38),Math.min(255,Color.blue(tint)+60));
             Drawable banner=game.activityInfo.loadBanner(host.getPackageManager());
             if(banner==null)banner=game.activityInfo.applicationInfo.loadBanner(host.getPackageManager());
             final Drawable gameBanner=banner;
@@ -105,30 +106,35 @@ final class HomeScreen {
             card.setClipToOutline(true);reflectedCard[0]=card;
             slot.addView(card,new FrameLayout.LayoutParams(cardW,cardH,Gravity.CENTER));
 
-            ImageView image=new ImageView(host);
-            {
-                image.setImageDrawable(iconDrawable);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(cardW/3,cardW/3,Gravity.LEFT|Gravity.CENTER_VERTICAL);ip.leftMargin=host.ux(11);card.addView(image,ip);
-                TextView name=host.cinematicText(game.loadLabel(host.getPackageManager()).toString(),28,false);name.setTextColor(Color.luminance(tint)>.42?0xff172033:Color.WHITE);name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(cardW*5/9,-1,Gravity.RIGHT);np.rightMargin=host.ux(14);name.setGravity(Gravity.CENTER_VERTICAL);card.addView(name,np);
-            }/* Android apps retain their icon even when hero artwork is available. */
-            if(false){
-                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                image.setClipToOutline(true);
-                card.addView(image,new FrameLayout.LayoutParams(-1,-1));
-                if(art.isEmpty())image.setImageDrawable(gameBanner);
-                else host.loadCover(image,art,cardW*2,false);
+            // Icon occupies one-third. An app-defined banner or selected artwork becomes the card's cinematic surface.
+            final boolean cinematicCard=!art.isEmpty()||gameBanner!=null;
+            if(cinematicCard){
+                ImageView cover=new ImageView(host);
+                cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                if(art.isEmpty())cover.setImageDrawable(gameBanner);
+                else host.loadCover(cover,art,cardW*2,false);
+                card.addView(cover,new FrameLayout.LayoutParams(-1,-1));
                 View coverShade=new View(host);
-                coverShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xaa07101c,0x0007101c}));
+                coverShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0x66071120,0x9e080b18,0xc008101d}));
                 card.addView(coverShade,new FrameLayout.LayoutParams(-1,-1));
-                TextView coverTitle=host.cinematicText(game.loadLabel(host.getPackageManager()).toString(),26,true);
-                coverTitle.setGravity(Gravity.BOTTOM);coverTitle.setPadding(host.ux(16),0,host.ux(12),host.uy(14));
-                card.addView(coverTitle,new FrameLayout.LayoutParams(-1,-1));
             }
+            ImageView image=new ImageView(host);
+            image.setImageDrawable(iconDrawable);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(cardW/3,cardW/3,Gravity.LEFT|Gravity.CENTER_VERTICAL);
+            ip.leftMargin=host.ux(18);card.addView(image,ip);
+            TextView name=host.cinematicText(game.loadLabel(host.getPackageManager()).toString(),32,true);
+            name.setTextColor(cinematicCard?Color.WHITE:(Color.luminance(tint)>.42?0xff172033:Color.WHITE));
+            name.setSingleLine(false);name.setMaxLines(2);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(cardW*5/9,-1,Gravity.RIGHT);
+            np.rightMargin=host.ux(15);name.setGravity(Gravity.CENTER_VERTICAL);card.addView(name,np);
             View focusRing=new View(host){
                 final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
                 @Override protected void onDraw(Canvas c){
                     float w=getWidth(),h=getHeight(),radius=host.ux(23);
-                    int red=Math.max(115,Color.red(tint)),green=Math.max(135,Color.green(tint)),blue=Math.max(165,Color.blue(tint));
+                    int red=Color.red(accent),green=Color.green(accent),blue=Color.blue(accent);
                     p.setStyle(Paint.Style.STROKE);
                     for(int k=8;k>=1;k--){
                         p.setStrokeWidth(Math.max(1,host.ux(k*2)));
@@ -136,18 +142,18 @@ final class HomeScreen {
                         c.drawRoundRect(host.ux(5),host.uy(5),w-host.ux(5),h-host.uy(5),radius,radius,p);
                     }
                     p.setStrokeWidth(Math.max(1,host.ux(2)));
-                    p.setColor(0xffdfedff);
+                    p.setColor(Color.argb(245,red,green,blue));
                     c.drawRoundRect(host.ux(4),host.uy(4),w-host.ux(4),h-host.uy(4),radius,radius,p);
                     p.setStyle(Paint.Style.FILL);
                     p.setShader(new LinearGradient(0,0,w,0,
-                        new int[]{0x00ffffff,0xffeaf7ff,0x00ffffff},null,Shader.TileMode.CLAMP));
+                        new int[]{0x00ffffff,0xe9eaf7ff,0x00ffffff},null,Shader.TileMode.CLAMP));
                     c.drawRect(w*.20f,0,w*.80f,Math.max(1,host.uy(3)),p);
                     c.drawRect(w*.20f,h-Math.max(1,host.uy(3)),w*.80f,h,p);
                     p.setShader(null);
                 }
             };focusRing.setVisibility(View.INVISIBLE);
             slot.addView(focusRing,new FrameLayout.LayoutParams(cardW+host.ux(16),cardH+host.uy(16),Gravity.CENTER));
-            View glow=new View(host){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new RadialGradient(w*.5f,h*.78f,w*.55f,new int[]{0x777b91ff,0x227b91ff,0x007b91ff},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);}};
+            View glow=new View(host){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new RadialGradient(w*.5f,h*.78f,w*.55f,new int[]{Color.argb(145,Color.red(accent),Color.green(accent),Color.blue(accent)),Color.argb(36,Color.red(accent),Color.green(accent),Color.blue(accent)),0x00000000},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);}};
             slot.addView(glow,0,new FrameLayout.LayoutParams(-1,-1));glow.setAlpha(0f);glows.add(glow);
             card.setId(View.generateViewId());tiles.add(card);focusRings.add(focusRing);card.setNextFocusUpId(play.getId());
             card.setOnFocusChangeListener((view,focused)->{
@@ -167,8 +173,8 @@ final class HomeScreen {
                     focusRings.get(j).setVisibility(active?View.VISIBLE:View.INVISIBLE);focusRings.get(j).setScaleX(active?1.10f:1f);focusRings.get(j).setScaleY(active?1.10f:1f);reflections.get(j).invalidate();reflections.get(j).animate().alpha(active?.55f:0f).setDuration(host.v3MotionEnabled()?300:0).start();
                     target.animate().cancel();
                     target.setElevation(active?host.ux(22):0);target.setTranslationZ(active?host.ux(8):0);target.setCameraDistance(host.ux(7800));
-                    target.animate().rotationY(active?-3.4f:0f).rotationX(active?2.0f:0f)
-                        .alpha(active?1f:.88f).scaleX(active?1.10f:1f).scaleY(active?1.10f:1f)
+                    target.animate().rotationY(active?-2.0f:0f).rotationX(active?1.3f:0f)
+                        .alpha(active?1f:.90f).scaleX(active?1.13f:1f).scaleY(active?1.13f:1f)
                         .setDuration(host.v3MotionEnabled()?250:0)
                         .setInterpolator(new android.view.animation.PathInterpolator(.22f,1f,.36f,1f)).start();
                 }
