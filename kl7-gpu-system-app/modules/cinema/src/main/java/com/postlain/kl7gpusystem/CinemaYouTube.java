@@ -39,7 +39,7 @@ final class CinemaYouTube {
  }
  static void close(ConsoleHost host){
   Session session=SESSIONS.remove(host);
-  if(session!=null)session.release();
+  if(session!=null){session.release();host.postlainPlaybackState(CinemaPlayer.active(host));}
  }
  static void pause(ConsoleHost host){
   Session session=SESSIONS.get(host);
@@ -55,6 +55,7 @@ final class CinemaYouTube {
   Session session=new Session(host,id,title==null?"YouTube video":title,
      channel==null?"YouTube":channel,queue);
   SESSIONS.put(host,session);
+  host.postlainPlaybackState(true);
   session.open();
  }
 
