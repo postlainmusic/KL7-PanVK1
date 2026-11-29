@@ -21,6 +21,8 @@ public final class MainActivity extends ConsoleHost {
     @Override boolean isGameHubShowing() { return GameHub.isOpen(this); }
     @Override void library() { LibraryScreen.render(this); }
     @Override void cinema() { CinemaScreen.render(this); }
+    @Override void refreshCinemaAppStates() { CinemaScreen.refreshAppStates(this); }
+    @Override void focusCinemaApp(String packageName) { CinemaScreen.focusPackage(this,packageName); }
     @Override boolean cinemaPlayerActive() { return CinemaPlayer.active(this)||CinemaYouTube.playing(this); }
     @Override boolean cinemaPlayerInput(int key) { return CinemaPlayer.handle(this,key)||CinemaYouTube.input(this,key); }
     @Override void cinemaPlayerRelease() { CinemaPlayer.release(this);CinemaYouTube.close(this); }
