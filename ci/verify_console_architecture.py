@@ -55,3 +55,16 @@ assert "REQUEST_INSTALL_PACKAGES" in (r/"app/src/main/AndroidManifest.xml").read
 hub=(r/"modules/home/src/main/java/com/postlain/kl7gpusystem/GameHub.java").read_text()
 assert "boolean compact" in hub and "FrostedGlass.attach" in hub
 print("POSTLAIN OTA, storage and frosted glass boundaries: PASS")
+# Approved visual contract: do not regress to flat cards or Android AlertDialog OTA.
+card=(home_dir/"HomeCardRenderer.java").read_text()
+assert "ring.animate().scaleX" in card and "GlassSurface" in card
+assert "reflection" in card and "HomeColorEngine.edge(icon)" in card
+assert "setArtworkPresent(hasArtwork)" in home_screen
+assert (r/"modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleStatusIcons.java").is_file()
+assert "new ConsoleStatusIcons(this)" in h
+assert (r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").is_file()
+assert "PostlainUpdateDialog.show" in updater
+assert "new AlertDialog.Builder" not in updater
+assert "SHA-256 mismatch" in updater
+print("POSTLAIN HOME REBORN design-lock checks: PASS")
+
