@@ -271,7 +271,7 @@ public abstract class ConsoleHost extends Activity {
     
     void buildNav(){
         nav.removeAllViews();
-        for(String n:new String[]{"HOME","LIBRARY","SYSTEM"}){
+        for(String n:new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}){
             LinearLayout entry=new LinearLayout(this);
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);
@@ -859,9 +859,9 @@ public abstract class ConsoleHost extends Activity {
                 }
             }
             if(event.getRepeatCount()==0&&(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)){
-                String[] tabs={"HOME","LIBRARY","SYSTEM"};
+                String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};
                 int i=java.util.Arrays.asList(tabs).indexOf(tab);
-                cue(1);showTab(tabs[(i+(key==KeyEvent.KEYCODE_BUTTON_R1?1:2))%3]);return true;
+                cue(1);showTab(tabs[(i+(key==KeyEvent.KEYCODE_BUTTON_R1?1:3))%4]);return true;
             }
         }
         return super.dispatchKeyEvent(event);
