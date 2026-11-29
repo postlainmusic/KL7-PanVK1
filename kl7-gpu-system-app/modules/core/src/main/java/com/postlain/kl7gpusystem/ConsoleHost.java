@@ -28,6 +28,7 @@ public abstract class ConsoleHost extends Activity {
 
     static final int BG=Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255);
     final Handler handler=new Handler(Looper.getMainLooper());
+    final DiagnosticsAgent diagnostics=new DiagnosticsAgent(this);
     final List<ResolveInfo> apps=new ArrayList<>();
     final Set<String> selectedPackages=new LinkedHashSet<>();
     static final String PREFS="postlain_console";
@@ -141,6 +142,7 @@ public abstract class ConsoleHost extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        diagnostics.install();
         storeInstall=new StoreInstallCoordinator(this);
         storeInstall.register();
         PostlainUpdater.result(this,getIntent());
@@ -453,6 +455,7 @@ public abstract class ConsoleHost extends Activity {
         }
     }
     void showTab(String name){
+        diagnostics.tab(name);
         homeCards.clear();
         if(!name.equals(tab))cue(1);
         if(quickOpen){
@@ -561,12 +564,13 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
+    @Override protected void onPause(){diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
+        diagnostics.shutdown();
         if(storeInstall!=null)storeInstall.dispose();
         if(homeAudio!=null)homeAudio.close();
         cinemaPlayerRelease();
@@ -921,7 +925,12 @@ public abstract class ConsoleHost extends Activity {
         }
         return null;
     }
+    @Override public boolean dispatchTouchEvent(MotionEvent event){
+        diagnostics.touch(event);
+        return super.dispatchTouchEvent(event);
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
+        diagnostics.key(event);
         if(WelcomeExperience.handleKey(event))return true;
         if(event.getAction()==KeyEvent.ACTION_DOWN&&cinemaPlayerActive()&&cinemaPlayerInput(event.getKeyCode()))return true;
         if(event.getAction()==KeyEvent.ACTION_DOWN&&"CINEMA".equals(tab)&&

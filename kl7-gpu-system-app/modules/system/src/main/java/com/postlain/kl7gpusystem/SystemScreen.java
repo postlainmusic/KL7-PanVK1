@@ -39,8 +39,8 @@ final class SystemScreen {
         content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1.72f));
         LinearLayout right=new LinearLayout(host);right.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(right);
-        String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
-        String[] icons={"◉","♫","✣","▦","▤","✦","⬆"};
+        String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates","Diagnostics"};
+        String[] icons={"◉","♫","✣","▦","▤","✦","⬆","⌁"};
         for(int index=0;index<groups.length;index++){
             String group=groups[index];boolean active=group.equals(host.v3SystemCategory);
             LinearLayout entry=new LinearLayout(host);entry.setGravity(Gravity.CENTER_VERTICAL);
@@ -106,6 +106,21 @@ final class SystemScreen {
                 });
             host.v3Option(right,"Check for updates","CHECK","Query verified GitHub release",()->PostlainUpdater.check(host,true));
             host.v3Option(right,"Install downloaded update","RETRY","Retry verified APK after failed installation",()->PostlainUpdater.retry(host));
+        }else if("Diagnostics".equals(category)){
+            host.v3Option(right,"Remote diagnostics",host.diagnostics.enabled()?"ON":"OFF",
+                "Owner-approved tests, no prompt for each command",()->{
+                    host.diagnostics.setEnabled(!host.diagnostics.enabled());
+                    host.v3SystemRight(right,category);
+                });
+            host.v3Option(right,"Connection",host.diagnostics.status(),
+                "Automatic two-way check every 30 seconds",()->host.showInfo("DIAGNOSTICS",host.diagnostics.status()));
+            host.v3Option(right,"Send report","UPLOAD",
+                "Upload UI geometry and recent input events; no private text",()->{
+                    host.diagnostics.manualReport();
+                    host.showInfo("DIAGNOSTICS","Report queued for the Cloudflare gateway.");
+                });
+            host.v3Option(right,"Pairing ID","VIEW",
+                "Approved by GitHub owner, not by an app popup",()->host.showInfo("DEVICE ID",host.diagnostics.deviceId()));
         }else if("Device".equals(category)){
             host.v3Option(right,"Phone launcher","SWITCH","Switch to portrait Android mode",()->host.phoneMode(true));
             host.v3Option(right,"Default home","OPEN","Choose the Android home app",()->host.startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
