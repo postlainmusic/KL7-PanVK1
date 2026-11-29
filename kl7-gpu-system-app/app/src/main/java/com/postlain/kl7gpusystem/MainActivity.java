@@ -688,7 +688,7 @@ public final class MainActivity extends Activity {
             if(file.isDirectory())collectVideosRecursive(file,result,depth+1);
             else if(file.isFile()){
                 String mime=file.getType();String name=file.getName();
-                if((mime!=null&&mime.startsWith("video/"))||(name!=null&&name.matches("(?i).*\\\\.(mp4|mkv|webm|avi|mov|m4v)")))result.add(file.getUri());
+                if((mime!=null&&mime.startsWith("video/"))||(name!=null&&name.toLowerCase(Locale.ROOT).matches(".*[.](mp4|mkv|webm|avi|mov|m4v)")))result.add(file.getUri());
             }
         }
     }
