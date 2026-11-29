@@ -46,7 +46,7 @@ final class LibraryScreen {
         TextView remove=host.consoleTab(host.L("library.remove"),false);
         TextView[] actions={all,recent,searchButton,add,remove};
         int[] widths={210,190,196,255,220};
-        remove.setOnClickListener(v->{if(host.selected!=null&&host.selectedPackages.contains(host.selected.activityInfo.packageName))host.showGameDetails(host.selected);else host.showInfo(host.L("library.remove"),host.L("library.selectFirst"));});
+        remove.setOnClickListener(v->{if(host.selected!=null&&host.selectedPackages.contains(host.selected.activityInfo.packageName))host.showGameDetails(host.selected);else host.showInfo(host.L("library.remove"),host.L("library.select_first"));});
         for(int i=0;i<actions.length;i++){
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(host.ux(widths[i]),host.uy(65));
             lp.rightMargin=host.ux(17);controls.addView(actions[i],lp);
@@ -55,10 +55,10 @@ final class LibraryScreen {
         recent.setOnClickListener(v->{host.filter="RECENT";host.showTab("LIBRARY");});
         searchButton.setOnClickListener(v->{
             EditText query=new EditText(host);query.setTextColor(Color.WHITE);
-            query.setSingleLine(true);query.setText(host.search);query.setHint(host.L("library.searchHint"));
+            query.setSingleLine(true);query.setText(host.search);query.setHint(host.L("library.search_hint"));
             LinearLayout form=new LinearLayout(host);form.setOrientation(LinearLayout.VERTICAL);
             form.addView(query,new LinearLayout.LayoutParams(-1,host.dp(55)));
-            android.app.Dialog d=host.panel(host.L("library.searchTitle"),form);
+            android.app.Dialog d=host.panel(host.L("library.search_title"),form);
             TextView submit=host.v3Action(host.L("library.search"),true);
             form.addView(submit,new LinearLayout.LayoutParams(-1,host.dp(52)));
             submit.setOnClickListener(button->{host.search=query.getText().toString().trim();d.dismiss();host.showTab("LIBRARY");});
@@ -70,7 +70,7 @@ final class LibraryScreen {
         games.removeIf(g->!g.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT)
             .contains(host.search.toLowerCase(Locale.ROOT)));
         if(games.isEmpty()){
-            TextView empty=host.cinematicText(host.search.isEmpty()?host.L("library.empty"):host.L("library.noResults"),30,false);
+            TextView empty=host.cinematicText(host.search.isEmpty()?host.L("library.empty"):host.L("library.no_results"),30,false);
             empty.setGravity(Gravity.CENTER);page.addView(empty,new LinearLayout.LayoutParams(-1,0,1));return;
         }
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
@@ -133,7 +133,7 @@ final class LibraryScreen {
 
     static void showAndroidAppPicker(ConsoleHost host) {
         host.scanApps();host.openHomeOverlay();
-        LinearLayout sheet=host.homeSheet(host.L("library.addTitle"),1100);
+        LinearLayout sheet=host.homeSheet(host.L("library.add_title"),1100);
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         sheet.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(490)));
         LinearLayout list=new LinearLayout(host);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
@@ -154,8 +154,8 @@ final class LibraryScreen {
                 host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
                 host.closeHomeOverlay();host.showTab("HOME");});
         }
-        if(count==0)host.homeAction(list,host.L("library.allAdded"),host.L("library.allAddedDesc"),host::closeHomeOverlay);
-        host.homeAction(sheet,"○  "+host.L("library.back"),host.L("library.closePicker"),host::closeHomeOverlay);
+        if(count==0)host.homeAction(list,host.L("library.all_added"),host.L("library.all_added_desc"),host::closeHomeOverlay);
+        host.homeAction(sheet,"○  "+host.L("library.back"),host.L("library.close_picker"),host::closeHomeOverlay);
         View focus=host.firstFocusable(list);if(focus!=null)focus.requestFocus();
     
     }

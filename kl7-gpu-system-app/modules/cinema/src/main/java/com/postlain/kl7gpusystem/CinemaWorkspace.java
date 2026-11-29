@@ -473,7 +473,7 @@ final class CinemaWorkspace {
    TextView line=type(host.L("cinema.guest"),36,true,Color.WHITE);
    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(100));
    p.topMargin=host.uy(85);content.addView(line,p);
-   TextView info=type(host.L("cinema.guestDescription"),25,false,0xffc6d7eb);
+   TextView info=type(host.L("cinema.guest_description"),25,false,0xffc6d7eb);
    info.setSingleLine(false);info.setMaxLines(4);
    content.addView(info,new LinearLayout.LayoutParams(-1,host.uy(135)));
    TextView home=action(host.L("cinema.explore"),true);
@@ -513,7 +513,7 @@ final class CinemaWorkspace {
    if(localLoading){status("SCANNING LOCAL MEDIA…",false,()->{});return;}
    if(localItems.isEmpty()){
     status("NO VIDEOS YET\nAdd a media folder to start your local cinema.",false,()->{});
-    TextView add=action(host.L("cinema.addFolder"),true);
+    TextView add=action(host.L("cinema.add_folder"),true);
     lanes.addView(add,new LinearLayout.LayoutParams(host.ux(360),host.uy(72)));
     add.setOnClickListener(v->host.showMediaSources());
     return;
@@ -621,7 +621,7 @@ final class CinemaWorkspace {
    searchInput.setSingleLine(true);
    searchInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(26));
    searchInput.setTextColor(Color.WHITE);searchInput.setHintTextColor(0xffb7cadb);
-   searchInput.setHint(host.L("cinema.searchHint"));
+   searchInput.setHint(host.L("cinema.search_hint"));
    searchInput.setPadding(host.ux(13),0,host.ux(13),0);
    searchInput.setShowSoftInputOnFocus(false);
    searchInput.setBackground(host.v3Glass(0x342d4b68,0x20243855,0x8bc1d8f0,11));
@@ -660,7 +660,7 @@ final class CinemaWorkspace {
      else submitSearch();
     });
    }
-   TextView hardware=action(host.L("cinema.deviceKeyboard"),false);
+   TextView hardware=action(host.L("cinema.device_keyboard"),false);
    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,host.uy(61));
    hp.topMargin=host.uy(14);keys.addView(hardware,hp);
    hardware.setOnClickListener(v->{
@@ -711,7 +711,7 @@ final class CinemaWorkspace {
     });
    }
    if(added==0){
-    TextView hint=type(host.L("cinema.searchPrompt"),24,false,0xffc4d5ea);
+    TextView hint=type(host.L("cinema.search_prompt"),24,false,0xffc4d5ea);
     resultsPanel.addView(hint);
    }
   }
