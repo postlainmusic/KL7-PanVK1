@@ -71,7 +71,7 @@ final class AndroidCapabilityProbe {
                         mode == AppOpsManager.MODE_ALLOWED ? Status.AVAILABLE : Status.REQUIRES_CONSENT,
                         "Special access requires explicit user consent");
             }
-        } catch (RuntimeException ignored) {}
+        } catch (RuntimeException | PackageManager.NameNotFoundException ignored) {}
 
         try {
             put(found, Key.VULKAN_ADVERTISED,
