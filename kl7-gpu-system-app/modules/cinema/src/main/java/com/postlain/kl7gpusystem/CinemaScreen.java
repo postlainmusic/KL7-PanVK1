@@ -252,7 +252,6 @@ final class CinemaScreen {
    state.setGravity(Gravity.CENTER);column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(22)));
    column.setOnClickListener(v->{
     if(pkg.isEmpty()){h.showMediaSources();return;}
-    if(name.equals("YouTube")&&!ready){CinemaYouTube.open(h);return;}
     if(installed(h,pkg)){
      Intent launch=h.getPackageManager().getLaunchIntentForPackage(pkg);
      if(launch==null){h.showInfo("APP UNAVAILABLE",name+" is installed but cannot be opened on this device.");return;}
