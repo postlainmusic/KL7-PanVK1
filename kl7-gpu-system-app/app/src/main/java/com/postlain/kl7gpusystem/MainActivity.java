@@ -357,7 +357,7 @@ public final class MainActivity extends Activity {
         row.addView(name,new LinearLayout.LayoutParams(0,-1,1));
         TextView side=cinematicText(value,23,false);
         side.setTextColor(0xffb7d7ee);side.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        row.addView(side,new LinearLayout.LayoutParams(ux(200),-1));
+        row.addView(side,new LinearLayout.LayoutParams(ux(182),-1));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(94));
         lp.bottomMargin=uy(6);body.addView(row,lp);
         row.setOnClickListener(v->{cue(1);action.run();});
