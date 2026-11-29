@@ -253,10 +253,7 @@ public final class WelcomeExperience {
             float t=(SystemClock.uptimeMillis()-begin)/1000f;
             float breath=(float)Math.sin(2*Math.PI*t/4.8);
             c.save();c.translate(0,-h*.012f*breath);c.scale(1f+breath*.028f,1f+breath*.028f,w*.5f,h*.5f);
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new RadialGradient(w*.5f,h*.5f,w*.56f,
-                new int[]{0x346d89ee,0x14536bc0,0x00000000},null,Shader.TileMode.CLAMP));
-            c.drawRect(0,0,w,h,p);p.setShader(null);
+            // Keep alpha of the approved metallic P; no rectangular halo behind the logo.
             float imageWidth=w*.90f,imageHeight=h*.88f;
             int l=Math.round((w-imageWidth)*.5f),top=Math.round((h-imageHeight)*.5f);
             int r=Math.round(l+imageWidth),bottom=Math.round(top+imageHeight);
