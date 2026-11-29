@@ -316,6 +316,7 @@ final class CinemaYouTube {
   void loadNextVideo(CinemaYouTubeService.Video next,int index){
    if(closed)return;
    if(!next.id.matches("[A-Za-z0-9_-]{11}"))return;
+   if(!ready){message("Player is loading. Try again in a moment.");return;}
    videoId=next.id;currentChannel=next.channel;
    queueIndex=index;positionMs=0;durationMs=0;
    playingState=-1;hasPlaybackError=false;lastError="";
@@ -323,8 +324,7 @@ final class CinemaYouTube {
    subtitle.setText(next.channel+" · YouTube official player");
    timeline.setProgress(0);clock.setText("0:00 / 0:00");
    saveRecent(videoId,next.title,currentChannel);
-   if(ready)evaluate("if(window.player)player.loadVideoById('"+next.id+"');");
-   else web.reload();
+   evaluate("if(window.player)player.loadVideoById('"+next.id+"');");
    showControls();
   }
   void speed(){
