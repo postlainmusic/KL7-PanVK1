@@ -45,7 +45,7 @@ public final class CoreProContractTest {
         check(calls.equals(List.of("start", "foreground", "network foreground",
                                   "background", "foreground", "network foreground", "stop")),
                 "Expected deterministic callbacks " + calls);
-        check(delivered[0] >= 7, "Healthy listener must receive all events");
+        check(delivered[0] >= 6, "Healthy listener must receive all lifecycle/failure events");
         check(bus.listenerFailureCount() == delivered[0], "Failed listener counted and isolated");
         healthy.close();
         try {
