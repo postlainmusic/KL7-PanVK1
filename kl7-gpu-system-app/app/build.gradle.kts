@@ -46,6 +46,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.documentfile:documentfile:1.1.0")
     implementation(project(":modules:core"))
     implementation(project(":modules:home"))
     implementation(project(":modules:cinema"))
