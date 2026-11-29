@@ -909,44 +909,50 @@ public final class MainActivity extends Activity {
         FrameLayout scene=new FrameLayout(this);
         stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,true);
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(ux(70),uy(132),ux(76),uy(98));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout content=new LinearLayout(this);
-        page.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout categories=new LinearLayout(this);categories.setOrientation(LinearLayout.VERTICAL);
-        content.addView(categories,new LinearLayout.LayoutParams(0,-1,1));
-        View divider=new View(this);divider.setBackgroundColor(0x668ba3bb);
-        LinearLayout.LayoutParams dividerLp=new LinearLayout.LayoutParams(dp(1),-1);
-        dividerLp.leftMargin=ux(35);dividerLp.rightMargin=ux(68);content.addView(divider,dividerLp);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
-        content.addView(scroll,new LinearLayout.LayoutParams(0,-1,2));
-        LinearLayout right=new LinearLayout(this);right.setOrientation(LinearLayout.VERTICAL);scroll.addView(right);
+        content.setPadding(ux(92),uy(148),ux(110),uy(112));
+        scene.addView(content,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
+        content.addView(left,new LinearLayout.LayoutParams(0,-1,1.05f));
+        View divider=new View(this);divider.setBackgroundColor(0x66768faa);
+        LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(Math.max(1,ux(2)),-1);
+        dpv.leftMargin=ux(42);dpv.rightMargin=ux(68);content.addView(divider,dpv);
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
+        content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1.72f));
+        LinearLayout right=new LinearLayout(this);right.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(right);
         String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance"};
         String[] icons={"◉","♫","✣","▦","▤","✦"};
-        for(int n=0;n<groups.length;n++){
-            String group=groups[n];
-            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(ux(22),0,ux(12),0);
-            boolean active=group.equals(v3SystemCategory);
-            row.setBackground(v3Glass(active?0x8a748da9:0x110e1b2c,active?0x44283854:0x00000000,
-                active?0x99d8ecff:0,25));
-            row.setFocusable(true);row.setClickable(true);
-            TextView mark=text(icons[n],20,0xffd0e5f6,true);
-            row.addView(mark,new LinearLayout.LayoutParams(ux(54),-1));
-            TextView name=text(group,15,active?Color.WHITE:0xffb3c4d5,active);
-            row.addView(name,new LinearLayout.LayoutParams(-1,-1));
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,uy(92));rp.bottomMargin=uy(12);
-            categories.addView(row,rp);
-            row.setOnClickListener(v->{cue(1);v3SystemCategory=group;
-                for(int i=0;i<categories.getChildCount();i++){
-                    LinearLayout item=(LinearLayout)categories.getChildAt(i);boolean picked=item==row;
-                    item.setBackground(v3Glass(picked?0x8a748da9:0x110e1b2c,picked?0x44283854:0,
-                            picked?0x99d8ecff:0,25));
-                    ((TextView)item.getChildAt(1)).setTextColor(picked?Color.WHITE:0xffb3c4d5);
+        for(int index=0;index<groups.length;index++){
+            String group=groups[index];boolean active=group.equals(v3SystemCategory);
+            LinearLayout entry=new LinearLayout(this);entry.setGravity(Gravity.CENTER_VERTICAL);
+            entry.setPadding(ux(24),0,ux(12),0);entry.setFocusable(true);entry.setClickable(true);
+            entry.setBackground(v3Glass(active?0x9c7e9bb9:0x080b1727,
+                active?0x5c425d80:0x080a1829,active?0x66dcecff:0,27));
+            TextView glyph=cinematicText(icons[index],38,false);
+            glyph.setGravity(Gravity.CENTER_VERTICAL);
+            entry.addView(glyph,new LinearLayout.LayoutParams(ux(62),-1));
+            TextView name=cinematicText(group,28,active);
+            name.setTextColor(active?Color.WHITE:0xffb9c8dc);
+            entry.addView(name,new LinearLayout.LayoutParams(0,-1,1));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(100));
+            lp.bottomMargin=uy(14);left.addView(entry,lp);
+            entry.setOnClickListener(v->{
+                cue(1);v3SystemCategory=group;
+                for(int j=0;j<left.getChildCount();j++){
+                    LinearLayout row=(LinearLayout)left.getChildAt(j);
+                    boolean chosen=row==entry;
+                    row.setBackground(v3Glass(chosen?0x9c7e9bb9:0x080b1727,
+                        chosen?0x5c425d80:0x080a1829,chosen?0x66dcecff:0,27));
+                    ((TextView)row.getChildAt(1)).setTextColor(chosen?Color.WHITE:0xffb9c8dc);
                 }
                 v3SystemRight(right,group);
             });
-            row.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);});
+            entry.setOnFocusChangeListener((v,focus)->{
+                if(focus)cue(0);
+                entry.animate().scaleX(focus?1.02f:1f).scaleY(focus?1.02f:1f)
+                    .setDuration(v3MotionEnabled()?160:0).start();
+            });
         }
         v3SystemRight(right,v3SystemCategory);
     }
