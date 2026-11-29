@@ -193,7 +193,11 @@ public final class MainActivity extends Activity {
         WelcomeExperience.show(this,handler,
             getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true),
             this::playStartupSound,
-            ()->{buildConsole();showTab("HOME");shell.setAlpha(0f);shell.animate().alpha(1f).setDuration(600).start();});
+            ()->{
+                buildConsole();
+                showTab("HOME");
+                shell.setAlpha(1f);
+            });
     }
 
     private final class SegmentedSpinner extends View{
