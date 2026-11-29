@@ -27,7 +27,7 @@ public final class MainActivity extends ConsoleHost {
     @Override boolean cinemaPlayerActive() { return CinemaPlayer.active(this)||CinemaYouTube.playing(this); }
     @Override boolean cinemaPlayerInput(int key) { return CinemaPlayer.handle(this,key)||CinemaYouTube.input(this,key); }
     @Override void cinemaPlayerRelease() { CinemaPlayer.release(this);CinemaYouTube.close(this);CinemaWorkspace.close(this); }
-    @Override void cinemaPlayerPause() { CinemaPlayer.pause(this); }
+    @Override void cinemaPlayerPause() { CinemaPlayer.pause(this);CinemaYouTube.pause(this); }
     @Override public void onPictureInPictureModeChanged(boolean pip,android.content.res.Configuration config){
         super.onPictureInPictureModeChanged(pip,config);
         CinemaPlayer.pipChanged(this,pip);
