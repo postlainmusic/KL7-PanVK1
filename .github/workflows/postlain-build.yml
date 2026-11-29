@@ -16,6 +16,13 @@ on:
       - 'ci/**'
     tags:
       - 'v*'
+  pull_request:
+    branches:
+      - postlain-console-v4
+    paths:
+      - 'kl7-gpu-system-app/**'
+      - 'ci/**'
+      - '.github/workflows/postlain-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -27,7 +34,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verify:
+    name: Verify console feature boundaries
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify independent screen source files
+        run: python3 ci/verify_console_architecture.py
+
   build:
+    needs: verify
     name: Build POSTLAIN APK with cached PanVK
     runs-on: ubuntu-24.04
     timeout-minutes: 180
