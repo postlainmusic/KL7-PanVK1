@@ -86,7 +86,7 @@ final class CinemaScreen {
 
   java.util.function.Consumer<CinemaCatalog.Entry> select=e->{
    selected[0]=e;
-   title.setText(e.name);
+   title.setText(e.displayTitle());
    badge.setText(e.badge());
    long position=CinemaCatalog.resume(host,e.uri);
    details.setText(e.length()+(position>10000?" · Resume from "+CinemaCatalog.time(position):" · Ready to play"));
@@ -225,20 +225,39 @@ final class CinemaScreen {
   }
  }
  private static void openSearch(ConsoleHost host,FrameLayout scene,java.util.function.Consumer<String> callback){
-  FrameLayout panel=new FrameLayout(host);panel.setBackgroundColor(0xee061022);
-  scene.addView(panel,new FrameLayout.LayoutParams(-1,-1));
-  TextView heading=text(host,"SEARCH YOUR CINEMA",42,true,Color.WHITE);
-  place(panel,heading,host.ux(180),host.uy(225),host.ux(1260),host.uy(80));
+  FrameLayout overlay=new FrameLayout(host);overlay.setBackgroundColor(0xf2070c17);
+  scene.addView(overlay,new FrameLayout.LayoutParams(-1,-1));overlay.setFocusableInTouchMode(true);
+  LinearLayout panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
+  panel.setPadding(host.ux(44),host.uy(32),host.ux(44),host.uy(38));
+  panel.setBackground(host.v3Glass(0xff172538,0xff0b1423,0xff526881,18));
+  FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);
+  pp.leftMargin=host.ux(180);pp.rightMargin=host.ux(180);
+  overlay.addView(panel,pp);
+  TextView heading=text(host,"FIND IN YOUR CINEMA",38,true,Color.WHITE);
+  panel.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(68)));
   EditText input=new EditText(host);input.setSingleLine(true);input.setTextColor(Color.WHITE);
-  input.setHintTextColor(0xff809abd);input.setHint("Search local movie titles");
-  input.setBackground(host.v3Glass(0xff152942,0xff09152a,0xff9dc8ee,16));
-  place(panel,input,host.ux(180),host.uy(325),host.ux(1350),host.uy(86));
+  input.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(31));
+  input.setPadding(host.ux(24),0,host.ux(24),0);
+  input.setHintTextColor(0xffa6b6c9);input.setHint("Search local videos");
+  input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+  input.setBackground(host.v3Glass(0xff182a40,0xff0d1828,0xff607e9d,14));
+  panel.addView(input,new LinearLayout.LayoutParams(-1,host.uy(95)));
+  LinearLayout actions=new LinearLayout(host);actions.setGravity(Gravity.CENTER_VERTICAL);
+  LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,host.uy(90));ap.topMargin=host.uy(20);panel.addView(actions,ap);
   TextView submit=host.v3Action("SEARCH",true);
-  place(panel,submit,host.ux(180),host.uy(440),host.ux(240),host.uy(78));
-  submit.setOnClickListener(v->{callback.accept(input.getText().toString().trim());scene.removeView(panel);});
-  TextView cancel=host.v3Action("◯ BACK",false);
-  place(panel,cancel,host.ux(447),host.uy(440),host.ux(220),host.uy(78));
-  cancel.setOnClickListener(v->scene.removeView(panel));
+  LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(host.ux(245),host.uy(73));actions.addView(submit,sp);
+  TextView cancel=host.v3Action("◯  BACK",false);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(host.ux(245),host.uy(73));cp.leftMargin=host.ux(22);actions.addView(cancel,cp);
+  Runnable search=()->{String term=input.getText().toString().trim();scene.removeView(overlay);callback.accept(term);};
+  submit.setOnClickListener(v->search.run());
+  input.setOnEditorActionListener((v,id,event)->{search.run();return true;});
+  cancel.setOnClickListener(v->scene.removeView(overlay));
+  overlay.setOnKeyListener((v,key,event)->{
+   if(event.getAction()==KeyEvent.ACTION_DOWN&&(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_BUTTON_B)){
+    scene.removeView(overlay);return true;
+   }
+   return false;
+  });
   input.requestFocus();
  }
  private static TextView text(ConsoleHost host,String value,int size,boolean bold,int color){
