@@ -9,6 +9,12 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.SeekBar;
+import android.content.res.ColorStateList;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -35,13 +41,21 @@ final class CinemaYouTube {
  static boolean playing(ConsoleHost host){return sessions.containsKey(host);}
  static boolean input(ConsoleHost host,int key){
   Session s=sessions.get(host);if(s==null)return false;
-  if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_DEL){
+  if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B){
    close(host);host.showTab("CINEMA");return true;
   }
-  return key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1;
+  if(s.web!=null){
+   if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE){s.toggle();return true;}
+   if(key==KeyEvent.KEYCODE_DPAD_LEFT){s.seek(-10000);return true;}
+   if(key==KeyEvent.KEYCODE_DPAD_RIGHT){s.seek(10000);return true;}
+   if(key==KeyEvent.KEYCODE_BUTTON_L1){s.seek(-10000);return true;}
+   if(key==KeyEvent.KEYCODE_BUTTON_R1){s.seek(10000);return true;}
+  }
+  return false;
  }
  static void close(ConsoleHost host){
   Session s=sessions.remove(host);if(s==null)return;
+  s.closed=true;s.handler.removeCallbacksAndMessages(null);
   if(s.web!=null){s.web.stopLoading();s.web.loadUrl("about:blank");s.web.destroy();}
   if(s.page.getParent() instanceof ViewGroup)((ViewGroup)s.page.getParent()).removeView(s.page);
   host.header.setVisibility(View.VISIBLE);host.homeFooter.setVisibility(View.VISIBLE);
@@ -50,11 +64,41 @@ final class CinemaYouTube {
  static void open(ConsoleHost h){
   close(h);Session s=new Session(h);sessions.put(h,s);s.open();
  }
+ public static final class PlayerBridge {
+  private final Session session;
+  PlayerBridge(Session session){this.session=session;}
+  @JavascriptInterface public void ready(){session.host.runOnUiThread(()->{
+   if(session.closed||session.web==null)return;
+   session.ready=true;
+   if(session.status!=null)session.status.setText("YOUTUBE · READY");
+  });}
+  @JavascriptInterface public void state(double seconds,double total,int state){session.host.runOnUiThread(()->{
+   if(session.closed||session.web==null)return;
+   session.position=(long)(Math.max(0,seconds)*1000);
+   session.duration=(long)(Math.max(0,total)*1000);
+   session.paused=state!=1;
+   if(session.playPause!=null)session.playPause.setText(session.paused?"▶ PLAY":"Ⅱ PAUSE");
+   if(session.clock!=null)session.clock.setText(Session.time(session.position)+" / "+Session.time(session.duration));
+   if(session.timeline!=null&&!session.dragging){
+    session.timeline.setMax((int)Math.min(Integer.MAX_VALUE,Math.max(1,session.duration/1000)));
+    session.timeline.setProgress((int)(session.position/1000));
+   }
+  });}
+ }
  private static final class Session {
   final ConsoleHost host;final FrameLayout page;final LinearLayout results;
   final EditText search,keyField;
   final TextView message;
   WebView web;
+  final Handler handler=new Handler(Looper.getMainLooper());
+  boolean closed=false,ready=false,paused=false,dragging=false;
+  long duration=0,position=0;
+  SeekBar timeline; TextView clock,playPause,status;
+  final Runnable ticker=new Runnable(){@Override public void run(){
+   if(closed||web==null)return;
+   js("if(window.player && player.getCurrentTime){AndroidPlayer.state(player.getCurrentTime(),player.getDuration(),player.getPlayerState())}");
+   handler.postDelayed(this,1000);
+  }};
   Session(ConsoleHost h){
    host=h;
    page=new FrameLayout(h);page.setBackgroundColor(0xff080d17);
@@ -62,9 +106,9 @@ final class CinemaYouTube {
    layout.setPadding(h.ux(96),h.uy(88),h.ux(96),h.uy(54));
    layout.setOrientation(LinearLayout.VERTICAL);
    page.addView(layout,new FrameLayout.LayoutParams(-1,-1));
-   TextView heading=h.cinematicText("YOUTUBE",57,true);
+   TextView heading=h.cinematicText("YOUTUBE  /  DISCOVER",57,true);
    layout.addView(heading,new LinearLayout.LayoutParams(-1,h.uy(75)));
-   message=h.cinematicText("Find videos and channels",25,false);
+   message=h.cinematicText("Search and watch without leaving POSTLAIN",25,false);
    message.setTextColor(0xffb7c7d9);
    layout.addView(message,new LinearLayout.LayoutParams(-1,h.uy(57)));
    LinearLayout searchRow=new LinearLayout(h);searchRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -182,17 +226,81 @@ final class CinemaYouTube {
    }
   }
   void play(String id,String title){
+   if(web!=null){handler.removeCallbacks(ticker);web.destroy();web=null;}
+   ready=false;duration=0;position=0;
    page.removeAllViews();
+   page.setBackgroundColor(0xff06090e);
+   FrameLayout playerSurface=new FrameLayout(host);
+   page.addView(playerSurface,new FrameLayout.LayoutParams(-1,-1));
    web=new WebView(host);
-   web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);
+   web.setBackgroundColor(Color.BLACK);
+   web.getSettings().setJavaScriptEnabled(true);
+   web.getSettings().setDomStorageEnabled(true);
    web.getSettings().setMediaPlaybackRequiresUserGesture(false);
-   web.setWebChromeClient(new WebChromeClient());web.setWebViewClient(new WebViewClient());
-   page.addView(web,new FrameLayout.LayoutParams(-1,-1));
-   web.loadUrl("https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&playsinline=1&rel=0");
-   TextView back=host.v3Action("◯  BACK",false);
-   FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(host.ux(190),host.uy(70),Gravity.TOP|Gravity.LEFT);
-   p.leftMargin=host.ux(35);p.topMargin=host.uy(30);page.addView(back,p);
+   web.setWebChromeClient(new WebChromeClient());
+   web.setWebViewClient(new WebViewClient());
+   web.addJavascriptInterface(new PlayerBridge(this),"AndroidPlayer");
+
+   // Official IFrame API, not an extracted stream. Player retains its own
+   // YouTube overlays, branding, advertisements and required touch surfaces.
+   String safeId=id.matches("[A-Za-z0-9_-]{11}")?id:"";
+   String html="<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1'></head>"+
+     "<body style='margin:0;background:#000;overflow:hidden'><div id='player'></div>"+
+     "<script src='https://www.youtube.com/iframe_api'></script><script>"+
+     "var player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{width:'100%',height:'100%',videoId:'"+safeId+
+     "',playerVars:{playsinline:1,autoplay:1,controls:1,rel:0},events:{onReady:function(){AndroidPlayer.ready()},onStateChange:function(e){}}});}"+
+     "</script><style>html,body,#player,iframe{width:100%;height:100%;}</style></body></html>";
+   web.loadDataWithBaseURL("https://www.youtube.com",html,"text/html","UTF-8",null);
+   playerSurface.addView(web,new FrameLayout.LayoutParams(-1,-1));
+   LinearLayout top=new LinearLayout(host);top.setGravity(Gravity.CENTER_VERTICAL);
+   top.setPadding(host.ux(48),host.uy(8),host.ux(48),host.uy(8));
+   top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xe3060912,0x99060912,0x00060912}));
+   FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,host.uy(118),Gravity.TOP);
+   page.addView(top,tp);
+   TextView back=host.v3Action("◯ BACK",false);top.addView(back,new LinearLayout.LayoutParams(host.ux(175),host.uy(65)));
    back.setOnClickListener(v->{CinemaYouTube.close(host);host.showTab("CINEMA");});
+   LinearLayout labels=new LinearLayout(host);labels.setOrientation(LinearLayout.VERTICAL);
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);lp.leftMargin=host.ux(25);top.addView(labels,lp);
+   TextView heading=host.cinematicText(title,34,true);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+   labels.addView(heading);
+   status=host.cinematicText("YOUTUBE · OFFICIAL EMBED",19,false);status.setTextColor(0xffbccadd);labels.addView(status);
+   LinearLayout osd=new LinearLayout(host);osd.setOrientation(LinearLayout.VERTICAL);
+   osd.setPadding(host.ux(62),host.uy(9),host.ux(62),host.uy(14));
+   osd.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xed060a15,0xce060a15,0x00060a15}));
+   FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,host.uy(174),Gravity.BOTTOM);
+   page.addView(osd,bp);
+   LinearLayout timelineRow=new LinearLayout(host);timelineRow.setGravity(Gravity.CENTER_VERTICAL);
+   osd.addView(timelineRow,new LinearLayout.LayoutParams(-1,host.uy(65)));
+   timeline=new SeekBar(host);
+   timeline.setProgressTintList(ColorStateList.valueOf(0xffb4caff));
+   timeline.setThumbTintList(ColorStateList.valueOf(0xffe4edff));
+   timeline.setProgressBackgroundTintList(ColorStateList.valueOf(0xff52657d));
+   timelineRow.addView(timeline,new LinearLayout.LayoutParams(0,host.uy(62),1f));
+   clock=host.cinematicText("0:00 / 0:00",23,false);clock.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
+   timelineRow.addView(clock,new LinearLayout.LayoutParams(host.ux(252),host.uy(61)));
+   timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+    @Override public void onStartTrackingTouch(SeekBar bar){dragging=true;}
+    @Override public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){if(fromUser)clock.setText(time(progress*1000L)+" / "+time(duration));}
+    @Override public void onStopTrackingTouch(SeekBar bar){dragging=false;seekTo(bar.getProgress());}
+   });
+   LinearLayout controls=new LinearLayout(host);controls.setGravity(Gravity.CENTER);
+   osd.addView(controls,new LinearLayout.LayoutParams(-1,host.uy(84)));
+   addControl(controls,"−10s",145,()->seek(-10000));
+   playPause=addControl(controls,"Ⅱ PAUSE",210,this::toggle);
+   addControl(controls,"+10s",145,()->seek(10000));
+   addControl(controls,"◯ BACK",180,()->{CinemaYouTube.close(host);host.showTab("CINEMA");});
+   handler.postDelayed(ticker,900);
+   playPause.requestFocus();
   }
+  TextView addControl(LinearLayout bar,String title,int width,Runnable action){
+   TextView v=host.v3Action(title,false);
+   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(width),host.uy(65));
+   p.rightMargin=host.ux(15);bar.addView(v,p);v.setOnClickListener(w->action.run());return v;
+  }
+  static String time(long ms){long seconds=Math.max(0,ms)/1000;return String.format(java.util.Locale.ROOT,"%d:%02d",seconds/60,seconds%60);}
+  void js(String code){if(web!=null&&!closed)web.evaluateJavascript(code,null);}
+  void toggle(){if(ready)js("if(player){if(player.getPlayerState()==1)player.pauseVideo();else player.playVideo();}");}
+  void seek(long offset){if(ready)seekTo((int)Math.max(0,Math.min(Integer.MAX_VALUE,(position+offset)/1000)));}
+  void seekTo(int seconds){if(ready)js("if(player)player.seekTo("+Math.max(0,seconds)+",true);");}
  }
 }

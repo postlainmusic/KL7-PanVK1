@@ -42,8 +42,7 @@ final class CinemaScreen {
   scene.setClipChildren(false);scene.setClipToPadding(false);
   host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
 
-  // Apps are the first-class Cinema destinations. No local-only filters
-  // remain in the shared top-level navigation.
+  // Only two Cinema sources: embedded YouTube and the local collection.
   HorizontalScrollView appViewport=new HorizontalScrollView(host);
   appViewport.setHorizontalScrollBarEnabled(false);
   appViewport.setClipToPadding(false);
@@ -217,7 +216,7 @@ final class CinemaScreen {
    });
   }
 
-  // Focus changes the real content panel; activation still launches/installs apps.
+  // Focus selects a media source; activation stays inside CINEMA.
   mediaApps(host,appRail,appViewport,appHero,appBadge,appTitle,appDescription,
       appAction,localView,play,lanes);
 
@@ -237,18 +236,13 @@ final class CinemaScreen {
  }
 
  private static final String[][] MEDIA_APPS={
-  {"YouTube","com.google.android.youtube","youtube","youtube.com","0xffc7192c","Official YouTube app"},
-  {"Netflix","com.netflix.mediaclient","netflix","netflix.com","0xff18191e","Watch films and series on Netflix"},
-  {"Prime Video","com.amazon.avod.thirdpartyclient","primevideo","primevideo.com","0xff0a4475","Movies, originals and live entertainment"},
-  {"Disney+","com.disney.disneyplus","disney","disneyplus.com","0xff14254b","Discover Disney+ movies and series"},
-  {"FPT Play","com.fplay.activity","fptplay","fptplay.vn","0xff8a2635","Vietnamese television and entertainment"},
-  {"VieON","vieon.phim.tv","vieon","vieon.vn","0xff12525c","Vietnamese shows, films and live TV"},
-  {"Local Cinema","","local","postlain.com","0xff283a57","Your personal movies, videos and folders"}
+  {"YouTube","","youtube","","0xff252835","Discover and play videos inside POSTLAIN CINEMA"},
+  {"Local Cinema","","local","","0xff283a57","Your own movies, videos and collections"}
  };
  private static final WeakHashMap<ConsoleHost,Runnable> APP_REFRESH=new WeakHashMap<>();
  private static final WeakHashMap<ConsoleHost,java.util.Map<String,View>> APP_FOCUS=new WeakHashMap<>();
  static void focusPackage(ConsoleHost host,String pkg){
-  if(pkg==null||pkg.isEmpty()||host.stage==null||!"CINEMA".equals(host.tab))return;
+  if(pkg==null||host.stage==null||!"CINEMA".equals(host.tab))return;
   java.util.Map<String,View> targets=APP_FOCUS.get(host);
   View tile=targets==null?null:targets.get(pkg);
   if(tile!=null&&tile.isAttachedToWindow())tile.requestFocus();
@@ -329,31 +323,24 @@ final class CinemaScreen {
     FrameLayout external,TextView eyebrow,TextView title,TextView description,TextView primary,
     ScrollView local,TextView localPlay,LinearLayout lanes){
   final List<TextView> states=new ArrayList<>();
-  final List<String> packages=new ArrayList<>();
-  final List<ImageView> icons=new ArrayList<>();
+
   final java.util.Map<String,View> focusTargets=new java.util.LinkedHashMap<>();
   APP_FOCUS.put(h,focusTargets);
   final String[] chosen={"YouTube"};
-  final Runnable[] selectedAction={null};
   final Runnable[] refresh={null};
   refresh[0]=()->{
    for(int i=0;i<states.size();i++){
-    String pkg=packages.get(i);
-    states.get(i).setText(pkg.isEmpty()?"LOCAL":installed(h,pkg)?"OPEN":"INSTALL");
-    if(!pkg.isEmpty()){
-     Drawable updated=appIcon(h,pkg);
-     if(updated!=null)icons.get(i).setImageDrawable(updated);
-    }
+    states.get(i).setText("YouTube".equals(MEDIA_APPS[i][0])?"EXPLORE":"YOUR VIDEOS");
+    
    }
    if(!"Local Cinema".equals(chosen[0])){
     for(String[] app:MEDIA_APPS)if(app[0].equals(chosen[0])){
-     primary.setText(installed(h,app[1])?"▶  OPEN":"↓  INSTALL");
+     primary.setText("▶  EXPLORE");
     }
    }
   };
   APP_REFRESH.put(h,refresh[0]);
-  // Recheck installed app states when returning from Play, without rebuilding
-  // the Cinema tab or polling in the background. Unregister on detach.
+  // Recheck source state when focus returns without recreating CINEMA.
   final android.view.ViewTreeObserver.OnWindowFocusChangeListener windowListener=
       hasFocus->{if(hasFocus&&rail.isAttachedToWindow())refresh[0].run();};
   rail.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
@@ -370,8 +357,8 @@ final class CinemaScreen {
 
   for(int i=0;i<MEDIA_APPS.length;i++){
    final String[] app=MEDIA_APPS[i];
-   final String name=app[0],pkg=app[1],brand=app[2];
-   final boolean isLocal=pkg.isEmpty();
+   final String name=app[0],pkg=app[1];
+   final boolean isLocal="Local Cinema".equals(name);
    LinearLayout column=new LinearLayout(h);
    column.setOrientation(LinearLayout.VERTICAL);column.setGravity(Gravity.CENTER_HORIZONTAL);
    column.setFocusable(true);column.setFocusableInTouchMode(true);column.setClickable(true);
@@ -394,41 +381,41 @@ final class CinemaScreen {
    int pad=isLocal?h.ux(40):h.ux(27);
    icon.setPadding(pad,pad,pad,pad);
    tile.addView(icon,new FrameLayout.LayoutParams(-1,-1));
-   if(isLocal){
-    icon.setImageResource(android.R.drawable.ic_media_play);
-   }else loadBrandLogo(h,icon,brand,app[3],pkg);
+   if("YouTube".equals(name)){
+    int logo=h.getResources().getIdentifier("cinema_logo_youtube","drawable",h.getPackageName());
+    if(logo!=0)icon.setImageResource(logo);else icon.setImageResource(android.R.drawable.ic_media_play);
+   }else icon.setImageResource(android.R.drawable.ic_media_play);
 
    TextView label=text(h,name,24,true,0xffeaf1ff);
    label.setGravity(Gravity.CENTER);
    label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
    column.addView(label,new LinearLayout.LayoutParams(-1,h.uy(34)));
-   TextView state=text(h,isLocal?"LOCAL":installed(h,pkg)?"OPEN":"INSTALL",18,false,0xff8fa5c1);
+   TextView state=text(h,"YouTube".equals(name)?"EXPLORE":"YOUR VIDEOS",18,false,0xff8fa5c1);
    state.setGravity(Gravity.CENTER);
    column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(23)));
-   states.add(state);packages.add(pkg);icons.add(icon);
-   focusTargets.put(pkg,column);
-   for(String alias:variants(pkg))focusTargets.put(alias,column);
+   states.add(state);
+   focusTargets.put(name,column);
    state.setVisibility(View.GONE);
 
    Runnable perform=()->{
     if(isLocal){
      View first=localPlay.isEnabled()?localPlay:h.firstFocusable(lanes);
      if(first!=null)first.requestFocus();
-    }else action(h,name,pkg);
+    }else CinemaYouTube.open(h);
    };
    column.setOnClickListener(v->{if(!column.hasFocus()){column.requestFocus();return;}perform.run();});
    column.setOnFocusChangeListener((v,focused)->{
     if(focused){
      h.cue(0);chosen[0]=name;
      h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE).edit()
-        .putString("cinemaLastSelectedPackage",pkg).apply();
+        .putString("cinemaLastSelectedPackage",name).apply();
      local.setVisibility(isLocal?View.VISIBLE:View.GONE);
      external.setVisibility(isLocal?View.GONE:View.VISIBLE);
      if(!isLocal){
-      eyebrow.setText("");
+      eyebrow.setText("CINEMA · STREAMING");
       title.setText(name.toUpperCase(Locale.ROOT));
       description.setText(app[5]);
-      primary.setText(installed(h,pkg)?"▶  OPEN":"↓  INSTALL");
+      primary.setText("▶  EXPLORE");
       primary.setOnClickListener(button->action(h,name,pkg));
      }
      int x=Math.max(0,column.getLeft()+column.getWidth()/2-viewport.getWidth()/2);
@@ -452,7 +439,7 @@ final class CinemaScreen {
   rail.post(()->{
    if(!rail.isAttachedToWindow()||rail.getChildCount()==0)return;
    String remembered=h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE)
-       .getString("cinemaLastSelectedPackage",MEDIA_APPS[0][1]);
+       .getString("cinemaLastSelectedPackage","YouTube");
    View target=focusTargets.get(remembered);
    if(target==null)target=rail.getChildAt(0);
    target.requestFocus();
@@ -599,4 +586,9 @@ final class CinemaScreen {
   i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
   try{host.startActivityForResult(i,host.REQUEST_MEDIA_TREE);}catch(Exception e){android.widget.Toast.makeText(host,"Folder picker unavailable",android.widget.Toast.LENGTH_SHORT).show();}
  }
-}
+}  private static String[] variants(String pkg){return new String[]{pkg};}
+  private static boolean installed(ConsoleHost h,String pkg){return true;}
+  private static void action(ConsoleHost h,String name,String pkg){
+    if("YouTube".equals(name))CinemaYouTube.open(h);
+  }
+
