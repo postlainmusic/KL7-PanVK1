@@ -360,7 +360,7 @@ public final class MainActivity extends Activity {
         v3GlassBackdrop(scene,false);
         ImageView artBackdrop=new ImageView(this);
         artBackdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        artBackdrop.setImageResource(R.drawable.postlain_horizon);
+        artBackdrop.setImageResource(R.drawable.postlain_v3_hero);
         artBackdrop.setAlpha(.78f);
         scene.addView(artBackdrop,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(this);
@@ -380,12 +380,12 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams heroPos=new FrameLayout.LayoutParams(
                 Math.round(screenW*.58f),-2,Gravity.LEFT|Gravity.TOP);
         heroPos.leftMargin=dp(36);
-        heroPos.topMargin=Math.round(screenH*.27f);
+        heroPos.topMargin=Math.round(screenH*.205f);
         content.addView(hero,heroPos);
         TextView line=text("FEATURED EXPERIENCE",10,0xffbdd4e8,true);
         line.setLetterSpacing(.20f);
         hero.addView(line);
-        TextView title=text(games.isEmpty()?"YOUR GAME WORLD":"",37,Color.WHITE,true);
+        TextView title=text(games.isEmpty()?"YOUR GAME WORLD":"",30,Color.WHITE,true);
         title.setMaxLines(2);
         title.setLetterSpacing(.10f);
         title.setShadowLayer(dp(10),0,dp(2),0xff07101b);
@@ -455,7 +455,7 @@ public final class MainActivity extends Activity {
             tile.setBackground(v3Glass(0xbb263c52,0x99414a5e,0x8889b7de,8));
             ImageView thumb=new ImageView(this);
             thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            thumb.setImageResource(R.drawable.postlain_horizon);
+            thumb.setImageResource(R.drawable.postlain_v3_hero);
             tile.addView(thumb,new FrameLayout.LayoutParams(-1,-1));
             if(!uri.isEmpty())loadCover(thumb,uri,cardW*2,false);
             View dim=new View(this);
@@ -497,7 +497,7 @@ public final class MainActivity extends Activity {
                 if(!uri.isEmpty()){
                     artBackdrop.setTag(uri);loadCover(artBackdrop,uri,screenW,true);
                 }else{
-                    artBackdrop.setImageResource(R.drawable.postlain_horizon);
+                    artBackdrop.setImageResource(R.drawable.postlain_v3_hero);
                     artBackdrop.setAlpha(.78f);
                 }
                 scroll.post(()->scroll.smoothScrollTo(Math.max(0,tile.getLeft()-dp(14)),0));
@@ -805,7 +805,7 @@ public final class MainActivity extends Activity {
         scroll.addView(right);
         TextView heading=text("SYSTEM",14,0xfff4f8fc,true);
         heading.setLetterSpacing(.20f);
-        categories.addView(heading,new LinearLayout.LayoutParams(-1,dp(47)));
+        categories.addView(heading,new LinearLayout.LayoutParams(-1,dp(35)));
         String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance"};
         for(String group:groups){
             TextView entry=text(group,14,group.equals(v3SystemCategory)?Color.WHITE:0xffb2c0ce,
@@ -815,8 +815,9 @@ public final class MainActivity extends Activity {
             entry.setBackground(v3Glass(group.equals(v3SystemCategory)?0x998ba7c3:0x00000000,
                     group.equals(v3SystemCategory)?0x44324761:0x00000000,
                     group.equals(v3SystemCategory)?0x66d8eaff:0,21));
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(43));
-            p.bottomMargin=dp(5);
+            int menuHeight=Math.max(dp(28),Math.min(dp(43),Math.round(getResources().getDisplayMetrics().heightPixels*.079f)));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,menuHeight);
+            p.bottomMargin=dp(3);
             categories.addView(entry,p);
             entry.setFocusable(true);entry.setClickable(true);
             entry.setOnClickListener(v->{
