@@ -16,13 +16,6 @@ on:
       - 'ci/**'
     tags:
       - 'v*'
-  pull_request:
-    branches:
-      - postlain-console-v4
-    paths:
-      - 'kl7-gpu-system-app/**'
-      - 'ci/**'
-      - '.github/workflows/postlain-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -34,16 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Verify console feature boundaries
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify independent screen source files
-        run: python3 ci/verify_console_architecture.py
-
   build:
-    needs: verify
     name: Build POSTLAIN APK with cached PanVK
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -54,6 +38,8 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 1
+      - name: Verify module architecture
+        run: python3 ci/verify_console_architecture.py
       - name: Restore exact PanVK driver build for current Mesa sources
         id: panvk-driver-cache
         uses: actions/cache/restore@v4
@@ -413,70 +399,6 @@ jobs:
           path: dist/kl7-panvk-android-arm64
           key: kl7-panvk-driver-v3-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson_options.txt', 'src/**', 'include/**', 'subprojects/**') }}
 
-      - name: Package cached or freshly built PanVK driver
-        shell: bash
-        run: |
-          set -euo pipefail
-          (cd dist && zip -qr kl7-panvk-android-arm64.zip kl7-panvk-android-arm64)
-          sha256sum dist/kl7-panvk-android-arm64.zip > dist/kl7-panvk-android-arm64.zip.sha256
-      - name: Package launcher-importable PanVK driver
-        shell: bash
-        run: |
-          set -euo pipefail
-          PKG=dist/kl7-panvk-launcher
-          mkdir -p "$PKG"
-          cp dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so "$PKG/"
-          cp dist/kl7-panvk-android-arm64/lib64/libdrm.so "$PKG/"
-          cat > "$PKG/meta.json" <<'EOF'
-          {
-            "schemaVersion": 1,
-            "name": "KL7 PanVK Mali-G57 MC2 (Mesa 26.3.0-devel)",
-            "description": "Experimental PanVK JM driver for TECNO KL7 / MediaTek MT6789 / Mali-G57 MC2 using the stock Android KBase kernel interface.",
-            "author": "postlainmusic",
-            "packageVersion": 1,
-            "vendor": "Mesa",
-            "driverVersion": "Mesa 26.3.0-devel (Vulkan 1.3.363)",
-            "minApi": 34,
-            "libraryName": "libvulkan_panfrost.so"
-          }
-          EOF
-          cat > "$PKG/README.txt" <<'EOF'
-          KL7 PanVK launcher-import package
-
-          Target: TECNO KL7 / Mali-G57 MC2 / GPU ID 0x90930010
-          Android minimum API: 34
-          Backend: PanVK Job Manager / KBase
-
-          Import this ZIP only into an Android launcher whose driver manager
-          explicitly supports custom Mali PanVK packages using meta.json and
-          libvulkan_panfrost.so. This package has not yet been validated inside
-          a game launcher or with Android window presentation.
-
-          This is an experimental test driver, not a system driver installer.
-          Do not copy it into /system, /vendor, /system_ext or /odm.
-          Keep the stock driver selected as the fallback.
-          EOF
-          if [ -d LICENSES ]; then cp -a LICENSES "$PKG/LICENSES"; fi
-          if [ -f LICENSE ]; then cp LICENSE "$PKG/LICENSE"; fi
-          if [ -f NOTICE ]; then cp NOTICE "$PKG/NOTICE"; fi
-          (cd "$PKG" && zip -r ../kl7-panvk-launcher.zip .)
-          sha256sum dist/kl7-panvk-launcher.zip > dist/kl7-panvk-launcher.zip.sha256
-          echo "===== LAUNCHER PACKAGE CONTENTS ====="
-          unzip -l dist/kl7-panvk-launcher.zip
-          unzip -p dist/kl7-panvk-launcher.zip meta.json
-
-      - name: Upload Android ARM64 driver artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: kl7-panvk-android-arm64
-          path: |
-            dist/kl7-panvk-android-arm64.zip
-            dist/kl7-panvk-android-arm64.zip.sha256
-            dist/kl7-panvk-launcher.zip
-            dist/kl7-panvk-launcher.zip.sha256
-          if-no-files-found: error
-          retention-days: 30
-
       - name: Prepare PanVK libraries inside APK
         shell: bash
         run: |
@@ -515,9 +437,10 @@ jobs:
           path: |
             kl7-gpu-system-app/app/build
             kl7-gpu-system-app/app/.cxx
-          key: kl7-panvk-apk-build-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'appicon/appicon.png') }}
+            kl7-gpu-system-app/modules/*/build
+          key: kl7-panvk-apk-build-v3-modular-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'appicon/appicon.png') }}
           restore-keys: |
-            kl7-panvk-apk-build-v2-${{ runner.os }}-
+            kl7-panvk-apk-build-v3-modular-${{ runner.os }}-
 
       - name: Install POSTLAIN master app icon
         run: |
@@ -587,8 +510,4 @@ jobs:
           draft: false
           prerelease: true
           files: |
-            dist/kl7-panvk-android-arm64.zip
-            dist/kl7-panvk-android-arm64.zip.sha256
-            dist/kl7-panvk-launcher.zip
-            dist/kl7-panvk-launcher.zip.sha256
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk

@@ -5,3 +5,15 @@ dependencyResolutionManagement {
 }
 rootProject.name = "KL7-GPU-SYSTEM"
 include(":app")
+
+include(":modules:core")
+include(":modules:boot")
+include(":modules:background")
+include(":modules:home")
+include(":modules:cinema")
+include(":modules:library")
+include(":modules:system")
+include(":modules:audio")
+include(":modules:ui")
+include(":modules:gpu")
+include(":modules:data")

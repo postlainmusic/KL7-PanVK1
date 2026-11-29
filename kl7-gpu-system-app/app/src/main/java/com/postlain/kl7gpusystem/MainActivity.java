@@ -1,0 +1,40 @@
+package com.postlain.kl7gpusystem;
+
+import android.content.pm.ResolveInfo;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import java.util.List;
+import java.util.Set;
+
+public final class MainActivity extends ConsoleHost {
+    @Override void showAndroidAppPicker() { LibraryScreen.showAndroidAppPicker(this); }
+    @Override void home() { HomeScreen.render(this); }
+    @Override void loadHomeArtwork(ImageView target,ImageView previous,String source) { HomeScreen.loadHomeArtwork(this, target, previous, source); }
+    @Override void loadCover(ImageView target, String source, int width, boolean fade) { HomeScreen.loadCover(this, target, source, width, fade); }
+    @Override void showHomeOptions(ResolveInfo game) { HomeScreen.showHomeOptions(this, game); }
+    @Override void openHomeOverlay() { HomeScreen.openHomeOverlay(this); }
+    @Override void closeHomeOverlay() { HomeScreen.closeHomeOverlay(this); }
+    @Override LinearLayout homeSheet(String title,int w) { return HomeScreen.homeSheet(this, title, w); }
+    @Override void homeAction(LinearLayout parent,String title,String subtitle,Runnable action) { HomeScreen.homeAction(this, parent, title, subtitle, action); }
+    @Override void showGameDetails(ResolveInfo game) { HomeScreen.showGameDetails(this, game); }
+    @Override void library() { LibraryScreen.render(this); }
+    @Override void cinema() { CinemaScreen.render(this); }
+    @Override void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth) { CinemaScreen.collectVideos(this, folder, result, depth); }
+    @Override void collectVideosRecursive(androidx.documentfile.provider.DocumentFile parent,List<android.net.Uri> result,int depth) { CinemaScreen.collectVideosRecursive(this, parent, result, depth); }
+    @Override String mediaName(android.net.Uri uri) { return CinemaScreen.mediaName(this, uri); }
+    @Override void cinemaTogglePlayback() { CinemaScreen.cinemaTogglePlayback(this); }
+    @Override void cinemaSeek(int offsetMs) { CinemaScreen.cinemaSeek(this, offsetMs); }
+    @Override String videoTime(int ms) { return CinemaScreen.videoTime(this, ms); }
+    @Override void playMedia(android.net.Uri uri) { CinemaScreen.playMedia(this, uri); }
+    @Override Set<String> getMediaSources() { return CinemaScreen.getMediaSources(this); }
+    @Override void openMediaFolderPicker() { CinemaScreen.openMediaFolderPicker(this); }
+    @Override void system() { SystemScreen.render(this); }
+    @Override void v3SystemRight(LinearLayout right,String category) { SystemScreen.v3SystemRight(this, right, category); }
+    @Override void showTimings() { SystemScreen.showTimings(this); }
+    @Override void openSystemSection(String section) { SystemScreen.openSystemSection(this, section); }
+    @Override void systemDetail() { SystemScreen.systemDetail(this); }
+    @Override void showScaleChoices() { SystemScreen.showScaleChoices(this); }
+    @Override void settingRow(LinearLayout parent,String heading,String detail,Runnable action) { SystemScreen.settingRow(this, parent, heading, detail, action); }
+    @Override void showMediaSources() { SystemScreen.showMediaSources(this); }
+    @Override LinearLayout systemPanel() { return SystemScreen.systemPanel(this); }
+}

@@ -1,17 +1,19 @@
-# POSTLAIN source ownership
+# POSTLAIN modular APK
 
-One repository, one development branch, one APK workflow. Java source files are physically grouped by feature while retaining the existing Java package for Android/JNI compatibility. This is source organization, not independent Gradle modules.
+One branch, one APK workflow. :app is the only APK packager. The source is split into real Android Gradle library modules.
 
-- `main/`: MainActivity
-- `background/`: MainBackground, HomeArtworkView, HomeGlass
-- `home/`: HomeScreen
-- `cinema/`: CinemaScreen
-- `library/`: LibraryScreen
-- `system/`: SystemScreen
-- `boot/`: WelcomeExperience
-- `audio/`: HomeAudio
-- `core/`: GlassMotionView
-- `gpu/`: DisplayCapability
-- data/: Room database, DAO and entities.
+- `:modules:core`
+- `:modules:boot`
+- `:modules:background`
+- `:modules:home`
+- `:modules:cinema`
+- `:modules:library`
+- `:modules:system`
+- `:modules:audio`
+- `:modules:ui`
+- `:modules:gpu`
+- `:modules:data`
 
-MAIN owns the persistent shared background and four tabs HOME, CINEMA, LIBRARY, SYSTEM. Tab changes replace only stage content. Native PanVK remains in its existing native source tree. Keep shared state contracts stable; extract smaller components when they have distinct responsibilities. Use cached native driver and Gradle build cache; APK packaging remains unified.
+The dependency graph is directional: each screen module -> core -> background/boot/audio/ui. System also uses gpu; data owns Room. Core provides the shared ConsoleHost while :app binds features via its MainActivity subclass. MAIN keeps the same shared background instance across all tabs. The Java package stays stable to preserve JNI, while each Gradle module has its own namespace.
+
+Cache: Gradle compiled AAR intermediates and task outputs are reused for unchanged modules, and exact-source native PanVK libraries are reused via their own cache. A fresh APK is still packaged and signed each build. Do not manually zip source modules into APKs.

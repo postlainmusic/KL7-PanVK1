@@ -46,9 +46,12 @@ android {
 }
 
 dependencies {
-    implementation("androidx.documentfile:documentfile:1.1.0")
-    implementation("androidx.room:room-runtime:2.8.5")
-    annotationProcessor("androidx.room:room-compiler:2.8.5")
+    implementation(project(":modules:core"))
+    implementation(project(":modules:home"))
+    implementation(project(":modules:cinema"))
+    implementation(project(":modules:library"))
+    implementation(project(":modules:system"))
+    implementation(project(":modules:data"))
     // Media3 1.5.1 supports compileSdk 35 and stays compatible with AGP 8.7.3.
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")

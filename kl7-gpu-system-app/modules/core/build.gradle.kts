@@ -1,0 +1,17 @@
+plugins { id("com.android.library") }
+android {
+    namespace = "com.postlain.kl7gpusystem.core"
+    compileSdk = 35
+    defaultConfig { minSdk = 29 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    api(project(":modules:boot"))
+    api(project(":modules:background"))
+    api(project(":modules:audio"))
+    api(project(":modules:ui"))
+    implementation("androidx.documentfile:documentfile:1.1.0")
+}
