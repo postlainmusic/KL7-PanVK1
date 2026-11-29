@@ -64,6 +64,7 @@ final class CinemaPlayer {
   final ConsoleHost host;
   final ExoPlayer player;
   final FrameLayout page,osd;
+  FrameLayout settingsOverlay;
   final PlayerView output;
   final ImageView ambient,seekPoster;
   final TextView heading,info,clock,playButton,aspectButton,speedButton,repeatButton,subtitleButton,previewTime;
@@ -112,7 +113,7 @@ final class CinemaPlayer {
    ambient=new ImageView(host);ambient.setScaleType(ImageView.ScaleType.CENTER_CROP);
    page.addView(ambient,new FrameLayout.LayoutParams(-1,-1));
    if(Build.VERSION.SDK_INT>=31)ambient.setRenderEffect(RenderEffect.createBlurEffect(42f,42f,Shader.TileMode.CLAMP));
-   View ambientDim=new View(host);ambientDim.setBackgroundColor(0xb5000000);
+   View ambientDim=new View(host);ambientDim.setBackgroundColor(0x69000000);
    page.addView(ambientDim,new FrameLayout.LayoutParams(-1,-1));
    output=new PlayerView(host);output.setUseController(false);
    output.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
@@ -124,19 +125,19 @@ final class CinemaPlayer {
    page.addView(osd,new FrameLayout.LayoutParams(-1,-1));
    LinearLayout top=new LinearLayout(host);top.setGravity(Gravity.CENTER_VERTICAL);
    top.setPadding(host.ux(50),host.uy(22),host.ux(52),host.uy(20));
-   top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xe9000717,0x06000717}));
+   top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xc9000717,0x00000717}));
    FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,host.uy(156),Gravity.TOP);osd.addView(top,topParams);
    TextView back=button("◯  BACK",false);top.addView(back,new LinearLayout.LayoutParams(host.ux(195),host.uy(74)));
    back.setOnClickListener(v->exit());
    LinearLayout infoCol=new LinearLayout(host);infoCol.setOrientation(LinearLayout.VERTICAL);
    LinearLayout.LayoutParams icp=new LinearLayout.LayoutParams(0,-1,1f);icp.leftMargin=host.ux(28);top.addView(infoCol,icp);
-   heading=host.cinematicText(current.name,39,true);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+   heading=host.cinematicText(current.displayTitle(),39,true);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
    infoCol.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
    info=host.cinematicText(current.badge(),23,false);info.setTextColor(0xffb4c8e0);infoCol.addView(info);
    LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);
    bottom.setPadding(host.ux(74),host.uy(22),host.ux(74),host.uy(38));
-   bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xee050a17,0xb9091528,0x00091528}));
-   FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,host.uy(290),Gravity.BOTTOM);osd.addView(bottom,bp);
+   bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xdd050a17,0x88091528,0x00091528}));
+   FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,host.uy(270),Gravity.BOTTOM);osd.addView(bottom,bp);
    LinearLayout timelineRow=new LinearLayout(host);timelineRow.setGravity(Gravity.CENTER_VERTICAL);
    bottom.addView(timelineRow,new LinearLayout.LayoutParams(-1,host.uy(82)));
    timeline=new SeekBar(host);timeline.setFocusable(true);
@@ -150,20 +151,22 @@ final class CinemaPlayer {
    bottom.addView(previewTime,new LinearLayout.LayoutParams(-1,host.uy(32)));
    LinearLayout dock=new LinearLayout(host);dock.setGravity(Gravity.CENTER_VERTICAL);
    bottom.addView(dock,new LinearLayout.LayoutParams(-1,host.uy(104)));
-   add(dock,"⏮",105,()->advance(-1));add(dock,"−10s",134,()->seek(-10000));
-   playButton=add(dock,"Ⅱ PAUSE",190,this::toggle);
-   add(dock,"+10s",134,()->seek(10000));add(dock,"⏭",105,()->advance(1));
-   aspectButton=add(dock,"FIT",145,this::cycleAspect);
-   speedButton=add(dock,"1.0x",130,this::cycleSpeed);
-   subtitleButton=add(dock,"CC ON",125,this::toggleCaptions);
-   repeatButton=add(dock,"LOOP OFF",165,this::cycleRepeat);
-   add(dock,"AUDIO",140,this::chooseAudioTrack);
-   add(dock,"SLEEP",127,this::cycleSleep);
-   add(dock,"PIP",100,this::enterPip);
-   add(dock,"INFO",120,this::showStats);
+   LinearLayout controlsRow=new LinearLayout(host);controlsRow.setGravity(Gravity.CENTER);
+   dock.addView(controlsRow,new LinearLayout.LayoutParams(-1,-1));
+   add(controlsRow,"⏮",115,()->advance(-1));
+   add(controlsRow,"−10s",145,()->seek(-10000));
+   playButton=add(controlsRow,"Ⅱ  PAUSE",210,this::toggle);
+   add(controlsRow,"+10s",145,()->seek(10000));
+   add(controlsRow,"⏭",115,()->advance(1));
+   TextView options=add(controlsRow,"⚙  OPTIONS",225,this::openSettings);
+   options.setContentDescription("Playback settings: picture, audio, subtitles, speed, repeat, sleep, PiP and information");
+   aspectButton=button("FIT",false);
+   speedButton=button("1.0x",false);
+   subtitleButton=button("CC ON",false);
+   repeatButton=button("LOOP OFF",false);
    seekPoster=new ImageView(host);seekPoster.setScaleType(ImageView.ScaleType.CENTER_CROP);
    FrameLayout.LayoutParams preview=new FrameLayout.LayoutParams(host.ux(270),host.uy(152),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-   preview.bottomMargin=host.uy(302);page.addView(seekPoster,preview);seekPoster.setVisibility(View.GONE);
+   preview.bottomMargin=host.uy(285);page.addView(seekPoster,preview);seekPoster.setVisibility(View.GONE);
    timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
     public void onStartTrackingTouch(SeekBar bar){dragging=true;showControls();seekPoster.setImageBitmap(current.thumbnail);seekPoster.setVisibility(current.thumbnail!=null?View.VISIBLE:View.GONE);}
     public void onProgressChanged(SeekBar bar,int value,boolean user){if(user){previewTime.setText("SEEK  "+CinemaCatalog.time(value));showControls();}}
@@ -219,7 +222,7 @@ final class CinemaPlayer {
    persist();
    if(vlc!=null){page.removeView(vlc.surface);vlc.close();vlc=null;output.setVisibility(View.VISIBLE);}
    current=e;
-   heading.setText(e.name);info.setText(e.badge());
+   heading.setText(e.displayTitle());info.setText(e.badge());
    ambient.setImageBitmap(e.thumbnail);
    ambient.setVisibility(e.vertical()&&e.thumbnail!=null?View.VISIBLE:View.GONE);
    host.handler.removeCallbacks(refreshAmbient);
@@ -261,6 +264,7 @@ final class CinemaPlayer {
    persist();host.handler.removeCallbacks(hide);host.handler.removeCallbacks(tick);
    host.handler.removeCallbacks(refreshAmbient);
    if(vlc!=null){page.removeView(vlc.surface);vlc.close();vlc=null;}
+   if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}
    output.setPlayer(null);player.release();
    if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);
    host.mainBackground.setVisibility(View.VISIBLE);
@@ -303,6 +307,46 @@ final class CinemaPlayer {
    repeatIndex=(repeatIndex+1)%3;
    player.setRepeatMode(repeatIndex==1?Player.REPEAT_MODE_ONE:Player.REPEAT_MODE_OFF);
    repeatButton.setText(repeatIndex==1?"LOOP 1":repeatIndex==2?"LOOP ALL":"LOOP OFF");
+  }
+  void openSettings(){
+   if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;showControls();return;}
+   FrameLayout veil=new FrameLayout(host);veil.setBackgroundColor(0xc909101b);
+   page.addView(veil,new FrameLayout.LayoutParams(-1,-1));settingsOverlay=veil;
+   LinearLayout sheet=new LinearLayout(host);sheet.setOrientation(LinearLayout.VERTICAL);
+   sheet.setPadding(host.ux(36),host.uy(28),host.ux(36),host.uy(30));
+   sheet.setBackground(host.v3Glass(0xff1a2a3e,0xff0b1524,0xff63788f,16));
+   FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(host.ux(650),-2,Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+   params.rightMargin=host.ux(80);veil.addView(sheet,params);
+   TextView title=host.cinematicText("PLAYBACK SETTINGS",32,true);
+   sheet.addView(title,new LinearLayout.LayoutParams(-1,host.uy(65)));
+   setting(sheet,"PICTURE",aspectButton.getText().toString(),this::cycleAspect);
+   setting(sheet,"SPEED",speedButton.getText().toString(),this::cycleSpeed);
+   setting(sheet,"SUBTITLES",subtitleButton.getText().toString(),this::toggleCaptions);
+   setting(sheet,"REPEAT",repeatButton.getText().toString(),this::cycleRepeat);
+   setting(sheet,"AUDIO TRACK", "SELECT",()->{dismissSettings();chooseAudioTrack();});
+   setting(sheet,"SLEEP TIMER","SET",this::cycleSleep);
+   setting(sheet,"PICTURE IN PICTURE","OPEN",this::enterPip);
+   setting(sheet,"MEDIA INFORMATION","DETAILS",this::showStats);
+   TextView dismiss=button("◯  CLOSE",false);
+   LinearLayout.LayoutParams closeParams=new LinearLayout.LayoutParams(-1,host.uy(65));
+   closeParams.topMargin=host.uy(14);sheet.addView(dismiss,closeParams);
+   dismiss.setOnClickListener(v->dismissSettings());
+   veil.setOnClickListener(v->dismissSettings());
+   dismiss.requestFocus();
+   host.handler.removeCallbacks(hide);
+  }
+  void setting(LinearLayout sheet,String label,String value,Runnable action){
+   TextView item=button(label+"      "+value,false);
+   item.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
+   item.setPadding(host.ux(22),0,host.ux(14),0);
+   item.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(24));
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(66));
+   lp.bottomMargin=host.uy(5);sheet.addView(item,lp);
+   item.setOnClickListener(v->{action.run();if(settingsOverlay!=null)item.setText(label+"      UPDATED");});
+  }
+  void dismissSettings(){
+   if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}
+   showControls();
   }
   void chooseAudioTrack(){
    if(vlc!=null){info.setText("LibVLC fallback: automatic audio track");return;}
@@ -357,16 +401,16 @@ final class CinemaPlayer {
   void showControls(){
    if(closed)return;controls=true;osd.animate().cancel();
    osd.setVisibility(View.VISIBLE);osd.animate().alpha(1f).setDuration(180).start();
-   host.handler.removeCallbacks(hide);host.handler.postDelayed(hide,3500);
+   host.handler.removeCallbacks(hide);if(settingsOverlay==null)host.handler.postDelayed(hide,3500);
   }
   void hideControls(){
-   if(closed||dragging)return;
+   if(closed||dragging||settingsOverlay!=null)return;
    controls=false;
    osd.animate().alpha(0f).setDuration(240).withEndAction(()->{if(!controls&&!closed)osd.setVisibility(View.GONE);}).start();
   }
   boolean key(int key){
    if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_DEL){
-    if(controls){hideControls();return true;}exit();return true;
+    if(settingsOverlay!=null){dismissSettings();return true;}if(controls){hideControls();return true;}exit();return true;
    }
    if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)return true;
    if(key==KeyEvent.KEYCODE_BUTTON_L2){seek(-30000);return true;}
