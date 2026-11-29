@@ -268,7 +268,7 @@ final class CinemaPlayer {
    output.setPlayer(null);player.release();
    if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);
    host.mainBackground.setVisibility(View.VISIBLE);
-   host.cinemaShellContext("CINEMA");
+   host.cinemaShellContext("CINEMA".equals(host.tab)?"CINEMA":"DEFAULT");
   }
   void exit(){CinemaPlayer.release(host);host.showTab("CINEMA");}
   void toggle(){
