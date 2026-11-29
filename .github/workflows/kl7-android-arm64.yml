@@ -3,17 +3,14 @@ name: build APK
 on:
   push:
     branches:
-      - main
-      - kl7-panvk-cloud-build-20261128
-      - postlain-console-v3-visual
+      - postlain-console-v4
     paths:
       - 'meson.build'
       - 'meson_options.txt'
       - 'src/**'
       - 'include/**'
       - 'subprojects/**'
-      - 'kl7-gpu-system-app/**'
-      - 'appicon/**'
+      - 'kl7-gpu-system-app/shaders/**'
       - '.github/workflows/kl7-android-arm64.yml'
       - 'docs/releases/**'
       - 'ci/**'
@@ -522,7 +519,7 @@ jobs:
 
       - name: Resolve milestone release tag
         id: milestone
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/kl7-panvk-cloud-build-20261128') && contains(github.event.head_commit.message, '[milestone:')
+        if: github.ref == 'refs/heads/postlain-console-v4' && contains(github.event.head_commit.message, '[milestone:')
         shell: bash
         run: |
           MESSAGE="${{ github.event.head_commit.message }}"

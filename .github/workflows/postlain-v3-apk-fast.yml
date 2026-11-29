@@ -96,6 +96,7 @@ jobs:
           key: postlain-v4-apk-fast-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'appicon/appicon.png') }}
           restore-keys: |
             kl7-panvk-apk-build-v2-${{ runner.os }}-
+            postlain-v4-apk-fast-${{ runner.os }}-
             postlain-v3-apk-fast-${{ runner.os }}-
 
       - name: Sign using the existing stable Android debug key

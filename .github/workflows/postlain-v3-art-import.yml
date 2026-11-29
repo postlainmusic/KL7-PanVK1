@@ -1,10 +1,5 @@
 name: import POSTLAIN V3 cinematic artwork
 on:
-  push:
-    branches:
-      - postlain-console-v3-visual
-    paths:
-      - ci/postlain-v3-asset-request.txt
   workflow_dispatch:
 permissions:
   contents: write
