@@ -97,5 +97,7 @@
   "media.auto": "Tự động",
   "ui.back": "Trở lại Hệ thống",
   "locale.sample": "{0} mục",
-  "locale.ok": "Khả dụng"
+  "locale.ok": "Khả dụng",
+  "language.region.choice": "Chạm để chuyển định dạng vùng thiết bị, Hoa Kỳ và Việt Nam",
+  "language.unavailable": "Không có bộ từ điển ngôn ngữ này."
 }
