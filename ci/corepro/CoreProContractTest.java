@@ -77,6 +77,30 @@ public final class CoreProContractTest {
             registry.snapshot().clear();
             throw new AssertionError("Mutable snapshot");
         } catch (UnsupportedOperationException expected) {}
+        CoreProSessionState x = new CoreProSessionState().enter(CoreProSessionState.View.LIBRARY)
+                .enter(CoreProSessionState.View.PHONE);
+        check(x.consoleTab()==CoreProSessionState.View.LIBRARY,"Phone mode retains console tab");
+        check(CoreProSessionState.restore(999,"SYSTEM","SYSTEM").consoleTab()
+                ==CoreProSessionState.View.HOME,"Unknown schema defaults to HOME");
+        CoreProResourcePolicy.Budget normal = CoreProResourcePolicy.evaluate(
+                CoreProResourcePolicy.Experience.ESSENTIAL,
+                new CoreProResourcePolicy.Signals(false,0,false,85,true,false));
+        check(normal.autoAssetDownloadAllowed&&normal.backgroundSyncAllowed,"Healthy unmetered network");
+        CoreProResourcePolicy.Budget gaming = CoreProResourcePolicy.evaluate(
+                CoreProResourcePolicy.Experience.GAMING,
+                new CoreProResourcePolicy.Signals(false,0,false,85,true,false));
+        check(!gaming.backgroundSyncAllowed&&!gaming.optionalAnimationAllowed,"Gaming reserves budget");
+        CoreProResourcePolicy.Budget low = CoreProResourcePolicy.evaluate(
+                CoreProResourcePolicy.Experience.CINEMA,
+                new CoreProResourcePolicy.Signals(true,4,true,10,false,true));
+        check(low.pressure==CoreProResourcePolicy.Pressure.CRITICAL
+                &&low.maximumOwnedIoJobs==1,"Thermal and memory pressure");
+        check(CoreProUpdatePolicy.evaluate(false,false,false,false,normal,true)
+                ==CoreProUpdatePolicy.Decision.DEFER_BACKGROUND,"No inactive-Activity update");
+        check(CoreProUpdatePolicy.evaluate(true,true,false,false,normal,true)
+                ==CoreProUpdatePolicy.Decision.DEFER_ACTIVE_MEDIA,"Playback update deferral");
+        check(CoreProUpdatePolicy.evaluate(true,false,false,true,gaming,true)
+                ==CoreProUpdatePolicy.Decision.DEFER_NETWORK,"Optional assets deferred while gaming");
         System.out.println("CORE PRO+ CONTRACT TESTS: PASS");
     }
 }

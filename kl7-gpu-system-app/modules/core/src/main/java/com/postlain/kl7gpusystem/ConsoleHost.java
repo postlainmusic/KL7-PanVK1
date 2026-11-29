@@ -210,7 +210,7 @@ public abstract class ConsoleHost extends Activity {
             this::playStartupSound,
             ()->{
                 buildConsole();
-                showTab(storeInstall!=null&&storeInstall.hasPending()?"CINEMA":"HOME");
+                showTab(storeInstall!=null&&storeInstall.hasPending()?"CINEMA":corePro.lastConsoleTab());
                 if(storeInstall!=null)storeInstall.afterConsoleReady();
                 shell.setAlpha(1f);
                 header.setAlpha(0f);header.setTranslationY(-uy(30));header.animate().alpha(1f).translationY(0).setStartDelay(480).setDuration(650).start();
@@ -471,7 +471,7 @@ public abstract class ConsoleHost extends Activity {
             overlayHost.removeAllViews();quickReturn=null;
         }
         if(!"SYSTEM".equals(name))systemSection="";
-        tab=name;quickOpen=false;buildNav();
+        tab=name;quickOpen=false;if(corePro!=null)corePro.recordView(name);buildNav();
         PostlainUpdater.activityState(this,false,false);
         cinemaShellContext("CINEMA".equals(name)?"CINEMA":"DEFAULT");
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
@@ -700,6 +700,7 @@ public abstract class ConsoleHost extends Activity {
     }
     void phoneMode(boolean phone) {
         getPreferences(MODE_PRIVATE).edit().putBoolean("phone_mode", phone).apply();
+        if(phone&&corePro!=null)corePro.recordView("PHONE");
         PostlainUpdater.activityState(this,false,false);
         setRequestedOrientation(phone ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT :
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);

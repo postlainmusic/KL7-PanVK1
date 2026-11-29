@@ -50,13 +50,26 @@ final class AndroidCapabilityProbe {
         } catch (RuntimeException ignored) {}
 
         try {
+            android.content.pm.PackageInfo own = pm.getPackageInfo(context.getPackageName(),
+                    PackageManager.GET_PERMISSIONS);
+            boolean declared = false;
+            if (own.requestedPermissions != null) {
+                for (String permission : own.requestedPermissions) {
+                    if (Manifest.permission.PACKAGE_USAGE_STATS.equals(permission)) {
+                        declared = true; break;
+                    }
+                }
+            }
             AppOpsManager ops = context.getSystemService(AppOpsManager.class);
-            if (ops != null) {
+            if (!declared) {
+                put(found, Key.USAGE_ACCESS, Status.RESTRICTED,
+                        "PACKAGE_USAGE_STATS not declared in this APK");
+            } else if (ops != null) {
                 int mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
                         Process.myUid(), context.getPackageName());
                 put(found, Key.USAGE_ACCESS,
                         mode == AppOpsManager.MODE_ALLOWED ? Status.AVAILABLE : Status.REQUIRES_CONSENT,
-                        "Usage access is a special user-controlled AppOp; check manifest and scope");
+                        "Special access requires explicit user consent");
             }
         } catch (RuntimeException ignored) {}
 

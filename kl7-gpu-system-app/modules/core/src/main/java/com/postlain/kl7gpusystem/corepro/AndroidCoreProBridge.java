@@ -12,10 +12,13 @@ public final class AndroidCoreProBridge {
     private final CoreProEventBus events = new CoreProEventBus();
     private final CoreProSupervisor supervisor = new CoreProSupervisor(events);
     private final CoreProCapabilities capabilities = new CoreProCapabilities();
+    private final CoreProResourcePolicy resources = new CoreProResourcePolicy();
+    private final AndroidSessionJournal sessions;
 
     public AndroidCoreProBridge(Context context) {
         if (context == null) throw new IllegalArgumentException("context");
         this.context = context.getApplicationContext();
+        this.sessions = new AndroidSessionJournal(this.context);
     }
 
     public void start() {
@@ -36,11 +39,19 @@ public final class AndroidCoreProBridge {
     }
 
     public CoreProSupervisor.State state() { return supervisor.state(); }
+    public String lastConsoleTab(){return sessions.lastConsoleTab();}
+    public void recordView(String view){
+        sessions.enter(view);
+        resources.setExperience("CINEMA".equals(view)?CoreProResourcePolicy.Experience.CINEMA:
+                                CoreProResourcePolicy.Experience.ESSENTIAL);
+    }
+    public CoreProResourcePolicy.Budget resourceBudget(){return resources.snapshot();}
 
     private void refresh() {
         if (supervisor.state() == CoreProSupervisor.State.STOPPED) return;
         try {
             capabilities.replace(AndroidCapabilityProbe.inspect(context));
+            resources.updateSignals(AndroidResourceProbe.sample(context));
             events.publish(CoreProEventBus.Kind.CAPABILITIES_REFRESHED);
         } catch (RuntimeException ignored) {
             // Unknown capability is safer than a crash or a fabricated permission.

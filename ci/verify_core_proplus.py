@@ -10,11 +10,13 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "kl7-gpu-system-app"
 CORE = BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/corepro"
 JAVA = [CORE / name for name in (
-    "CoreProEventBus.java", "CoreProSupervisor.java", "CoreProCapabilities.java"
+    "CoreProEventBus.java", "CoreProSupervisor.java", "CoreProCapabilities.java",
+    "CoreProResourcePolicy.java", "CoreProSessionState.java", "CoreProUpdatePolicy.java"
 )]
 TEST = ROOT / "ci/corepro/CoreProContractTest.java"
 for required in JAVA + [TEST, CORE / "AndroidCapabilityProbe.java",
-                        CORE / "AndroidCoreProBridge.java"]:
+                        CORE / "AndroidCoreProBridge.java",
+                        CORE / "AndroidResourceProbe.java", CORE / "AndroidSessionJournal.java"]:
     if not required.is_file():
         raise SystemExit(f"Missing Core PRO+ foundation source: {required}")
 
