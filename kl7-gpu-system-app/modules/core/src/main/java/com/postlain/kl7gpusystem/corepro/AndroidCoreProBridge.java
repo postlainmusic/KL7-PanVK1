@@ -1,0 +1,49 @@
+package com.postlain.kl7gpusystem.corepro;
+
+import android.content.Context;
+import java.util.Map;
+
+/**
+ * Phase-03 foundation adapter. Owns no Android Service, Handler, thread or polling.
+ * Called ONLY from the host Activity lifecycle; no privileged side effects.
+ */
+public final class AndroidCoreProBridge {
+    private final Context context;
+    private final CoreProEventBus events = new CoreProEventBus();
+    private final CoreProSupervisor supervisor = new CoreProSupervisor(events);
+    private final CoreProCapabilities capabilities = new CoreProCapabilities();
+
+    public AndroidCoreProBridge(Context context) {
+        if (context == null) throw new IllegalArgumentException("context");
+        this.context = context.getApplicationContext();
+    }
+
+    public void start() {
+        supervisor.start();
+        refresh();
+    }
+
+    public void foreground() {
+        supervisor.foreground();
+        refresh();
+    }
+
+    public void background() { supervisor.background(); }
+    public void stop() { supervisor.stop(); }
+
+    public Map<CoreProCapabilities.Key, CoreProCapabilities.Entry> capabilities() {
+        return capabilities.snapshot();
+    }
+
+    public CoreProSupervisor.State state() { return supervisor.state(); }
+
+    private void refresh() {
+        if (supervisor.state() == CoreProSupervisor.State.STOPPED) return;
+        try {
+            capabilities.replace(AndroidCapabilityProbe.inspect(context));
+            events.publish(CoreProEventBus.Kind.CAPABILITIES_REFRESHED);
+        } catch (RuntimeException ignored) {
+            // Unknown capability is safer than a crash or a fabricated permission.
+        }
+    }
+}

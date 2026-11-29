@@ -41,8 +41,10 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 1
-      - name: Verify module architecture
-        run: python3 ci/verify_console_architecture.py
+      - name: Verify module architecture and Core PRO+ contracts
+        run: |
+          python3 ci/verify_core_proplus.py
+          python3 ci/verify_console_architecture.py
       - name: Restore exact PanVK driver build for current Mesa sources
         id: panvk-driver-cache
         uses: actions/cache/restore@v4

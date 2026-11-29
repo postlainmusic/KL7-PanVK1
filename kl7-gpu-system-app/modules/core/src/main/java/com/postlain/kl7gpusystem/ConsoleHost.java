@@ -30,6 +30,7 @@ public abstract class ConsoleHost extends Activity {
     final Handler handler=new Handler(Looper.getMainLooper());
     final DiagnosticsAgent diagnostics=new DiagnosticsAgent(this);
     final PostlainFirmware firmware=new PostlainFirmware(this);
+    private com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge corePro;
     final List<ResolveInfo> apps=new ArrayList<>();
     final Set<String> selectedPackages=new LinkedHashSet<>();
     static final String PREFS="postlain_console";
@@ -143,6 +144,8 @@ public abstract class ConsoleHost extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        corePro=new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this);
+        corePro.start();
         diagnostics.install();
         firmware.boot();
         storeInstall=new StoreInstallCoordinator(this);
@@ -569,12 +572,13 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){PostlainUpdater.foreground(this,false);firmware.pause();diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
+    @Override protected void onPause(){if(corePro!=null)corePro.background();PostlainUpdater.foreground(this,false);firmware.pause();diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
+        if(corePro!=null)corePro.stop();
         diagnostics.shutdown();
         firmware.shutdown();
         PostlainUpdater.stop(this);
