@@ -28,3 +28,11 @@ Pure Java engine, UTF-8 en/vi catalog, CI contract and locale matrix are impleme
 
 ### CI regression resolved
 Legacy architecture smoke tests looked for literal English diagnostic labels. Those labels are now semantic `diag.remote` / `diag.pair` resource keys; guard tests verify their stable IDs and both LINGUA and full APK workflow execute locale contracts. Never re-introduce raw English labels solely to satisfy an outdated test.
+
+## Implementation checkpoint, 2026-11-30 (region and event wiring)
+- Pure runtime now provides locale revision subscriptions, change notifications and script-aware RTL detection. A redundant selection does not emit another revision.
+- Android preferences now separate interface language, regional format selection, audio-language preference and subtitle-language preference. Regional formatter APIs are independent of UI translation catalogs and do not change the global process Locale.
+- System UI cycles regional formats for the device, en-US and vi-VN, and refreshes visible translated labels using the revision callback. During active non-SYSTEM tabs only the console navigation is re-rendered to avoid killing active playback.
+- Added Java contract tests and source-level wiring tests. Media preference storage is a foundation; actual per-track selection is not connected to the player yet.
+- Still open before full goal: all visible strings throughout screens, ICU/CLDR plural/select, complete region picker, actual RTL mirroring and font QA, signed .pllang staging and Cloudflare distribution, visual/accessibility and hardware regression.
+- Quality rule: source CI and APK compilation are not evidence of full multi-language UI acceptance.
