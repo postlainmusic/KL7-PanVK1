@@ -771,6 +771,10 @@ public abstract class ConsoleHost extends Activity {
                 getCurrentFocus()!=null&&"postlain-hub-header".equals(getCurrentFocus().getTag())){
             closeHomeOverlay();return true;
         }
+        if(key==KeyEvent.KEYCODE_ESCAPE){
+            if(quickOpen){cue(2);closeHomeOverlay();return true;}
+            if(!"HOME".equals(tab)){cue(2);showTab("HOME");return true;}
+        }
         if(key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK)cue(2);
         if((key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK) && !quickOpen && "SYSTEM".equals(tab) && !systemSection.isEmpty()){systemSection="";showTab("SYSTEM");return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_B && quickOpen){closeHomeOverlay();return true;}

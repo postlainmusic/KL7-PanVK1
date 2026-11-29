@@ -184,6 +184,12 @@ final class HomeScreen {
                 }
                 scrolling.post(()->scrolling.smoothScrollTo(Math.max(0,slot.getLeft()-(scrolling.getWidth()-slot.getWidth())/2),0));
             });
+            card.setOnKeyListener((v,key,event)->{
+                if(event.getAction()==KeyEvent.ACTION_DOWN && key==KeyEvent.KEYCODE_DPAD_DOWN){
+                    host.selected=game;host.showGameDetails(game);return true;
+                }
+                return false;
+            });
             card.setOnClickListener(v->{if(host.selected==game)host.launch(game);else card.requestFocus();});
             card.setOnLongClickListener(v->{host.selected=game;host.showGameDetails(game);return true;});
             host.homeCards.add(card);
