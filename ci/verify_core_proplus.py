@@ -13,7 +13,10 @@ JAVA = [CORE / name for name in (
     "CoreProEventBus.java", "CoreProSupervisor.java", "CoreProCapabilities.java",
     "CoreProResourcePolicy.java", "CoreProSessionState.java", "CoreProUpdatePolicy.java",
     "CoreProFrameTimeline.java", "CoreProMediaSession.java",
-    "CoreProContentIndex.java", "CoreProInputContract.java"
+    "CoreProContentIndex.java", "CoreProInputContract.java",
+    "CoreProCloudProtocol.java", "CoreProOutbox.java",
+    "CoreProPresencePolicy.java", "CoreProDeviceHandoff.java",
+    "CoreProRealtimeState.java"
 )]
 TEST = ROOT / "ci/corepro/CoreProContractTest.java"
 for required in JAVA + [TEST, CORE / "AndroidCapabilityProbe.java",

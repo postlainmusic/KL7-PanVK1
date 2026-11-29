@@ -16,6 +16,9 @@ public final class AndroidCoreProBridge {
     private final CoreProFrameTimeline frameTimeline = new CoreProFrameTimeline();
     private final CoreProMediaSession media = new CoreProMediaSession();
     private final CoreProContentIndex content = new CoreProContentIndex(128);
+    private final CoreProOutbox outbox = new CoreProOutbox(64);
+    private final CoreProPresencePolicy presence = new CoreProPresencePolicy();
+    private final CoreProRealtimeState realtime = new CoreProRealtimeState();
     private final AndroidSessionJournal sessions;
 
     public AndroidCoreProBridge(Context context) {
@@ -35,7 +38,7 @@ public final class AndroidCoreProBridge {
     }
 
     public void background() { supervisor.background(); }
-    public void stop() { supervisor.stop(); }
+    public void stop() { realtime.disable(); outbox.clear(); supervisor.stop(); }
 
     public Map<CoreProCapabilities.Key, CoreProCapabilities.Entry> capabilities() {
         return capabilities.snapshot();
@@ -52,6 +55,9 @@ public final class AndroidCoreProBridge {
     public void recordFrame(long durationNanos){frameTimeline.record(durationNanos);}
     public CoreProFrameTimeline.Snapshot frameStatistics(){return frameTimeline.snapshot();}
     public CoreProContentIndex contentIndex(){return content;}
+    public CoreProOutbox outbox(){return outbox;}
+    public CoreProPresencePolicy presencePolicy(){return presence;}
+    public CoreProRealtimeState.State realtimeState(){return realtime.state();}
     public void onCinemaPlayback(boolean playing){
         if(playing){
             media.begin(CoreProMediaSession.Channel.CINEMA);

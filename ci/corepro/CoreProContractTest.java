@@ -8,6 +8,11 @@ import com.postlain.kl7gpusystem.corepro.CoreProFrameTimeline;
 import com.postlain.kl7gpusystem.corepro.CoreProMediaSession;
 import com.postlain.kl7gpusystem.corepro.CoreProContentIndex;
 import com.postlain.kl7gpusystem.corepro.CoreProInputContract;
+import com.postlain.kl7gpusystem.corepro.CoreProCloudProtocol;
+import com.postlain.kl7gpusystem.corepro.CoreProOutbox;
+import com.postlain.kl7gpusystem.corepro.CoreProPresencePolicy;
+import com.postlain.kl7gpusystem.corepro.CoreProDeviceHandoff;
+import com.postlain.kl7gpusystem.corepro.CoreProRealtimeState;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -137,6 +142,48 @@ public final class CoreProContractTest {
                 CoreProInputContract.Source.CONTROLLER,CoreProInputContract.Action.CONFIRM,true);
         check(cmd.pressed&&cmd.action==CoreProInputContract.Action.CONFIRM,
                 "Semantic controller action");
+        check(CoreProCloudProtocol.negotiate(1,1)==CoreProCloudProtocol.Negotiation.COMPATIBLE,
+                "Protocol v1 supported");
+        check(CoreProCloudProtocol.negotiate(2,3)
+                ==CoreProCloudProtocol.Negotiation.CLIENT_UPGRADE_REQUIRED,
+                "Reject incompatible future server protocol");
+        CoreProOutbox outbox=new CoreProOutbox(2);
+        CoreProOutbox.Event one=new CoreProOutbox.Event("session:1",
+                CoreProOutbox.Kind.SESSION_HINT,1000);
+        check(outbox.offer(one)&&outbox.offer(one)&&outbox.size()==1,
+                "Idempotent queue insertion");
+        check(outbox.offer(new CoreProOutbox.Event("session:2",
+                CoreProOutbox.Kind.SESSION_HINT,1000)),"Second enqueue");
+        check(!outbox.offer(new CoreProOutbox.Event("session:3",
+                CoreProOutbox.Kind.SESSION_HINT,1000)),"No silent overflow eviction");
+        check(outbox.nextDue(1000)==one,"First due entry");
+        outbox.failure("session:1",1000);
+        check(one.retries()==1&&one.nextAttemptAt()>1000,"Retry scheduled with backoff");
+        check(outbox.acknowledge("session:1")&&outbox.size()==1,"Ack removes one entry");
+        CoreProPresencePolicy presence=new CoreProPresencePolicy();
+        check(!presence.publishAllowed(true),"Presence OFF by default");
+        check(!presence.configure(CoreProPresencePolicy.Visibility.PUBLIC,false,true),
+                "Consent required to publish");
+        check(presence.configure(CoreProPresencePolicy.Visibility.FRIENDS,true,true)
+                &&presence.publishAllowed(true),"Opt-in friends-only presence");
+        presence.revoke();
+        check(!presence.publishAllowed(true),"Privacy revoke");
+        CoreProDeviceHandoff.Offer offer=new CoreProDeviceHandoff.Offer(1,1000,2000);
+        check(!CoreProDeviceHandoff.mayAccept(offer,1500,true,false),
+                "Handoff without device proof rejected");
+        check(CoreProDeviceHandoff.mayAccept(offer,1500,true,true),
+                "Handoff requires consent and external verified device proof");
+        check(!CoreProDeviceHandoff.mayAccept(offer,2001,true,true),
+                "Expired offer rejected");
+        CoreProRealtimeState connection=new CoreProRealtimeState();
+        check(!connection.begin(false,true,normal),"Realtime default opt-out");
+        check(connection.begin(true,true,normal),"Explicit local opt-in");
+        connection.failed(1000);
+        check(!connection.retryDue(1001)&&connection.retryDue(5000),
+                "Bounded reconnection delay");
+        connection.disable();
+        check(connection.state()==CoreProRealtimeState.State.DISABLED,
+                "Disable cancels reconnect");
         System.out.println("CORE PRO+ CONTRACT TESTS: PASS");
     }
 }
