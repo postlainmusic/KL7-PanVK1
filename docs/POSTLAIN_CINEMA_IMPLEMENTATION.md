@@ -82,3 +82,46 @@ Fullscreen: shell chrome and source-specific controls share POSTLAIN visual lang
 - [ ] Measure FPS, memory, thermal impact and visual polish on physical hardware.
 
 Code/CI and real-device runtime verification remain separate. A successful GitHub Actions build proves an APK can be produced, not that 100% of visual and media cases pass.
+
+
+## V4 technical playback lab: Official YouTube IFrame
+
+Implementation source: modules/cinema/src/main/java/com/postlain/kl7gpusystem/CinemaYouTube.java
+
+The browse layer still uses only native Android controls. Video playback uses the official IFrame Player API. Embedded media remains under YouTube's control; no stream extraction, ad filtering, HTML overlay injected into the YouTube iframe, fake quality settings, or undocumented audio-track selection.
+
+### Player decisions
+
+- Use official playerVars controls:0 to avoid the duplicate YouTube transport bar. Google documents this value, but YouTube branding, overlays, ads and embedding rules still apply. Never mask mandatory player elements.
+- Keep the WebView video surface at its full available size when POSTLAIN playback chrome appears; do not resize or crop the iframe to reserve vertical space for buttons.
+- Native Play/Pause, Seek +/-10 seconds, volume 0-100, mute/unmute, speed cycling, queue previous/next and progress/time are connected to supported IFrame Player API calls.
+- SeekBar only requests a network seek on release, not on every intermediate drag event.
+- Player queue calls loadVideoById on the existing IFrame instance so video changes do not recreate a WebView or reset the underlying JS runtime.
+- Native state is synchronized with the official player: read duration/currentTime/playerState/volume/mute/playbackRate; poll more often while playing than while idle. onReady, onStateChange, onPlaybackRateChange, onError and onAutoplayBlocked events are also registered.
+- Search and source data remain on POSTLAIN Cloudflare. API key never appears in player or APK.
+- A denied embed or blocked autoplay displays a native status message, without silently starting a separate Android application.
+
+### What cannot be promised by the API
+
+- Forcing 1080p/4K or a specific codec. YouTube controls stream adaptation.
+- Switching language audio tracks or arbitrary captions programmatically. The documented captions module does not offer a general subtitle/audio track selector.
+- Custom thumbnail previews on every timeline position. The IFrame API does not expose them.
+- YouTube account recommendations and subscriptions without separately authorized OAuth.
+
+### Runtime diagnostics for the physical TECNO KL7
+
+During playback, POSTLAIN logs first-playing startup latency with tag POSTLAIN_CINEMA and stores it at SharedPreferences postlain_cinema / youtube_last_startup_ms. This is a runtime measurement and cannot be inferred from a CI build.
+
+Record real device scenarios:
+1. Play a public embeddable video with a 16:9 frame. Confirm one transport bar, playing state and fullscreen viewport that never moves when bar shows/hides.
+2. Press controller Play/Pause, seek -10/+10, switch queue next/previous, and verify actual video/time transitions.
+3. Move volume from 80 to 0 to 100, toggle mute, use hardware volume keys; verify volume at both embedded-player and Android system levels.
+4. Cycle supported playback speeds and confirm the video changes, not just a button label.
+5. Seek and skip while buffering, while paused and while loading. Verify no stale video ID, blank screen or unwanted WebView recreation.
+6. Test a video that forbids embedding and disconnected network. Expect a clear error, not forced playback or a fake success.
+7. Measure startup and playback FPS/RAM/CPU with device instrumentation. The current CI pipeline validates code and APK signing only.
+8. Test Local PiP entry from the settings sheet; Android should not re-create the MainActivity merely because its configuration changed, and settings must not be rendered in the PiP window.
+
+To view filtered playback logs from an authorized ADB shell: adb logcat -s POSTLAIN_CINEMA:I *:S
+
+No assertion of physical hardware pass is implied until the user runs the release on TECNO KL7.
