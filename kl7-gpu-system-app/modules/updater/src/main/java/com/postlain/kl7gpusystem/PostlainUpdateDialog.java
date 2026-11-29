@@ -25,6 +25,9 @@ final class PostlainUpdateDialog {
  final TextView title,detail,status,primary,secondary;
  final ProgressBar bar;
  final float scale;
+ private boolean locked=false;
+ boolean isShowing(){return dialog.isShowing();}
+ void dismiss(){if(dialog.isShowing())dialog.dismiss();}
  private PostlainUpdateDialog(Activity a,int current,int latest,String versionName,String changelog,boolean mandatory) {
   activity=a;
   DisplayMetrics m=a.getResources().getDisplayMetrics();
@@ -104,6 +107,24 @@ final class PostlainUpdateDialog {
      view.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f).setDuration(160).start());
   return v;
  }
+ static PostlainUpdateDialog showAuto(Activity a,int current,int latest,String versionName,String changelog,boolean mandatory){
+  if(a.isFinishing()||a.isDestroyed())return null;
+  PostlainUpdateDialog ui=new PostlainUpdateDialog(a,current,latest,versionName,changelog,mandatory);
+  ui.locked=true;
+  ui.dialog.setCancelable(false);
+  ui.dialog.setCanceledOnTouchOutside(false);
+  ui.primary.setVisibility(View.GONE);ui.secondary.setVisibility(View.GONE);
+  ui.setState("Preparing system update","Downloading and verifying POSTLAIN automatically…",true);
+  ui.dialog.show();
+  Window w=ui.dialog.getWindow();
+  if(w!=null){
+   w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
+   w.setBackgroundDrawableResource(android.R.color.black);
+   w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
+       View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+  }
+  return ui;
+ }
  static PostlainUpdateDialog show(Activity a,int current,int latest,String versionName,String changelog,boolean mandatory,java.util.function.Consumer<PostlainUpdateDialog> onDownload) {
   if(a.isFinishing()||a.isDestroyed())return null;
   PostlainUpdateDialog ui=new PostlainUpdateDialog(a,current,latest,versionName,changelog,mandatory);
@@ -146,6 +167,10 @@ final class PostlainUpdateDialog {
  }
  void error(String message,Runnable retry) {
   setState("Update interrupted",message,false);
+  if(locked){
+   locked=false;dialog.setCancelable(true);primary.setVisibility(View.VISIBLE);secondary.setVisibility(View.VISIBLE);
+   secondary.setText("CLOSE");secondary.setOnClickListener(v->dialog.dismiss());
+  }
   primary.setText("RETRY");primary.setOnClickListener(v->{
    primary.setOnClickListener(null);
    setState("Downloading update","Retrying secure download…",true);retry.run();
