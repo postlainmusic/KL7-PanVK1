@@ -144,18 +144,25 @@ assert "getCacheDir()" in catalog and "METADATA_KEY_VIDEO_WIDTH" in catalog
 assert "CinemaCatalog.resume" in cinema and "CONTINUE WATCHING" in cinema
 assert "HorizontalScrollView viewport" in cinema and "if(index>=next+visible)" in cinema
 assert "cinemaPlayerRelease()" in h and "cinemaPlayerInput(int key)" in h
-assert 'host.header.setVisibility(View.GONE)' in player
-assert 'host.homeFooter.setVisibility(View.GONE)' in player
-assert 'host.header.setVisibility(View.VISIBLE)' in player
-assert 'host.homeFooter.setVisibility(View.VISIBLE)' in player
+assert 'host.cinemaShellContext("PLAYBACK")' in player
+assert 'host.cinemaShellContext("CINEMA")' in player
+assert 'void cinemaShellContext(String context)' in h
+assert 'PROMPT_YOUTUBE' in h and 'PROMPT_PLAYBACK' in h
 assert "postDelayed(hide,3500)" in player
 assert "https://www.youtube.com/iframe_api" in youtube
 assert "new YT.Player" in youtube
 assert "new WebView(host)" in youtube
 assert "PlayerBridge" in youtube and "addJavascriptInterface" in youtube
+assert 'host.cinemaShellContext("YOUTUBE")' in youtube
+assert 'host.cinemaShellContext("PLAYBACK")' in youtube
+assert "API SETTINGS" not in youtube and "youtube_api_key" not in youtube
+assert "postlain_youtube_service_url" in (cinema_dir/"CinemaYouTubeService.java").read_text()
+assert "showKeyboard()" in youtube and "Chill / Lo-fi" in youtube and "History" in youtube
+assert "m.youtube.com/results?" in youtube
+assert "RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,AspectRatioFrameLayout.RESIZE_MODE_FIT" in player
 assert "void toggle()" in youtube and "void seekTo(int seconds)" in youtube
 assert '"YouTube"' in cinema and '"Local Cinema"' in cinema
 assert '"Netflix","com.netflix.mediaclient"' not in cinema
 assert "MediaItem.fromUri" in player
 assert "org.videolan.libvlc.Media" in fallback
-print("POSTLAIN CINEMA catalog, native player, fallback, fullscreen and YouTube boundaries: PASS")
+print("POSTLAIN CINEMA shell, YouTube TV, local portrait and playback boundaries: PASS")
