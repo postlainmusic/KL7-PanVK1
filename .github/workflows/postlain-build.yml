@@ -512,7 +512,7 @@ jobs:
            "versionName":os.environ["APP_VERSION_NAME"],
            "apkUrl":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/POSTLAIN-Console.apk",
            "sha256":digest,
-           "changelog":"Home improvements, console navigation and stability fixes",
+           "changelog":"Cinema: native Media3 playback, LibVLC codec fallback, high-resolution media thumbnails, Resume, ambient portrait video, 3.5-second playbar, YouTube search and four-tab navigation",
            "mandatory":False,
           }
           (folder/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n")

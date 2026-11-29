@@ -409,8 +409,7 @@ public abstract class ConsoleHost extends Activity {
         tab=name;quickOpen=false;buildNav();
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
-        if(cinemaTicker!=null){handler.removeCallbacks(cinemaTicker);cinemaTicker=null;}
-        if(cinemaVideo!=null){cinemaVideo.stopPlayback();cinemaVideo=null;cinemaPause=null;}
+        cinemaPlayerRelease();
         stage.animate().cancel();
         stage.setAlpha(1f);
         stage.removeAllViews();
@@ -492,13 +491,14 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){if(homeAudio!=null)homeAudio.setAmbient(false);super.onPause();}
+    @Override protected void onPause(){if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
     @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(homeAudio!=null)homeAudio.close();
+        cinemaPlayerRelease();
         WelcomeExperience.cancel();
         handler.removeCallbacksAndMessages(null);
         if(sounds!=null)sounds.release();
@@ -567,9 +567,11 @@ public abstract class ConsoleHost extends Activity {
     abstract void collectVideosRecursive(androidx.documentfile.provider.DocumentFile parent,List<android.net.Uri> result,int depth);
 
     abstract String mediaName(android.net.Uri uri);
-    android.widget.VideoView cinemaVideo;
-    Runnable cinemaTicker;
-    TextView cinemaPause;
+    // Cinema player engine lives in the cinema module; core never holds VideoView.
+    abstract boolean cinemaPlayerActive();
+    abstract boolean cinemaPlayerInput(int key);
+    abstract void cinemaPlayerRelease();
+    abstract void cinemaPlayerPause();
 
     abstract void cinemaTogglePlayback();
 
@@ -752,13 +754,9 @@ public abstract class ConsoleHost extends Activity {
 
     @Override public boolean onKeyDown(int key,KeyEvent e){
         if(stage==null || getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))return super.onKeyDown(key,e);
-        if(cinemaVideo!=null){
-            if(key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_BACK){showTab("CINEMA");return true;}
-            if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER){
-                cinemaTogglePlayback();return true;
-            }
-            if(key==KeyEvent.KEYCODE_DPAD_LEFT){cinemaSeek(-10000);return true;}
-            if(key==KeyEvent.KEYCODE_DPAD_RIGHT){cinemaSeek(10000);return true;}
+        if(cinemaPlayerActive()){
+            if(cinemaPlayerInput(key))return true;
+            return super.onKeyDown(key,e);
         }
         if((key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||
                 key==KeyEvent.KEYCODE_BUTTON_B)&&dismissGameHubDrawer())return true;
@@ -793,6 +791,20 @@ public abstract class ConsoleHost extends Activity {
     long lastNavigation;
     @Override public boolean onGenericMotionEvent(MotionEvent event) {
         if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.onGenericMotionEvent(event);
+        if(cinemaPlayerActive()){
+            float ax=event.getAxisValue(MotionEvent.AXIS_HAT_X),ay=event.getAxisValue(MotionEvent.AXIS_HAT_Y);
+            if(ax==0&&ay==0){ax=event.getAxisValue(MotionEvent.AXIS_X);ay=event.getAxisValue(MotionEvent.AXIS_Y);}
+            if(Math.max(Math.abs(ax),Math.abs(ay))<.55f){heldDirection=0;return true;}
+            int direction=Math.abs(ax)>Math.abs(ay)?(ax>0?View.FOCUS_RIGHT:View.FOCUS_LEFT):(ay>0?View.FOCUS_DOWN:View.FOCUS_UP);
+            if(direction!=heldDirection||event.getEventTime()-lastNavigation>=160){
+                int key=direction==View.FOCUS_RIGHT?KeyEvent.KEYCODE_DPAD_RIGHT:direction==View.FOCUS_LEFT?KeyEvent.KEYCODE_DPAD_LEFT:direction==View.FOCUS_UP?KeyEvent.KEYCODE_DPAD_UP:KeyEvent.KEYCODE_DPAD_DOWN;
+                if(!cinemaPlayerInput(key)){
+                    View current=getCurrentFocus();if(current!=null){View next=current.focusSearch(direction);if(next!=null)next.requestFocus();}
+                }
+                heldDirection=direction;lastNavigation=event.getEventTime();
+            }
+            return true;
+        }
         float x = event.getAxisValue(MotionEvent.AXIS_HAT_X);
         float y = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
         if (x == 0 && y == 0) { x = event.getAxisValue(MotionEvent.AXIS_X); y = event.getAxisValue(MotionEvent.AXIS_Y); }
@@ -833,6 +845,7 @@ public abstract class ConsoleHost extends Activity {
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         if(WelcomeExperience.handleKey(event))return true;
+        if(event.getAction()==KeyEvent.ACTION_DOWN&&cinemaPlayerActive()&&cinemaPlayerInput(event.getKeyCode()))return true;
         if(event.getAction()==KeyEvent.ACTION_DOWN && !getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
             int key=event.getKeyCode();
             if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT

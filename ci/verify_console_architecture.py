@@ -122,3 +122,35 @@ assert 'scroll.setClipChildren(true)' in home_screen
 assert 'scroll.setClipToPadding(true)' in home_screen
 assert 'c.drawRect(0,0,w,hh,p);p.setShader(null)' not in card.split('View glow=new View(h){',1)[1].split('FrameLayout card=new FrameLayout',1)[0]
 print("POSTLAIN rounded focus glow and clipped card viewport: PASS")
+
+# CINEMA: native independent catalog, Media3-first player with LibVLC fallback.
+cinema_dir=r/"modules/cinema/src/main/java/com/postlain/kl7gpusystem"
+for component in ("CinemaScreen","CinemaCatalog","CinemaPlayer","CinemaVlcFallback","CinemaYouTube"):
+ assert (cinema_dir/(component+".java")).is_file(), component
+cinema=(cinema_dir/"CinemaScreen.java").read_text()
+catalog=(cinema_dir/"CinemaCatalog.java").read_text()
+player=(cinema_dir/"CinemaPlayer.java").read_text()
+fallback=(cinema_dir/"CinemaVlcFallback.java").read_text()
+youtube=(cinema_dir/"CinemaYouTube.java").read_text()
+cinema_gradle=(r/"modules/cinema/build.gradle.kts").read_text()
+assert "VideoView" not in cinema
+assert "new ExoPlayer.Builder" in player and "new PlayerView" in player
+assert "RESIZE_MODE_FIT" in player and "RenderEffect.createBlurEffect" in player
+assert "activateFallback(error.getErrorCodeName())" in player
+assert "new LibVLC(host,options)" in fallback
+assert "media3-exoplayer-hls" in cinema_gradle and "libvlc-all" in cinema_gradle
+assert "MediaMetadataRetriever" in catalog and "getFrameAtTime" in catalog
+assert "getCacheDir()" in catalog and "METADATA_KEY_VIDEO_WIDTH" in catalog
+assert "CinemaCatalog.resume" in cinema and "CONTINUE WATCHING" in cinema
+assert "HorizontalScrollView viewport" in cinema and "if(index>=next+visible)" in cinema
+assert "cinemaPlayerRelease()" in h and "cinemaPlayerInput(int key)" in h
+assert 'host.header.setVisibility(View.GONE)' in player
+assert 'host.homeFooter.setVisibility(View.GONE)' in player
+assert 'host.header.setVisibility(View.VISIBLE)' in player
+assert 'host.homeFooter.setVisibility(View.VISIBLE)' in player
+assert "postDelayed(hide,3500)" in player
+assert "https://www.youtube-nocookie.com/embed/" in youtube
+assert "new WebView(host)" in youtube
+assert "MediaItem.fromUri" in player
+assert "org.videolan.libvlc.Media" in fallback
+print("POSTLAIN CINEMA catalog, native player, fallback, fullscreen and YouTube boundaries: PASS")

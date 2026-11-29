@@ -21,6 +21,15 @@ public final class MainActivity extends ConsoleHost {
     @Override boolean isGameHubShowing() { return GameHub.isOpen(this); }
     @Override void library() { LibraryScreen.render(this); }
     @Override void cinema() { CinemaScreen.render(this); }
+    @Override boolean cinemaPlayerActive() { return CinemaPlayer.active(this)||CinemaYouTube.playing(this); }
+    @Override boolean cinemaPlayerInput(int key) { return CinemaPlayer.handle(this,key)||CinemaYouTube.input(this,key); }
+    @Override void cinemaPlayerRelease() { CinemaPlayer.release(this);CinemaYouTube.close(this); }
+    @Override void cinemaPlayerPause() { CinemaPlayer.pause(this); }
+    @Override public void onPictureInPictureModeChanged(boolean pip,android.content.res.Configuration config){
+        super.onPictureInPictureModeChanged(pip,config);
+        CinemaPlayer.pipChanged(this,pip);
+    }
+
     @Override void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth) { CinemaScreen.collectVideos(this, folder, result, depth); }
     @Override void collectVideosRecursive(androidx.documentfile.provider.DocumentFile parent,List<android.net.Uri> result,int depth) { CinemaScreen.collectVideosRecursive(this, parent, result, depth); }
     @Override String mediaName(android.net.Uri uri) { return CinemaScreen.mediaName(this, uri); }
