@@ -22,10 +22,11 @@ import java.io.*;
 
 final class MainBackground extends FrameLayout {
     final HomeArtworkView generatedArtwork;
+    final HomeGlass base, atmosphere;
     final ImageView previous, backdrop;
     MainBackground(MainActivity host) {
         super(host);
-        final HomeGlass base=new HomeGlass(host,host.v3MotionEnabled(),false);
+        base=new HomeGlass(host,host.v3MotionEnabled(),false);
         addView(base,new FrameLayout.LayoutParams(-1,-1));
         generatedArtwork=new HomeArtworkView(host,host.v3MotionEnabled());
         addView(generatedArtwork,new FrameLayout.LayoutParams(-1,-1));
@@ -41,7 +42,7 @@ final class MainBackground extends FrameLayout {
         bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
             new int[]{0xf3060c19,0x60122036,0x000a1020}));
         addView(bottom,new FrameLayout.LayoutParams(-1,-1));
-        HomeGlass atmosphere=new HomeGlass(host,host.v3MotionEnabled(),true);addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
+        atmosphere=new HomeGlass(host,host.v3MotionEnabled(),true);addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
 
 
     }
