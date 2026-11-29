@@ -36,8 +36,10 @@ host = (BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost
 for anchor in ("new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this)",
                "corePro.start()", "corePro.foreground()", "corePro.background()",
                "corePro.stop()",
-               "corePro.recordFrame(duration)", "recordOwnCinemaPlayback(active)"):
+               "corePro.recordFrame(duration)", "void recordOwnCinemaPlayback(boolean active)"):
     assert anchor in host, f"Missing lifecycle bridge: {anchor}"
+main_activity = (BASE / "app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
+assert "recordOwnCinemaPlayback(active)" in main_activity, "Missing playback bridge call"
 
 javac = shutil.which("javac")
 java = shutil.which("java")
