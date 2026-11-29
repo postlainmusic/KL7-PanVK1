@@ -625,7 +625,28 @@ public final class MainActivity extends Activity {
                 coverTitle.setGravity(Gravity.BOTTOM);coverTitle.setPadding(ux(16),0,ux(12),uy(14));
                 card.addView(coverTitle,new FrameLayout.LayoutParams(-1,-1));
             }
-            View focusRing=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),r=ux(20);p.setStyle(Paint.Style.STROKE);for(int k=5;k>=1;k--){p.setStrokeWidth(ux(k*2));p.setColor(Color.argb(20,Math.max(100,Color.red(tint)),Math.max(100,Color.green(tint)),Math.max(150,Color.blue(tint))));c.drawRoundRect(ux(3),ux(3),w-ux(3),h-ux(3),r,r,p);}p.setStrokeWidth(Math.max(1,ux(2)));p.setColor(0xffe0efff);c.drawRoundRect(ux(2),ux(2),w-ux(2),h-ux(2),r,r,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,0,w,0,new int[]{0x008ecaff,0xffeaf7ff,0x008ecaff},null,Shader.TileMode.CLAMP));c.drawRect(w*.18f,0,w*.82f,ux(3),p);c.drawRect(w*.18f,h-ux(3),w*.82f,h,p);p.setShader(null);}};focusRing.setVisibility(View.INVISIBLE);
+            View focusRing=new View(this){
+                final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas c){
+                    float w=getWidth(),h=getHeight(),radius=ux(23);
+                    int red=Math.max(115,Color.red(tint)),green=Math.max(135,Color.green(tint)),blue=Math.max(165,Color.blue(tint));
+                    p.setStyle(Paint.Style.STROKE);
+                    for(int k=8;k>=1;k--){
+                        p.setStrokeWidth(Math.max(1,ux(k*2)));
+                        p.setColor(Color.argb(9+(9-k)*3,red,green,blue));
+                        c.drawRoundRect(ux(5),uy(5),w-ux(5),h-uy(5),radius,radius,p);
+                    }
+                    p.setStrokeWidth(Math.max(1,ux(2)));
+                    p.setColor(0xffdfedff);
+                    c.drawRoundRect(ux(4),uy(4),w-ux(4),h-uy(4),radius,radius,p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setShader(new LinearGradient(0,0,w,0,
+                        new int[]{0x00ffffff,0xffeaf7ff,0x00ffffff},null,Shader.TileMode.CLAMP));
+                    c.drawRect(w*.20f,0,w*.80f,Math.max(1,uy(3)),p);
+                    c.drawRect(w*.20f,h-Math.max(1,uy(3)),w*.80f,h,p);
+                    p.setShader(null);
+                }
+            };focusRing.setVisibility(View.INVISIBLE);
             slot.addView(focusRing,new FrameLayout.LayoutParams(cardW+ux(16),cardH+uy(16),Gravity.CENTER));
             View glow=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new RadialGradient(w*.5f,h*.78f,w*.55f,new int[]{0x777b91ff,0x227b91ff,0x007b91ff},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);}};
             slot.addView(glow,0,new FrameLayout.LayoutParams(-1,-1));glow.setAlpha(0f);glows.add(glow);
@@ -643,7 +664,7 @@ public final class MainActivity extends Activity {
                 for(int j=0;j<tiles.size();j++){
                     FrameLayout target=tiles.get(j);
                     boolean active=target==card;glows.get(j).animate().alpha(active?1f:0f).setDuration(v3MotionEnabled()?300:0).start();
-                    focusRings.get(j).setVisibility(active?View.VISIBLE:View.INVISIBLE);reflections.get(j).invalidate();reflections.get(j).animate().alpha(active?.55f:0f).setDuration(v3MotionEnabled()?300:0).start();
+                    focusRings.get(j).setVisibility(active?View.VISIBLE:View.INVISIBLE);focusRings.get(j).setScaleX(active?1.10f:1f);focusRings.get(j).setScaleY(active?1.10f:1f);reflections.get(j).invalidate();reflections.get(j).animate().alpha(active?.55f:0f).setDuration(v3MotionEnabled()?300:0).start();
                     target.animate().cancel();
                     target.setElevation(active?ux(22):0);target.setTranslationZ(active?ux(8):0);target.animate().alpha(active?1f:.88f).scaleX(active?1.10f:1f).scaleY(active?1.10f:1f)
                         .setDuration(v3MotionEnabled()?250:0)
@@ -662,7 +683,7 @@ public final class MainActivity extends Activity {
                 }else{
                     loadHomeArtwork(backdrop,previous,art);
                 }
-                scrolling.post(()->scrolling.smoothScrollTo(Math.max(0,slot.getLeft()-ux(120)),0));
+                scrolling.post(()->scrolling.smoothScrollTo(Math.max(0,slot.getLeft()-(scrolling.getWidth()-slot.getWidth())/2),0));
             });
             card.setOnClickListener(v->{if(selected==game)launch(game);else card.requestFocus();});
             card.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
