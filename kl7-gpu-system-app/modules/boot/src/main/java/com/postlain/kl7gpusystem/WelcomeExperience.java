@@ -21,8 +21,9 @@ public final class WelcomeExperience {
     private static WeakReference<Boot> current=new WeakReference<>(null);
 
     public static void show(Activity activity, Handler handler, boolean sound,
-                            Runnable bootChime, Runnable enterHome) {
-        Boot boot=new Boot(activity,handler,sound,bootChime,enterHome);
+                            Runnable bootChime, Runnable enterHome,
+                            java.util.function.Function<String,String> resolver) {
+        Boot boot=new Boot(activity,handler,sound,bootChime,enterHome,resolver);
         current=new WeakReference<>(boot);
         boot.start();
     }
@@ -56,7 +57,8 @@ public final class WelcomeExperience {
         final PathInterpolator ease=new PathInterpolator(.22f,1f,.36f,1f);
         Phase phase=Phase.LOGO;
         boolean finished=false;
-        Boot(Activity a,Handler h,boolean s,Runnable chime,Runnable done){
+        Boot(Activity a,Handler h,boolean s,Runnable chime,Runnable done,
+             java.util.function.Function<String,String> resolver){
             activity=a;handler=h;sound=s;bootChime=chime;enterHome=done;audio=new WelcomeSoundscape(a);
             scene=new FrameLayout(a);
             scene.setBackgroundColor(0xff02050c);
@@ -73,15 +75,15 @@ public final class WelcomeExperience {
 
             brand=label(a,"POSTLAIN",40*unit,0.65f);
             addTop(brand,scene,448*unit,76*unit);
-            console=label(a,"C O N S O L E",19*unit,0.25f);
+            console=label(a,resolver.apply("boot.console"),19*unit,0.25f);
             addTop(console,scene,517*unit,48*unit);
-            greeting=label(a,"Welcome back",23*unit,0.12f);
+            greeting=label(a,resolver.apply("boot.welcome"),23*unit,0.12f);
             addTop(greeting,scene,605*unit,45*unit);
-            prompt=label(a,"Press any button or tap to continue",20*unit,0.06f);
+            prompt=label(a,resolver.apply("boot.continue"),20*unit,0.06f);
             FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,Math.round(55*unit),Gravity.BOTTOM);
             pp.bottomMargin=Math.round(57*unit);
             scene.addView(prompt,pp);
-            warning=label(a,"Photosensitivity warning\nVisual effects may affect people sensitive to flashing lights.",28*unit,0.02f);
+            warning=label(a,resolver.apply("boot.warning"),28*unit,0.02f);
             warning.setPadding(Math.round(105*unit),0,Math.round(105*unit),0);
             scene.addView(warning,new FrameLayout.LayoutParams(-1,-1));
             for(View v:new View[]{brand,console,greeting,prompt,warning})v.setAlpha(0f);

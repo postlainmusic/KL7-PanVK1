@@ -369,7 +369,7 @@ public abstract class ConsoleHost extends Activity {
                     PostlainUpdater.init(this);
                 },1700);
                 homeFooter.setAlpha(0f);homeFooter.animate().alpha(1f).setStartDelay(1150).setDuration(400).start();
-            });
+            },this::L);
     }
 
     final class SegmentedSpinner extends View{

@@ -139,5 +139,9 @@
   "language.media.audio_description": "Preferred language for local media audio tracks",
   "language.media.subtitle_description": "Preferred language for local media subtitles",
   "ui.cancel": "Cancel",
-  "language.all": "All available languages"
+  "language.all": "All available languages",
+  "boot.console": "C O N S O L E",
+  "boot.welcome": "Welcome back",
+  "boot.continue": "Press any button or tap to continue",
+  "boot.warning": "Photosensitivity warning\\nVisual effects may affect people sensitive to flashing lights."
 }
