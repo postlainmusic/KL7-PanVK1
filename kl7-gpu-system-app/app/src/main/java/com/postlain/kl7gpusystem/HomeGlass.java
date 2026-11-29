@@ -1,13 +1,51 @@
 package com.postlain.kl7gpusystem;
 import android.content.Context;
 import android.graphics.*;
+import android.os.SystemClock;
 import android.view.View;
 final class HomeGlass extends View {
- private final Paint p=new Paint(3);private RuntimeShader shader;private final boolean motion;private final long start=android.os.SystemClock.uptimeMillis();
- HomeGlass(Context c,boolean motion){super(c);this.motion=motion;try{shader=new RuntimeShader(
- "uniform float2 size; uniform float time; half4 main(float2 xy){float2 q=xy/size; float x=q.x; float y=q.y; float3 col=float3(0.0); float a=0.0; "+
- "for(int i=0;i<3;i++){float k=float(i);float edge=0.91+k*0.14-0.20*x+0.10*sin(x*4.0+k*1.5+time*0.23);float d=y-edge;float width=0.12+0.03*sin(x*5.0+k);float u=clamp(d/width,0.0,1.0);float sheet=smoothstep(0.0,0.012,d)*(1.0-smoothstep(width*0.6,width,d));float rim=exp(-abs(d)*180.0);float halo=exp(-abs(d)*28.0);float spec=pow(0.5+0.5*cos(x*8.0-time*0.55+k),5.0);float3 tint=mix(float3(0.15,0.35,0.85),float3(0.48,0.24,0.82),0.5+0.5*sin(x*3.5+k));float strength=sheet*(0.12+0.24*sin(u*3.14159))+rim*(0.25+0.6*spec)+halo*0.10;col+=tint*strength;a+=strength;} "+
- "float top=0.09-0.30*x+0.12*sin(x*3.0+time*0.12);float d=y-top;float t=exp(-abs(d)*95.0)*0.20+smoothstep(0.0,0.01,d)*(1.0-smoothstep(0.02,0.13,d))*0.12;col+=float3(0.23,0.39,0.75)*t;a+=t;return half4(half3(min(col,float3(1.0))),half(clamp(a,0.0,1.0)));}");}catch(RuntimeException e){android.util.Log.w("HomeGlass","Shader",e);}}
- @Override protected void onDraw(Canvas c){if(getWidth()==0||getHeight()==0)return;if(shader!=null&&c.isHardwareAccelerated()){shader.setFloatUniform("size",(float)getWidth(),(float)getHeight());shader.setFloatUniform("time",motion?(android.os.SystemClock.uptimeMillis()-start)/1000f:0);p.setShader(shader);c.drawRect(0,0,getWidth(),getHeight(),p);}else{p.setShader(new LinearGradient(0,getHeight()*.7f,getWidth(),getHeight(),new int[]{0x00304a88,0x55394f9e,0x00304a88},null,Shader.TileMode.CLAMP));c.drawRect(0,getHeight()*.7f,getWidth(),getHeight(),p);}if(motion&&isShown()&&hasWindowFocus())postInvalidateDelayed(33);}
+ private static final String SHADER=
+ "uniform float2 res;uniform float time;uniform float3 accent;uniform float front;half4 main(float2 xy){"+
+ "float2 q=xy/res;float x=q.x;float y=q.y;float t=time;"+
+ "float3 col=float3(.019,.027,.061);float alpha=1.0;"+
+ "float glow=exp(-length((q-float2(.76,.53))*float2(1.1,1.4))*2.4);"+
+ "col+=accent*glow*.18+float3(.025,.06,.14)*(1.0-y);"+
+ "float3 ribbons=float3(0.0);float mask=0.0;"+
+ "for(int i=0;i<4;i++){float k=float(i);"+
+ "float center=.79+k*.093-.20*x+.12*sin(x*4.4+k*.93+t*.15);"+
+ "float d=y-center;float thick=.09+.01*k;"+
+ "float body=smoothstep(.0,.013,d)*(1.0-smoothstep(thick*.66,thick,d));"+
+ "float rim=exp(-abs(d)*210.0);float fold=exp(-abs(d-thick*.4)*125.0);"+
+ "float sweep=pow(.5+.5*cos(x*7.0-t*.35+k),5.0);"+
+ "float intensity=body*.19+rim*(.26+.55*sweep)+fold*.13;"+
+ "float3 tint=mix(float3(.18,.38,.80),float3(.59,.32,.9),.5+.5*sin(x*3.5+k));"+
+ "ribbons+=tint*intensity;mask+=body*.14+rim*.23+fold*.10;"+
+ "}"+
+ "if(front>.5){col=ribbons*.65;alpha=clamp(mask,0.0,.40);}else{col+=ribbons*.85;}"+
+ "return half4(half3(clamp(col,0.0,1.0)),half(alpha));}";
+ private final Paint paint=new Paint(3);private final boolean motion,front;
+ private final long created=SystemClock.uptimeMillis();private RuntimeShader shader;private int accent=0xff5476b8;
+ HomeGlass(Context c,boolean motion,boolean front){super(c);this.motion=motion;this.front=front;
+  if(android.os.Build.VERSION.SDK_INT>=33)try{shader=new RuntimeShader(SHADER);}catch(RuntimeException e){android.util.Log.e("PostlainGlass","Shader fallback",e);}
+ }
+ void setAccent(int color){accent=color;invalidate();}
+ @Override protected void onDraw(Canvas c){
+  if(getWidth()==0||getHeight()==0)return;
+  if(shader!=null&&c.isHardwareAccelerated()){
+   shader.setFloatUniform("res",(float)getWidth(),(float)getHeight());
+   shader.setFloatUniform("time",motion?(SystemClock.uptimeMillis()-created)/1000f:0f);
+   shader.setFloatUniform("accent",Color.red(accent)/255f,Color.green(accent)/255f,Color.blue(accent)/255f);
+   shader.setFloatUniform("front",front?1f:0f);
+   paint.setShader(shader);c.drawRect(0,0,getWidth(),getHeight(),paint);paint.setShader(null);
+  }else{
+   float w=getWidth(),h=getHeight();
+   if(!front){paint.setShader(new LinearGradient(0,0,w,h,new int[]{0xff080e1d,0xff1b2c50,0xff070e21},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);}
+   for(int i=0;i<3;i++){float y=h*(.72f+i*.10f);Path path=new Path();path.moveTo(0,y);path.cubicTo(w*.25f,y+h*.21f,w*.65f,y-h*.28f,w,y-h*.20f);
+    path.lineTo(w,y+h*.05f);path.cubicTo(w*.55f,y-h*.14f,w*.18f,y+h*.23f,0,y+h*.11f);path.close();
+    paint.setShader(new LinearGradient(0,y,w,y-h*.18f,new int[]{0x081b437f,front?0x494c71ba:0x955077bb,0x031c3d7c},null,Shader.TileMode.CLAMP));c.drawPath(path,paint);}
+   paint.setShader(null);
+  }
+  if(motion&&isShown()&&hasWindowFocus())postInvalidateDelayed(33);
+ }
  @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)invalidate();}
 }
