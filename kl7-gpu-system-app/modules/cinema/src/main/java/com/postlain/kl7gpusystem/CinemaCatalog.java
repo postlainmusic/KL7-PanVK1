@@ -40,7 +40,7 @@ final class CinemaCatalog {
    return width>=height*2?"ULTRAWIDE "+ratio:ratio;
   }
   String displayTitle(){
-   return name.replaceFirst("(?i)\\\\.(mp4|mkv|webm|avi|mov|m4v|ts|m3u8)$","").replace('_',' ').trim();
+   return name.replaceFirst("(?i)\\.(mp4|mkv|webm|avi|mov|m4v|ts|m3u8)$","").replace('_',' ').trim();
   }
   String badge(){return "LOCAL MEDIA · "+format+" · "+quality()+" · "+aspect();}
   String length(){return time(duration);}
