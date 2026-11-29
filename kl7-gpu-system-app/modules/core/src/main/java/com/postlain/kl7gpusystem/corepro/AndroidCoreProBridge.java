@@ -40,6 +40,8 @@ public final class AndroidCoreProBridge {
     public void background() { supervisor.background(); }
     public void stop() { realtime.disable(); outbox.clear(); supervisor.stop(); }
 
+    public void refreshNow() { refresh(); }
+
     public Map<CoreProCapabilities.Key, CoreProCapabilities.Entry> capabilities() {
         return capabilities.snapshot();
     }

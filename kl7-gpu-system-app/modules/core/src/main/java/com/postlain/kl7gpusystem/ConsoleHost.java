@@ -105,6 +105,55 @@ public abstract class ConsoleHost extends Activity {
         if(corePro!=null)corePro.onCinemaPlayback(active);
     }
 
+    private static final int REQUEST_HOME_ROLE_CORE = 4211;
+    private static final int REQUEST_NOTIFICATION_CORE = 4212;
+
+    String corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key key) {
+        if(corePro == null) return "UNKNOWN";
+        com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Entry entry =
+                corePro.capabilities().get(key);
+        return entry == null ? "UNKNOWN" : entry.status.name();
+    }
+
+    void requestCoreHomeRole() {
+        try {
+            android.app.role.RoleManager manager=getSystemService(android.app.role.RoleManager.class);
+            if(manager!=null && manager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                if(manager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                    showInfo("DEFAULT HOME","POSTLAIN is already the selected HOME launcher.");
+                    return;
+                }
+                startActivityForResult(
+                    manager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME),
+                    REQUEST_HOME_ROLE_CORE);
+                return;
+            }
+            startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));
+        } catch (RuntimeException error) {
+            showInfo("DEFAULT HOME","The device could not open the Home selector. Please use Android Settings > Default apps.");
+        }
+    }
+
+    void requestCoreNotifications() {
+        if(android.os.Build.VERSION.SDK_INT<33) {
+            showInfo("NOTIFICATIONS","Android notification runtime permission is not required on this OS version.");
+            return;
+        }
+        if(checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED) {
+            showInfo("NOTIFICATIONS","Notification permission already granted.");
+            return;
+        }
+        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},REQUEST_NOTIFICATION_CORE);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==REQUEST_NOTIFICATION_CORE) {
+            if(corePro!=null)corePro.refreshNow();
+            if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM");
+        }
+    }
+
     String coreDiagnosticReport() {
         if(corePro==null)return "CORE PRO+ not initialized";
         StringBuilder b=new StringBuilder("POSTLAIN CORE PRO+ / Android\n");
@@ -717,6 +766,11 @@ public abstract class ConsoleHost extends Activity {
     abstract void openMediaFolderPicker();
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQUEST_HOME_ROLE_CORE) {
+            if(corePro!=null)corePro.refreshNow();
+            if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM");
+            return;
+        }
         if(PostlainStorage.result(this,requestCode,resultCode,data))return;
         if(requestCode==REQUEST_HERO_ART&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             android.net.Uri uri=data.getData();

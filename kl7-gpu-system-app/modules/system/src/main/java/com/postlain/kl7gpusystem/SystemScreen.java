@@ -133,6 +133,9 @@ final class SystemScreen {
             host.v3Option(right,"Pairing ID","VIEW",
                 "Approved by GitHub owner, not by an app popup",()->host.showInfo("DEVICE ID",host.diagnostics.deviceId()));
         }else if("Device".equals(category)){
+            host.v3Option(right,"Permission center","MANAGE",
+                "Request HOME and notification permissions with Android consent",
+                ()->host.openSystemSection("PERMISSIONS"));
             host.v3Option(right,"Phone launcher","SWITCH","Switch to portrait Android mode",()->host.phoneMode(true));
             host.v3Option(right,"Default home","OPEN","Choose the Android home app",()->host.startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
             host.v3Option(right,"Display mode","VIEW","Current mode and display capabilities",()->host.openSystemSection("DISPLAY"));
@@ -179,6 +182,26 @@ final class SystemScreen {
         if("PERSONALIZATION".equals(host.systemSection)){
             host.settingRow(body,"INTERFACE SIZE","Choose a scale that fits the display",()->host.showScaleChoices());
             host.settingRow(body,"GAME ARTWORK","Assign title artwork from HOME",()->{host.systemSection="";host.showTab("HOME");});
+        }else if("PERMISSIONS".equals(host.systemSection)){
+            TextView explanation=host.text(
+                "Permissions are managed by Android. POSTLAIN will only request a permission when you select it. "+
+                "These controls cannot bypass OS restrictions.",12,host.MUTED,false);
+            explanation.setPadding(0,host.dp(10),0,host.dp(16));
+            body.addView(explanation,new LinearLayout.LayoutParams(-1,-2));
+            host.settingRow(body,"DEFAULT HOME",
+                host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.HOME_ROLE)+
+                " · Needed only to return to POSTLAIN via Home",host::requestCoreHomeRole);
+            host.settingRow(body,"NOTIFICATIONS",
+                host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.NOTIFICATION_PERMISSION)+
+                " · Update and recovery notices",host::requestCoreNotifications);
+            host.settingRow(body,"APK INSTALL REQUEST",
+                host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.PACKAGE_INSTALL_REQUEST)+
+                " · Android still controls every installation",()->
+                    host.showInfo("INSTALL PERMISSION","This setting does not grant silent APK installation."));
+            host.settingRow(body,"USAGE ACCESS",
+                host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.USAGE_ACCESS)+
+                " · Not requested in this build",()->
+                    host.showInfo("USAGE ACCESS","POSTLAIN does not currently declare usage statistics access. No permission is requested."));
         }else if("CORE PRO+".equals(host.systemSection)){
             TextView report=host.text(host.coreDiagnosticReport(),11,host.MUTED,false);
             report.setTextIsSelectable(true);
