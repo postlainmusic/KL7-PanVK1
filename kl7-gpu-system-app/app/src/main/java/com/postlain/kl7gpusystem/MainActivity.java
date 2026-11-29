@@ -314,53 +314,53 @@ public final class MainActivity extends Activity {
     private void v3Toggle(LinearLayout body,String name,String desc,String key,boolean defaultValue){
         boolean active=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean(key,defaultValue);
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(18),dp(10),dp(22),dp(10));row.setFocusable(true);row.setClickable(true);
-        row.setBackground(v3Glass(0x1f859cb3,0x12101d2e,0,13));
-        TextView nameView=text(name,15,TEXT,false);
-        row.addView(nameView,new LinearLayout.LayoutParams(0,dp(56),1));
-        View switchView=new View(this);
-        switchView.setBackground(shape(active?0xff82bbec:0xff384656,active?0xffaadaff:0xff697f94,20));
-        FrameLayout switchTrack=new FrameLayout(this);
-        row.addView(switchTrack,new LinearLayout.LayoutParams(dp(57),dp(32)));
-        switchTrack.addView(switchView,new FrameLayout.LayoutParams(-1,-1));
-        View knob=new View(this);knob.setBackground(shape(0xfff1f8ff,0,24));
-        FrameLayout.LayoutParams k=new FrameLayout.LayoutParams(dp(25),dp(25),active?Gravity.RIGHT|Gravity.CENTER_VERTICAL:Gravity.LEFT|Gravity.CENTER_VERTICAL);
-        k.leftMargin=active?0:dp(4);k.rightMargin=active?dp(4):0;switchTrack.addView(knob,k);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(78));lp.bottomMargin=dp(8);body.addView(row,lp);
-        row.setOnClickListener(v->{cue(1);
+        row.setPadding(ux(23),0,ux(25),0);
+        row.setFocusable(true);row.setClickable(true);
+        row.setBackground(v3Glass(0x0c7699bb,0x061b2c43,0,10));
+        TextView label=cinematicText(name,28,false);
+        row.addView(label,new LinearLayout.LayoutParams(0,-1,1f));
+        FrameLayout track=new FrameLayout(this);
+        track.setBackground(shape(active?0xff5b91c0:0xff3b4a61,0,26));
+        row.addView(track,new LinearLayout.LayoutParams(ux(92),uy(47)));
+        View dot=new View(this);dot.setBackground(shape(0xffecf6ff,0,25));
+        FrameLayout.LayoutParams knob=new FrameLayout.LayoutParams(uy(36),uy(36),
+            (active?Gravity.RIGHT:Gravity.LEFT)|Gravity.CENTER_VERTICAL);
+        knob.leftMargin=active?0:uy(6);knob.rightMargin=active?uy(6):0;
+        track.addView(dot,knob);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(95));
+        lp.bottomMargin=uy(6);body.addView(row,lp);
+        row.setOnClickListener(v->{
+            cue(1);
             getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean(key,!active).apply();
-            if("reduce_motion".equals(key)||"background_motion".equals(key))showTab("SYSTEM");
-            else v3SystemRight(body,v3SystemCategory);
+            if("background_motion".equals(key)||"reduce_motion".equals(key)){
+                showTab("SYSTEM");
+            }else{
+                v3SystemRight(body,v3SystemCategory);
+            }
         });
         row.setOnFocusChangeListener((v,focus)->{
-            if(focus)cue(0);row.setBackground(v3Glass(focus?0x667d9fc1:0x1f859cb3,0x12101d2e,focus?0xffd8ebff:0,13));
+            if(focus)cue(0);
+            row.setBackground(v3Glass(focus?0x4b7799b6:0x0c7699bb,0x061b2c43,
+                focus?0xffbedfff:0,10));
         });
     }
     private void v3Option(LinearLayout body,String title,String value,String description,Runnable action){
-        LinearLayout item=new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setPadding(dp(18),dp(12),dp(14),dp(10));
-        item.setBackground(v3Glass(0x304d6179,0x10101b2c,0,12));
-        LinearLayout top=new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        item.addView(top);
-        TextView text=text(title,14,0xfff3f7fc,true);
-        top.addView(text,new LinearLayout.LayoutParams(0,dp(24),1));
-        TextView side=text(value,12,0xffb5dafa,false);
-        side.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        top.addView(side);
-        TextView sub=text(description,10,0xffa3afbd,false);
-        sub.setPadding(0,dp(4),0,0);
-        
-        
-        LinearLayout.LayoutParams opt=new LinearLayout.LayoutParams(-1,dp(79));opt.bottomMargin=dp(8);body.addView(item,opt);
-        item.setFocusable(true);
-        item.setClickable(true);
-        item.setOnClickListener(v->{cue(1);action.run();});
-        item.setOnFocusChangeListener((v,focus)->{
-            if(focus)cue(0);
-            item.setBackground(v3Glass(focus?0x666c8eae:0x28455d77,0x0a101c30,
-                    focus?0xffbcdffd:0,13));
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);row.setClickable(true);
+        row.setPadding(ux(23),0,ux(22),0);
+        row.setBackground(v3Glass(0x0c7699bb,0x061b2c43,0,10));
+        TextView name=cinematicText(title,28,false);
+        row.addView(name,new LinearLayout.LayoutParams(0,-1,1));
+        TextView side=cinematicText(value,23,false);
+        side.setTextColor(0xffb7d7ee);side.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        row.addView(side,new LinearLayout.LayoutParams(ux(200),-1));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(94));
+        lp.bottomMargin=uy(6);body.addView(row,lp);
+        row.setOnClickListener(v->{cue(1);action.run();});
+        row.setOnFocusChangeListener((v,focused)->{
+            if(focused)cue(0);
+            row.setBackground(v3Glass(focused?0x4b7799b6:0x0c7699bb,0x061b2c43,
+                focused?0xffbedfff:0,10));
         });
     }
     private String v3SystemCategory="Appearance";
