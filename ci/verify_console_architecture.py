@@ -24,9 +24,7 @@ assert all(f'include(":modules:{x}")' in (r/"settings.gradle.kts").read_text() f
 print("POSTLAIN MODULE BOUNDARIES: PASS")
 
 # Native non-modal Home Game Hub and separate options drawer.
-hub_path = root / "home" / "GameHub.java"
-if not hub_path.exists():
-    hub_path = Path("kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/GameHub.java")
+hub_path = r / "modules/home/src/main/java/com/postlain/kl7gpusystem/GameHub.java"
 hub = hub_path.read_text(encoding="utf-8")
 assert 'showHub(ConsoleHost' in hub and 'showOptions(ConsoleHost' in hub
 assert 'confirmRemoval(ConsoleHost' in hub and 'dismissDrawer(ConsoleHost' in hub
