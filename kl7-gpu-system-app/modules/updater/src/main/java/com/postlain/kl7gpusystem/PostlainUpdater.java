@@ -155,63 +155,62 @@ public final class PostlainUpdater {
    else pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()-CHECK_INTERVAL_MS+BACKOFF_MS).apply();
   }finally{busy=false;}});
  }
+
  private static void download(Activity a,int latest,String url,String expected,PostlainUpdateDialog ui){
   stage(a,"DOWNLOADING");
-  IO.execute(()->{File folder=a.getExternalFilesDir("updates");if(folder==null){
-   MAIN.post(()->{if(ui!=null)ui.error("Storage unavailable",()->download(a,latest,url,expected,ui));else show(a,"Update storage unavailable");});return;
-  }
-   if(!folder.exists()&&!folder.mkdirs()){
-    MAIN.post(()->{if(ui!=null)ui.error("Cannot create update folder",()->download(a,latest,url,expected,ui));else show(a,"Cannot create update folder");});return;
+  pref(a).edit().putInt("downloading_version",latest).putString("downloading_sha",expected).apply();
+  IO.execute(()->{
+   File folder=a.getExternalFilesDir("updates");
+   if(folder==null||(!folder.exists()&&!folder.mkdirs())){
+    stage(a,"STORAGE_UNAVAILABLE");
+    MAIN.post(()->{if(ui!=null)ui.error("Not enough storage for update",()->download(a,latest,url,expected,ui));});
+    return;
    }
    File apk=new File(folder,"postlain-"+latest+".apk");
-   try{MessageDigest sha=MessageDigest.getInstance("SHA-256");
-    try(InputStream in=fetch(url);FileOutputStream out=new FileOutputStream(apk)){
-     long expectedBytes=in instanceof ReleaseStream?((ReleaseStream)in).size:-1;
-     byte[] b=new byte[32768];int n;long size=0;
-     long began=SystemClock.elapsedRealtime(),last=began;
-     while((n=in.read(b))!=-1){
-      size+=n;if(size>180L*1024*1024)throw new IOException("APK too large");
-      sha.update(b,0,n);out.write(b,0,n);
-      long now=SystemClock.elapsedRealtime();
-      if(now-last>=240){final long downloaded=size,total=expectedBytes;
-       final double speed=downloaded*1000d/Math.max(1,now-began);
-       if(ui!=null)MAIN.post(()->ui.progress(downloaded,total,speed));last=now;
-      }
+   try{
+    File result=PostlainDownloadSession.download(url,apk,expected,new PostlainDownloadSession.Listener(){
+     @Override public void progress(long bytes,long total,double speed){
+      MAIN.post(()->{if(ui!=null)ui.progress(bytes,total,speed);});
      }
-     out.getFD().sync();
-     final long downloaded=size,total=expectedBytes;
-     final double speed=downloaded*1000d/Math.max(1,SystemClock.elapsedRealtime()-began);
-     if(ui!=null)MAIN.post(()->{ui.progress(downloaded,total,speed);ui.setState("Verifying update",
-       "Checking SHA-256 integrity of downloaded APK…",true);});
-    }
-    StringBuilder got=new StringBuilder();for(byte v:sha.digest())got.append(String.format(Locale.ROOT,"%02x",v&255));
-    if(!expected.equals(got.toString()))throw new SecurityException("SHA-256 mismatch");
-    verifySignedApk(a,apk,latest);
+     @Override public void reconnect(int attempt,long delay){
+      stage(a,"RECONNECTING");
+      MAIN.post(()->{if(ui!=null)ui.reconnecting(attempt,delay);});
+     }
+    });
+    verifySignedApk(a,result,latest);
     stage(a,"VERIFIED");
-    // Keep a verified file ready without interrupting external games or playback.
-    pref(a).edit().putInt("pending",latest).putString("file",apk.getName()).apply();
+    pref(a).edit().putInt("pending",latest).putString("file",apk.getName())
+     .remove("downloading_version").remove("downloading_sha").apply();
     MAIN.post(()->{
      if(a.isDestroyed()||a.isFinishing())return;
      if(!safe(a)){
       stage(a,"WAITING_FOR_IDLE");
-      if(ui!=null){ui.setState("Waiting for idle","Update verified. Will install when playback or game ends.",true);ui.dismiss();activeUi=null;}
+      if(ui!=null){ui.setState("Update ready","Verified. Installation begins when gameplay ends.",true);ui.dismiss();activeUi=null;}
       pref(a).edit().putLong(KEY_CHECKED_AT,0).apply();return;
      }
      installRequested=true;
      stage(a,"INSTALL_REQUESTED");
      if(ui!=null){ui.verified();ui.installing();}
-     else show(a,"POSTLAIN update downloaded and verified. Confirm Android installation.");
      install(a,apk);
     });
-   }catch(Exception e){
-    stage(a,"DOWNLOAD_FAILED");
-    apk.delete();MAIN.post(()->{
-     if(ui!=null)ui.error("Download/verification failed: "+e.getMessage(),
-       ()->download(a,latest,url,expected,ui));
-     else show(a,"Update download failed: "+e.getMessage());
+   }catch(SecurityException security){
+    stage(a,"VERIFICATION_FAILED");
+    MAIN.post(()->{if(ui!=null)ui.error("Update integrity check failed. No APK installed.",()->download(a,latest,url,expected,ui));});
+   }catch(Exception failure){
+    stage(a,"RETRY_SCHEDULED");
+    MAIN.post(()->{
+     if(ui!=null)ui.reconnecting(0,45000);
+     scheduleAutoResume(a,latest,url,expected,ui);
     });
    }
   });
+ }
+ private static void scheduleAutoResume(Activity a,int latest,String url,String expected,PostlainUpdateDialog ui){
+  MAIN.postDelayed(()->{
+   if(a.isDestroyed()||a.isFinishing()||!enabled(a)||code(a)>=latest)return;
+   if(!safe(a)){scheduleAutoResume(a,latest,url,expected,ui);return;}
+   download(a,latest,url,expected,ui);
+  },45000);
  }
  private static void verifySignedApk(Context context,File apk,int expectedCode)throws Exception {
   PackageManager pm=context.getPackageManager();
