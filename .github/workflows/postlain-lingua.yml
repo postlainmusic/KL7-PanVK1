@@ -10,6 +10,9 @@ on:
       - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/**'
       - 'ci/LinguaContractTest.java'
       - 'ci/lingua_validate.py'
+      - 'ci/lingua_source_guard.py'
+      - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java'
+      - 'kl7-gpu-system-app/modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java'
       - '.github/workflows/postlain-lingua.yml'
   pull_request:
     paths:

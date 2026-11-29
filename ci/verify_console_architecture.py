@@ -202,7 +202,8 @@ assert "new DiagnosticsAgent(this)" in h and "diagnostics.install()" in h
 assert "diagnostics.resume()" in h and "diagnostics.pause()" in h
 assert "diagnostics.shutdown()" in h and "diagnostics.touch(event)" in h
 assert "diagnostics.key(event)" in h and "diagnostics.tab(name)" in h
-assert "Remote diagnostics" in sys and "Pairing ID" in sys
+# Diagnostic controls now use stable LINGUA IDs, not raw English labels.
+assert 'host.L("diag.remote")' in sys and 'host.L("diag.pair")' in sys
 assert "Thread.setDefaultUncaughtExceptionHandler" in diag
 assert "pending_crash" in diag and "pending_result" in diag
 assert "SecureRandom" in diag and "UUID.randomUUID" in diag

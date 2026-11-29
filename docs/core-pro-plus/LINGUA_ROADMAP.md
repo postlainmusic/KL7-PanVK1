@@ -25,3 +25,6 @@ Pure Java engine, UTF-8 en/vi catalog, CI contract and locale matrix are impleme
 - Corrected BCP47 validation, immutable catalog copy, fallback handling, prohibited unsafe reverse-string localization and added UI integration source checks.
 - **Still open:** text throughout HOME/CINEMA/LIBRARY/BOOT/updater/diagnostics outside migrated controls; real RTL mirroring, ICU plural/select, speech/subtitle locale, script font fallback, pseudolocale on-device screenshots, language packs/signing. Pseudolocale CI is a string-level stress check only, not evidence of layout safety.
 - PRISM theme state and OTA storage remain independent. Do not claim full universal localization or DEVICE PASS from these source changes.
+
+### CI regression resolved
+Legacy architecture smoke tests looked for literal English diagnostic labels. Those labels are now semantic `diag.remote` / `diag.pair` resource keys; guard tests verify their stable IDs and both LINGUA and full APK workflow execute locale contracts. Never re-introduce raw English labels solely to satisfy an outdated test.

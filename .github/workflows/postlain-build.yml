@@ -50,6 +50,12 @@ jobs:
       - name: Verify module architecture and Core PRO+ contracts
         run: |
           python3 ci/verify_core_proplus.py
+          python3 ci/lingua_validate.py --locale en
+          python3 ci/lingua_validate.py --locale vi
+          python3 ci/lingua_source_guard.py
+          mkdir -p /tmp/postlain-lingua-build
+          javac -encoding UTF-8 -d /tmp/postlain-lingua-build kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java
+          java -cp /tmp/postlain-lingua-build LinguaContractTest
           python3 ci/verify_console_architecture.py
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
