@@ -136,6 +136,7 @@ public final class PostlainUpdater {
    pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()).apply();
    if(latest<=code(a)){stage(a,"UP_TO_DATE");if(manual)show(a,"You have the latest POSTLAIN");return;}
    stage(a,"UPDATE_AVAILABLE");
+   pref(a).edit().putString("pending_version",versionName).apply();
    if(pref(a).getInt("pending",0)>=latest){
      MAIN.post(()->resumePrepared(a));return;
    }
@@ -188,8 +189,7 @@ public final class PostlainUpdater {
     verifySignedApk(a,apk,latest);
     stage(a,"VERIFIED");
     // Keep a verified file ready without interrupting external games or playback.
-    pref(a).edit().putInt("pending",latest).putString("file",apk.getName())
-      .putString("pending_version","Build "+latest).apply();
+    pref(a).edit().putInt("pending",latest).putString("file",apk.getName()).apply();
     MAIN.post(()->{
      if(a.isDestroyed()||a.isFinishing())return;
      if(!safe(a)){

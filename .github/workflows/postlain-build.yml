@@ -543,3 +543,7 @@ jobs:
             kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console.apk.sha256
             kl7-gpu-system-app/app/build/outputs/apk/debug/latest.json
 
+      - name: Verify Cloudflare Continuum gateway and signed firmware
+        if: github.ref == 'refs/heads/postlain-console-v4' || github.ref == 'refs/heads/main'
+        shell: bash
+        run: python3 ci/check_continuum_gateway.py

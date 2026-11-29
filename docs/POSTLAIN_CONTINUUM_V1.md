@@ -24,3 +24,13 @@
 7. Cloudflare Worker source changes are deployed with the Cloudflare connector; changes to `services/continuum-worker/src/index.js` alone do not automatically redeploy from GitHub yet. Setting up GitHub OIDC release-publish automation is a separate hardening task.
 8. The firmware A/B rollback covers signed remote *configuration*, not a native APK downgrade. Native recovery needs a higher versionCode release or Android installer.
 9. No physical TECNO KL7 validation can be claimed until this exact APK is installed and Diagnostics shows OTA + firmware state.
+
+## Production signing risk (blocking for public distribution)
+
+**The current repository is public and bundles a CI/debug APK signing keystore plus its password.** The signature-match check blocks accidental mismatches but is **not production-grade authentication**: anyone who obtains that development key can create an APK with a matching signing certificate. The native updater additionally pins the exact GitHub release download URL and expected SHA-256 from its release manifest; those checks do not transform a published development signing key into a private production secret.
+
+Before public distribution, rotate to a securely-held release signing identity and plan Android-compatible certificate lineage migration, or ship a separate new application ID with an explicit data migration strategy. Do not simply switch signing keys on the existing package without testing install compatibility, or existing devices may reject updates. This remains a separate **production release blocker**.
+
+### Live Cloudflare quality gate
+
+The existing GitHub build workflow includes `ci/check_continuum_gateway.py` after release publication, verifying actual /health, /v1/release, /v1/signal, /v1/firmware and the firmware's ECDSA signature using the public key. This is an integration smoke test, not physical Android installation evidence.
