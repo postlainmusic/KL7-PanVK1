@@ -63,11 +63,11 @@ final class HomeScreen {
         HorizontalScrollView scroll=new HorizontalScrollView(host);
         scroll.setTag("postlain-home-rail");scroll.setClipChildren(false);scroll.setClipToPadding(false);
         scroll.setHorizontalScrollBarEnabled(false);
-        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,host.uy(395),Gravity.BOTTOM);
-        sp.bottomMargin=host.uy(119);scene.addView(scroll,sp);
+        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,host.uy(405),Gravity.BOTTOM);
+        sp.bottomMargin=host.uy(170);scene.addView(scroll,sp);
         LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.CENTER_VERTICAL);
         rail.setClipChildren(false);rail.setClipToPadding(false);
-        rail.setPadding(host.ux(90),host.uy(36),host.ux(756),host.uy(44));
+        rail.setPadding(host.ux(85),host.uy(40),host.ux(1100),host.uy(40));
         scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
         HomeCardRenderer.Tile[] tiles=new HomeCardRenderer.Tile[games.size()];
         int initial=0;
@@ -81,8 +81,8 @@ final class HomeScreen {
             final Drawable gameBanner=banner;
             String artwork=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("hero_art_"+pkg,"");
             final int tint=HomeColorEngine.edge(icon);
-            HomeCardRenderer.Tile tile=HomeCardRenderer.build(host,game,icon,banner,artwork,host.ux(408),host.uy(236));
-            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(480),host.uy(304)));
+            HomeCardRenderer.Tile tile=HomeCardRenderer.build(host,game,icon,banner,artwork,host.ux(390),host.ux(214));
+            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(475),host.ux(285)));
             FrameLayout card=tile.card;card.setId(View.generateViewId());card.setNextFocusUpId(play.getId());
             host.homeCards.add(card);
             card.setOnFocusChangeListener((view,focused)->{
@@ -104,7 +104,7 @@ final class HomeScreen {
                 if(!artwork.isEmpty())host.loadHomeArtwork(backdrop,previous,artwork);
                 else if(gameBanner!=null)HomeMotionEngine.banner(host,gameBanner);
                 else HomeMotionEngine.clear(host);
-                scroll.post(()->scroll.smoothScrollTo(Math.max(0,tile.slot.getLeft()-(scroll.getWidth()-tile.slot.getWidth())/2),0));
+                scroll.post(()->scroll.smoothScrollTo(Math.max(0,tile.slot.getLeft()+tile.slot.getWidth()/2-Math.round(scroll.getWidth()*.36f)),0));
             });
             card.setOnClickListener(v->{if(host.selected==game)host.launch(game);else card.requestFocus();});
             card.setOnLongClickListener(v->{host.selected=game;host.showGameDetails(game);return true;});

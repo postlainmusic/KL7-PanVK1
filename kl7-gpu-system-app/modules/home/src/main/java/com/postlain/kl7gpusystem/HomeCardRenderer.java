@@ -17,13 +17,13 @@ final class HomeCardRenderer {
    long duration=motion?380:0;
    ring.setVisibility(focused?View.VISIBLE:View.INVISIBLE);
    ring.animate().cancel();
-   ring.animate().scaleX(focused?1.25f:1f).scaleY(focused?1.25f:1f)
+   ring.animate().scaleX(focused?1.40f:1f).scaleY(focused?1.40f:1f)
       .translationY(focused?-h.uy(14):0).setDuration(duration).start();
    glow.animate().cancel();glow.animate().alpha(focused?1f:0f).setDuration(duration).start();
    reflection.animate().cancel();reflection.animate().alpha(focused?.72f:.18f).setDuration(duration).start();
    slot.setTranslationZ(focused?h.ux(32):0);
    card.animate().cancel();
-   card.animate().scaleX(focused?1.25f:1f).scaleY(focused?1.25f:1f)
+   card.animate().scaleX(focused?1.40f:1f).scaleY(focused?1.40f:1f)
      .translationY(focused?-h.uy(14):0).alpha(focused?1f:.94f)
      .setDuration(duration).setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();
   }
