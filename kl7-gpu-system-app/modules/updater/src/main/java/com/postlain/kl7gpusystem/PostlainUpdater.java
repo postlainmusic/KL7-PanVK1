@@ -45,6 +45,7 @@ public final class PostlainUpdater {
  public static void foreground(Activity a,boolean value){
   activeActivity=a;foreground=value;
   if(value){
+   PostlainUpdateRecovery.recoveredInForeground(a);
    outsideLauncher=false;
    MAIN.removeCallbacks(LOOP);MAIN.postDelayed(LOOP,10000);
    if(ready){resumePrepared(a);check(a,false);}
@@ -242,6 +243,8 @@ public final class PostlainUpdater {
    PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
    params.setAppPackageName(a.getPackageName());
    if(Build.VERSION.SDK_INT>=31)params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+   // Persist the target before committing: Android kills this process during replacement.
+   PostlainUpdateRecovery.prepare(a,code(a),pref(a).getInt("pending",0));
    int sessionId=installer.createSession(params);
    try(PackageInstaller.Session session=installer.openSession(sessionId)){
     try(InputStream in=new FileInputStream(apk);OutputStream out=session.openWrite("POSTLAIN.apk",0,apk.length())){
@@ -278,6 +281,9 @@ public final class PostlainUpdater {
    installRequested=false;
    if(activeUi!=null)activeUi.error("Android installation did not complete.",()->retry(a));
    show(a,"Installation incomplete. APK kept for retry.");
-  }else stage(a,"INSTALL_CONFIRMED");
+  }else {
+   stage(a,"INSTALL_CONFIRMED");
+   PostlainUpdateRecovery.installerReportedSuccess(a);
+  }
  }
 }

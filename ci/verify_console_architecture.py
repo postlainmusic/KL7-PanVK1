@@ -234,6 +234,18 @@ assert "verifySignedApk" in updater and "getApkContentsSigners" in updater
 assert "Signature[] current" in updater and "APK checksum mismatch" in transfer
 assert "UPDATE_PACKAGES_WITHOUT_USER_ACTION" in manifest
 assert "PostlainUpdateDialog.showAuto" in updater and "ui.dismiss()" in updater
+# APK installation kills the old process. A protected system broadcast records the
+# successful replacement, and the next permitted HOME/launcher foreground entry
+# acknowledges that replacement. Never force a background Activity launch.
+recovery=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateRecovery.java").read_text()
+assert "ACTION_MY_PACKAGE_REPLACED" in manifest
+assert 'android:exported="false"' in manifest
+assert "PostlainUpdateRecovery.prepare" in updater
+assert "PostlainUpdateRecovery.recoveredInForeground" in updater
+assert "RESTART_PENDING" in recovery and "RESTART_CONFIRMED" in recovery
+assert "PendingIntent.getActivity" in recovery
+assert "startActivity(" not in recovery
+assert "POST_NOTIFICATIONS" in manifest
 assert "dialog.setCancelable(false)" in ui_update
 assert "MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT" in ui_update
 assert "postlainPlaybackState(boolean active)" in h and "PostlainUpdater.activityState(this,false,true)" in h
