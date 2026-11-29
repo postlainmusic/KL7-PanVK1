@@ -151,8 +151,7 @@ final class CinemaPlayer {
    bottom.addView(previewTime,new LinearLayout.LayoutParams(-1,host.uy(32)));
    LinearLayout dock=new LinearLayout(host);dock.setGravity(Gravity.CENTER_VERTICAL);
    bottom.addView(dock,new LinearLayout.LayoutParams(-1,host.uy(104)));
-   LinearLayout controlsRow=new LinearLayout(host);controlsRow.setGravity(Gravity.CENTER);
-   dock.addView(controlsRow,new LinearLayout.LayoutParams(-1,-1));
+   LinearLayout controlsRow=dock;controlsRow.setGravity(Gravity.CENTER);
    add(controlsRow,"⏮",115,()->advance(-1));
    add(controlsRow,"−10s",145,()->seek(-10000));
    playButton=add(controlsRow,"Ⅱ  PAUSE",210,this::toggle);
@@ -342,7 +341,15 @@ final class CinemaPlayer {
    item.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(24));
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(66));
    lp.bottomMargin=host.uy(5);sheet.addView(item,lp);
-   item.setOnClickListener(v->{action.run();if(settingsOverlay!=null)item.setText(label+"      UPDATED");});
+   item.setOnClickListener(v->{action.run();if(settingsOverlay!=null)item.setText(label+"      "+settingValue(label));});
+  }
+  String settingValue(String label){
+   if(label.equals("PICTURE"))return aspectButton.getText().toString();
+   if(label.equals("SPEED"))return speedButton.getText().toString();
+   if(label.equals("SUBTITLES"))return subtitleButton.getText().toString();
+   if(label.equals("REPEAT"))return repeatButton.getText().toString();
+   if(label.equals("SLEEP TIMER"))return sleepAt==0?"OFF":sleepMinutes[sleepIndex]+" MIN";
+   return "SELECT";
   }
   void dismissSettings(){
    if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}
