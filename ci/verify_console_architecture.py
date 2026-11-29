@@ -75,7 +75,8 @@ assert "scrollOffset[0]" in home_screen
 assert "if(index>=first+visibleCount[0])" in home_screen
 assert "else if(index<first)" in home_screen
 assert "tile.slot.getLeft()+tile.slot.getWidth()/2" not in home_screen
-assert "download(a,latest,link,sha,null)" in updater
+assert "ui->download(a,latest,link,sha,ui)" in updater
+assert "ui.progress(downloaded,total,speed)" in updater
 assert "if(ui!=null)" in updater
 print("POSTLAIN edge-push navigation and verified auto-download: PASS")
 
