@@ -24,7 +24,6 @@ final class MainBackground extends FrameLayout {
     final HomeArtworkView generatedArtwork;
     final HomeGlass base, atmosphere;
     final ImageView previous, backdrop, ambientFallback;
-    final View tabTint;
     MainBackground(android.content.Context host, boolean motion) {
         super(host);
         base=new HomeGlass(host,motion,false);
@@ -49,13 +48,19 @@ final class MainBackground extends FrameLayout {
             new int[]{0xe6070a19,0x50122036,0x000a1020}));
         addView(bottom,new FrameLayout.LayoutParams(-1,-1));
         atmosphere=new HomeGlass(host,motion,true);addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
-        // Persistent, hardware-composited theme wash. Only the tint is animated.
-        tabTint=new View(host);
-        tabTint.setBackgroundColor(0xff344c8a);
-        tabTint.setAlpha(0f);
-        addView(tabTint,new FrameLayout.LayoutParams(-1,-1));
 
 
+    }
+    void setEnvironment(int palette,float phase,float energy){
+        base.setEnvironment(palette,phase,energy);
+        atmosphere.setEnvironment(palette,phase,energy);
+        generatedArtwork.setEnvironment(palette,phase);
+    }
+    void setBackdropVisibility(float amount){
+        // Hide stale HOME game artwork outside HOME instead of tinting over it.
+        backdrop.setAlpha(amount);
+        previous.setAlpha(amount);
+        ambientFallback.setAlpha(amount);
     }
     void setFallback(Drawable icon,int accent,boolean enabled) {
         if(enabled)ambientFallback.setImageBitmap(AdaptiveArtwork.fallback(icon,accent));
