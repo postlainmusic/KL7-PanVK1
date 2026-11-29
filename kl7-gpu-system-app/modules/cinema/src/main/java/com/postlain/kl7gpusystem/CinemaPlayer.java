@@ -189,7 +189,8 @@ final class CinemaPlayer {
    host.header.animate().cancel();host.homeFooter.animate().cancel();
    host.cinemaShellContext("PLAYBACK");
    host.mainBackground.setVisibility(View.GONE);host.overlayHost.setVisibility(View.GONE);
-   host.stage.animate().cancel();host.stage.setAlpha(1f);host.stage.removeAllViews();
+   // Overlay the player, preserving the entire native Cinema workspace underneath.
+   host.stage.animate().cancel();host.stage.setAlpha(1f);
    host.stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
    player.addListener(new Player.Listener(){
     @Override public void onVideoSizeChanged(VideoSize s){ambient.setVisibility(s.height>s.width||aspectIndex==2?View.VISIBLE:View.GONE);}
@@ -270,7 +271,7 @@ final class CinemaPlayer {
    host.mainBackground.setVisibility(View.VISIBLE);
    host.cinemaShellContext("CINEMA".equals(host.tab)?"CINEMA":"DEFAULT");
   }
-  void exit(){CinemaPlayer.release(host);host.showTab("CINEMA");}
+  void exit(){CinemaPlayer.release(host);CinemaWorkspace.resume(host);}
   void toggle(){
    if(vlc!=null){vlc.toggle();playButton.setText(vlc.isPlaying()?"Ⅱ PAUSE":"▶ PLAY");}
    else{if(player.isPlaying())player.pause();else player.play();}
@@ -428,16 +429,19 @@ final class CinemaPlayer {
   void showControls(){
    if(closed)return;controls=true;osd.animate().cancel();
    osd.setVisibility(View.VISIBLE);osd.animate().alpha(1f).setDuration(180).start();
+   host.cinemaPlaybackChrome(true);
    host.handler.removeCallbacks(hide);if(settingsOverlay==null&&audioOverlay==null)host.handler.postDelayed(hide,3500);
   }
   void hideControls(){
    if(closed||dragging||settingsOverlay!=null||audioOverlay!=null)return;
    controls=false;
-   osd.animate().alpha(0f).setDuration(240).withEndAction(()->{if(!controls&&!closed)osd.setVisibility(View.GONE);}).start();
+   osd.animate().alpha(0f).setDuration(240).withEndAction(()->{
+    if(!controls&&!closed){osd.setVisibility(View.GONE);host.cinemaPlaybackChrome(false);}
+   }).start();
   }
   boolean key(int key){
    if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_DEL){
-    if(settingsOverlay!=null){dismissSettings();return true;}if(audioOverlay!=null){page.removeView(audioOverlay);audioOverlay=null;showControls();return true;}if(controls){hideControls();return true;}exit();return true;
+    if(settingsOverlay!=null){dismissSettings();return true;}if(audioOverlay!=null){page.removeView(audioOverlay);audioOverlay=null;showControls();return true;}exit();return true;
    }
    if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)return true;
    if(key==KeyEvent.KEYCODE_BUTTON_L2){seek(-30000);return true;}
