@@ -29,6 +29,7 @@ public abstract class ConsoleHost extends Activity {
     static final int BG=Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255);
     final Handler handler=new Handler(Looper.getMainLooper());
     final DiagnosticsAgent diagnostics=new DiagnosticsAgent(this);
+    final PostlainFirmware firmware=new PostlainFirmware(this);
     final List<ResolveInfo> apps=new ArrayList<>();
     final Set<String> selectedPackages=new LinkedHashSet<>();
     static final String PREFS="postlain_console";
@@ -143,6 +144,7 @@ public abstract class ConsoleHost extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         diagnostics.install();
+        firmware.boot();
         storeInstall=new StoreInstallCoordinator(this);
         storeInstall.register();
         PostlainUpdater.result(this,getIntent());
@@ -336,7 +338,8 @@ public abstract class ConsoleHost extends Activity {
     
 
     boolean v3MotionEnabled(){
-        return !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduce_motion",false)
+        return firmware.animationsEnabled()
+                && !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduce_motion",false)
                 && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("background_motion",true);
     }
     GradientDrawable v3Glass(int high, int low, int border,int corner){
@@ -455,6 +458,7 @@ public abstract class ConsoleHost extends Activity {
         }
     }
     void showTab(String name){
+        firmware.activateIfIdle();
         diagnostics.tab(name);
         homeCards.clear();
         if(!name.equals(tab))cue(1);
@@ -565,13 +569,14 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){PostlainUpdater.foreground(this,false);diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
+    @Override protected void onPause(){PostlainUpdater.foreground(this,false);firmware.pause();diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();PostlainUpdater.foreground(this,true);diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         diagnostics.shutdown();
+        firmware.shutdown();
         PostlainUpdater.stop(this);
         if(storeInstall!=null)storeInstall.dispose();
         if(homeAudio!=null)homeAudio.close();
