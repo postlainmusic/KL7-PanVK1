@@ -122,25 +122,32 @@ public final class MainActivity extends Activity {
         picker.show();
     }
 
-    private android.app.Dialog panel(String heading, View content) {
+    private android.app.Dialog panel(String heading,View content){
         android.app.Dialog dialog=new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(24),dp(14),dp(24),dp(14));
-        body.setBackground(v3Glass(0xff27374b,0xff0c1627,0xff93b4d2,18));
-        TextView title=text(heading,20,Color.WHITE,false);
-        body.addView(title,new LinearLayout.LayoutParams(-1,dp(45)));
+        LinearLayout body=new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(ux(36),uy(23),ux(36),uy(20));
+        body.setBackground(v3Glass(0xd147607b,0xf1142338,0x80afcee9,20));
+        TextView title=cinematicText(heading,38,false);
+        body.addView(title,new LinearLayout.LayoutParams(-1,uy(86)));
         body.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        TextView close=v3Action("○  Close",false);
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(120),dp(36));
-        cp.gravity=Gravity.RIGHT;cp.topMargin=dp(12);body.addView(close,cp);
+        TextView close=v3Action("○ Close",false);
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(ux(210),uy(65));
+        cp.gravity=Gravity.RIGHT;cp.topMargin=uy(19);body.addView(close,cp);
         close.setOnClickListener(v->{cue(2);dialog.dismiss();});
         dialog.setContentView(body);
-        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        Window w=dialog.getWindow();
+        if(w!=null)w.setBackgroundDrawableResource(android.R.color.transparent);
         dialog.setOnShowListener(d->{
-            Window window=dialog.getWindow();if(window!=null)window.setLayout(
-                Math.round(getResources().getDisplayMetrics().widthPixels*.62f),
-                Math.round(getResources().getDisplayMetrics().heightPixels*.86f));
+            Window window=dialog.getWindow();
+            if(window!=null){
+                window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels*.70f),
+                    Math.round(getResources().getDisplayMetrics().heightPixels*.87f));
+                window.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }
         });
         return dialog;
     }
