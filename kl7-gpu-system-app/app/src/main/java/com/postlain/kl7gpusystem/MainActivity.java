@@ -625,24 +625,25 @@ public final class MainActivity extends Activity {
         return v;
     }
 
-    private void showGameDetails(ResolveInfo game) {
+    private void showGameDetails(ResolveInfo game){
         if(game==null)return;
         selected=game;
-        LinearLayout list=new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll=new ScrollView(this);
-        scroll.addView(list);
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(list);
         android.app.Dialog dialog=panel(game.loadLabel(getPackageManager()).toString(),scroll);
-        settingRow(list,"Play",game.activityInfo.packageName,()->{dialog.dismiss();launch(game);});
-        settingRow(list,"Artwork","Choose a cover image",()->{dialog.dismiss();chooseHeroArtwork();});
-        settingRow(list,"Remove","Remove from collection",()->{
+        ImageView icon=new ImageView(this);icon.setImageDrawable(game.loadIcon(getPackageManager()));
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(78),dp(78));
+        ip.gravity=Gravity.CENTER_HORIZONTAL;ip.bottomMargin=dp(10);list.addView(icon,ip);
+        settingRow(list,"▶  Play","Launch this application",()->{dialog.dismiss();launch(game);});
+        settingRow(list,"▧  Change artwork","Choose cinematic artwork for this game",()->{dialog.dismiss();chooseHeroArtwork();});
+        settingRow(list,"−  Remove from Library","Remove this game from Postlain only",()->{
             selectedPackages.remove(game.activityInfo.packageName);
             persistSelectedApps();
             String focused=getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","");
-            if(game.activityInfo.packageName.equals(focused))getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("focused_game").apply();
+            if(game.activityInfo.packageName.equals(focused))
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("focused_game").apply();
             if(selected==game)selected=null;
-            dialog.dismiss();
-            showTab(tab);
+            cue(2);dialog.dismiss();showTab(tab);
         });
         dialog.show();
     }
