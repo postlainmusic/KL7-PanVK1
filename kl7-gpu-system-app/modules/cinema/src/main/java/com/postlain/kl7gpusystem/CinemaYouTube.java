@@ -49,6 +49,17 @@ final class CinemaYouTube {
   Session s=sessions.remove(host);
   if(s!=null)s.close();
  }
+ /** Open only the official IFrame player over the native Cinema workspace. */
+ static void playVideo(ConsoleHost host,String id,String title,String channel){
+  if(id==null||!id.matches("[A-Za-z0-9_-]{11}"))return;
+  close(host);
+  Session session=new Session(host);
+  session.playerOnly=true;
+  sessions.put(host,session);
+  host.stage.addView(session.page,new FrameLayout.LayoutParams(-1,-1));
+  session.startPlayer(id,title==null?"YouTube":title,
+    channel==null?"YouTube":channel,null);
+ }
  static void open(ConsoleHost host){
   close(host);
   Session s=new Session(host);
@@ -89,7 +100,7 @@ final class CinemaYouTube {
   FrameLayout playerLayer,controlsLayer,keyboardLayer;
   TextView status,clock,playPause;
   SeekBar timeline;
-  boolean inPlayer,closed,ready,dragging;
+  boolean inPlayer,closed,ready,dragging,playerOnly;
   boolean showingControls;
   long position,duration;
   String category="Explore",currentId="",currentTitle="";
@@ -212,8 +223,13 @@ final class CinemaYouTube {
     CinemaYouTube.close(host);host.showTab("CINEMA");return true;
    }
    if(inPlayer){
-    if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||key==KeyEvent.KEYCODE_BUTTON_A&&
-      (host.getCurrentFocus()==null||host.getCurrentFocus()==web)){toggle();return true;}
+    if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE){toggle();return true;}
+   if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_ENTER||
+      key==KeyEvent.KEYCODE_DPAD_CENTER){
+    View focused=host.getCurrentFocus();
+    if(focused!=null&&focused!=web&&focused.isClickable()){focused.performClick();return true;}
+    toggle();return true;
+   }
     if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_L2){seek(-10000);return true;}
     if(key==KeyEvent.KEYCODE_BUTTON_R1||key==KeyEvent.KEYCODE_BUTTON_R2){seek(10000);return true;}
     if(key==KeyEvent.KEYCODE_BUTTON_X){info("YouTube selects video quality automatically");return true;}
@@ -576,7 +592,7 @@ final class CinemaYouTube {
    hideControls=()->{if(!dragging&&inPlayer&&controlsLayer!=null){
     showingControls=false;
     controlsLayer.animate().alpha(0f).setDuration(260).withEndAction(()->{
-     if(!showingControls&&inPlayer&&controlsLayer!=null){controlsLayer.setVisibility(View.GONE);resizeVideo(false);}
+     if(!showingControls&&inPlayer&&controlsLayer!=null){controlsLayer.setVisibility(View.GONE);resizeVideo(false);host.cinemaPlaybackChrome(false);}
     }).start();
    }};
    handler.post(ticker);
@@ -603,6 +619,7 @@ final class CinemaYouTube {
    if(!showingControls)resizeVideo(true);
    showingControls=true;
    controlsLayer.animate().cancel();controlsLayer.setVisibility(View.VISIBLE);controlsLayer.setAlpha(1f);
+   host.cinemaPlaybackChrome(true);
    handler.removeCallbacks(hideControls);handler.postDelayed(hideControls,3500);
   }
   void resizeVideo(boolean dock){
@@ -619,6 +636,11 @@ final class CinemaYouTube {
   void info(String text){if(status!=null)status.setText(text);showControls();}
   void stopPlayer(){
    if(!inPlayer)return;
+   if(playerOnly){
+    CinemaYouTube.close(host);
+    CinemaWorkspace.resume(host);
+    return;
+   }
    inPlayer=false;ready=false;
    handler.removeCallbacks(ticker);
    handler.removeCallbacks(hideControls);
