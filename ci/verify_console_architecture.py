@@ -7,8 +7,8 @@ h=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").re
 assert "public final class MainActivity extends ConsoleHost" in a
 assert "public abstract class ConsoleHost extends Activity" in h
 assert "shell.addView(mainBackground" in h
-assert 'new String[]{"HOME","LIBRARY","SYSTEM"}' in h
-assert 'String[] tabs={"HOME","LIBRARY","SYSTEM"};' in h
+assert 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' in h
+assert 'String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};' in h
 assert "stage.removeAllViews()" in h
 m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"cinema":["CinemaScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"core":["ConsoleHost"]}
 m.update({"storage":["PostlainStorage"],"updater":["PostlainUpdater"],
