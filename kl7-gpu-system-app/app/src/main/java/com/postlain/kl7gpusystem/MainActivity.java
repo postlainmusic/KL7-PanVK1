@@ -1334,6 +1334,11 @@ public final class MainActivity extends Activity {
                 : (y>0?View.FOCUS_DOWN:View.FOCUS_UP);
         if (heldDirection!=direction || event.getEventTime()-lastNavigation>=180) {
             View focus=getCurrentFocus();
+            if(focus==null){
+                View initial=firstFocusable(stage);
+                if(initial==null)initial=firstFocusable(nav);
+                if(initial!=null){initial.requestFocus();heldDirection=direction;lastNavigation=event.getEventTime();return true;}
+            }
             View next=focus==null?null:focus.focusSearch(direction);
             if(next!=null)next.requestFocus();
             heldDirection=direction;
@@ -1342,9 +1347,29 @@ public final class MainActivity extends Activity {
         return true;
     }
 
+    private View firstFocusable(View view){
+        if(view==null||view.getVisibility()!=View.VISIBLE||!view.isEnabled())return null;
+        if(view.isFocusable())return view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                View candidate=firstFocusable(group.getChildAt(i));
+                if(candidate!=null)return candidate;
+            }
+        }
+        return null;
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         if(event.getAction()==KeyEvent.ACTION_DOWN && !getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
             int key=event.getKeyCode();
+            if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT
+                ||key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){
+                if(stage!=null&&getCurrentFocus()==null){
+                    View initial=firstFocusable(stage);
+                    if(initial==null)initial=firstFocusable(nav);
+                    if(initial!=null){initial.requestFocus();return true;}
+                }
+            }
             if(event.getRepeatCount()==0&&(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)){
                 String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};
                 int i=java.util.Arrays.asList(tabs).indexOf(tab);
