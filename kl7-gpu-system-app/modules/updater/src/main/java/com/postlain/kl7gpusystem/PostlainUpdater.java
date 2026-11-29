@@ -168,8 +168,8 @@ public final class PostlainUpdater {
    throw new SecurityException("Update version mismatch");
   if(installed.signingInfo==null||downloaded.signingInfo==null)
    throw new SecurityException("APK signing metadata unavailable");
-  Signature[] current=installed.signingInfo.getApkContentsSigners();
-  Signature[] next=downloaded.signingInfo.getApkContentsSigners();
+  android.content.pm.Signature[] current=installed.signingInfo.getApkContentsSigners();
+  android.content.pm.Signature[] next=downloaded.signingInfo.getApkContentsSigners();
   if(current.length!=1||next.length!=1||
       !MessageDigest.isEqual(current[0].toByteArray(),next[0].toByteArray()))
    throw new SecurityException("APK signing certificate mismatch");
