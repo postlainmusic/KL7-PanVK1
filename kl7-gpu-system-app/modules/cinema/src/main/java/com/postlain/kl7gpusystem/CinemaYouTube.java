@@ -618,10 +618,10 @@ final class CinemaYouTube {
    if(playerLayer!=null){page.removeView(playerLayer);playerLayer=null;}
    controlsLayer=null;timeline=null;status=null;playPause=null;clock=null;
    host.cinemaShellContext("YOUTUBE");
-   showRecent();
+   // Keep the previous category, scroll position and native result cards intact.
    if(browseWeb!=null&&browseWeb.getUrl()!=null){
     nativeScroll.setVisibility(View.GONE);browseWeb.setVisibility(View.VISIBLE);
-   }
+   }else nativeScroll.setVisibility(View.VISIBLE);
   }
  }
 }
