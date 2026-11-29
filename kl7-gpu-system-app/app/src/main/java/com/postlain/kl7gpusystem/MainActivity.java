@@ -638,6 +638,9 @@ public final class MainActivity extends Activity {
         settingRow(list,"Remove","Remove from collection",()->{
             selectedPackages.remove(game.activityInfo.packageName);
             persistSelectedApps();
+            String focused=getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","");
+            if(game.activityInfo.packageName.equals(focused))getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("focused_game").apply();
+            if(selected==game)selected=null;
             dialog.dismiss();
             showTab(tab);
         });
@@ -833,7 +836,7 @@ public final class MainActivity extends Activity {
             try{getContentResolver().takePersistableUriPermission(uri,flags);}catch(Exception ignored){}
             Set<String> sources=getMediaSources();sources.add(uri.toString());
             getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("media_tree_uris",sources).apply();
-            showTab("SYSTEM");
+            showTab("CINEMA");
         }
     }
     private void phoneMode(boolean phone) {
