@@ -226,7 +226,7 @@ final class SystemScreen {
         ScrollView scroll=new ScrollView(host);scroll.addView(rows);
         android.app.Dialog dialog=host.panel("Media folders",scroll);
         host.settingRow(rows,"+ Add folder","Choose a local folder",()->{dialog.dismiss();host.openMediaFolderPicker();});
-        for(String source:getMediaSources()){
+        for(String source:host.getMediaSources()){
             android.net.Uri uri=android.net.Uri.parse(source);
             host.settingRow(rows,uri.getLastPathSegment()==null?"Media folder":uri.getLastPathSegment(),
                 "Remove this folder from Cinema",()->{

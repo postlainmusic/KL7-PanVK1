@@ -174,7 +174,7 @@ final class CinemaScreen {
             @Override public void run(){
                 if(host.cinemaVideo!=video||host.isFinishing()||host.isDestroyed())return;
                 time.setText(host.videoTime(video.getCurrentPosition())+" / "+host.videoTime(video.getDuration()));
-                host.handler.postDelayed(host,750);
+                host.handler.postDelayed(this,750);
             }
         };
         host.handler.post(host.cinemaTicker);

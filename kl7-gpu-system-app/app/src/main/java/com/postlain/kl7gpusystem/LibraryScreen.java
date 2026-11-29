@@ -139,7 +139,7 @@ final class LibraryScreen {
         sheet.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(490)));
         LinearLayout list=new LinearLayout(host);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
         int count=0;
-        for(ResolveInfo game:apps){
+        for(ResolveInfo game:host.apps){
             String pkg=game.activityInfo.packageName;if(host.selectedPackages.contains(pkg))continue;count++;
             LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(host.ux(18),0,host.ux(18),0);row.setFocusable(true);row.setClickable(true);
