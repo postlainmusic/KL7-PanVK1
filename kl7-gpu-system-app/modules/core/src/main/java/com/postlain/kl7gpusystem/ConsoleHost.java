@@ -32,6 +32,7 @@ public abstract class ConsoleHost extends Activity {
     final Set<String> selectedPackages=new LinkedHashSet<>();
     static final String PREFS="postlain_console";
     static final String KEY_SELECTED_APPS="selected_android_apps";
+    StoreInstallCoordinator storeInstall;
     LinearLayout root, nav, footer;
     FrameLayout stage, overlayHost;
     String tab="HOME", filter="NAME", computePath="", vertexPath="", fragmentPath="", systemSection="";
@@ -140,6 +141,8 @@ public abstract class ConsoleHost extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        storeInstall=new StoreInstallCoordinator(this);
+        storeInstall.register();
         PostlainUpdater.result(this,getIntent());
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         homeAudio=new HomeAudio(this);
@@ -200,7 +203,8 @@ public abstract class ConsoleHost extends Activity {
             this::playStartupSound,
             ()->{
                 buildConsole();
-                showTab("HOME");
+                showTab(storeInstall!=null&&storeInstall.hasPending()?"CINEMA":"HOME");
+                if(storeInstall!=null)storeInstall.afterConsoleReady();
                 shell.setAlpha(1f);
                 header.setAlpha(0f);header.setTranslationY(-uy(30));header.animate().alpha(1f).translationY(0).setStartDelay(480).setDuration(650).start();
                 stage.animate().cancel();stage.setAlpha(0f);stage.setTranslationY(uy(22));stage.animate().alpha(1f).translationY(0).setStartDelay(550).setDuration(850).start();
@@ -534,12 +538,13 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
+    @Override protected void onPause(){if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
+        if(storeInstall!=null)storeInstall.dispose();
         if(homeAudio!=null)homeAudio.close();
         cinemaPlayerRelease();
         WelcomeExperience.cancel();
@@ -605,6 +610,11 @@ public abstract class ConsoleHost extends Activity {
     static final int REQUEST_MEDIA_TREE=4102;
     final java.util.concurrent.ExecutorService cinemaWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     abstract void cinema();
+
+    /** Store installation remains system-owned; Cinema and Library update natively on return. */
+    void startStoreInstall(String packageName){if(storeInstall!=null)storeInstall.openStore(packageName);}
+    abstract void refreshCinemaAppStates();
+    abstract void focusCinemaApp(String packageName);
 
     abstract void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth);
 
