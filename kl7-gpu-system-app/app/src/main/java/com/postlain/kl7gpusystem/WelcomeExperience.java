@@ -36,7 +36,7 @@ public final class WelcomeExperience {
             scene.addView(warning,new FrameLayout.LayoutParams(-1,-1));warning.setAlpha(0);
             scene.setFocusableInTouchMode(true);
             scene.setOnKeyListener((v,key,event)->{if(event.getAction()!=KeyEvent.ACTION_DOWN)return true;if(phase==Phase.WELCOME)finish();return true;});
-            scene.setOnClickListener(v->{if(phase==Phase.WELCOME)finish();});
+            scene.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_UP&&phase==Phase.WELCOME)finish();return true;});
         }
         TextView label(String s,float px){TextView t=new TextView(a);t.setText(s);t.setTextColor(0xffe8f0ff);t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,px);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif-light",0));return t;}
         boolean alive(){return !a.isFinishing()&&!a.isDestroyed()&&!ended;}
@@ -48,8 +48,8 @@ public final class WelcomeExperience {
             h.postDelayed(()->{if(!alive())return;sky.animate().alpha(1).setDuration(1100).start();mark.animate().alpha(0).setDuration(450).start();if(sound)startAmbient();},1250);
             h.postDelayed(()->{if(!alive())return;phase=Phase.HEALTH_WARNING;warning.animate().alpha(1).setDuration(400).start();},2300);
             h.postDelayed(()->{if(!alive())return;warning.animate().alpha(0).setDuration(400).start();},4600);
-            h.postDelayed(()->{if(!alive())return;phase=Phase.WELCOME;mark.setTranslationY(-mark.getHeight()*.18f);mark.animate().alpha(1).setDuration(700).setInterpolator(ease).start();greeting.animate().alpha(1).setDuration(700).start();},5100);
-            h.postDelayed(()->{if(alive())finish();},7400);
+            h.postDelayed(()->{if(!alive())return;phase=Phase.WELCOME;mark.setTranslationY(-mark.getHeight()*.18f);mark.animate().alpha(1).setDuration(700).setInterpolator(ease).start();android.animation.ObjectAnimator breath=android.animation.ObjectAnimator.ofFloat(mark,"alpha",1f,.82f,1f);breath.setDuration(4200);breath.setRepeatCount(-1);breath.start();scene.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){}public void onViewDetachedFromWindow(View v){breath.cancel();}});greeting.animate().alpha(1).setDuration(700).start();},5100);
+            // Wait for explicit touch or controller input.
         }
         void startAmbient(){
             try{
@@ -69,8 +69,8 @@ public final class WelcomeExperience {
         }
     }
     private static final class Atmosphere extends View {
-        final Paint p=new Paint(3);final float[][] stars=new float[85][4];final long start=android.os.SystemClock.uptimeMillis();boolean running=true;
-        Atmosphere(Activity a){super(a);Random r=new Random(713);for(float[] s:stars){s[0]=r.nextFloat();s[1]=r.nextFloat();s[2]=r.nextFloat();s[3]=r.nextFloat();}}
+        final Paint p=new Paint(3);final long start=android.os.SystemClock.uptimeMillis();boolean running=true;
+        Atmosphere(Activity a){super(a);}
         @Override protected void onDraw(Canvas c){
             float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float t=(android.os.SystemClock.uptimeMillis()-start)/1000f;
             p.setShader(new RadialGradient(w*.62f,h*.58f,w*.72f,new int[]{0xff20365c,0xff101d35,0xff03060d},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
@@ -81,7 +81,6 @@ public final class WelcomeExperience {
                 p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,y-h*.3f,w*.7f,y+h*.3f,new int[]{0x0039518b,0x425d8ed0,0x526a50ba,0x00222e52},null,Shader.TileMode.CLAMP));c.drawPath(glass,p);p.setShader(null);
                 p.setStyle(Paint.Style.STROKE);for(int j=7;j>=1;j--){p.setStrokeWidth(h*.0025f*j);p.setColor(Color.argb(j==1?180:9,150,183,255));c.drawPath(edge,p);}p.setStyle(Paint.Style.FILL);
             }
-            for(float[] s:stars){float x=((s[0]+t*(.002f+s[2]*.006f))%1)*w,y=((s[1]-t*.002f+10)%1)*h;float r=h*(.0006f+s[2]*s[2]*.0025f);p.setColor(Color.argb((int)(35+110*s[2]),220,211,180));c.drawCircle(x,y,r,p);}
             if(running&&isAttachedToWindow())postInvalidateDelayed(33);
         }
     }
