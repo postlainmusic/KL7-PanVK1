@@ -538,7 +538,7 @@ public abstract class ConsoleHost extends Activity {
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);if("CINEMA".equals(tab)&&stage!=null)CinemaScreen.refreshAppStates(this);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(homeAudio!=null)homeAudio.close();
         cinemaPlayerRelease();
