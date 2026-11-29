@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - kl7-panvk-cloud-build-20261128
+      - postlain-console-v3-visual
     paths:
       - 'meson.build'
       - 'meson_options.txt'
