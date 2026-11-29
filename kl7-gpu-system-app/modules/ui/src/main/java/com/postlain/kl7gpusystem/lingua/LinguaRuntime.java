@@ -51,6 +51,11 @@ public final class LinguaRuntime {
         if(!selected.equals(target)){selected=target;changed();}
     }
     public synchronized void notifyChanged(){changed();}
+    public synchronized boolean hasMessage(String id){
+        Map<String,String> exact=catalogs.get(selected);
+        if(exact!=null&&exact.containsKey(id))return true;
+        return catalogs.get(DEFAULT)!=null&&catalogs.get(DEFAULT).containsKey(id);
+    }
     public synchronized String selected(){return selected;}
     public synchronized long revision(){return revision;}
     public synchronized Locale locale(){return Locale.forLanguageTag(selected);}
