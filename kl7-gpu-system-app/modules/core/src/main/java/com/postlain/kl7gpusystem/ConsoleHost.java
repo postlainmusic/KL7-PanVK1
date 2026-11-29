@@ -33,13 +33,22 @@ public abstract class ConsoleHost extends Activity {
     String interfaceLanguage(){return lingua==null?"en":lingua.preference();}
     boolean linguaAvailable(String tag){return lingua!=null&&lingua.available(tag);}
     String linguaLocaleTag(){return lingua==null?"en":lingua.runtime().selected();}
+    String linguaRegionTag(){return lingua==null?"en":lingua.regionalLocale();}
+    String linguaRegionPreference(){return lingua==null?"system":lingua.regionalPreference();}
+    void chooseRegion(String selection){if(lingua!=null)lingua.chooseRegion(selection);}
+    void onLinguaRevision(String localeTag,long revision){
+        if(stage==null||isFinishing()||isDestroyed())return;
+        // Preserve running media on non-System tabs while refreshing navigation labels.
+        if("SYSTEM".equals(tab))showTab("SYSTEM");
+        else buildNav();
+    }
     void chooseInterfaceLanguage(String selection){
         if(lingua==null)return;
         try {
             lingua.choose(selection);
-            if(stage!=null)showTab("SYSTEM");
+            // Presentation updates are dispatched through the locale revision listener.
         }catch(IllegalArgumentException|IllegalStateException invalid){
-            showInfo("LANGUAGE","This language catalog is unavailable.");
+            showInfo(L("language.title"),L("language.unavailable"));
         }
     }
     final Handler handler=new Handler(Looper.getMainLooper());
@@ -242,6 +251,7 @@ public abstract class ConsoleHost extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this);
+        lingua.runtime().addListener((localeTag,revision)->handler.post(()->onLinguaRevision(localeTag,revision)));
         corePro=new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this);
         corePro.start();
         diagnostics.install();
