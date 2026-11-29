@@ -22,5 +22,7 @@ assert 'lingua.runtime().addListener(' in host
 assert 'regional_locale' in bridge
 assert 'media_audio_language' in bridge
 assert 'media_subtitle_language' in bridge
-assert 'host.chooseRegion(next)' in system
+assert 'host::selectRegion' in system
+assert 'host.chooseMediaAudio(' in system
+assert 'host.chooseMediaSubtitle(' in system
 print("LINGUA UI WIRING + REGION/MEDIA PREFERENCES + PERSISTENCE SOURCE GUARDS: PASS")
