@@ -43,11 +43,12 @@ final class CinemaPlayer {
   release(host);
   Session s=new Session(host,entry,items);
   SESSIONS.put(host,s);
+  host.postlainPlaybackState(true);
   s.open();
  }
  static void release(ConsoleHost host){
   Session s=SESSIONS.remove(host);
-  if(s!=null)s.close();
+  if(s!=null){s.close();host.postlainPlaybackState(CinemaYouTube.playing(host));}
  }
  static void pause(ConsoleHost host){
   Session s=SESSIONS.get(host);if(s!=null&&!s.pip){s.persist();if(s.vlc!=null)s.vlc.pause();else s.player.pause();}
