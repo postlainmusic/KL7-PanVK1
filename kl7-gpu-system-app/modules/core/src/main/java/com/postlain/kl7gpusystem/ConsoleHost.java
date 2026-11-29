@@ -225,6 +225,18 @@ public abstract class ConsoleHost extends Activity {
     }
 
     FrameLayout shell;
+    static final String PROMPT_DEFAULT="✥  Navigate       ⓧ  Select       ◯  Back       □  Options       △  Details       L1 / R1  Tabs";
+    static final String PROMPT_CINEMA="✥  Navigate       ⓧ  Select       ◯  Back       □  Options       △  Details       L1 / R1  Tabs";
+    static final String PROMPT_YOUTUBE="✥  Navigate       ⓧ  Select       ◯  Back       □  Search       △  Categories       L1 / R1  Tabs";
+    static final String PROMPT_PLAYBACK="ⓧ  Play / Pause       ◀ ▶  Seek ±10s       □  Aspect / Quality       △  Captions       ◯  Back";
+    void cinemaShellContext(String context){
+        if(homeFooter instanceof TextView){
+            TextView prompts=(TextView)homeFooter;
+            prompts.setText("YOUTUBE".equals(context)?PROMPT_YOUTUBE:"PLAYBACK".equals(context)?PROMPT_PLAYBACK:"CINEMA".equals(context)?PROMPT_CINEMA:PROMPT_DEFAULT);
+            prompts.setVisibility("PLAYBACK".equals(context)?View.GONE:View.VISIBLE);
+        }
+        if(header!=null)header.setVisibility("PLAYBACK".equals(context)?View.GONE:View.VISIBLE);
+    }
     MainBackground mainBackground;
     ConsoleTabTransition tabTransition;
     View header, homeFooter;
@@ -264,7 +276,7 @@ public abstract class ConsoleHost extends Activity {
         ConsoleStatusIcons hud=new ConsoleStatusIcons(this);
         FrameLayout.LayoutParams hudPos=new FrameLayout.LayoutParams(ux(210),uy(67),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         hudPos.rightMargin=ux(186);bar.addView(hud,hudPos);
-        TextView hints=cinematicText("✥  Navigate       ⓧ  Select       ◯  Back       □  Options       △  Details       L1 / R1  Tabs",27,false);
+        TextView hints=cinematicText(PROMPT_DEFAULT,27,false);
         hints.setTextColor(0xffafc4d8);hints.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout.LayoutParams hintPos=new FrameLayout.LayoutParams(-1,uy(76),Gravity.BOTTOM);
         hintPos.leftMargin=ux(92);shell.addView(hints,hintPos);homeFooter=hints;
@@ -440,6 +452,7 @@ public abstract class ConsoleHost extends Activity {
         }
         if(!"SYSTEM".equals(name))systemSection="";
         tab=name;quickOpen=false;buildNav();
+        cinemaShellContext("CINEMA".equals(name)?"CINEMA":"DEFAULT");
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         cinemaPlayerRelease();
