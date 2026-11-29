@@ -241,8 +241,8 @@ final class CinemaScreen {
   {"Netflix","com.netflix.mediaclient","netflix","netflix.com","0xff18191e","Watch films and series on Netflix"},
   {"Prime Video","com.amazon.avod.thirdpartyclient","primevideo","primevideo.com","0xff0a4475","Movies, originals and live entertainment"},
   {"Disney+","com.disney.disneyplus","disney","disneyplus.com","0xff14254b","Discover Disney+ movies and series"},
-  {"FPT Play","com.fptplay.app","fptplay","fptplay.vn","0xff8a2635","Vietnamese television and entertainment"},
-  {"VieON","com.vieon.on","vieon","vieon.vn","0xff12525c","Vietnamese shows, films and live TV"},
+  {"FPT Play","com.fplay.activity","fptplay","fptplay.vn","0xff8a2635","Vietnamese television and entertainment"},
+  {"VieON","vieon.phim.tv","vieon","vieon.vn","0xff12525c","Vietnamese shows, films and live TV"},
   {"Local Cinema","","local","postlain.com","0xff283a57","Your personal movies, videos and folders"}
  };
  private static final WeakHashMap<ConsoleHost,Runnable> APP_REFRESH=new WeakHashMap<>();
@@ -250,16 +250,23 @@ final class CinemaScreen {
   Runnable refresh=APP_REFRESH.get(host);
   if(refresh!=null)refresh.run();
  }
+ private static String[] variants(String pkg){
+  if("com.fplay.activity".equals(pkg))return new String[]{pkg,"net.fptplay.ottbox"};
+  if("vieon.phim.tv".equals(pkg))return new String[]{pkg,"com.vieon.tv"};
+  return new String[]{pkg};
+ }
  private static Intent launchIntent(ConsoleHost h,String pkg){
   if(pkg.isEmpty())return null;
-  Intent launch=h.getPackageManager().getLaunchIntentForPackage(pkg);
-  if(launch!=null)return launch;
-  for(ResolveInfo app:h.apps){
-   if(app.activityInfo!=null&&pkg.equals(app.activityInfo.packageName)){
-    Intent i=new Intent(Intent.ACTION_MAIN);
-    i.addCategory(Intent.CATEGORY_LAUNCHER);
-    i.setClassName(app.activityInfo.packageName,app.activityInfo.name);
-    return i;
+  for(String candidate:variants(pkg)){
+   Intent launch=h.getPackageManager().getLaunchIntentForPackage(candidate);
+   if(launch!=null)return launch;
+   for(ResolveInfo app:h.apps){
+    if(app.activityInfo!=null&&candidate.equals(app.activityInfo.packageName)){
+     Intent i=new Intent(Intent.ACTION_MAIN);
+     i.addCategory(Intent.CATEGORY_LAUNCHER);
+     i.setClassName(app.activityInfo.packageName,app.activityInfo.name);
+     return i;
+    }
    }
   }
   return null;
@@ -284,7 +291,10 @@ final class CinemaScreen {
   }
  }
  private static android.graphics.drawable.Drawable appIcon(ConsoleHost h,String pkg){
-  try{return h.getPackageManager().getApplicationIcon(pkg);}catch(Exception ignored){return null;}
+  for(String candidate:variants(pkg)){
+   try{return h.getPackageManager().getApplicationIcon(candidate);}catch(Exception ignored){}
+  }
+  return null;
  }
  private static void loadBrandLogo(ConsoleHost h,ImageView view,String brand,String domain,String pkg){
   Drawable installedIcon=appIcon(h,pkg);
