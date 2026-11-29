@@ -6,36 +6,50 @@ import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
 
-/** Offline adaptive hero for titles without an app banner or user-provided artwork. */
+/**
+ * Artwork-safe atmospheric background for installed Android apps without hero images.
+ * No gigantic app icon or invented game screenshots; produces nuanced, per-title color.
+ */
 final class HomeArtworkView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Drawable icon;
     private int tint=0xff5974b1;
-    private boolean showIcon;
     private final boolean animated;
     private final long start=SystemClock.uptimeMillis();
-    HomeArtworkView(Context c,boolean animated){super(c);this.animated=animated;}
-    void setGame(Drawable d,int color,boolean noArtwork){
-        icon=d==null?null:d.getConstantState()==null?d:d.getConstantState().newDrawable().mutate();
-        tint=color;showIcon=noArtwork;invalidate();
+    private float phase;
+    HomeArtworkView(Context context,boolean animated){
+        super(context);this.animated=animated;
+        setLayerType(View.LAYER_TYPE_HARDWARE,null);
     }
-    @Override protected void onDraw(Canvas c){
+    void setGame(Drawable icon,int edgeColor,boolean ignored){
+        tint=edgeColor;phase=(Color.red(tint)*.008f+Color.blue(tint)*.013f);
+        invalidate();
+    }
+    @Override protected void onDraw(Canvas canvas){
         float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
-        float t=animated?(SystemClock.uptimeMillis()-start)/1000f:0;
-        int cool=Color.rgb(Math.min(255,(Color.red(tint)+85)/2),Math.min(255,(Color.green(tint)+155)/2),Math.min(255,(Color.blue(tint)+230)/2));
-        float x=w*(.77f+.015f*(float)Math.sin(t*.19f)),y=h*.44f;
-        paint.setShader(new RadialGradient(x,y,w*.65f,new int[]{(cool&0xffffff)|0x99000000,0x333c5790,0x00132641},null,Shader.TileMode.CLAMP));
-        c.drawRect(0,0,w,h,paint);paint.setShader(null);
-        paint.setShader(new RadialGradient(x,y,w*.27f,new int[]{0x656e8fd9,0x186e8fd9,0x006e8fd9},null,Shader.TileMode.CLAMP));
-        c.drawCircle(x,y,w*.27f,paint);paint.setShader(null);
-        if(showIcon&&icon!=null){
-            int sz=Math.max(1,(int)Math.min(w*.28f,h*.50f));
-            float offset=animated?h*.012f*(float)Math.sin(t*.4f):0;
-            paint.setColor(0x777d9bd0);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,w*.001f));
-            c.drawCircle(x,y,sz*.67f,paint);paint.setStyle(Paint.Style.FILL);
-            icon.setBounds((int)(x-sz*.5f),(int)(y-sz*.5f+offset),(int)(x+sz*.5f),(int)(y+sz*.5f+offset));icon.draw(c);
-        }
-        if(animated&&isShown()&&hasWindowFocus())postInvalidateDelayed(40);
+        float time=animated?(SystemClock.uptimeMillis()-start)/1000f:0f;
+        int r=Color.red(tint),g=Color.green(tint),b=Color.blue(tint);
+        int dark=Color.rgb(Math.max(4,r/15),Math.max(8,g/13),Math.max(19,b/10));
+        int middle=Color.rgb(Math.max(10,r/5),Math.max(14,g/5),Math.max(30,b/4));
+        paint.setShader(new LinearGradient(0,0,w,h,new int[]{0xff071020,dark,middle,0xff060b17},
+            new float[]{0,.30f,.73f,1},Shader.TileMode.CLAMP));
+        canvas.drawRect(0,0,w,h,paint);paint.setShader(null);
+        float x=w*(.72f+.027f*(float)Math.sin(time*.12f+phase));
+        float y=h*(.35f+.025f*(float)Math.cos(time*.10f+phase));
+        int glow=Color.argb(100,Math.max(38,r),Math.max(55,g),Math.max(100,b));
+        paint.setShader(new RadialGradient(x,y,w*.57f,
+            new int[]{glow,0x332d406d,0x00070e20},new float[]{0,.43f,1},Shader.TileMode.CLAMP));
+        canvas.drawRect(0,0,w,h,paint);paint.setShader(null);
+        // Thin, understated orbital arcs bring spatial depth without pretending to be game art.
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1f,w*.0012f));
+        paint.setShader(new LinearGradient(0,0,w,h,
+            new int[]{0x008caaf0,0x2d92b4ee,0x088caaf0},null,Shader.TileMode.CLAMP));
+        RectF orbit=new RectF(w*.37f,-h*.32f,w*1.18f,h*.98f);
+        canvas.drawArc(orbit,196,123,false,paint);
+        paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+        if(animated&&isShown()&&hasWindowFocus())postInvalidateDelayed(50);
     }
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)invalidate();}
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);if(focused)invalidate();
+    }
 }
