@@ -1165,21 +1165,36 @@ public final class MainActivity extends Activity {
     }
 
     private void toggleQuick(){
-        if(quickOpen){overlayHost.removeAllViews();overlayHost.setVisibility(View.GONE);quickOpen=false;stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);if(quickReturn!=null)quickReturn.requestFocus();return;}
-        quickReturn=getCurrentFocus();stage.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);nav.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);quickOpen=true;overlayHost.setVisibility(View.VISIBLE);overlayHost.removeAllViews();
-        View dim=new View(this);dim.setBackgroundColor(0xCC02050B);overlayHost.addView(dim,new FrameLayout.LayoutParams(-1,-1));dim.setOnClickListener(v->toggleQuick());
-        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(28),dp(24),dp(28),dp(24));panel.setBackground(shape(Color.rgb(9,18,31),Color.rgb(65,100,139),8));
-        int panelWidth=Math.min(dp(500),Math.max(dp(300),(int)(getResources().getDisplayMetrics().widthPixels*.44f)));
-        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(panelWidth,-1,Gravity.RIGHT);
-        p.setMargins(0,dp(18),dp(18),dp(18));overlayHost.addView(panel,p);
-        TextView h=text("QUICK ACCESS",12,TEXT,true);h.setLetterSpacing(.2f);panel.addView(h);
-        TextView status=text("POSTLAIN CONSOLE  /  TECNO KL7",9,MUTED,true);status.setPadding(0,dp(8),0,dp(20));panel.addView(status);
-        quickItem(panel,"CONTINUE HOME",()->{toggleQuick();showTab("HOME");});
-        quickItem(panel,"OPEN LIBRARY",()->{toggleQuick();showTab("LIBRARY");});
-        quickItem(panel,"SYSTEM & VULKAN",()->{toggleQuick();showTab("SYSTEM");});
-        quickItem(panel,"MANAGE ANDROID GAMES",()->{toggleQuick();showAndroidAppPicker();});
-        quickItem(panel,"CLOSE QUICK ACCESS",this::toggleQuick);
-        panel.getChildAt(2).requestFocus();
+        if(quickOpen){
+            overlayHost.removeAllViews();overlayHost.setVisibility(View.GONE);
+            quickOpen=false;
+            stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            if(quickReturn!=null)quickReturn.requestFocus();
+            return;
+        }
+        quickReturn=getCurrentFocus();
+        stage.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        nav.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        quickOpen=true;overlayHost.setVisibility(View.VISIBLE);overlayHost.removeAllViews();
+        View curtain=new View(this);curtain.setBackgroundColor(0xa6060e1b);
+        overlayHost.addView(curtain,new FrameLayout.LayoutParams(-1,-1));
+        curtain.setOnClickListener(v->toggleQuick());
+        LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(ux(42),uy(45),ux(42),uy(45));
+        options.setBackground(v3Glass(0xb23c526c,0xf01a293c,0x66d4e7f9,22));
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(ux(560),-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        pos.setMargins(0,uy(26),ux(28),uy(26));
+        overlayHost.addView(options,pos);
+        TextView heading=cinematicText("Quick access",37,false);
+        options.addView(heading,new LinearLayout.LayoutParams(-1,uy(115)));
+        quickItem(options,"Home",()->{toggleQuick();showTab("HOME");});
+        quickItem(options,"Cinema",()->{toggleQuick();showTab("CINEMA");});
+        quickItem(options,"Library",()->{toggleQuick();showTab("LIBRARY");});
+        quickItem(options,"System",()->{toggleQuick();showTab("SYSTEM");});
+        quickItem(options,"Add a game",()->{toggleQuick();showAndroidAppPicker();});
+        quickItem(options,"Close",this::toggleQuick);
+        options.getChildAt(1).requestFocus();
     }
     private void quickItem(LinearLayout p,String label,Runnable action){TextView t=text(label,11,TEXT,true);t.setPadding(dp(12),0,dp(12),0);t.setBackground(shape(Color.rgb(14,27,43),Color.rgb(31,52,75),3));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(8);p.addView(t,lp);t.setFocusable(true);t.setOnClickListener(v->action.run());}
 
