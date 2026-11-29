@@ -145,6 +145,12 @@ public final class MainActivity extends Activity {
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build()).build();
         int[] files={R.raw.move,R.raw.confirm,R.raw.back};
         for(int i=0;i<files.length;i++)cues[i]=sounds.load(this,files[i],1);
+        getWindow().addOnFrameMetricsAvailableListener((window,metrics,lost)->{
+            long duration=metrics.getMetric(FrameMetrics.TOTAL_DURATION);
+            frames[frameCount++ % frames.length]=duration;
+            long deadline=android.os.Build.VERSION.SDK_INT>=31?metrics.getMetric(FrameMetrics.DEADLINE):0;
+            if(deadline>0 && duration>deadline)lateFrames++;
+        },handler);
         immersive(); installAssets(); scanApps(); loadSelectedApps(); if(getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))phoneMode(true);else showWelcome();
     }
 
@@ -328,11 +334,17 @@ public final class MainActivity extends Activity {
         initial.requestFocus();
     }
 
+    private final android.util.LruCache<String,Bitmap> images=new android.util.LruCache<String,Bitmap>(16*1024*1024){
+        @Override protected int sizeOf(String key,Bitmap image){return image.getAllocationByteCount();}
+    };
     private final java.util.concurrent.ExecutorService artworkWorker =
             java.util.concurrent.Executors.newFixedThreadPool(2);
 
     private void loadCover(ImageView target, String source, int width, boolean fade) {
         target.setTag(source);
+        String cacheKey=source+"@"+width;
+        Bitmap cached=images.get(cacheKey);
+        if(cached!=null){target.setScaleType(ImageView.ScaleType.CENTER_CROP);target.setImageBitmap(cached);return;}
         artworkWorker.execute(() -> {
             android.net.Uri uri = android.net.Uri.parse(source);
             BitmapFactory.Options options = new BitmapFactory.Options();
@@ -348,7 +360,8 @@ public final class MainActivity extends Activity {
                 try (InputStream input = getContentResolver().openInputStream(uri)) {
                     Bitmap bitmap = BitmapFactory.decodeStream(input, null, options);
                     if (bitmap == null) return;
-                    target.post(() -> {
+                    images.put(cacheKey,bitmap);
+                    runOnUiThread(() -> {
                         if (!source.equals(target.getTag()) || isDestroyed()) return;
                         target.setScaleType(ImageView.ScaleType.CENTER_CROP);
                         target.setImageBitmap(bitmap);
@@ -372,7 +385,8 @@ public final class MainActivity extends Activity {
     }
 
     private TextView heroAction(String label,boolean primary){
-        TextView v=text(label,10,primary?Color.WHITE:TEXT,true);
+        TextView v=text(label,12,primary?Color.WHITE:TEXT,true);
+        v.setMinHeight(dp(34));
         v.setGravity(Gravity.CENTER);v.setPadding(dp(20),0,dp(20),0);
         v.setBackground(shape(primary?Color.rgb(35,105,170):0xB51A2635,
             primary?Color.rgb(135,194,242):Color.rgb(104,125,151),4));
@@ -420,107 +434,84 @@ public final class MainActivity extends Activity {
         sounds.play(cues[index],.45f,.45f,1,0,1f);
     }
     private String search = "";
-    private void library(){
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(42),dp(20),dp(42),dp(14));
-        stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
-
-        LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(heading,new LinearLayout.LayoutParams(-1,dp(48)));
-        LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);
-        heading.addView(titles,new LinearLayout.LayoutParams(0,-2,1f));
-        TextView eyebrow=text("YOUR COLLECTION",9,ACCENT,true);eyebrow.setLetterSpacing(.22f);titles.addView(eyebrow);
-        TextView title=text("GAME LIBRARY",25,TEXT,true);title.setLetterSpacing(.04f);title.setPadding(0,dp(3),0,0);titles.addView(title);
-        TextView total=text(String.format(Locale.ROOT,"%02d TITLES",selectedPackages.size()),9,MUTED,true);
-        heading.addView(total,new LinearLayout.LayoutParams(-2,-1));
-        View divider=new View(this);divider.setBackgroundColor(Color.rgb(29,43,60));
-        LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(-1,dp(1));dl.topMargin=dp(10);dl.bottomMargin=dp(9);page.addView(divider,dl);
-
-        LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(controls,new LinearLayout.LayoutParams(-1,dp(38)));
-        for(String f:new String[]{"NAME","RECENT"}){
-            TextView b=text(f,9,f.equals(filter)?TEXT:MUTED,true);b.setGravity(Gravity.CENTER);
-            b.setPadding(dp(15),0,dp(15),0);
-            if(f.equals(filter))b.setBackground(shape(Color.rgb(20,42,66),Color.rgb(92,151,205),4));
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-1);bp.rightMargin=dp(7);controls.addView(b,bp);
-            b.setFocusable(true);b.setOnClickListener(v->{filter=f;showTab("LIBRARY");});
-        }
-        TextView find = heroAction(search.isEmpty() ? "Search" : search, false);
-        controls.addView(find);
-        find.setOnClickListener(v -> {
-            EditText input = new EditText(this);
-            input.setSingleLine(true);
-            input.setText(search);
-            new android.app.AlertDialog.Builder(this).setTitle("Search library").setView(input)
-                    .setPositiveButton("Search", (d, w) -> {search=input.getText().toString(); showTab("LIBRARY");})
-                    .setNeutralButton("Clear", (d,w) -> {search="";showTab("LIBRARY");}).show();
-        });
-        TextView add=text("+  ADD GAMES",9,ACCENT,true);add.setGravity(Gravity.CENTER);
-        add.setPadding(dp(12),0,dp(12),0);add.setBackground(shape(Color.rgb(10,22,36),Color.rgb(48,80,112),4));
-        add.setFocusable(true);add.setOnClickListener(v->showAndroidAppPicker());
-        LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,-1);al.leftMargin=dp(5);controls.addView(add,al);
-
-        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(-1,0,1f);sl.topMargin=dp(10);page.addView(scroll,sl);
-        GridLayout grid=new GridLayout(this);grid.setColumnCount(Math.max(2,Math.min(7,getResources().getDisplayMetrics().widthPixels/Math.max(1,dp(205)))));
-        grid.setUseDefaultMargins(false);scroll.addView(grid);
-        List<ResolveInfo> collection = selectedApps();
-        if (filter.equals("RECENT")) collection.sort(Comparator.comparingLong((ResolveInfo app) ->
-                getPreferences(MODE_PRIVATE).getLong("played_" + app.activityInfo.packageName, 0)).reversed());
-        collection.removeIf(app -> !app.loadLabel(getPackageManager()).toString()
-                .toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)));
-        int columns=grid.getColumnCount();
-        int width=(getResources().getDisplayMetrics().widthPixels-dp(84))/columns;
-        for(ResolveInfo app:collection){
-            FrameLayout tile=new FrameLayout(this);
-            tile.setBackground(shape(Color.rgb(10,18,30),Color.rgb(39,57,78),7));
-            tile.setClipToOutline(true);
-            LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-            tile.addView(card,new FrameLayout.LayoutParams(-1,-1));
-            FrameLayout artwork=new FrameLayout(this);
-            artwork.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF203B59,0xFF101C2D,0xFF080E18}));
-            card.addView(artwork,new LinearLayout.LayoutParams(-1,0,1f));
-            String art=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+app.activityInfo.packageName,"");
-            if(!art.isEmpty()){
-                ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                cover.setImageDrawable(app.loadIcon(getPackageManager()));loadCover(cover,art,width,false);
-                artwork.addView(cover,new FrameLayout.LayoutParams(-1,-1));
-            }else{
-                View glow=new View(this);glow.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0x553C8ACB,0x00203B59,0x553B4B7A}));
-                artwork.addView(glow,new FrameLayout.LayoutParams(-1,-1));
-                ImageView icon=new ImageView(this);icon.setImageDrawable(app.loadIcon(getPackageManager()));
-                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(68),dp(68),Gravity.CENTER);
-                artwork.addView(icon,ip);
-            }
-            TextView type=text(isGame(app)?"GAME  /  ANDROID":"APP  /  ANDROID",8,Color.rgb(158,193,226),true);
-            type.setLetterSpacing(.14f);type.setPadding(dp(11),dp(8),dp(8),0);card.addView(type);
-            TextView name=text(app.loadLabel(getPackageManager()).toString(),11,TEXT,true);
-            name.setMaxLines(1);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            name.setPadding(dp(11),dp(4),dp(8),dp(11));card.addView(name);
-            GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=width-dp(12);gp.height=dp(190);
-            gp.setMargins(dp(5),dp(5),dp(7),dp(8));grid.addView(tile,gp);
-            tile.setFocusable(true);tile.setClickable(true);
-            tile.setOnFocusChangeListener((v,focused)->{
-                v.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f).setDuration(140).start();
-                v.setBackground(shape(focused?Color.rgb(18,37,57):Color.rgb(10,18,30),
-                    focused?Color.rgb(151,205,249):Color.rgb(39,57,78),7));
+    private void library() {
+        LinearLayout page=new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(20),dp(4),dp(20),dp(8));
+        stage.addView(page);
+        LinearLayout toolbar=new LinearLayout(this);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        page.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(38)));
+        List<ResolveInfo> games=selectedApps();
+        toolbar.addView(text("Collection  ·  "+games.size(),18,TEXT,true),new LinearLayout.LayoutParams(0,-1,1));
+        TextView find=heroAction(search.isEmpty()?"Search":search,false);
+        find.setSingleLine(true);
+        find.setMaxWidth(dp(125));
+        toolbar.addView(find);
+        find.setOnClickListener(v->{
+            EditText query=new EditText(this);
+            query.setTextColor(TEXT);
+            query.setText(search);
+            query.setSingleLine(true);
+            query.setHint("Game title");
+            LinearLayout fields=new LinearLayout(this);
+            fields.setOrientation(LinearLayout.VERTICAL);
+            fields.addView(query);
+            android.app.Dialog dialog=panel("Search games",fields);
+            settingRow(fields,"Apply","Filter by title",()->{
+                search=query.getText().toString().trim(); dialog.dismiss();showTab("LIBRARY");
             });
-            tile.setOnClickListener(v->{selected=app;showGameDetails(app);});
-            tile.setOnLongClickListener(v->{selected=app;launch(app);return true;});
+            dialog.show();
+        });
+        TextView sort=heroAction(filter.equals("NAME")?"By name":"Last played",false);
+        toolbar.addView(sort);
+        sort.setOnClickListener(v->{filter=filter.equals("NAME")?"RECENT":"NAME";showTab("LIBRARY");});
+        TextView add=heroAction("+ Add",true);
+        toolbar.addView(add);
+        add.setOnClickListener(v->showAndroidAppPicker());
+        if(filter.equals("RECENT")) games.sort(Comparator.comparingLong((ResolveInfo a)->
+                getPreferences(MODE_PRIVATE).getLong("played_"+a.activityInfo.packageName,0)).reversed());
+        games.removeIf(a->!a.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)
+                .contains(search.toLowerCase(Locale.ROOT)));
+        if(games.isEmpty()){
+            page.addView(text(search.isEmpty()?"Add your first game":"No matching titles",17,MUTED,false));
+            return;
         }
-        if(collection.isEmpty()){
-            LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);
-            empty.setGravity(Gravity.CENTER);empty.setPadding(dp(20),dp(25),dp(20),dp(25));
-            TextView icon=text("＋",34,ACCENT,true);icon.setGravity(Gravity.CENTER);empty.addView(icon);
-            TextView message=text(selectedPackages.isEmpty()?"YOUR LIBRARY IS EMPTY":"NO TITLES IN THIS CATEGORY",13,TEXT,true);
-            message.setGravity(Gravity.CENTER);message.setPadding(0,dp(8),0,dp(5));empty.addView(message);
-            TextView detail=text("Add games and apps to build your collection.",10,MUTED,false);
-            detail.setGravity(Gravity.CENTER);empty.addView(detail);
-            empty.setFocusable(true);empty.setOnClickListener(v->showAndroidAppPicker());
-            page.addView(empty,new LinearLayout.LayoutParams(-1,0,1f));
+        ScrollView scroll=new ScrollView(this);
+        page.addView(scroll);
+        GridLayout grid=new GridLayout(this);
+        int available=getResources().getDisplayMetrics().widthPixels-dp(40);
+        int columns=Math.max(2,Math.min(8,available/dp(110)));
+        grid.setColumnCount(columns);
+        scroll.addView(grid);
+        for(ResolveInfo game:games){
+            String name=game.loadLabel(getPackageManager()).toString();
+            String pkg=game.activityInfo.packageName;
+            FrameLayout tile=new FrameLayout(this);
+            int width=available/columns-dp(8);
+            GridLayout.LayoutParams params=new GridLayout.LayoutParams();
+            params.width=width;params.height=Math.round(width*1.15f);
+            params.setMargins(dp(4),dp(5),dp(4),dp(5));
+            grid.addView(tile,params);
+            tile.setPadding(dp(3),dp(3),dp(3),dp(3));
+            tile.setBackground(shape(0xff18263a,0xff384658,5));
+            ImageView cover=new ImageView(this);
+            cover.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            cover.setImageDrawable(game.loadIcon(getPackageManager()));
+            tile.addView(cover);
+            String uri=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
+            if(!uri.isEmpty())loadCover(cover,uri,width,false);
+            TextView label=text(name,12,TEXT,true);
+            label.setPadding(dp(7),0,dp(7),0);
+            label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setBackgroundColor(0xcc0b121c);
+            tile.addView(label,new FrameLayout.LayoutParams(-1,dp(28),Gravity.BOTTOM));
+            tile.setContentDescription(name);tile.setFocusable(true);
+            tile.setOnFocusChangeListener((v,has)->{
+                tile.setBackground(shape(has?0xffe7d7b8:0xff18263a,has?TEXT:0xff384658,5));
+                if(has)cue(0);
+            });
+            tile.setOnClickListener(v->showGameDetails(game));
         }
     }
 
@@ -587,28 +578,45 @@ public final class MainActivity extends Activity {
 
     private void system(){
         if(!systemSection.isEmpty()){systemDetail();return;}
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(58),dp(24),dp(58),dp(18));
-        stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView title=text("SETTINGS",27,TEXT,true);title.setLetterSpacing(.04f);page.addView(title);
-        TextView subtitle=text("CONSOLE PREFERENCES",9,MUTED,true);
-        subtitle.setLetterSpacing(.2f);subtitle.setPadding(0,dp(7),0,dp(18));page.addView(subtitle);
-        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
-        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
-        settingRow(list,"PHONE LAUNCHER","Portrait apps",()->phoneMode(true));
-        settingRow(list,"DEFAULT HOME","Choose Android home app",()->startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
-        settingRow(list,"PERSONALIZATION","Interface scale and visual preferences",()->openSystemSection("PERSONALIZATION"));
-        settingRow(list,"DISPLAY","Landscape layout, fullscreen and interface scale",()->openSystemSection("DISPLAY"));
-        settingRow(list,"AUDIO","Startup sound",()->openSystemSection("AUDIO"));
-        settingRow(list,"CONTROLLER","Connected input devices and button mapping",()->openSystemSection("CONTROLLER"));
-        settingRow(list,"ANDROID GAMES",selectedPackages.size()+" games selected",()->openSystemSection("ANDROID GAMES"));
-        settingRow(list,"MEDIA SOURCES",getMediaSources().size()+" folders authorized",()->openSystemSection("MEDIA SOURCES"));
-        settingRow(list,"GAME BOOSTER","Supported launch behavior and platform limits",()->openSystemSection("GAME BOOSTER"));
-        settingRow(list,"GRAPHICS & ENGINE","Vulkan and private driver information",()->openSystemSection("GRAPHICS & ENGINE"));
-        settingRow(list,"ABOUT POSTLAIN","Build and device information",()->openSystemSection("ABOUT POSTLAIN"));
+        LinearLayout columns=new LinearLayout(this);
+        columns.setPadding(dp(22),dp(4),dp(22),dp(8));
+        stage.addView(columns);
+        ScrollView left=new ScrollView(this);
+        ScrollView right=new ScrollView(this);
+        columns.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+        columns.addView(right,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout console=new LinearLayout(this);
+        LinearLayout device=new LinearLayout(this);
+        console.setOrientation(LinearLayout.VERTICAL);
+        device.setOrientation(LinearLayout.VERTICAL);
+        device.setPadding(dp(12),0,0,0);
+        left.addView(console);right.addView(device);
+        console.addView(text("Console",20,TEXT,true));
+        device.addView(text("Device",20,TEXT,true));
+        settingRow(console,"Appearance","Interface scale and artwork",()->openSystemSection("PERSONALIZATION"));
+        settingRow(console,"Audio","Startup and navigation sounds",()->openSystemSection("AUDIO"));
+        settingRow(console,"Library","Add installed games",this::showAndroidAppPicker);
+        settingRow(console,"Media","Manage linked folders",()->openSystemSection("MEDIA SOURCES"));
+        settingRow(device,"Phone launcher","Open portrait app list",()->phoneMode(true));
+        settingRow(device,"Default Home","Choose Android launcher",()->startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
+        settingRow(device,"Controller","Connected devices",()->openSystemSection("CONTROLLER"));
+        settingRow(device,"Display","Active mode and scale",()->openSystemSection("DISPLAY"));
+        settingRow(device,"Graphics","Vulkan benchmarks and reports",()->openSystemSection("GRAPHICS & ENGINE"));
+        settingRow(device,"Performance","Session frame timings",this::showTimings);
     }
-    private void openSystemSection(String section){systemSection=section;stage.removeAllViews();system();}
+    private final long[] frames=new long[1800];
+    private int frameCount;
+    private int lateFrames;
+    private void showTimings(){
+        int count=Math.min(frameCount,frames.length);
+        if(count==0){showInfo("Performance","No frames captured yet");return;}
+        long[] sorted=Arrays.copyOf(frames,count);
+        Arrays.sort(sorted);
+        showInfo("Performance",String.format(Locale.ROOT,
+                "Last %d frames · p95 %.1f ms\n%d late frames in this session",count,
+                sorted[(int)Math.ceil(count*.95)-1]/1e6,lateFrames));
+    }
+    private void openSystemSection(String section){systemSection=section;showTab("SYSTEM");}
     private void systemDetail(){
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(58),dp(20),dp(58),dp(16));
@@ -688,7 +696,7 @@ public final class MainActivity extends Activity {
         row.setOnClickListener(v->action.run());row.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5)));
     }
     private void showInfo(String title,String message){
-        new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("DONE",null).show();
+        ScrollView scroll=new ScrollView(this);scroll.addView(text(message,14,TEXT,false));panel(title,scroll).show();
     }
     private void showMediaSources(){
         List<String> uris=new ArrayList<>(getMediaSources());
@@ -776,6 +784,7 @@ public final class MainActivity extends Activity {
     @Override public boolean onKeyDown(int key,KeyEvent e){
         if(stage==null || getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))return super.onKeyDown(key,e);
         if(key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK)cue(2);
+        if((key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK) && !quickOpen && "SYSTEM".equals(tab) && !systemSection.isEmpty()){systemSection="";showTab("SYSTEM");return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_B && quickOpen){toggleQuick();return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_START||key==KeyEvent.KEYCODE_MENU||key==KeyEvent.KEYCODE_BUTTON_MODE||key==KeyEvent.KEYCODE_SETTINGS){toggleQuick();return true;}
         if(key==KeyEvent.KEYCODE_BACK){if(quickOpen){toggleQuick();return true;}if(!"HOME".equals(tab)){showTab("HOME");return true;}}
