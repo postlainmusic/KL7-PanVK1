@@ -272,20 +272,8 @@ final class CinemaScreen {
   }
   return null;
  }
- private static boolean installed(ConsoleHost h,String pkg){
-  return pkg.isEmpty()||launchIntent(h,pkg)!=null;
- }
  private static void action(ConsoleHost h,String name,String pkg){
-  if(pkg.isEmpty())return;
-  Intent launch=launchIntent(h,pkg);
-  if(launch!=null){
-   try{launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);h.startActivity(launch);}
-   catch(Exception ex){h.showInfo("CANNOT OPEN "+name,"This app cannot be opened on your device.");}
-  }else{
-   // The Android / Play installer owns the download. Launcher tracks the package
-   // and returns focus to this tile on completion or cancellation.
-   h.startStoreInstall(pkg);
-  }
+  if("YouTube".equals(name))CinemaYouTube.open(h);
  }
  private static android.graphics.drawable.Drawable appIcon(ConsoleHost h,String pkg){
   for(String candidate:variants(pkg)){
@@ -586,9 +574,4 @@ final class CinemaScreen {
   i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
   try{host.startActivityForResult(i,host.REQUEST_MEDIA_TREE);}catch(Exception e){android.widget.Toast.makeText(host,"Folder picker unavailable",android.widget.Toast.LENGTH_SHORT).show();}
  }
-}  private static String[] variants(String pkg){return new String[]{pkg};}
-  private static boolean installed(ConsoleHost h,String pkg){return true;}
-  private static void action(ConsoleHost h,String name,String pkg){
-    if("YouTube".equals(name))CinemaYouTube.open(h);
-  }
-
+}
