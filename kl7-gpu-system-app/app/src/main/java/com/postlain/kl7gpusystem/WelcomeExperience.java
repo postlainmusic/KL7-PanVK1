@@ -252,7 +252,7 @@ public final class WelcomeExperience {
             if(w<=0||h<=0)return;
             float t=(SystemClock.uptimeMillis()-begin)/1000f;
             float breath=(float)Math.sin(2*Math.PI*t/4.8);
-            c.save();c.scale(1f+breath*.009f,1f+breath*.009f,w*.5f,h*.5f);
+            c.save();c.translate(0,-h*.012f*breath);c.scale(1f+breath*.028f,1f+breath*.028f,w*.5f,h*.5f);
             p.setStyle(Paint.Style.FILL);
             p.setShader(new RadialGradient(w*.5f,h*.5f,w*.56f,
                 new int[]{0x346d89ee,0x14536bc0,0x00000000},null,Shader.TileMode.CLAMP));
@@ -276,7 +276,7 @@ public final class WelcomeExperience {
 
     /** Original four-second stereo pad with slow harmonics and independent L/R air. */
     private static final class WelcomeSoundscape {
-        volatile MediaPlayer ambient;
+        volatile AudioTrack ambient;
         Runnable onAmbientStarted;
         volatile boolean stopping=false;
         final java.util.ArrayList<MediaPlayer> cues=new java.util.ArrayList<>();
@@ -338,21 +338,64 @@ public final class WelcomeExperience {
                             player.setVolume(loop?.65f:1f,loop?.65f:1f);
                             player.setOnErrorListener((mp,w,e)->{android.util.Log.e("PostlainWelcome","MediaPlayer error "+w+"/"+e);return false;});
                             player.setOnCompletionListener(mp->{if(!loop){cues.remove(mp);mp.release();}});
-                            if(loop)ambient=player;else cues.add(player);
+                            cues.add(player);
                             player.setOnPreparedListener(mp->{if(!stopping){mp.start();if(loop&&onAmbientStarted!=null)onAmbientStarted.run();}});
                             player.prepareAsync();
-                        }catch(Exception e){android.util.Log.e("PostlainWelcome","Audio prepare failed",e);cues.remove(player);if(ambient==player)ambient=null;player.release();}
+                        }catch(Exception e){android.util.Log.e("PostlainWelcome","Audio prepare failed",e);cues.remove(player);player.release();}
                     });
                 }catch(Exception e){android.util.Log.e("PostlainWelcome","WAV generation failed",e);}
             },"POSTLAIN-WAV").start();
         }
-        void start(){play(0);}
+        void start(){
+            new Thread(()->{
+                AudioTrack track=null;
+                try{
+                    final int rate=32000, frames=rate*24;
+                    short[] pcm=new short[frames*2];
+                    double[] hz={110,164.833333333,220,261.625,329.625,440};
+                    int[] times={1,4,7,11,15,19,22};
+                    double[] bells={659.25,880,523.25,783.99,587.33,987.77,659.25};
+                    for(int i=0;i<frames;i++){
+                        if(stopping)return;
+                        double t=i/(double)rate;
+                        for(int ch=0;ch<2;ch++){
+                            double v=0;
+                            for(int j=0;j<hz.length;j++){
+                                double f=Math.round(hz[j]*24)/24.0;
+                                double env=.5+.5*Math.cos(2*Math.PI*t/24*(1+j%3)+j*1.7);
+                                double ph=2*Math.PI*f*t;
+                                v+=(.025+.035*env)*(Math.sin(ph+.18*Math.sin(2*Math.PI*t/24+j))+ .12*Math.sin(2*ph+ch*.4));
+                            }
+                            for(int j=0;j<times.length;j++){
+                                double u=(t-times[j]+24)%24;
+                                if(u>3.8)continue;
+                                double env=(1-Math.exp(-u*42))*Math.exp(-u*2.3)*Math.min(1,(3.8-u)*5);
+                                double ph=2*Math.PI*bells[j]*u;
+                                v+=.085*env*(Math.sin(ph+.7*Math.exp(-u*4)*Math.sin(ph*2.01))+.18*Math.sin(ph*2.76+ch*.5));
+                            }
+                            pcm[i*2+ch]=(short)(Math.tanh(v)*26000);
+                        }
+                    }
+                    track=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                        .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                        .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.length*2).build();
+                    if(track.write(pcm,0,pcm.length)!=pcm.length || track.setLoopPoints(0,frames,-1)!=AudioTrack.SUCCESS)throw new IllegalStateException("Ambient buffer");
+                    final AudioTrack ready=track;
+                    activity.runOnUiThread(()->{
+                        if(stopping){ready.release();return;}
+                        ambient=ready;ready.setVolume(.65f);ready.play();
+                        if(onAmbientStarted!=null)onAmbientStarted.run();
+                    });
+                }catch(Exception e){if(track!=null)track.release();android.util.Log.e("PostlainWelcome","Ambient audio",e);}
+            },"POSTLAIN-AMBIENT").start();
+        }
         void chime(){play(1);}
         void confirm(){play(2);}
         void fadeOut(Handler h){
-            for(int i=1;i<=9;i++){final float v=.65f*(1-i/9f);h.postDelayed(()->{MediaPlayer m=ambient;if(m!=null)try{m.setVolume(v,v);}catch(Exception ignored){}},i*140);}
+            for(int i=1;i<=18;i++){final float v=.65f*(1-i/18f);h.postDelayed(()->{AudioTrack m=ambient;if(m!=null)try{m.setVolume(v);}catch(Exception ignored){}},i*70);}
             h.postDelayed(this::stopNow,1350);
         }
-        void stopNow(){stopping=true;MediaPlayer m=ambient;ambient=null;if(m!=null)m.release();for(MediaPlayer c:cues)c.release();cues.clear();}
+        void stopNow(){stopping=true;AudioTrack m=ambient;ambient=null;if(m!=null)m.release();for(MediaPlayer c:cues)c.release();cues.clear();}
+
     }
 }
