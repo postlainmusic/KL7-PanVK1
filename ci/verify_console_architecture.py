@@ -10,6 +10,8 @@ assert "shell.addView(mainBackground" in h
 assert 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' in h
 assert "stage.removeAllViews()" in h
 m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"cinema":["CinemaScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"core":["ConsoleHost"]}
+m.update({"storage":["PostlainStorage"],"updater":["PostlainUpdater"],
+          "artwork":["AdaptiveArtwork"],"ui":["GlassMotionView","FrostedGlass"]})
 for module,classes in m.items():
  for klass in classes:
   assert (r/"modules"/module/"src/main/java/com/postlain/kl7gpusystem"/(klass+".java")).is_file(),(module,klass)
@@ -30,3 +32,15 @@ assert 'showHub(ConsoleHost' in hub and 'showOptions(ConsoleHost' in hub
 assert 'confirmRemoval(ConsoleHost' in hub and 'dismissDrawer(ConsoleHost' in hub
 assert 'postlain-gamehub' in hub and 'postlain-options-drawer' in hub
 assert 'GameHub.showHub(host,game)' in (Path("kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text(encoding="utf-8"))
+
+# In-app update must stay bound to the single APK build workflow.
+workflow=Path(".github/workflows/postlain-build.yml").read_text()
+assert "POSTLAIN-Console.apk.sha256" in workflow
+assert "tag_name: console-dev" in workflow
+assert "APP_VERSION_NAME" in workflow
+updater=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdater.java").read_text()
+assert "MessageDigest" in updater and "PackageInstaller" in updater
+assert "REQUEST_INSTALL_PACKAGES" in (r/"app/src/main/AndroidManifest.xml").read_text()
+hub=(r/"modules/home/src/main/java/com/postlain/kl7gpusystem/GameHub.java").read_text()
+assert "boolean compact" in hub and "FrostedGlass.attach" in hub
+print("POSTLAIN OTA, storage and frosted glass boundaries: PASS")
