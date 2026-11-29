@@ -149,8 +149,13 @@ assert 'host.homeFooter.setVisibility(View.GONE)' in player
 assert 'host.header.setVisibility(View.VISIBLE)' in player
 assert 'host.homeFooter.setVisibility(View.VISIBLE)' in player
 assert "postDelayed(hide,3500)" in player
-assert "https://www.youtube-nocookie.com/embed/" in youtube
+assert "https://www.youtube.com/iframe_api" in youtube
+assert "new YT.Player" in youtube
 assert "new WebView(host)" in youtube
+assert "PlayerBridge" in youtube and "addJavascriptInterface" in youtube
+assert "void toggle()" in youtube and "void seekTo(int seconds)" in youtube
+assert '"YouTube"' in cinema and '"Local Cinema"' in cinema
+assert '"Netflix","com.netflix.mediaclient"' not in cinema
 assert "MediaItem.fromUri" in player
 assert "org.videolan.libvlc.Media" in fallback
 print("POSTLAIN CINEMA catalog, native player, fallback, fullscreen and YouTube boundaries: PASS")
