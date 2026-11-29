@@ -13,6 +13,9 @@ public final class AndroidCoreProBridge {
     private final CoreProSupervisor supervisor = new CoreProSupervisor(events);
     private final CoreProCapabilities capabilities = new CoreProCapabilities();
     private final CoreProResourcePolicy resources = new CoreProResourcePolicy();
+    private final CoreProFrameTimeline frameTimeline = new CoreProFrameTimeline();
+    private final CoreProMediaSession media = new CoreProMediaSession();
+    private final CoreProContentIndex content = new CoreProContentIndex(128);
     private final AndroidSessionJournal sessions;
 
     public AndroidCoreProBridge(Context context) {
@@ -46,6 +49,18 @@ public final class AndroidCoreProBridge {
                                 CoreProResourcePolicy.Experience.ESSENTIAL);
     }
     public CoreProResourcePolicy.Budget resourceBudget(){return resources.snapshot();}
+    public void recordFrame(long durationNanos){frameTimeline.record(durationNanos);}
+    public CoreProFrameTimeline.Snapshot frameStatistics(){return frameTimeline.snapshot();}
+    public CoreProContentIndex contentIndex(){return content;}
+    public void onCinemaPlayback(boolean playing){
+        if(playing){
+            media.begin(CoreProMediaSession.Channel.CINEMA);
+            resources.setExperience(CoreProResourcePolicy.Experience.CINEMA);
+        } else {
+            media.pause();
+        }
+    }
+    public CoreProMediaSession.Playback playbackState(){return media.playback();}
 
     private void refresh() {
         if (supervisor.state() == CoreProSupervisor.State.STOPPED) return;

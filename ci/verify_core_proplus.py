@@ -11,7 +11,9 @@ BASE = ROOT / "kl7-gpu-system-app"
 CORE = BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/corepro"
 JAVA = [CORE / name for name in (
     "CoreProEventBus.java", "CoreProSupervisor.java", "CoreProCapabilities.java",
-    "CoreProResourcePolicy.java", "CoreProSessionState.java", "CoreProUpdatePolicy.java"
+    "CoreProResourcePolicy.java", "CoreProSessionState.java", "CoreProUpdatePolicy.java",
+    "CoreProFrameTimeline.java", "CoreProMediaSession.java",
+    "CoreProContentIndex.java", "CoreProInputContract.java"
 )]
 TEST = ROOT / "ci/corepro/CoreProContractTest.java"
 for required in JAVA + [TEST, CORE / "AndroidCapabilityProbe.java",
@@ -33,7 +35,8 @@ assert roles, "Native Android HOME intent filter must remain"
 host = (BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 for anchor in ("new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this)",
                "corePro.start()", "corePro.foreground()", "corePro.background()",
-               "corePro.stop()"):
+               "corePro.stop()",
+               "corePro.recordFrame(duration)", "recordOwnCinemaPlayback(active)"):
     assert anchor in host, f"Missing lifecycle bridge: {anchor}"
 
 javac = shutil.which("javac")

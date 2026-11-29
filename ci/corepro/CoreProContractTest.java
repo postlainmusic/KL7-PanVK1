@@ -4,6 +4,10 @@ import com.postlain.kl7gpusystem.corepro.CoreProSupervisor;
 import com.postlain.kl7gpusystem.corepro.CoreProSessionState;
 import com.postlain.kl7gpusystem.corepro.CoreProResourcePolicy;
 import com.postlain.kl7gpusystem.corepro.CoreProUpdatePolicy;
+import com.postlain.kl7gpusystem.corepro.CoreProFrameTimeline;
+import com.postlain.kl7gpusystem.corepro.CoreProMediaSession;
+import com.postlain.kl7gpusystem.corepro.CoreProContentIndex;
+import com.postlain.kl7gpusystem.corepro.CoreProInputContract;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -104,6 +108,35 @@ public final class CoreProContractTest {
                 ==CoreProUpdatePolicy.Decision.DEFER_ACTIVE_MEDIA,"Playback update deferral");
         check(CoreProUpdatePolicy.evaluate(true,false,false,true,gaming,true)
                 ==CoreProUpdatePolicy.Decision.DEFER_NETWORK,"Optional assets deferred while gaming");
+        CoreProFrameTimeline frames = new CoreProFrameTimeline();
+        check(frames.snapshot().samples==0
+                &&Double.isNaN(frames.snapshot().averageMilliseconds),
+                "Unavailable frame measurements cannot be fabricated");
+        frames.record(10_000_000);frames.record(20_000_000);frames.record(30_000_000);
+        check(frames.snapshot().samples==3,"Actual sampled frame count");
+        check(Math.abs(frames.snapshot().averageMilliseconds-20.0)<0.001,
+                "Measured mean 20ms");
+        check(Math.abs(frames.snapshot().p95Milliseconds-30.0)<0.001,
+                "Measured p95 30ms");
+        CoreProMediaSession media = new CoreProMediaSession();
+        media.begin(CoreProMediaSession.Channel.CINEMA);
+        check(media.active(),"Cinema started");
+        media.pause();
+        check(!media.active() && media.playback()==CoreProMediaSession.Playback.PAUSED,
+                "Cinema session paused");
+        media.stop();
+        check(media.channel()==CoreProMediaSession.Channel.NONE,"Cinema released");
+        CoreProContentIndex index=new CoreProContentIndex(2);
+        index.put(new CoreProContentIndex.Entry("game:a","Game A","local",CoreProContentIndex.Type.GAME));
+        index.put(new CoreProContentIndex.Entry("game:b","Game B","local",CoreProContentIndex.Type.GAME));
+        index.get("game:a");
+        index.put(new CoreProContentIndex.Entry("game:c","Game C","local",CoreProContentIndex.Type.GAME));
+        check(index.size()==2&&index.get("game:b")==null&&index.get("game:a")!=null,
+                "LRU capacity and recently used item");
+        CoreProInputContract.Command cmd=new CoreProInputContract.Command(
+                CoreProInputContract.Source.CONTROLLER,CoreProInputContract.Action.CONFIRM,true);
+        check(cmd.pressed&&cmd.action==CoreProInputContract.Action.CONFIRM,
+                "Semantic controller action");
         System.out.println("CORE PRO+ CONTRACT TESTS: PASS");
     }
 }

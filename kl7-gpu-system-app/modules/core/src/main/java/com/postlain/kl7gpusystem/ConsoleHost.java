@@ -101,6 +101,10 @@ public abstract class ConsoleHost extends Activity {
     }
     ResolveInfo firstGame(){List<ResolveInfo> chosen=selectedApps();return chosen.isEmpty()?null:chosen.get(0);}
 
+    void recordOwnCinemaPlayback(boolean active){
+        if(corePro!=null)corePro.onCinemaPlayback(active);
+    }
+
     abstract void showAndroidAppPicker();
     android.app.Dialog panel(String heading,View content){
         android.app.Dialog dialog=new android.app.Dialog(this);
@@ -164,6 +168,7 @@ public abstract class ConsoleHost extends Activity {
         getWindow().addOnFrameMetricsAvailableListener((window,metrics,lost)->{
             long duration=metrics.getMetric(FrameMetrics.TOTAL_DURATION);
             frames[frameCount++ % frames.length]=duration;
+            if(corePro!=null)corePro.recordFrame(duration);
             long deadline=android.os.Build.VERSION.SDK_INT>=31?metrics.getMetric(FrameMetrics.DEADLINE):0;
             if(deadline>0 && duration>deadline)lateFrames++;
         },handler);
