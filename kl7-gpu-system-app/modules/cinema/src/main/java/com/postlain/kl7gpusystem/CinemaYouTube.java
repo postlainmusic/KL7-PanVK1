@@ -198,7 +198,7 @@ final class CinemaYouTube {
    destroy(web);destroy(browseWeb);keyboardLayer=null;
    web=null;browseWeb=null;
    if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);
-   host.cinemaShellContext("CINEMA");
+   host.cinemaShellContext("CINEMA".equals(host.tab)?"CINEMA":"DEFAULT");
   }
   void destroy(WebView view){
    if(view==null)return;
