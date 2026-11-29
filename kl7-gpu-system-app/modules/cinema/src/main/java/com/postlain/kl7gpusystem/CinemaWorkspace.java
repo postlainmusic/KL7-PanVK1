@@ -105,6 +105,7 @@ final class CinemaWorkspace {
   ScrollView laneScroll;
   EditText searchInput;
   View savedFocus;
+  final ArrayList<CinemaYouTubeService.Video> currentQueue=new ArrayList<>();
   CinemaYouTubeService.Video selectedVideo;
   CinemaCatalog.Entry selectedLocal;
 
@@ -330,6 +331,7 @@ final class CinemaWorkspace {
   void showVideoResults(List<CinemaYouTubeService.Video> all){
    if(lanes==null)return;
    lanes.removeAllViews();
+   currentQueue.clear();currentQueue.addAll(all);
    if(all.isEmpty()){status("No videos found for this category.",true,()->fetchVideo(category,defaultQuery(section),false));return;}
    if(all.size()<=9)videoRail("DISCOVER",all);
    else {
@@ -354,12 +356,13 @@ final class CinemaWorkspace {
    int count=0;
    for(CinemaYouTubeService.Video video:videos){
     if(count++>=24)break;
-    LinearLayout card=videoCard(video,scroll);
+    LinearLayout card=videoCard(video,scroll,videos);
     LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(304),host.uy(214));
     p.rightMargin=host.ux(18);rail.addView(card,p);
    }
   }
-  LinearLayout videoCard(CinemaYouTubeService.Video video,HorizontalScrollView scroll){
+  LinearLayout videoCard(CinemaYouTubeService.Video video,HorizontalScrollView scroll,
+    List<CinemaYouTubeService.Video> sourceQueue){
    LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.VERTICAL);
    card.setFocusable(true);card.setClickable(true);
    card.setPadding(host.ux(5),host.uy(5),host.ux(5),host.uy(5));
@@ -383,7 +386,7 @@ final class CinemaWorkspace {
    card.addView(title,new LinearLayout.LayoutParams(-1,host.uy(29)));
    TextView channel=type(video.channel+(video.views.isEmpty()?"":" · "+video.views),18,false,0xffb2c6dc);
    card.addView(channel,new LinearLayout.LayoutParams(-1,host.uy(25)));
-   Runnable play=()->{savedFocus=card;CinemaYouTube.playVideo(host,video.id,video.title,video.channel);};
+   Runnable play=()->{savedFocus=card;CinemaYouTube.playVideo(host,video.id,video.title,video.channel,sourceQueue);};
    card.setOnClickListener(v->play.run());
    card.setOnFocusChangeListener((v,f)->{
     paintCard(card,f);
@@ -412,13 +415,14 @@ final class CinemaWorkspace {
      (video.duration.isEmpty()?"":" · "+video.duration));
    heroDescription.setText(video.description==null?"":video.description);
    heroAction.setVisibility(View.VISIBLE);
-   heroAction.setOnClickListener(v->CinemaYouTube.playVideo(host,video.id,video.title,video.channel));
+   heroAction.setOnClickListener(v->CinemaYouTube.playVideo(host,video.id,video.title,video.channel,currentQueue));
    heroPoster.setVisibility(View.VISIBLE);
    loadPoster(video.thumbnail,heroPoster,null);
   }
   void loadPoster(String url,ImageView target,View placeholder){
    if(url==null||!url.startsWith("https://"))return;
    target.setTag(url);
+   target.setImageDrawable(null);
    Bitmap cached;
    synchronized(POSTER_CACHE){cached=POSTER_CACHE.get(url);}
    if(cached!=null){target.setImageBitmap(cached);if(placeholder!=null)placeholder.setVisibility(View.GONE);return;}
@@ -449,6 +453,7 @@ final class CinemaWorkspace {
    createHero("RECENTLY WATCHED");
    createLanes();
    if(recentItems.isEmpty()){status("Nothing watched yet. Choose Home to discover videos.",false,()->{});return;}
+   currentQueue.clear();currentQueue.addAll(recentItems);
    videoRail("CONTINUE EXPLORING",recentItems);
    selectVideo(recentItems.get(0));
   }
@@ -736,6 +741,7 @@ final class CinemaWorkspace {
    if(resultsPanel==null)return;
    resultsPanel.removeAllViews();
    if(videos.isEmpty()){searchStatus("No videos found. Try a different search.");return;}
+   currentQueue.clear();currentQueue.addAll(videos);
    int count=0;
    for(CinemaYouTubeService.Video video:videos){
     if(count++>=15)break;
@@ -754,7 +760,7 @@ final class CinemaWorkspace {
     item.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
     TextView title=type(video.title,21,true,Color.WHITE);copy.addView(title);
     TextView channel=type(video.channel,18,false,0xffb2c7db);copy.addView(channel);
-    item.setOnClickListener(v->{savedFocus=item;CinemaYouTube.playVideo(host,video.id,video.title,video.channel);});
+    item.setOnClickListener(v->{savedFocus=item;CinemaYouTube.playVideo(host,video.id,video.title,video.channel,videos);});
     item.setOnFocusChangeListener((v,focused)->{
      paintCard(item,focused);
      if(focused){savedFocus=item;host.cue(0);}
