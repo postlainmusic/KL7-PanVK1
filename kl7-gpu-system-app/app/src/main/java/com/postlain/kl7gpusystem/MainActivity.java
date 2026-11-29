@@ -132,21 +132,10 @@ public final class MainActivity extends Activity {
         },"POSTLAIN-Startup-Audio").start();
     }
     private void showWelcome(){
-        FrameLayout intro=new FrameLayout(this);intro.setBackgroundColor(Color.rgb(1,3,8));setContentView(intro);
-        View atmosphere=new View(this){Paint p=new Paint(3);float phase=0;@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),cx=w*.5f,cy=h*.48f;
-            p.setShader(new RadialGradient(cx,cy,Math.max(w,h)*.72f,new int[]{Color.rgb(18,39,65),Color.rgb(5,12,23),Color.rgb(1,3,8)},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));for(int i=0;i<6;i++){p.setColor(Color.argb(16+i*5,115,174,232));c.drawCircle(cx,cy,dp(100+i*72)+(float)Math.sin(phase+i*.35)*dp(4),p);}p.setStyle(Paint.Style.FILL);phase+=.008f;postInvalidateDelayed(32);}};
-        intro.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.postlain_master);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);intro.addView(logo,new FrameLayout.LayoutParams(dp(148),dp(148),Gravity.CENTER));
-        LinearLayout identity=new LinearLayout(this);identity.setGravity(Gravity.CENTER_VERTICAL);identity.setAlpha(0f);
-        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.postlain_master);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);identity.addView(mark,new LinearLayout.LayoutParams(dp(82),dp(82)));
-        TextView title=text("Welcome to POSTLAIN LAUNCHER",25,TEXT,true);title.setLetterSpacing(.035f);LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(-2,-2);tl.leftMargin=dp(20);identity.addView(title,tl);
-        intro.addView(identity,new FrameLayout.LayoutParams(-2,dp(92),Gravity.CENTER));
-        SegmentedSpinner spinner=new SegmentedSpinner();FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER);sp.topMargin=dp(112);intro.addView(spinner,sp);
-        if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true))playStartupSound();
-        handler.postDelayed(()->{logo.animate().translationX(-dp(205)).scaleX(.55f).scaleY(.55f).setDuration(760).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-            identity.animate().alpha(1f).setDuration(720).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();spinner.animate().alpha(1f).setDuration(500).start();},850);
-        handler.postDelayed(()->intro.animate().alpha(0f).setDuration(620).withEndAction(()->{buildConsole();showTab("HOME");}).start(),3900);
+        WelcomeExperience.show(this,handler,
+            getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true),
+            this::playStartupSound,
+            ()->{buildConsole();showTab("HOME");});
     }
 
     private final class SegmentedSpinner extends View{
@@ -481,7 +470,7 @@ public final class MainActivity extends Activity {
             settingRow(body,"INTERFACE SIZE","Choose a scale that fits the display",()->showScaleChoices());
             settingRow(body,"GAME ARTWORK","Assign title artwork from HOME",()->{systemSection="";showTab("HOME");});
         }else if("DISPLAY".equals(systemSection)){
-            TextView note=text("KL7 CONSOLE uses the device's native landscape display mode. High-resolution artwork is retained and scaled to the actual panel resolution. A forced 4K framebuffer is not enabled on a lower-resolution screen.",12,MUTED,false);
+            TextView note=text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(this),11,MUTED,false);
             note.setPadding(0,dp(8),0,dp(18));body.addView(note);
             settingRow(body,"INTERFACE SCALE","Current: "+Math.round(getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",this::showScaleChoices);
             settingRow(body,"FULLSCREEN","Immersive fullscreen is active for the console",()->showInfo("FULLSCREEN","Android immersive fullscreen is already enabled for KL7 Console."));

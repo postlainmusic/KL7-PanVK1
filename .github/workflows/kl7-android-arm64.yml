@@ -1,4 +1,4 @@
-name: KL7 PanVK Android ARM64
+name: build APK
 
 on:
   push:
