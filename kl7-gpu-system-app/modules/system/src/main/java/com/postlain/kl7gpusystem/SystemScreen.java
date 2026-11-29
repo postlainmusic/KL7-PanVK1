@@ -111,6 +111,9 @@ final class SystemScreen {
             host.v3Option(right,"Check for updates","CHECK","Query Cloudflare and GitHub release",()->PostlainUpdater.check(host,true));
             host.v3Option(right,"Install downloaded update","RETRY","Retry verified APK after failed installation",()->PostlainUpdater.retry(host));
         }else if("Diagnostics".equals(category)){
+            host.v3Option(right,"CORE PRO+ capabilities","INSPECT",
+                "Real permission, lifecycle, resource and frame metrics",()->
+                    host.openSystemSection("CORE PRO+"));
             host.v3Option(right,"Remote diagnostics",host.diagnostics.enabled()?"ON":"OFF",
                 "Owner-approved tests, no prompt for each command",()->{
                     host.diagnostics.setEnabled(!host.diagnostics.enabled());
@@ -172,6 +175,13 @@ final class SystemScreen {
         if("PERSONALIZATION".equals(host.systemSection)){
             host.settingRow(body,"INTERFACE SIZE","Choose a scale that fits the display",()->host.showScaleChoices());
             host.settingRow(body,"GAME ARTWORK","Assign title artwork from HOME",()->{host.systemSection="";host.showTab("HOME");});
+        }else if("CORE PRO+".equals(host.systemSection)){
+            TextView report=host.text(host.coreDiagnosticReport(),11,host.MUTED,false);
+            report.setTextIsSelectable(true);
+            report.setGravity(Gravity.TOP|Gravity.LEFT);
+            report.setPadding(host.dp(16),host.dp(14),host.dp(16),host.dp(16));
+            report.setBackground(host.shape(0xff09111e,0xff304257,8));
+            body.addView(report,new LinearLayout.LayoutParams(-1,-2));
         }else if("DISPLAY".equals(host.systemSection)){
             TextView note=host.text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(host),11,host.MUTED,false);
             note.setPadding(0,host.dp(8),0,host.dp(18));body.addView(note);

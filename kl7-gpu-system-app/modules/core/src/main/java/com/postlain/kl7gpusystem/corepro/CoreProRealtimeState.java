@@ -7,7 +7,13 @@ public final class CoreProRealtimeState {
  public synchronized boolean begin(boolean explicitConsent,boolean authenticated,
                                    CoreProResourcePolicy.Budget budget){
   if(!explicitConsent||!authenticated||budget==null||!budget.backgroundSyncAllowed)return false;
-  if(state==State.CONNECTING||state==State.ONLINE)return false;
+  if(state==State.CONNECTING||state==State.ONLINE||state==State.BACKOFF)return false;
+  state=State.CONNECTING;return true;
+ }
+ public synchronized boolean retry(long now,boolean consent,boolean authenticated,
+                                   CoreProResourcePolicy.Budget budget){
+  if(!retryDue(now))return false;
+  if(!consent||!authenticated||budget==null||!budget.backgroundSyncAllowed)return false;
   state=State.CONNECTING;return true;
  }
  public synchronized void connected(){

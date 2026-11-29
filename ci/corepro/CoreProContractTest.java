@@ -181,6 +181,11 @@ public final class CoreProContractTest {
         connection.failed(1000);
         check(!connection.retryDue(1001)&&connection.retryDue(5000),
                 "Bounded reconnection delay");
+        check(!connection.begin(true,true,normal),"Cannot bypass backoff");
+        check(!connection.retry(1001,true,true,normal),"Retry not yet due");
+        check(connection.retry(5000,true,true,normal),"Retry after backoff");
+        connection.connected();
+        check(connection.state()==CoreProRealtimeState.State.ONLINE,"Transport state after external connect");
         connection.disable();
         check(connection.state()==CoreProRealtimeState.State.DISABLED,
                 "Disable cancels reconnect");

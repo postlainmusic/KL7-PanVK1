@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+import re
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "kl7-gpu-system-app"
@@ -57,4 +58,34 @@ with tempfile.TemporaryDirectory(prefix="postlain-corepro-") as temp:
 # for OTA compatibility until the separate production migration is validated.
 if (BASE / "app/ci-debug.keystore.b64").exists():
     print("SECURITY BLOCKER: public CI development signing key is NOT production-safe; see issue #6")
+# Preserve cross-platform purity and detect Gradle module graph regressions.
+modules = {p.name: p for p in (BASE / "modules").iterdir()
+           if p.is_dir() and (p / "build.gradle.kts").is_file()}
+graph = {}
+for name, path in modules.items():
+    content = (path / "build.gradle.kts").read_text()
+    dependencies = set(re.findall(r'project\(":modules:([a-zA-Z0-9_-]+)"\)', content))
+    assert dependencies <= modules.keys(), f"Unknown dependency of {name}: {dependencies - modules.keys()}"
+    graph[name] = dependencies
+visited, active = set(), set()
+def visit(name):
+    assert name not in active, f"Gradle cycle detected at {name}"
+    if name in visited:
+        return
+    active.add(name)
+    for dependency in graph[name]:
+        visit(dependency)
+    active.remove(name)
+    visited.add(name)
+for module in graph:
+    visit(module)
+for source in CORE.glob("CorePro*.java"):
+    content = source.read_text()
+    assert not re.search(r'^import\s+android\.', content, re.MULTILINE), f"Android leaked into portable core: {source.name}"
+system = (BASE / "modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
+assert 'host.coreDiagnosticReport()' in system and '"CORE PRO+"'.lower() in system.lower()
+assert 'String coreDiagnosticReport()' in host
+assert "PRODUCTION_SIGNING_BLOCKED" in (ROOT / ".github/workflows/postlain-build.yml").read_text()
+print(f"CORE PRO+ MODULE DAG, PORTABILITY AND SECURITY GUARDS: PASS ({len(graph)} modules)")
+
 print("CORE PRO+ MANIFEST AND LIFECYCLE CONTRACTS: PASS")
