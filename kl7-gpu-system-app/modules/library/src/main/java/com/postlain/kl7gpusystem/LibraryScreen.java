@@ -31,22 +31,22 @@ final class LibraryScreen {
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout header=new LinearLayout(host);header.setGravity(Gravity.CENTER_VERTICAL);
         page.addView(header,new LinearLayout.LayoutParams(-1,host.uy(103)));
-        TextView heading=host.cinematicText("Library",51,false);
+        TextView heading=host.cinematicText(host.L("nav.library"),51,false);
         header.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
         List<ResolveInfo> games=host.selectedApps();
-        TextView count=host.cinematicText(games.size()+" titles",24,false);
+        TextView count=host.cinematicText(host.linguaFormat("library.count",games.size()),24,false);
         count.setTextColor(0xffb6c8db);header.addView(count);
         LinearLayout controls=new LinearLayout(host);controls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams filters=new LinearLayout.LayoutParams(-1,host.uy(105));
         filters.bottomMargin=host.uy(21);page.addView(controls,filters);
-        TextView all=host.consoleTab("ALL GAMES","NAME".equals(host.filter));
+        TextView all=host.consoleTab(host.L("library.all"),"NAME".equals(host.filter));
         TextView recent=host.consoleTab("RECENT","RECENT".equals(host.filter));
-        TextView searchButton=host.consoleTab("SEARCH",!host.search.isEmpty());
-        TextView add=host.v3Action("+ ADD GAME",true);
-        TextView remove=host.consoleTab("REMOVE",false);
+        TextView searchButton=host.consoleTab(host.L("library.search"),!host.search.isEmpty());
+        TextView add=host.v3Action(host.L("library.add"),true);
+        TextView remove=host.consoleTab(host.L("library.remove"),false);
         TextView[] actions={all,recent,searchButton,add,remove};
         int[] widths={210,190,196,255,220};
-        remove.setOnClickListener(v->{if(host.selected!=null&&host.selectedPackages.contains(host.selected.activityInfo.packageName))host.showGameDetails(host.selected);else host.showInfo("Remove game","Select a game first.");});
+        remove.setOnClickListener(v->{if(host.selected!=null&&host.selectedPackages.contains(host.selected.activityInfo.packageName))host.showGameDetails(host.selected);else host.showInfo(host.L("library.remove"),host.L("library.selectFirst"));});
         for(int i=0;i<actions.length;i++){
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(host.ux(widths[i]),host.uy(65));
             lp.rightMargin=host.ux(17);controls.addView(actions[i],lp);
@@ -55,11 +55,11 @@ final class LibraryScreen {
         recent.setOnClickListener(v->{host.filter="RECENT";host.showTab("LIBRARY");});
         searchButton.setOnClickListener(v->{
             EditText query=new EditText(host);query.setTextColor(Color.WHITE);
-            query.setSingleLine(true);query.setText(host.search);query.setHint("Search titles");
+            query.setSingleLine(true);query.setText(host.search);query.setHint(host.L("library.searchHint"));
             LinearLayout form=new LinearLayout(host);form.setOrientation(LinearLayout.VERTICAL);
             form.addView(query,new LinearLayout.LayoutParams(-1,host.dp(55)));
-            android.app.Dialog d=host.panel("Search library",form);
-            TextView submit=host.v3Action("Search",true);
+            android.app.Dialog d=host.panel(host.L("library.searchTitle"),form);
+            TextView submit=host.v3Action(host.L("library.search"),true);
             form.addView(submit,new LinearLayout.LayoutParams(-1,host.dp(52)));
             submit.setOnClickListener(button->{host.search=query.getText().toString().trim();d.dismiss();host.showTab("LIBRARY");});
             d.show();
@@ -70,7 +70,7 @@ final class LibraryScreen {
         games.removeIf(g->!g.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT)
             .contains(host.search.toLowerCase(Locale.ROOT)));
         if(games.isEmpty()){
-            TextView empty=host.cinematicText(host.search.isEmpty()?"Your library is empty. Add a game to begin.":"No matching games",30,false);
+            TextView empty=host.cinematicText(host.search.isEmpty()?host.L("library.empty"):host.L("library.noResults"),30,false);
             empty.setGravity(Gravity.CENTER);page.addView(empty,new LinearLayout.LayoutParams(-1,0,1));return;
         }
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
@@ -116,7 +116,7 @@ final class LibraryScreen {
             label.setTextColor(Color.luminance(host.iconEdgeColor(appIcon))>.42?0xff132033:Color.WHITE);
             FrameLayout.LayoutParams titlePos=new FrameLayout.LayoutParams(cellW*5/9,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             titlePos.rightMargin=host.ux(14);card.addView(label,titlePos);
-            TextView platform=host.cinematicText(host.isGame(game)?"Android game":"Android app",17,false);
+            TextView platform=host.cinematicText(host.isGame(game)?host.L("library.game"):host.L("library.app"),17,false);
             platform.setTextColor(0xff9cb5ce);
             cell.addView(platform,new LinearLayout.LayoutParams(-1,host.uy(35)));
             cell.setOnClickListener(v->{host.selected=game;host.showGameDetails(game);});
@@ -133,7 +133,7 @@ final class LibraryScreen {
 
     static void showAndroidAppPicker(ConsoleHost host) {
         host.scanApps();host.openHomeOverlay();
-        LinearLayout sheet=host.homeSheet("ADD TO LIBRARY",1100);
+        LinearLayout sheet=host.homeSheet(host.L("library.addTitle"),1100);
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         sheet.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(490)));
         LinearLayout list=new LinearLayout(host);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
@@ -154,8 +154,8 @@ final class LibraryScreen {
                 host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
                 host.closeHomeOverlay();host.showTab("HOME");});
         }
-        if(count==0)host.homeAction(list,"No more apps","Every available app is already added",host::closeHomeOverlay);
-        host.homeAction(sheet,"○  Back","Close library picker",host::closeHomeOverlay);
+        if(count==0)host.homeAction(list,host.L("library.allAdded"),host.L("library.allAddedDesc"),host::closeHomeOverlay);
+        host.homeAction(sheet,"○  "+host.L("library.back"),host.L("library.closePicker"),host::closeHomeOverlay);
         View focus=host.firstFocusable(list);if(focus!=null)focus.requestFocus();
     
     }
