@@ -39,8 +39,6 @@ public final class WelcomeExperience {
                  * Build console behind the running welcome instead of fading to a cleared window.
                  * The logo and glass remain over it until the new scene has drawn.
                  */
-                ViewGroup old=(ViewGroup)scene.getParent();
-                if(old!=null)old.removeView(scene);
                 done.run();
                 View root=activity.findViewById(android.R.id.content);
                 if(root instanceof ViewGroup){
