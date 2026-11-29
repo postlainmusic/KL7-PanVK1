@@ -1,13 +1,7 @@
 package com.postlain.kl7gpusystem;
 
 import android.content.Intent;
-import android.content.ActivityNotFoundException;
-import android.graphics.drawable.Drawable;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -22,7 +16,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
-import android.content.pm.ResolveInfo;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -250,62 +243,6 @@ final class CinemaScreen {
  static void refreshAppStates(ConsoleHost host){
   Runnable refresh=APP_REFRESH.get(host);
   if(refresh!=null)refresh.run();
- }
- private static String[] variants(String pkg){
-  if("com.fplay.activity".equals(pkg))return new String[]{pkg,"net.fptplay.ottbox"};
-  if("vieon.phim.tv".equals(pkg))return new String[]{pkg,"com.vieon.tv"};
-  return new String[]{pkg};
- }
- private static Intent launchIntent(ConsoleHost h,String pkg){
-  if(pkg.isEmpty())return null;
-  for(String candidate:variants(pkg)){
-   Intent launch=h.getPackageManager().getLaunchIntentForPackage(candidate);
-   if(launch!=null)return launch;
-   for(ResolveInfo app:h.apps){
-    if(app.activityInfo!=null&&candidate.equals(app.activityInfo.packageName)){
-     Intent i=new Intent(Intent.ACTION_MAIN);
-     i.addCategory(Intent.CATEGORY_LAUNCHER);
-     i.setClassName(app.activityInfo.packageName,app.activityInfo.name);
-     return i;
-    }
-   }
-  }
-  return null;
- }
- private static void action(ConsoleHost h,String name,String pkg){
-  if("YouTube".equals(name))CinemaYouTube.open(h);
- }
- private static android.graphics.drawable.Drawable appIcon(ConsoleHost h,String pkg){
-  for(String candidate:variants(pkg)){
-   try{return h.getPackageManager().getApplicationIcon(candidate);}catch(Exception ignored){}
-  }
-  return null;
- }
- private static void loadBrandLogo(ConsoleHost h,ImageView view,String brand,String domain,String pkg){
-  Drawable installedIcon=appIcon(h,pkg);
-  if(installedIcon!=null){view.setImageDrawable(installedIcon);return;}
-  String resource="cinema_logo_"+brand;
-  int res=h.getResources().getIdentifier(resource,"drawable",h.getPackageName());
-  if(res!=0){view.setImageResource(res);return;}
-  // Never replace a missing brand with a fake letter logo. Load its real site
-  // icon from a bounded network request; retain the neutral media glyph offline.
-  view.setImageResource(android.R.drawable.ic_media_play);
-  String url="https://www.google.com/s2/favicons?domain="+domain+"&sz=128";
-  new Thread(()->{
-   HttpURLConnection connection=null;
-   try{
-    connection=(HttpURLConnection)new URL(url).openConnection();
-    connection.setConnectTimeout(3500);connection.setReadTimeout(4000);
-    if(connection.getResponseCode()!=200)return;
-    Bitmap art;
-    try(InputStream in=connection.getInputStream()){art=BitmapFactory.decodeStream(in);}
-    if(art==null)return;
-    h.runOnUiThread(()->{
-     if(view.isAttachedToWindow())view.setImageBitmap(art);
-     else art.recycle();
-    });
-   }catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}
-  },"POSTLAIN-Cinema-Brand").start();
  }
  private static void mediaApps(ConsoleHost h,LinearLayout rail,HorizontalScrollView viewport,
     FrameLayout external,TextView eyebrow,TextView title,TextView description,TextView primary,
