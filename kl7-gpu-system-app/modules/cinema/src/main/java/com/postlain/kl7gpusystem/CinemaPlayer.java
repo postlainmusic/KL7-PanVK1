@@ -411,6 +411,9 @@ final class CinemaPlayer {
   }
   void enterPip(){
    if(Build.VERSION.SDK_INT<26){info.setText("Picture-in-Picture unavailable");return;}
+   // The settings sheet is above the video and must never be captured in PiP.
+   if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}
+   if(audioOverlay!=null){page.removeView(audioOverlay);audioOverlay=null;}
    try{
     pip=true;hideControls();
     boolean entered=host.enterPictureInPictureMode(new PictureInPictureParams.Builder()
