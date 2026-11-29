@@ -123,6 +123,7 @@ final class PostlainFirmware {
         foreground=true;
         ui.removeCallbacks(loop);ui.postDelayed(loop,15000);
         activateIfIdle();
+        health();
     }
     void pause(){foreground=false;ui.removeCallbacks(loop);}
     void shutdown(){stopped=true;pause();io.shutdownNow();}
@@ -170,7 +171,10 @@ final class PostlainFirmware {
                 if(incoming.generation<=generation||incoming.generation<=prefs().getInt("highest_seen",0))return;
                 String active=prefs().getString("active","A");
                 String target=other(active);
-                AtomicFile output=new AtomicFile(file(target));
+                File targetFile=file(target);
+                File directory=targetFile.getParentFile();
+                if(directory==null||(!directory.isDirectory()&&!directory.mkdirs()))throw new IOException("firmware_storage_unavailable");
+                AtomicFile output=new AtomicFile(targetFile);
                 FileOutputStream stream=null;
                 try{
                     stream=output.startWrite();
