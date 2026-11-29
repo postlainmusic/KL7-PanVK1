@@ -187,12 +187,12 @@ final class CinemaPlayer {
   }
   void open(){
    host.header.animate().cancel();host.homeFooter.animate().cancel();
-   host.header.setVisibility(View.GONE);host.homeFooter.setVisibility(View.GONE);
+   host.cinemaShellContext("PLAYBACK");
    host.mainBackground.setVisibility(View.GONE);host.overlayHost.setVisibility(View.GONE);
    host.stage.animate().cancel();host.stage.setAlpha(1f);host.stage.removeAllViews();
    host.stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
    player.addListener(new Player.Listener(){
-    @Override public void onVideoSizeChanged(VideoSize s){ambient.setVisibility(s.height>s.width?View.VISIBLE:View.GONE);}
+    @Override public void onVideoSizeChanged(VideoSize s){ambient.setVisibility(s.height>s.width||aspectIndex==2?View.VISIBLE:View.GONE);}
     @Override public void onPlaybackStateChanged(int state){
      if(state==Player.STATE_READY){androidx.media3.common.Format fmt=player.getVideoFormat();
       info.setText(current.badge()+(fmt==null?"":" · "+fmt.width+"×"+fmt.height));
@@ -268,7 +268,7 @@ final class CinemaPlayer {
    output.setPlayer(null);player.release();
    if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);
    host.mainBackground.setVisibility(View.VISIBLE);
-   host.header.setVisibility(View.VISIBLE);host.homeFooter.setVisibility(View.VISIBLE);
+   host.cinemaShellContext("CINEMA");
   }
   void exit(){CinemaPlayer.release(host);host.showTab("CINEMA");}
   void toggle(){
@@ -289,7 +289,8 @@ final class CinemaPlayer {
   }
   void cycleAspect(){
    aspectIndex=(aspectIndex+1)%4;
-   int[] modes={AspectRatioFrameLayout.RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH,AspectRatioFrameLayout.RESIZE_MODE_FILL};
+   // Ambient retains the centered FIT video and blurs the actual playback behind it.
+   int[] modes={AspectRatioFrameLayout.RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,AspectRatioFrameLayout.RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_FILL};
    String[] names={"FIT","ZOOM","AMBIENT","FILL"};
    output.setResizeMode(modes[aspectIndex]);aspectButton.setText(names[aspectIndex]);
    ambient.setVisibility(aspectIndex==2||current.vertical()?View.VISIBLE:View.GONE);
