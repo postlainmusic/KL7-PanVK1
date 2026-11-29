@@ -759,7 +759,7 @@ public final class MainActivity extends Activity {
         grid.setClipToPadding(false);scroll.addView(grid);
         int available=getResources().getDisplayMetrics().widthPixels-ux(184);
         int cellW=(available-ux(24)*4)/4;
-        int cardH=Math.round(cellW*.57f);
+        int cardH=Math.round(cellW*.47f);
         for(ResolveInfo game:games){
             String pkg=game.activityInfo.packageName;
             String name=game.loadLabel(getPackageManager()).toString();

@@ -50,14 +50,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y glslang-tools spirv-tools
+          if ! command -v glslangValidator >/dev/null || ! command -v spirv-val >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y glslang-tools spirv-tools
+          fi
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platforms;android-34" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          MISSING=()
+          for pair in "platforms/android-34|platforms;android-34" "platforms/android-35|platforms;android-35" "build-tools/35.0.0|build-tools;35.0.0" "ndk/27.2.12479018|ndk;27.2.12479018" "cmake/3.22.1|cmake;3.22.1"; do
+            folder="${pair%%|*}"
+            component="${pair#*|}"
+            if [ ! -d "$SDK_ROOT/$folder" ]; then MISSING+=("$component"); fi
+          done
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" --install "${MISSING[@]}"
+          fi
 
       - name: Compile Android Vulkan diagnostic shaders
         shell: bash
