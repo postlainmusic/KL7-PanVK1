@@ -13,5 +13,7 @@ dependencies {
     api(project(":modules:background"))
     api(project(":modules:audio"))
     api(project(":modules:ui"))
+    api(project(":modules:storage"))
+    api(project(":modules:updater"))
     implementation("androidx.documentfile:documentfile:1.1.0")
 }

@@ -9,7 +9,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = providers.gradleProperty("APP_VERSION_CODE").orElse("8").get().toInt()
-        versionName = "1.0.0-console-alpha"
+        versionName = providers.gradleProperty("APP_VERSION_NAME").orElse("1.0.0-console-alpha").get()
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") }
         }
