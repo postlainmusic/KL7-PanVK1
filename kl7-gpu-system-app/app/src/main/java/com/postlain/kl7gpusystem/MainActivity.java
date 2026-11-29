@@ -389,7 +389,8 @@ public final class MainActivity extends Activity {
         if(!name.equals(tab))cue(1);
         tab=name;quickOpen=false;buildNav();
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
-        if(cinemaVideo!=null){cinemaVideo.stopPlayback();cinemaVideo=null;}
+        if(cinemaTicker!=null){handler.removeCallbacks(cinemaTicker);cinemaTicker=null;}
+        if(cinemaVideo!=null){cinemaVideo.stopPlayback();cinemaVideo=null;cinemaPause=null;}
         stage.animate().cancel();
         stage.setAlpha(1f);
         stage.removeAllViews();
@@ -452,6 +453,12 @@ public final class MainActivity extends Activity {
         }
         bitmap.recycle();
         return count>0?Color.rgb((int)(red/count),(int)(green/count),(int)(blue/count)):0xff304356;
+    }
+    private int ambientColor(android.graphics.drawable.Drawable icon){
+        int sample=iconEdgeColor(icon);
+        return Color.rgb(Math.min(29,8+Color.red(sample)/13),
+            Math.min(44,14+Color.green(sample)/10),
+            Math.min(63,22+Color.blue(sample)/8));
     }
     private GradientDrawable adaptiveCard(android.graphics.drawable.Drawable icon,boolean focused){
         // App icon card: flat, full-bleed, exact perimeter-derived color. No gradient.
@@ -555,6 +562,7 @@ public final class MainActivity extends Activity {
             card.setOnFocusChangeListener((view,focused)->{
                 if(!focused)return;
                 cue(0);selected=game;
+                ((GlassMotionView)scene.getChildAt(0)).setBaseColor(ambientColor(iconDrawable));
                 title.setText(game.loadLabel(getPackageManager()));
                 play.setOnClickListener(v->launch(game));
                 details.setOnClickListener(v->showGameDetails(game));
@@ -780,7 +788,7 @@ public final class MainActivity extends Activity {
             cell.setOnClickListener(v->{selected=game;showGameDetails(game);});
             cell.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
             cell.setOnFocusChangeListener((v,focus)->{
-                if(focus)cue(0);
+                if(focus){cue(0);((GlassMotionView)scene.getChildAt(0)).setBaseColor(ambientColor(appIcon));}
                 card.setBackground(adaptiveCard(appIcon,focus));
                 cell.animate().scaleX(focus?1.055f:1f).scaleY(focus?1.055f:1f)
                     .setDuration(v3MotionEnabled()?220:0).start();
@@ -867,34 +875,86 @@ public final class MainActivity extends Activity {
         int slash=text.lastIndexOf('/');return slash>=0?text.substring(slash+1):text;
     }
     private android.widget.VideoView cinemaVideo;
+    private android.widget.VideoView cinemaVideo;
+    private Runnable cinemaTicker;
+    private TextView cinemaPause;
+    private void cinemaTogglePlayback(){
+        if(cinemaVideo==null)return;
+        if(cinemaVideo.isPlaying()){cinemaVideo.pause();if(cinemaPause!=null)cinemaPause.setText("▶ Play");}
+        else{cinemaVideo.start();if(cinemaPause!=null)cinemaPause.setText("Ⅱ Pause");}
+        cue(1);
+    }
+    private void cinemaSeek(int offsetMs){
+        if(cinemaVideo==null)return;
+        int duration=cinemaVideo.getDuration();
+        int target=cinemaVideo.getCurrentPosition()+offsetMs;
+        if(duration>0)target=Math.min(duration,target);
+        cinemaVideo.seekTo(Math.max(0,target));cue(0);
+    }
+    private String videoTime(int ms){
+        int seconds=Math.max(0,ms/1000);
+        return String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);
+    }
     private void playMedia(android.net.Uri uri){
         cue(1);
-        FrameLayout player=new FrameLayout(this);player.setBackgroundColor(Color.BLACK);
+        FrameLayout player=new FrameLayout(this);player.setBackgroundColor(0xff02050b);
         VideoView video=new VideoView(this);cinemaVideo=video;
         player.addView(video,new FrameLayout.LayoutParams(-1,-1));
-        TextView back=v3Action("○  Back to Cinema",false);
-        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(205),dp(48),Gravity.LEFT|Gravity.TOP);
-        bp.leftMargin=dp(30);bp.topMargin=dp(20);player.addView(back,bp);
-        back.setOnClickListener(v->{video.stopPlayback();cinemaVideo=null;showTab("CINEMA");});
+        View dim=new View(this);
+        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+            new int[]{0xd5020b16,0x00020b16}));
+        FrameLayout.LayoutParams dimLp=new FrameLayout.LayoutParams(-1,uy(260),Gravity.BOTTOM);
+        player.addView(dim,dimLp);
+        TextView back=v3Action("○ Back",false);
+        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(ux(210),uy(69),Gravity.TOP|Gravity.LEFT);
+        bp.leftMargin=ux(62);bp.topMargin=uy(43);player.addView(back,bp);
+        back.setOnClickListener(v->showTab("CINEMA"));
+        LinearLayout controls=new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        controls.setPadding(ux(16),0,ux(16),0);
+        controls.setBackground(v3Glass(0x70556f8b,0x98212e42,0x5596b0cc,18));
+        FrameLayout.LayoutParams controlsLp=new FrameLayout.LayoutParams(ux(1080),uy(110),
+            Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        controlsLp.bottomMargin=uy(103);player.addView(controls,controlsLp);
+        TextView reverse=v3Action("−10s",false);
+        cinemaPause=v3Action("Ⅱ Pause",true);
+        TextView forward=v3Action("+10s",false);
+        LinearLayout.LayoutParams keySize=new LinearLayout.LayoutParams(ux(175),uy(70));
+        controls.addView(reverse,keySize);
+        LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(ux(185),uy(70));
+        pp.leftMargin=ux(12);controls.addView(cinemaPause,pp);
+        LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(ux(175),uy(70));
+        fp.leftMargin=ux(12);controls.addView(forward,fp);
+        reverse.setOnClickListener(v->cinemaSeek(-10000));
+        forward.setOnClickListener(v->cinemaSeek(10000));
+        cinemaPause.setOnClickListener(v->cinemaTogglePlayback());
+        TextView time=cinematicText("0:00 / 0:00",25,false);
+        time.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        controls.addView(time,new LinearLayout.LayoutParams(0,-1,1f));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
-        stage.removeAllViews();
+        stage.animate().cancel();stage.setAlpha(1f);stage.removeAllViews();
         stage.addView(player,new FrameLayout.LayoutParams(-1,-1));
+        if(cinemaTicker!=null)handler.removeCallbacks(cinemaTicker);
+        cinemaTicker=new Runnable(){
+            @Override public void run(){
+                if(cinemaVideo!=video||isFinishing()||isDestroyed())return;
+                time.setText(videoTime(video.getCurrentPosition())+" / "+videoTime(video.getDuration()));
+                handler.postDelayed(this,750);
+            }
+        };
+        handler.post(cinemaTicker);
         try{
-            video.setVideoURI(uri);
-            video.setOnPreparedListener(mp->{
-                mp.setLooping(false);
-                android.widget.MediaController controls=new android.widget.MediaController(this);
-                controls.setAnchorView(video);video.setMediaController(controls);
-                controls.show(2000);video.start();
-            });
+            video.setOnPreparedListener(mp->{mp.setLooping(false);video.start();cinemaPause.setText("Ⅱ Pause");});
+            video.setOnCompletionListener(mp->cinemaPause.setText("▶ Replay"));
             video.setOnErrorListener((mp,what,extra)->{
-                showInfo("Cinema","This video format cannot be decoded on the device.");
+                showInfo("Cinema","The selected video could not be decoded on this device.");
                 return true;
             });
-            video.requestFocus();
-        }catch(Exception e){
-            cinemaVideo=null;showTab("CINEMA");
-            showInfo("Cinema","Unable to open the selected video.");
+            video.setVideoURI(uri);
+            cinemaPause.requestFocus();
+        }catch(Exception unavailable){
+            showTab("CINEMA");
+            showInfo("Cinema","Unable to open this video.");
         }
     }
     private Set<String> getMediaSources(){
@@ -1235,8 +1295,13 @@ public final class MainActivity extends Activity {
 
     @Override public boolean onKeyDown(int key,KeyEvent e){
         if(stage==null || getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))return super.onKeyDown(key,e);
-        if(cinemaVideo!=null && (key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_BACK)){
-            cinemaVideo.stopPlayback();cinemaVideo=null;showTab("CINEMA");return true;
+        if(cinemaVideo!=null){
+            if(key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_BACK){showTab("CINEMA");return true;}
+            if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER){
+                cinemaTogglePlayback();return true;
+            }
+            if(key==KeyEvent.KEYCODE_DPAD_LEFT){cinemaSeek(-10000);return true;}
+            if(key==KeyEvent.KEYCODE_DPAD_RIGHT){cinemaSeek(10000);return true;}
         }
         if(key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK)cue(2);
         if((key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK) && !quickOpen && "SYSTEM".equals(tab) && !systemSection.isEmpty()){systemSection="";showTab("SYSTEM");return true;}
