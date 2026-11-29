@@ -356,35 +356,53 @@ final class CinemaPlayer {
    showControls();
   }
   void chooseAudioTrack(){
-   if(vlc!=null){info.setText("LibVLC fallback: automatic audio track");return;}
+   if(vlc!=null){info.setText("Audio track selection is unavailable in fallback mode");return;}
    androidx.media3.common.Tracks tracks=player.getCurrentTracks();
    ArrayList<androidx.media3.common.TrackSelectionOverride> available=new ArrayList<>();
    ArrayList<String> names=new ArrayList<>();
+   ArrayList<Boolean> selectedFlags=new ArrayList<>();
    for(androidx.media3.common.Tracks.Group group:tracks.getGroups()){
     if(group.getType()!=androidx.media3.common.C.TRACK_TYPE_AUDIO)continue;
     for(int i=0;i<group.length;i++){
      if(!group.isTrackSupported(i))continue;
-     androidx.media3.common.Format f=group.getTrackFormat(i);
-     names.add((f.language==null?"Default":f.language)+" · "+(f.sampleMimeType==null?"Audio":f.sampleMimeType));
+     androidx.media3.common.Format format=group.getTrackFormat(i);
+     String language=(format.language==null||format.language.isEmpty()||format.language.equals("und"))?
+      "Original audio":new Locale(format.language).getDisplayLanguage(Locale.ENGLISH);
+     String codec=format.sampleMimeType==null?"Audio":format.sampleMimeType.replace("audio/","").toUpperCase(Locale.ROOT);
+     String channels=format.channelCount==2?"Stereo":format.channelCount==1?"Mono":
+      format.channelCount>2?format.channelCount+" channels":"";
+     names.add(language+"  ·  "+codec+(channels.isEmpty()?"":"  ·  "+channels));
      available.add(new androidx.media3.common.TrackSelectionOverride(group.getMediaTrackGroup(),i));
+     selectedFlags.add(group.isTrackSelected(i));
     }
    }
    if(available.isEmpty()){info.setText("No selectable audio tracks");return;}
+   FrameLayout veil=new FrameLayout(host);veil.setBackgroundColor(0xc509101a);
+   page.addView(veil,new FrameLayout.LayoutParams(-1,-1));
    LinearLayout panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
-   panel.setPadding(host.ux(40),host.uy(35),host.ux(40),host.uy(35));
-   panel.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff1d3553,0xff0b172c}));
-   FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(host.ux(650),-2,Gravity.CENTER);
-   page.addView(panel,pp);panel.bringToFront();
-   TextView title=host.cinematicText("AUDIO TRACKS",35,true);
-   panel.addView(title,new LinearLayout.LayoutParams(-1,host.uy(70)));
+   panel.setPadding(host.ux(32),host.uy(24),host.ux(32),host.uy(28));
+   panel.setBackground(host.v3Glass(0xff192a3f,0xff0c1727,0xff687e95,18));
+   FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(host.ux(720),-2,Gravity.CENTER);
+   veil.addView(panel,pp);
+   TextView title=host.cinematicText("AUDIO LANGUAGE & TRACK",33,true);
+   panel.addView(title,new LinearLayout.LayoutParams(-1,host.uy(65)));
    for(int i=0;i<available.size();i++){
-    final androidx.media3.common.TrackSelectionOverride selected=available.get(i);
-    TextView item=button(names.get(i),i==0);
-    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(71));lp.bottomMargin=host.uy(8);panel.addView(item,lp);
-    item.setOnClickListener(v->{player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().addOverride(selected).build());page.removeView(panel);showControls();});
+    final androidx.media3.common.TrackSelectionOverride selection=available.get(i);
+    TextView item=button((selectedFlags.get(i)?"✓   ":"     ")+names.get(i),selectedFlags.get(i));
+    item.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(23));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(70));
+    lp.bottomMargin=host.uy(7);panel.addView(item,lp);
+    item.setOnClickListener(v->{
+     player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().addOverride(selection).build());
+     page.removeView(veil);showControls();
+    });
    }
-   TextView cancel=button("◯ BACK",false);panel.addView(cancel,new LinearLayout.LayoutParams(-1,host.uy(65)));
-   cancel.setOnClickListener(v->page.removeView(panel));cancel.requestFocus();
+   TextView cancel=button("◯  CLOSE",false);
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,host.uy(65));
+   cp.topMargin=host.uy(8);panel.addView(cancel,cp);
+   cancel.setOnClickListener(v->{page.removeView(veil);showControls();});
+   veil.setOnClickListener(v->{page.removeView(veil);showControls();});
+   cancel.requestFocus();host.handler.removeCallbacks(hide);
   }
   void enterPip(){
    if(Build.VERSION.SDK_INT<26){info.setText("Picture-in-Picture unavailable");return;}
