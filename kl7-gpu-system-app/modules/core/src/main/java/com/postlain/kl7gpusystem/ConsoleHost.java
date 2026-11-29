@@ -30,13 +30,31 @@ public abstract class ConsoleHost extends Activity {
     final com.postlain.kl7gpusystem.prism.PrismRuntime prism=new com.postlain.kl7gpusystem.prism.PrismRuntime();
     private com.postlain.kl7gpusystem.lingua.AndroidLinguaController lingua;
     String L(String key){return lingua==null?key:lingua.text(key);}
-    String linguaFormat(String key,Object... args){return lingua==null?key:lingua.runtime().format(key,args);}
+    String linguaFormat(String key,Object... args){
+        if(lingua==null)return key;
+        try{return new android.icu.text.MessageFormat(lingua.text(key),java.util.Locale.forLanguageTag(linguaLocaleTag())).format(args);}
+        catch(IllegalArgumentException bad){return lingua.runtime().format(key,args);}
+    }
     String interfaceLanguage(){return lingua==null?"en":lingua.preference();}
     boolean linguaAvailable(String tag){return lingua!=null&&lingua.available(tag);}
     String linguaLocaleTag(){return lingua==null?"en":lingua.runtime().selected();}
     String linguaRegionTag(){return lingua==null?"en":lingua.regionalLocale();}
     String linguaRegionPreference(){return lingua==null?"system":lingua.regionalPreference();}
     void chooseRegion(String selection){if(lingua!=null)lingua.chooseRegion(selection);}
+    String linguaAudioPreference(){return lingua==null?"auto":lingua.mediaAudio();}
+    String linguaSubtitlePreference(){return lingua==null?"auto":lingua.mediaSubtitle();}
+    void chooseMediaAudio(String language){if(lingua!=null)lingua.chooseMediaAudio(language);}
+    void chooseMediaSubtitle(String language){if(lingua!=null)lingua.chooseMediaSubtitle(language);}
+    void selectRegion(){
+        String[] values={"system","en-US","vi-VN","fr-FR","de-DE","ja-JP","zh-CN","ar-SA","hi-IN"};
+        String[] names={L("language.region.system"),"United States","Việt Nam","France","Deutschland","日本","中国","السعودية","भारत"};
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(L("language.region"))
+            .setSingleChoiceItems(names,java.util.Arrays.asList(values).indexOf(linguaRegionPreference()),(dialog,index)->{
+                chooseRegion(values[index]);dialog.dismiss();
+            })
+            .setNegativeButton(L("ui.cancel"),(dialog,which)->dialog.dismiss()).show();
+    }
     void onLinguaRevision(String localeTag,long revision){
         if(stage==null||isFinishing()||isDestroyed())return;
         // Preserve running media on non-System tabs while refreshing navigation labels.

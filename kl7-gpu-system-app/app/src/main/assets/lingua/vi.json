@@ -134,5 +134,9 @@
   "cinema.add_folder": "+ THÊM THƯ MỤC VIDEO",
   "cinema.search_hint": "Nhập hoặc chọn chữ cái…",
   "cinema.device_keyboard": "⌨ DÙNG BÀN PHÍM THIẾT BỊ",
-  "cinema.search_prompt": "Nhấn TÌM KIẾM để tìm video"
+  "cinema.search_prompt": "Nhấn TÌM KIẾM để tìm video",
+  "language.region.system": "Khu vực thiết bị",
+  "language.media.audio_description": "Ngôn ngữ ưu tiên cho âm thanh video cục bộ",
+  "language.media.subtitle_description": "Ngôn ngữ ưu tiên cho phụ đề video cục bộ",
+  "ui.cancel": "Hủy"
 }

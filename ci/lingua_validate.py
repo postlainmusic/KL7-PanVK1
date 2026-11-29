@@ -16,6 +16,13 @@ def validate(tag):
     en,vi=load("en"),load("vi")
     assert len(en)>=90, "Baseline below expected coverage"
     assert en.keys()==vi.keys(),"Locale key mismatch"
+    import pathlib
+    referenced=set()
+    for file in pathlib.Path("kl7-gpu-system-app/modules").rglob("*.java"):
+        for match in re.finditer(r'\\b(?:host\\.)?L\\("([a-z][a-z0-9._]+)"\\)',file.read_text(encoding="utf-8")):
+            referenced.add(match.group(1))
+    for missing in sorted(referenced-set(en)):
+        raise AssertionError(f"Missing referenced translation ID: {missing}")
     for k in en:
         assert sorted(ARGS.findall(en[k]))==sorted(ARGS.findall(vi[k])),f"ICU argument mismatch: {k}"
     if tag in ("en-XA","ar-XB"):

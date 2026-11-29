@@ -134,5 +134,9 @@
   "cinema.add_folder": "+ ADD VIDEO FOLDER",
   "cinema.search_hint": "Type or select letters…",
   "cinema.device_keyboard": "⌨ USE DEVICE KEYBOARD",
-  "cinema.search_prompt": "Press SEARCH to find videos"
+  "cinema.search_prompt": "Press SEARCH to find videos",
+  "language.region.system": "Device region",
+  "language.media.audio_description": "Preferred language for local media audio tracks",
+  "language.media.subtitle_description": "Preferred language for local media subtitles",
+  "ui.cancel": "Cancel"
 }

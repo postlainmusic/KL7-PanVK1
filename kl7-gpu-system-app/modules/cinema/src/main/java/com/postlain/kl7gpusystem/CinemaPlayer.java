@@ -110,6 +110,10 @@ final class CinemaPlayer {
    host=h;current=e;playlist=new ArrayList<>(list);
    itemIndex=Math.max(0,playlist.indexOf(e));
    player=new ExoPlayer.Builder(host).build();
+    String audioLocale=host.linguaAudioPreference(), subtitleLocale=host.linguaSubtitlePreference();
+    player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+      .setPreferredAudioLanguage("auto".equals(audioLocale)?null:audioLocale)
+      .setPreferredTextLanguage("auto".equals(subtitleLocale)?null:subtitleLocale).build());
    page=new FrameLayout(host);page.setBackgroundColor(Color.BLACK);page.setFocusableInTouchMode(true);
    ambient=new ImageView(host);ambient.setScaleType(ImageView.ScaleType.CENTER_CROP);
    page.addView(ambient,new FrameLayout.LayoutParams(-1,-1));
