@@ -638,18 +638,68 @@ public final class MainActivity extends Activity {
 
     private static final int REQUEST_MEDIA_TREE=4102;
     private void cinema(){
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(54),dp(28),dp(54),dp(20));
-        stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView eyebrow=text("POSTLAIN CINEMA",10,ACCENT,true);eyebrow.setLetterSpacing(.22f);page.addView(eyebrow);
-        TextView title=text("Your screen. Your collection.",30,TEXT,true);title.setPadding(0,dp(12),0,dp(8));page.addView(title);
-        TextView sub=text("A dedicated home for your movies, series and anime.",12,MUTED,false);page.addView(sub);
-        View gap=new View(this);page.addView(gap,new LinearLayout.LayoutParams(1,dp(24)));
-        TextView sourceTitle=text("MEDIA SOURCES",10,MUTED,true);sourceTitle.setLetterSpacing(.18f);page.addView(sourceTitle);
-        TextView sourceCount=text(getMediaSources().size()+" FOLDERS CONNECTED",12,TEXT,true);sourceCount.setPadding(0,dp(10),0,dp(16));page.addView(sourceCount);
-        TextView add=text("+  ADD VIDEO FOLDER",11,TEXT,true);add.setGravity(Gravity.CENTER);add.setBackground(shape(Color.rgb(24,67,105),Color.rgb(76,139,194),4));add.setFocusable(true);add.setOnClickListener(v->openMediaFolderPicker());
-        page.addView(add,new LinearLayout.LayoutParams(dp(230),dp(48)));
-        TextView note=text("Your media stays on your device. POSTLAIN only indexes folders you explicitly grant access to.",10,MUTED,false);note.setPadding(0,dp(18),0,0);page.addView(note);
-        TextView empty=text("YOUR CINEMA IS READY FOR CONTENT",10,Color.rgb(104,124,148),true);empty.setGravity(Gravity.CENTER);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,0,1);page.addView(empty,ep);
+        FrameLayout scene=new FrameLayout(this);stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
+        v3GlassBackdrop(scene,false);
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(ux(80),uy(120),ux(80),uy(100));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        TextView heading=text("Cinema",32,Color.WHITE,false);
+        heading.setTypeface(Typeface.create("sans-serif-light",0));page.addView(heading);
+        LinearLayout commands=new LinearLayout(this);commands.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-1,uy(100));page.addView(commands,clp);
+        TextView add=v3Action("+ Add media folder",true);
+        commands.addView(add,new LinearLayout.LayoutParams(ux(330),uy(68)));add.setOnClickListener(v->{cue(1);openMediaFolderPicker();});
+        TextView sources=v3Action("Manage folders",false);LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(ux(260),uy(68));mlp.leftMargin=ux(25);commands.addView(sources,mlp);
+        sources.setOnClickListener(v->{cue(1);showMediaSources();});
+        ArrayList<android.net.Uri> videos=new ArrayList<>();
+        for(String source:getMediaSources()){
+            try{collectVideos(android.net.Uri.parse(source),videos,0);}catch(Exception unavailable){android.util.Log.w("Postlain","Media folder unavailable",unavailable);}
+        }
+        if(videos.isEmpty()){
+            TextView empty=text("Your movies and series will appear here.\nChoose a folder to begin.",18,0xffb4c4d6,false);
+            empty.setGravity(Gravity.CENTER);page.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
+            return;
+        }
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
+        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        GridLayout gallery=new GridLayout(this);int cols=4;gallery.setColumnCount(cols);scroll.addView(gallery);
+        int cell=(getResources().getDisplayMetrics().widthPixels-ux(180))/cols;
+        for(android.net.Uri uri:videos){
+            String display=mediaName(uri);
+            LinearLayout wrapper=new LinearLayout(this);wrapper.setOrientation(LinearLayout.VERTICAL);
+            GridLayout.LayoutParams gl=new GridLayout.LayoutParams();gl.width=cell-ux(18);gl.height=uy(260);gl.setMargins(ux(9),uy(9),ux(9),uy(9));gallery.addView(wrapper,gl);
+            FrameLayout poster=new FrameLayout(this);poster.setBackground(v3Glass(0x8e31465f,0x9e142437,0x556c93bc,16));wrapper.addView(poster,new LinearLayout.LayoutParams(-1,0,1));
+            TextView film=text("▶",38,0xffcfdeef,false);film.setGravity(Gravity.CENTER);poster.addView(film,new FrameLayout.LayoutParams(-1,-1));
+            TextView label=text(display,13,Color.WHITE,false);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            wrapper.addView(label,new LinearLayout.LayoutParams(-1,uy(40)));
+            wrapper.setFocusable(true);wrapper.setClickable(true);wrapper.setOnClickListener(v->playMedia(uri));
+            wrapper.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);poster.setBackground(v3Glass(focused?0xff6386a9:0x8e31465f,0x9e142437,focused?0xffc6e7ff:0x556c93bc,16));});
+        }
+    }
+    private void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth){
+        if(depth>5||result.size()>=400)return;
+        androidx.documentfile.provider.DocumentFile parent=androidx.documentfile.provider.DocumentFile.fromTreeUri(this,folder);
+        if(parent==null)return;
+        collectVideosRecursive(parent,result,0);
+    }
+    private void collectVideosRecursive(androidx.documentfile.provider.DocumentFile parent,List<android.net.Uri> result,int depth){
+        if(depth>5||result.size()>=400)return;
+        for(androidx.documentfile.provider.DocumentFile file:parent.listFiles()){
+            if(result.size()>=400)break;
+            if(file.isDirectory())collectVideosRecursive(file,result,depth+1);
+            else if(file.isFile()){
+                String mime=file.getType();String name=file.getName();
+                if((mime!=null&&mime.startsWith("video/"))||(name!=null&&name.matches("(?i).*\\\\.(mp4|mkv|webm|avi|mov|m4v)")))result.add(file.getUri());
+            }
+        }
+    }
+    private String mediaName(android.net.Uri uri){
+        String text=uri.getLastPathSegment();if(text==null)return "Video";
+        int slash=text.lastIndexOf('/');return slash>=0?text.substring(slash+1):text;
+    }
+    private void playMedia(android.net.Uri uri){
+        try{Intent intent=new Intent(Intent.ACTION_VIEW);intent.setDataAndType(uri,"video/*");intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            cue(1);startActivity(intent);
+        }catch(android.content.ActivityNotFoundException e){showInfo("Cinema","No compatible video player is installed.");}
     }
     private Set<String> getMediaSources(){
         return new LinkedHashSet<>(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("media_tree_uris",Collections.emptySet()));
