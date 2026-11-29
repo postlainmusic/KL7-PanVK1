@@ -4,6 +4,10 @@ import android.content.Intent;
 import android.content.ActivityNotFoundException;
 import android.graphics.drawable.Drawable;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -32,72 +36,94 @@ import java.util.WeakHashMap;
 final class CinemaScreen {
  private CinemaScreen(){}
  private static final WeakHashMap<ConsoleHost,List<CinemaCatalog.Entry>> CATALOG=new WeakHashMap<>();
+
  static void render(ConsoleHost host){
   FrameLayout scene=new FrameLayout(host);
-  scene.setClipChildren(true);scene.setClipToPadding(true);
+  scene.setClipChildren(false);scene.setClipToPadding(false);
   host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
 
-  FrameLayout hero=new FrameLayout(host);
-  FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-1,host.uy(540),Gravity.TOP);
-  scene.addView(hero,hp);
-  ImageView backdrop=new ImageView(host);
-  backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);backdrop.setAlpha(.38f);
-  hero.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-  View vignette=new View(host);
-  vignette.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-      new int[]{0xf6070e20,0xd8091428,0x240b1426}));
-  hero.addView(vignette,new FrameLayout.LayoutParams(-1,-1));
-  TextView badge=text(host,"POSTLAIN CINEMA · LOCAL MEDIA",21,false,0xffa6c5ec);
-  badge.setLetterSpacing(.16f);place(hero,badge,host.ux(96),host.uy(133),host.ux(1150),host.uy(44));
-  TextView title=text(host,"YOUR CINEMA",70,true,0xfff5f9ff);
-  title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-  place(hero,title,host.ux(96),host.uy(181),host.ux(1190),host.uy(104));
-  TextView details=text(host,"Browse your movies and videos",26,false,0xffc8d4e7);
-  place(hero,details,host.ux(98),host.uy(288),host.ux(1170),host.uy(55));
-  TextView play=host.v3Action("▶  PLAY",true);
-  place(hero,play,host.ux(96),host.uy(356),host.ux(239),host.uy(71));
-  play.setEnabled(false);play.setAlpha(.5f);
-  TextView pin=host.v3Action("+ WATCHLIST",false);
-  place(hero,pin,host.ux(353),host.uy(356),host.ux(265),host.uy(71));
-  pin.setEnabled(false);
-  TextView folders=host.v3Action("FOLDERS",false);
-  place(hero,folders,host.ux(636),host.uy(356),host.ux(223),host.uy(71));
-  folders.setOnClickListener(v->host.showMediaSources());
-
-  LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);
-  FrameLayout.LayoutParams bodyPos=new FrameLayout.LayoutParams(-1,-1);
-  bodyPos.topMargin=host.uy(442);bodyPos.bottomMargin=host.uy(72);
-  scene.addView(body,bodyPos);
-
-  LinearLayout appsHeading=new LinearLayout(host);appsHeading.setGravity(Gravity.CENTER_VERTICAL);
-  appsHeading.setPadding(host.ux(92),0,host.ux(92),0);
-  body.addView(appsHeading,new LinearLayout.LayoutParams(-1,host.uy(56)));
-  TextView appsTitle=text(host,"MEDIA APPS",26,true,0xffe6efff);
-  appsHeading.addView(appsTitle,new LinearLayout.LayoutParams(0,-1,1f));
-  TextView manage=text(host,"SELECT TO LAUNCH OR INSTALL",20,false,0xff9eafc6);
-  manage.setGravity(Gravity.CENTER_VERTICAL);appsHeading.addView(manage);
-
+  // Apps are the first-class Cinema destinations. No local-only filters
+  // remain in the shared top-level navigation.
   HorizontalScrollView appViewport=new HorizontalScrollView(host);
   appViewport.setHorizontalScrollBarEnabled(false);
-  appViewport.setClipChildren(true);appViewport.setClipToPadding(false);
-  body.addView(appViewport,new LinearLayout.LayoutParams(-1,host.uy(177)));
-  LinearLayout appRail=new LinearLayout(host);appRail.setGravity(Gravity.TOP);
-  appRail.setPadding(host.ux(90),host.uy(8),host.ux(90),host.uy(7));
-  appRail.setClipChildren(false);
+  appViewport.setClipToPadding(false);
+  appViewport.setClipChildren(true);
+  FrameLayout.LayoutParams appPos=new FrameLayout.LayoutParams(-1,host.uy(283),Gravity.TOP);
+  appPos.topMargin=host.uy(132);scene.addView(appViewport,appPos);
+  LinearLayout appRail=new LinearLayout(host);
+  appRail.setOrientation(LinearLayout.HORIZONTAL);
+  appRail.setGravity(Gravity.CENTER_VERTICAL);
+  appRail.setClipChildren(false);appRail.setClipToPadding(false);
+  appRail.setPadding(host.ux(90),host.uy(19),host.ux(90),host.uy(18));
   appViewport.addView(appRail,new HorizontalScrollView.LayoutParams(-2,-1));
-  mediaApps(host,appRail,appViewport);
 
+  FrameLayout detail=new FrameLayout(host);
+  FrameLayout.LayoutParams detailPos=new FrameLayout.LayoutParams(-1,-1);
+  detailPos.topMargin=host.uy(418);detailPos.bottomMargin=host.uy(77);
+  scene.addView(detail,detailPos);
+
+  FrameLayout appHero=new FrameLayout(host);
+  detail.addView(appHero,new FrameLayout.LayoutParams(-1,-1));
+  TextView appBadge=text(host,"ENTERTAINMENT",23,false,0xffb7a5d9);
+  appBadge.setLetterSpacing(.17f);
+  place(appHero,appBadge,host.ux(103),host.uy(45),host.ux(1120),host.uy(45));
+  TextView appTitle=text(host,"YOUTUBE",76,true,0xfff7f5ff);
+  appTitle.setSingleLine(true);
+  place(appHero,appTitle,host.ux(102),host.uy(101),host.ux(1460),host.uy(112));
+  TextView appDescription=text(host,"Your entertainment, one selection away.",29,false,0xffbac4dc);
+  place(appHero,appDescription,host.ux(105),host.uy(217),host.ux(1500),host.uy(56));
+  TextView appAction=host.v3Action("OPEN",true);
+  place(appHero,appAction,host.ux(103),host.uy(303),host.ux(270),host.uy(82));
+
+  ScrollView localView=new ScrollView(host);
+  localView.setFillViewport(false);
+  localView.setVerticalScrollBarEnabled(false);
+  localView.setVisibility(View.GONE);
+  detail.addView(localView,new FrameLayout.LayoutParams(-1,-1));
+  LinearLayout localContent=new LinearLayout(host);
+  localContent.setOrientation(LinearLayout.VERTICAL);
+  localContent.setPadding(host.ux(92),0,host.ux(92),host.uy(70));
+  localView.addView(localContent,new ScrollView.LayoutParams(-1,-2));
+
+  FrameLayout localHero=new FrameLayout(host);
+  localContent.addView(localHero,new LinearLayout.LayoutParams(-1,host.uy(311)));
+  ImageView backdrop=new ImageView(host);
+  backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);backdrop.setAlpha(0f);
+  localHero.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+  View vignette=new View(host);
+  vignette.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+      new int[]{0xf2070d20,0xc90b1427,0x420b1427,0x000b1427}));
+  localHero.addView(vignette,new FrameLayout.LayoutParams(-1,-1));
+  TextView badge=text(host,"LOCAL CINEMA · YOUR MEDIA",21,false,0xffb6a3df);
+  badge.setLetterSpacing(.15f);
+  place(localHero,badge,host.ux(10),host.uy(24),host.ux(1160),host.uy(41));
+  TextView title=text(host,"YOUR CINEMA",67,true,0xfff5f9ff);
+  title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  place(localHero,title,host.ux(8),host.uy(72),host.ux(1560),host.uy(94));
+  TextView details=text(host,"Your saved movies and videos",25,false,0xffcbd0e4);
+  place(localHero,details,host.ux(10),host.uy(171),host.ux(1260),host.uy(48));
+  TextView play=host.v3Action("▶  PLAY",true);
+  place(localHero,play,host.ux(9),host.uy(235),host.ux(241),host.uy(68));
+  play.setEnabled(false);play.setAlpha(.53f);
+  TextView pin=host.v3Action("+ WATCHLIST",false);
+  place(localHero,pin,host.ux(268),host.uy(235),host.ux(267),host.uy(68));
+  pin.setEnabled(false);pin.setAlpha(.53f);
+  TextView folders=host.v3Action("FOLDERS",false);
+  place(localHero,folders,host.ux(555),host.uy(235),host.ux(220),host.uy(68));
+  folders.setOnClickListener(v->host.showMediaSources());
+
+  HorizontalScrollView filterViewport=new HorizontalScrollView(host);
+  filterViewport.setHorizontalScrollBarEnabled(false);
+  LinearLayout.LayoutParams fvp=new LinearLayout.LayoutParams(-1,host.uy(80));
+  fvp.topMargin=host.uy(10);localContent.addView(filterViewport,fvp);
   LinearLayout filters=new LinearLayout(host);filters.setGravity(Gravity.CENTER_VERTICAL);
-  filters.setPadding(host.ux(89),0,host.ux(89),0);
-  body.addView(filters,new LinearLayout.LayoutParams(-1,host.uy(73)));
+  filterViewport.addView(filters,new HorizontalScrollView.LayoutParams(-2,-1));
   String[] labels={"ALL","CONTINUE","LOCAL","WATCHLIST","SEARCH","FOLDERS"};
-  ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
-  body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+
   LinearLayout lanes=new LinearLayout(host);lanes.setOrientation(LinearLayout.VERTICAL);
-  lanes.setPadding(host.ux(89),0,host.ux(89),host.uy(30));
-  scroll.addView(lanes,new ScrollView.LayoutParams(-1,-2));
-  TextView loading=text(host,"Scanning media folders and generating thumbnails…",30,false,0xffcad9ed);
-  lanes.addView(loading,new LinearLayout.LayoutParams(-1,host.uy(140)));
+  localContent.addView(lanes,new LinearLayout.LayoutParams(-1,-2));
+  TextView loading=text(host,"Scanning media folders and generating thumbnails…",28,false,0xffcad9ed);
+  lanes.addView(loading,new LinearLayout.LayoutParams(-1,host.uy(110)));
 
   final CinemaCatalog.Entry[] selected={null};
   final List<CinemaCatalog.Entry>[] entries=new List[]{Collections.emptyList()};
@@ -111,12 +137,18 @@ final class CinemaScreen {
    long position=CinemaCatalog.resume(host,e.uri);
    details.setText(e.length()+(position>10000?" · Resume from "+CinemaCatalog.time(position):" · Ready to play"));
    backdrop.animate().cancel();backdrop.setImageBitmap(e.thumbnail);
-   backdrop.setAlpha(e.thumbnail!=null?.45f:0f);
+   backdrop.setAlpha(e.thumbnail!=null?.22f:0f);
    play.setEnabled(true);play.setAlpha(1f);
    play.setText(position>10000?"▶  RESUME":"▶  PLAY");
    play.setOnClickListener(v->CinemaPlayer.start(host,e,entries[0]));
-   pin.setEnabled(true);pin.setText(CinemaCatalog.pinned(host,e.uri)?"✓ WATCHLIST":"+ WATCHLIST");
-   pin.setOnClickListener(v->{boolean next=!CinemaCatalog.pinned(host,e.uri);CinemaCatalog.pin(host,e.uri,next);pin.setText(next?"✓ WATCHLIST":"+ WATCHLIST");if(renderRows[0]!=null&&"WATCHLIST".equals(mode[0]))renderRows[0].run();});
+   pin.setEnabled(true);pin.setAlpha(1f);
+   pin.setText(CinemaCatalog.pinned(host,e.uri)?"✓ WATCHLIST":"+ WATCHLIST");
+   pin.setOnClickListener(v->{
+    boolean next=!CinemaCatalog.pinned(host,e.uri);
+    CinemaCatalog.pin(host,e.uri,next);
+    pin.setText(next?"✓ WATCHLIST":"+ WATCHLIST");
+    if(renderRows[0]!=null&&"WATCHLIST".equals(mode[0]))renderRows[0].run();
+   });
   };
 
   renderRows[0]=()->{
@@ -131,10 +163,10 @@ final class CinemaScreen {
     filtered.add(e);
    }
    if(filtered.isEmpty()){
-    TextView empty=text(host,all.isEmpty()?"No videos yet. Add a folder to start your Cinema library.":"No videos in this category.",30,false,0xffc1d2e9);
-    lanes.addView(empty,new LinearLayout.LayoutParams(-1,host.uy(180)));
+    TextView empty=text(host,all.isEmpty()?"No videos yet. Add a folder to start your Cinema library.":"No videos in this category.",28,false,0xffc1d2e9);
+    lanes.addView(empty,new LinearLayout.LayoutParams(-1,host.uy(96)));
     TextView add=host.v3Action("+ ADD MEDIA FOLDER",true);
-    lanes.addView(add,new LinearLayout.LayoutParams(host.ux(300),host.uy(77)));
+    lanes.addView(add,new LinearLayout.LayoutParams(host.ux(315),host.uy(66)));
     add.setOnClickListener(v->host.openMediaFolderPicker());
     return;
    }
@@ -149,7 +181,6 @@ final class CinemaScreen {
     if(!pinned.isEmpty())lane(host,lanes,"YOUR WATCHLIST",pinned,select,entries[0]);
     lane(host,lanes,"LOCAL MEDIA LIBRARY",filtered,select,entries[0]);
    }else lane(host,lanes,mode[0]+" VIDEOS",filtered,select,entries[0]);
-   // Preserve controller focus when the media rows refresh.
   };
 
   final TextView[] tabViews=new TextView[labels.length];
@@ -157,35 +188,38 @@ final class CinemaScreen {
   refreshTabs[0]=()->{
    for(int i=0;i<tabViews.length;i++){
     boolean active=labels[i].equals(mode[0]);
-    TextView tabView=tabViews[i];
-    if(tabView!=null){
-     tabView.setTextColor(active?Color.WHITE:0xff9fb3c9);
-     View indicator=(View)tabView.getTag();
-     if(indicator!=null)indicator.setBackgroundColor(active?0xffd5e9ff:Color.TRANSPARENT);
-    }
+    TextView view=tabViews[i];
+    view.setTextColor(active?Color.WHITE:0xff9fb3c9);
+    View line=(View)view.getTag();
+    if(line!=null)line.setBackgroundColor(active?0xffc8b5ff:Color.TRANSPARENT);
    }
   };
   for(int i=0;i<labels.length;i++){
    final String name=labels[i];
-   LinearLayout tabShell=new LinearLayout(host);tabShell.setOrientation(LinearLayout.VERTICAL);
-   tabShell.setGravity(Gravity.CENTER);
-   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(name.equals("CONTINUE")?218:name.equals("WATCHLIST")?220:155),host.uy(66));
-   p.rightMargin=host.ux(10);filters.addView(tabShell,p);
+   LinearLayout tabShell=new LinearLayout(host);
+   tabShell.setOrientation(LinearLayout.VERTICAL);tabShell.setGravity(Gravity.CENTER);
+   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(name.equals("CONTINUE")?215:name.equals("WATCHLIST")?224:166),host.uy(65));
+   p.rightMargin=host.ux(14);filters.addView(tabShell,p);
    TextView control=host.consoleTab(name,i==0);tabViews[i]=control;
    tabShell.addView(control,new LinearLayout.LayoutParams(-1,0,1f));
    View underline=new View(host);control.setTag(underline);
-   underline.setBackgroundColor(i==0?0xffd5e9ff:Color.TRANSPARENT);
-   LinearLayout.LayoutParams up=new LinearLayout.LayoutParams(host.ux(46),host.uy(3));
-   up.bottomMargin=host.uy(5);tabShell.addView(underline,up);
+   underline.setBackgroundColor(i==0?0xffc8b5ff:Color.TRANSPARENT);
+   LinearLayout.LayoutParams up=new LinearLayout.LayoutParams(host.ux(55),host.uy(3));
+   up.bottomMargin=host.uy(4);tabShell.addView(underline,up);
    control.setOnClickListener(v->{
     if(name.equals("FOLDERS")){host.showMediaSources();return;}
-    if(name.equals("SEARCH")){openSearch(host,scene,q->{query[0]=q;mode[0]="LOCAL";refreshTabs[0].run();renderRows[0].run();});return;}
-    mode[0]=name;query[0]="";refreshTabs[0].run();renderRows[0].run();
+    if(name.equals("SEARCH")){
+     openSearch(host,scene,q->{query[0]=q;mode[0]="LOCAL";refreshTabs[0].run();renderRows[0].run();});
+     return;
+    }
+    mode[0]=name;query[0]="";
+    refreshTabs[0].run();renderRows[0].run();
    });
   }
-  appRail.post(()->{if(scene.isAttachedToWindow()&&appRail.getChildCount()>0){
-   View item=appRail.getChildAt(0);if(item!=null)item.requestFocus();
-  }});
+
+  // Focus changes the real content panel; activation still launches/installs apps.
+  mediaApps(host,appRail,appViewport,appHero,appBadge,appTitle,appDescription,
+      appAction,localView,play,lanes);
 
   List<Uri> found=new ArrayList<>();
   Set<String> sources=host.getMediaSources();
@@ -201,94 +235,182 @@ final class CinemaScreen {
    });
   });
  }
- /** Native console media shelf: installed streaming apps launch; missing apps open official Play listings. */
+
  private static final String[][] MEDIA_APPS={
-  {"YouTube","com.google.android.youtube","▶","0xffd92c34"},
-  {"Netflix","com.netflix.mediaclient","N","0xff161616"},
-  {"Prime Video","com.amazon.avod.thirdpartyclient","prime","0xff13749c"},
-  {"Disney+","com.disney.disneyplus","Disney+","0xff163579"},
-  {"FPT Play","com.fptplay.app","FPT","0xffb71924"},
-  {"VieON","com.vieon.on","VieON","0xff205a76"},
-  {"Plex","com.plexapp.android","PLEX","0xff282b33"},
-  {"Local Cinema","","▣","0xff30465e"}
+  {"YouTube","com.google.android.youtube","youtube","youtube.com","0xffc7192c","Official YouTube app"},
+  {"Netflix","com.netflix.mediaclient","netflix","netflix.com","0xff18191e","Watch films and series on Netflix"},
+  {"Prime Video","com.amazon.avod.thirdpartyclient","primevideo","primevideo.com","0xff0a4475","Movies, originals and live entertainment"},
+  {"Disney+","com.disney.disneyplus","disney","disneyplus.com","0xff14254b","Discover Disney+ movies and series"},
+  {"FPT Play","com.fptplay.app","fptplay","fptplay.vn","0xff8a2635","Vietnamese television and entertainment"},
+  {"VieON","com.vieon.on","vieon","vieon.vn","0xff12525c","Vietnamese shows, films and live TV"},
+  {"Local Cinema","","local","postlain.com","0xff283a57","Your personal movies, videos and folders"}
  };
- private static boolean installed(ConsoleHost h,String pkg){
-  if(pkg.isEmpty())return true;
-  if(h.getPackageManager().getLaunchIntentForPackage(pkg)!=null)return true;
-  for(ResolveInfo app:h.apps)if(app.activityInfo!=null&&pkg.equals(app.activityInfo.packageName))return true;
-  return false;
+ private static final WeakHashMap<ConsoleHost,Runnable> APP_REFRESH=new WeakHashMap<>();
+ static void refreshAppStates(ConsoleHost host){
+  Runnable refresh=APP_REFRESH.get(host);
+  if(refresh!=null)refresh.run();
  }
- private static void mediaApps(ConsoleHost h,LinearLayout rail,HorizontalScrollView viewport){
-  for(int i=0;i<MEDIA_APPS.length;i++){
-   String[] app=MEDIA_APPS[i];
-   String name=app[0],pkg=app[1],mark=app[2];
-   boolean ready=installed(h,pkg);
-   LinearLayout column=new LinearLayout(h);column.setOrientation(LinearLayout.VERTICAL);
-   column.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-   column.setFocusable(true);column.setClickable(true);
-   column.setContentDescription(name+(ready?", installed":", install from Google Play"));
-   LinearLayout.LayoutParams col=new LinearLayout.LayoutParams(h.ux(154),-1);
-   col.rightMargin=h.ux(18);rail.addView(column,col);
-   FrameLayout square=new FrameLayout(h);
-   square.setBackground(h.v3Glass((int)Long.decode(app[3]).longValue(),0xff111b2b,0x55687c92,9));
-   square.setClipToOutline(true);
-   column.addView(square,new LinearLayout.LayoutParams(h.ux(125),h.uy(118)));
-   Drawable icon=null;
-   try{if(!pkg.isEmpty())icon=h.getPackageManager().getApplicationIcon(pkg);}catch(Exception ignored){}
-   if(icon!=null){
-    ImageView image=new ImageView(h);image.setImageDrawable(icon);
-    image.setPadding(h.ux(16),h.uy(14),h.ux(16),h.uy(14));
-    image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    square.addView(image,new FrameLayout.LayoutParams(-1,-1));
-   }else{
-    TextView symbol=text(h,mark,mark.length()>4?28:46,true,Color.WHITE);
-    symbol.setGravity(Gravity.CENTER);square.addView(symbol,new FrameLayout.LayoutParams(-1,-1));
+ private static Intent launchIntent(ConsoleHost h,String pkg){
+  if(pkg.isEmpty())return null;
+  Intent launch=h.getPackageManager().getLaunchIntentForPackage(pkg);
+  if(launch!=null)return launch;
+  for(ResolveInfo app:h.apps){
+   if(app.activityInfo!=null&&pkg.equals(app.activityInfo.packageName)){
+    Intent i=new Intent(Intent.ACTION_MAIN);
+    i.addCategory(Intent.CATEGORY_LAUNCHER);
+    i.setClassName(app.activityInfo.packageName,app.activityInfo.name);
+    return i;
    }
-   TextView appName=text(h,name,21,true,0xffe9f1fc);
-   appName.setGravity(Gravity.CENTER);appName.setSingleLine(true);
-   column.addView(appName,new LinearLayout.LayoutParams(-1,h.uy(31)));
-   TextView state=text(h,pkg.isEmpty()?"OPEN":ready?"OPEN":"INSTALL",18,false,
-        ready?0xffa4c4db:0xffa9b5c7);
-   state.setGravity(Gravity.CENTER);column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(22)));
-   column.setOnClickListener(v->{
-    if(pkg.isEmpty()){h.showMediaSources();return;}
-    if(installed(h,pkg)){
-     Intent launch=h.getPackageManager().getLaunchIntentForPackage(pkg);
-     if(launch==null){h.showInfo("APP UNAVAILABLE",name+" is installed but cannot be opened on this device.");return;}
-     try{launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);h.startActivity(launch);}
-     catch(Exception ex){h.showInfo("CANNOT OPEN "+name,"The installed app is not compatible with this device.");}
-    }else{
-     Intent store=new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg));
-     store.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-     try{h.startActivity(store);}catch(ActivityNotFoundException ex){
-      try{h.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+pkg)));}
-      catch(Exception failure){h.showInfo("INSTALL "+name,"Google Play is not available on this device.");}
-     }
-    }
-   });
-   column.setOnFocusChangeListener((v,focus)->{
-    if(focus){
-     h.cue(0);
-     int center=column.getLeft()+column.getWidth()/2;
-     int x=Math.max(0,center-viewport.getWidth()/2);
-     viewport.smoothScrollTo(x,0);
-    }
-    square.setBackground(h.v3Glass(focus?0xff3e607d:(int)Long.decode(app[3]).longValue(),0xff111b2b,
-         focus?0xfff0f7ff:0x55687c92,9));
-    column.animate().cancel();
-    column.animate().scaleX(focus?1.07f:1f).scaleY(focus?1.07f:1f)
-        .setDuration(h.v3MotionEnabled()?190:0).start();
-   });
   }
-  for(int i=0;i<rail.getChildCount();i++){
-   View col=rail.getChildAt(i);col.setId(View.generateViewId());
-  }
-  for(int i=0;i<rail.getChildCount();i++){
-   View col=rail.getChildAt(i);
-   col.setNextFocusLeftId(rail.getChildAt(Math.max(0,i-1)).getId());
-   col.setNextFocusRightId(rail.getChildAt(Math.min(rail.getChildCount()-1,i+1)).getId());
+  return null;
+ }
+ private static boolean installed(ConsoleHost h,String pkg){
+  return pkg.isEmpty()||launchIntent(h,pkg)!=null;
+ }
+ private static void action(ConsoleHost h,String name,String pkg){
+  if(pkg.isEmpty())return;
+  Intent launch=launchIntent(h,pkg);
+  if(launch!=null){
+   try{launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);h.startActivity(launch);}
+   catch(Exception ex){h.showInfo("CANNOT OPEN "+name,"This app cannot be opened on your device.");}
+  }else{
+   Intent store=new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg));
+   store.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+   try{h.startActivity(store);}
+   catch(ActivityNotFoundException ex){
+    try{h.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+pkg)));}
+    catch(Exception fail){h.showInfo("INSTALL "+name,"No compatible app store is available.");}
+   }
   }
  }
+ private static android.graphics.drawable.Drawable appIcon(ConsoleHost h,String pkg){
+  try{return h.getPackageManager().getApplicationIcon(pkg);}catch(Exception ignored){return null;}
+ }
+ private static void loadBrandLogo(ConsoleHost h,ImageView view,String brand,String domain,String pkg){
+  Drawable installedIcon=appIcon(h,pkg);
+  if(installedIcon!=null){view.setImageDrawable(installedIcon);return;}
+  String resource="cinema_logo_"+brand;
+  int res=h.getResources().getIdentifier(resource,"drawable",h.getPackageName());
+  if(res!=0){view.setImageResource(res);return;}
+  // Never replace a missing brand with a fake letter logo. Load its real site
+  // icon from a bounded network request; retain the neutral media glyph offline.
+  view.setImageResource(android.R.drawable.ic_media_play);
+  String url="https://www.google.com/s2/favicons?domain="+domain+"&sz=128";
+  new Thread(()->{
+   HttpURLConnection connection=null;
+   try{
+    connection=(HttpURLConnection)new URL(url).openConnection();
+    connection.setConnectTimeout(3500);connection.setReadTimeout(4000);
+    if(connection.getResponseCode()!=200)return;
+    Bitmap art;
+    try(InputStream in=connection.getInputStream()){art=BitmapFactory.decodeStream(in);}
+    if(art==null)return;
+    h.runOnUiThread(()->{
+     if(view.isAttachedToWindow())view.setImageBitmap(art);
+     else art.recycle();
+    });
+   }catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}
+  },"POSTLAIN-Cinema-Brand").start();
+ }
+ private static void mediaApps(ConsoleHost h,LinearLayout rail,HorizontalScrollView viewport,
+    FrameLayout external,TextView eyebrow,TextView title,TextView description,TextView primary,
+    ScrollView local,TextView localPlay,LinearLayout lanes){
+  final List<TextView> states=new ArrayList<>();
+  final List<String> packages=new ArrayList<>();
+  final String[] chosen={"YouTube"};
+  final Runnable[] selectedAction={null};
+  final Runnable[] refresh={null};
+  refresh[0]=()->{
+   for(int i=0;i<states.size();i++){
+    String pkg=packages.get(i);
+    states.get(i).setText(pkg.isEmpty()?"LOCAL":installed(h,pkg)?"OPEN":"INSTALL");
+   }
+   if(!"Local Cinema".equals(chosen[0])){
+    for(String[] app:MEDIA_APPS)if(app[0].equals(chosen[0])){
+     primary.setText(installed(h,app[1])?"▶  OPEN":"↓  INSTALL");
+    }
+   }
+  };
+  APP_REFRESH.put(h,refresh[0]);
+
+  for(int i=0;i<MEDIA_APPS.length;i++){
+   final String[] app=MEDIA_APPS[i];
+   final String name=app[0],pkg=app[1],brand=app[2];
+   final boolean isLocal=pkg.isEmpty();
+   LinearLayout column=new LinearLayout(h);
+   column.setOrientation(LinearLayout.VERTICAL);column.setGravity(Gravity.CENTER_HORIZONTAL);
+   column.setFocusable(true);column.setClickable(true);
+   column.setContentDescription(name);
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(h.ux(220),-1);
+   cp.rightMargin=h.ux(13);rail.addView(column,cp);
+
+   FrameLayout tile=new FrameLayout(h);
+   tile.setBackground(h.v3Glass((int)Long.decode(app[4]).longValue(),
+       0xff10192c,0x53748da4,15));
+   tile.setClipToOutline(true);
+   LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(h.ux(179),h.uy(181));
+   column.addView(tile,tp);
+   ImageView icon=new ImageView(h);
+   icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+   int pad=isLocal?h.ux(40):h.ux(27);
+   icon.setPadding(pad,pad,pad,pad);
+   tile.addView(icon,new FrameLayout.LayoutParams(-1,-1));
+   if(isLocal){
+    icon.setImageResource(h.getResources().getIdentifier("postlain_master","drawable",h.getPackageName()));
+   }else loadBrandLogo(h,icon,brand,app[3],pkg);
+
+   TextView label=text(h,name,24,true,0xffeaf1ff);
+   label.setGravity(Gravity.CENTER);
+   label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+   column.addView(label,new LinearLayout.LayoutParams(-1,h.uy(34)));
+   TextView state=text(h,isLocal?"LOCAL":installed(h,pkg)?"OPEN":"INSTALL",18,false,0xff8fa5c1);
+   state.setGravity(Gravity.CENTER);
+   column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(23)));
+   states.add(state);packages.add(pkg);
+
+   Runnable perform=()->{
+    if(isLocal){
+     View first=localPlay.isEnabled()?localPlay:h.firstFocusable(lanes);
+     if(first!=null)first.requestFocus();
+    }else action(h,name,pkg);
+   };
+   column.setOnClickListener(v->perform.run());
+   column.setOnFocusChangeListener((v,focused)->{
+    if(focused){
+     h.cue(0);chosen[0]=name;
+     local.setVisibility(isLocal?View.VISIBLE:View.GONE);
+     external.setVisibility(isLocal?View.GONE:View.VISIBLE);
+     if(!isLocal){
+      eyebrow.setText("MEDIA APP");
+      title.setText(name.toUpperCase(Locale.ROOT));
+      description.setText(app[5]);
+      primary.setText(installed(h,pkg)?"▶  OPEN":"↓  INSTALL");
+      primary.setOnClickListener(button->action(h,name,pkg));
+     }
+     int x=Math.max(0,column.getLeft()+column.getWidth()/2-viewport.getWidth()/2);
+     if(h.v3MotionEnabled())viewport.smoothScrollTo(x,0);else viewport.scrollTo(x,0);
+    }
+    tile.setBackground(h.v3Glass(focused?0xff405277:(int)Long.decode(app[4]).longValue(),
+        0xff10192c,focused?0xffdfd3ff:0x53748da4,15));
+    column.setElevation(focused?h.dp(16):0);
+    column.animate().cancel();
+    column.animate().scaleX(focused?1.16f:1f).scaleY(focused?1.16f:1f)
+        .setDuration(h.v3MotionEnabled()?220:0).start();
+   });
+  }
+  for(int i=0;i<rail.getChildCount();i++)rail.getChildAt(i).setId(View.generateViewId());
+  for(int i=0;i<rail.getChildCount();i++){
+   View view=rail.getChildAt(i);
+   view.setNextFocusLeftId(rail.getChildAt(Math.max(0,i-1)).getId());
+   view.setNextFocusRightId(rail.getChildAt(Math.min(rail.getChildCount()-1,i+1)).getId());
+  }
+  rail.post(()->{
+   if(!rail.isAttachedToWindow()||rail.getChildCount()==0)return;
+   rail.getChildAt(0).requestFocus();
+   refresh[0].run();
+  });
+ }
+
  private static void lane(ConsoleHost h,LinearLayout parent,String header,List<CinemaCatalog.Entry> items,
           java.util.function.Consumer<CinemaCatalog.Entry> onFocus,List<CinemaCatalog.Entry> playlist){
   TextView label=text(h,header,29,true,0xffe2eeff);
