@@ -20,6 +20,7 @@ public final class AndroidLinguaController {
     private static final String MEDIA_SUBTITLE="media_subtitle_language";
     private final SharedPreferences preferences;
     private final LinguaRuntime runtime=new LinguaRuntime();
+    private final AndroidLinguaPackUpdater updater;
 
     public AndroidLinguaController(Context context){
         Context app=context.getApplicationContext();
@@ -35,8 +36,18 @@ public final class AndroidLinguaController {
             essentials.put("language.title","Language & Region");
             runtime.register("en",essentials);
         }
+        updater=new AndroidLinguaPackUpdater(app,this,preferences);
+        updater.loadCached();
         resolvePreference();
     }
+
+    /** Installed catalog was authenticated and schema-validated by the package service. */
+    void registerVerified(String tag,Map<String,String> messages){
+        runtime.register(tag,messages);
+        resolvePreference();
+    }
+    public void startRemoteUpdate(){updater.start();}
+    public void shutdown(){updater.shutdown();}
 
     private void load(Context context,String tag){
         try(InputStream in=context.getAssets().open("lingua/"+tag+".json");
@@ -92,8 +103,7 @@ public final class AndroidLinguaController {
         runtime.notifyChanged();
     }
     public void choose(String tag){
-        if(!"en".equals(tag)&&!"vi".equals(tag)&&!"system".equals(tag))
-            throw new IllegalArgumentException("Unsupported shipped language");
+        if(!"system".equals(tag))tag=LinguaRuntime.canonical(tag);
         if(!"system".equals(tag)&&!runtime.hasCatalog(tag))
             throw new IllegalStateException("Missing bundled catalog");
         preferences.edit().putString(KEY,tag).apply();
@@ -110,7 +120,10 @@ public final class AndroidLinguaController {
         if("system".equals(wanted)){
             try{wanted=LinguaRuntime.canonical(Locale.getDefault().toLanguageTag());}
             catch(IllegalArgumentException ignored){wanted="en";}
-        }else if(!"en".equals(wanted)&&!"vi".equals(wanted)){wanted="en";}
+        }else{
+            try{wanted=LinguaRuntime.canonical(wanted);}
+            catch(IllegalArgumentException invalid){wanted="en";}
+        }
         String lang=Locale.forLanguageTag(wanted).getLanguage();
         if(!runtime.hasCatalog(wanted)&&!runtime.hasCatalog(lang))wanted="en";
         runtime.select(wanted);

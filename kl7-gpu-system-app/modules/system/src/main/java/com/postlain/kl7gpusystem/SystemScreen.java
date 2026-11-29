@@ -96,6 +96,7 @@ final class SystemScreen {
                     host.L("language.description"),()->host.chooseInterfaceLanguage("vi"));
             host.v3Option(right,host.L("language.system"),"system".equals(current)?host.L("status.active"):host.L("status.apply"),
                 host.L("language.region.description"),()->host.chooseInterfaceLanguage("system"));
+            host.v3Option(right,host.L("language.all"),host.linguaLocaleTag(),host.L("language.note"),host::showLanguagePicker);
             host.v3Option(right,host.L("language.region"),host.linguaRegionTag(),host.L("language.region.choice"),host::selectRegion);
             host.v3Option(right,host.L("media.audio"),host.linguaAudioPreference(),host.L("language.media.audio_description"),()->{
                 String value=host.linguaAudioPreference();host.chooseMediaAudio("auto".equals(value)?"en":"en".equals(value)?"vi":"auto");

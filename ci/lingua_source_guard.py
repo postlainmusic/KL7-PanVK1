@@ -22,6 +22,11 @@ assert 'lingua.runtime().addListener(' in host
 assert 'regional_locale' in bridge
 assert 'media_audio_language' in bridge
 assert 'media_subtitle_language' in bridge
+assert 'new AndroidLinguaPackUpdater(' in bridge
+assert 'updater.loadCached()' in bridge
+assert 'lingua.startRemoteUpdate()' in host
+assert 'lingua.shutdown()' in host
+assert 'host::showLanguagePicker' in system
 assert 'host::selectRegion' in system
 assert 'host.chooseMediaAudio(' in system
 assert 'host.chooseMediaSubtitle(' in system

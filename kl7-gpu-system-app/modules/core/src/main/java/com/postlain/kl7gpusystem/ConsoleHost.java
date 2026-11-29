@@ -45,6 +45,25 @@ public abstract class ConsoleHost extends Activity {
     String linguaSubtitlePreference(){return lingua==null?"auto":lingua.mediaSubtitle();}
     void chooseMediaAudio(String language){if(lingua!=null)lingua.chooseMediaAudio(language);}
     void chooseMediaSubtitle(String language){if(lingua!=null)lingua.chooseMediaSubtitle(language);}
+    void showLanguagePicker(){
+        if(lingua==null)return;
+        java.util.List<String> tags=lingua.runtime().catalogTags();
+        java.util.ArrayList<String> codes=new java.util.ArrayList<>();
+        java.util.ArrayList<String> names=new java.util.ArrayList<>();
+        codes.add("system");names.add(L("language.system"));
+        java.util.Locale ui=java.util.Locale.forLanguageTag(linguaLocaleTag());
+        for(String tag:tags){
+            codes.add(tag);
+            java.util.Locale candidate=java.util.Locale.forLanguageTag(tag);
+            names.add(candidate.getDisplayName(candidate)+" · "+candidate.getDisplayName(ui));
+        }
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(L("language.interface"))
+            .setSingleChoiceItems(names.toArray(new String[0]),codes.indexOf(interfaceLanguage()),(dialog,index)->{
+                chooseInterfaceLanguage(codes.get(index));dialog.dismiss();
+            })
+            .setNegativeButton(L("ui.cancel"),(dialog,which)->dialog.dismiss()).show();
+    }
     void selectRegion(){
         String[] values={"system","en-US","vi-VN","fr-FR","de-DE","ja-JP","zh-CN","ar-SA","hi-IN"};
         String[] names={L("language.region.system"),"United States","Việt Nam","France","Deutschland","日本","中国","السعودية","भारत"};
@@ -271,6 +290,7 @@ public abstract class ConsoleHost extends Activity {
         super.onCreate(state);
         lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this);
         lingua.runtime().addListener((localeTag,revision)->handler.post(()->onLinguaRevision(localeTag,revision)));
+        lingua.startRemoteUpdate();
         corePro=new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this);
         corePro.start();
         diagnostics.install();
@@ -710,9 +730,10 @@ public abstract class ConsoleHost extends Activity {
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
-    @Override protected void onResume(){super.onResume();if(lingua!=null && lingua.refreshSystemLocale() && stage!=null)showTab(tab);if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(corePro!=null)corePro.stop();
+        if(lingua!=null)lingua.shutdown();
         diagnostics.shutdown();
         firmware.shutdown();
         PostlainUpdater.stop(this);

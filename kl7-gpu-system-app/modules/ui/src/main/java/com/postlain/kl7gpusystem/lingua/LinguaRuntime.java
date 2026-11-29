@@ -45,6 +45,11 @@ public final class LinguaRuntime {
         catalogs.put(tag,Collections.unmodifiableMap(copy));
         changed();
     }
+    public synchronized java.util.List<String> catalogTags(){
+        java.util.ArrayList<String> tags=new java.util.ArrayList<>(catalogs.keySet());
+        java.util.Collections.sort(tags);
+        return java.util.Collections.unmodifiableList(tags);
+    }
     public synchronized boolean hasCatalog(String tag){return catalogs.containsKey(canonical(tag));}
     public synchronized void select(String tag){
         String target=canonical(tag);

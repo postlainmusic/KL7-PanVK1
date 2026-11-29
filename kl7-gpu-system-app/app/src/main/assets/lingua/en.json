@@ -138,5 +138,6 @@
   "language.region.system": "Device region",
   "language.media.audio_description": "Preferred language for local media audio tracks",
   "language.media.subtitle_description": "Preferred language for local media subtitles",
-  "ui.cancel": "Cancel"
+  "ui.cancel": "Cancel",
+  "language.all": "All available languages"
 }

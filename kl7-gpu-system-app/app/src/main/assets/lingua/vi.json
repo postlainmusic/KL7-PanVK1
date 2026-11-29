@@ -138,5 +138,6 @@
   "language.region.system": "Khu vực thiết bị",
   "language.media.audio_description": "Ngôn ngữ ưu tiên cho âm thanh video cục bộ",
   "language.media.subtitle_description": "Ngôn ngữ ưu tiên cho phụ đề video cục bộ",
-  "ui.cancel": "Hủy"
+  "ui.cancel": "Hủy",
+  "language.all": "Tất cả ngôn ngữ khả dụng"
 }
