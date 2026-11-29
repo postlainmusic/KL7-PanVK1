@@ -342,6 +342,20 @@ final class CinemaScreen {
    }
   };
   APP_REFRESH.put(h,refresh[0]);
+  // Recheck installed app states when returning from Play, without rebuilding
+  // the Cinema tab or polling in the background. Unregister on detach.
+  final android.view.ViewTreeObserver.OnWindowFocusChangeListener windowListener=
+      hasFocus->{if(hasFocus&&rail.isAttachedToWindow())refresh[0].run();};
+  rail.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   @Override public void onViewAttachedToWindow(View v){
+    v.getViewTreeObserver().addOnWindowFocusChangeListener(windowListener);
+   }
+   @Override public void onViewDetachedFromWindow(View v){
+    android.view.ViewTreeObserver observer=v.getViewTreeObserver();
+    if(observer.isAlive())observer.removeOnWindowFocusChangeListener(windowListener);
+    APP_REFRESH.remove(h);
+   }
+  });
 
   for(int i=0;i<MEDIA_APPS.length;i++){
    final String[] app=MEDIA_APPS[i];
