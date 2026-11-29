@@ -52,12 +52,12 @@ public final class WelcomeExperience {
         final SilkGlass sky;
         final MetallicMark mark;
         final TextView brand,console,greeting,prompt,warning;
-        final WelcomeSoundscape audio=new WelcomeSoundscape();
+        final WelcomeSoundscape audio;
         final PathInterpolator ease=new PathInterpolator(.22f,1f,.36f,1f);
         Phase phase=Phase.LOGO;
         boolean finished=false;
         Boot(Activity a,Handler h,boolean s,Runnable chime,Runnable done){
-            activity=a;handler=h;sound=s;bootChime=chime;enterHome=done;
+            activity=a;handler=h;sound=s;bootChime=chime;enterHome=done;audio=new WelcomeSoundscape(a);
             scene=new FrameLayout(a);
             scene.setBackgroundColor(0xff02050c);
             sky=new SilkGlass(a);
@@ -113,14 +113,26 @@ public final class WelcomeExperience {
         boolean alive(){return !finished && !activity.isFinishing() && !activity.isDestroyed();}
         void start(){
             activity.setContentView(scene);scene.requestFocus();
-            phase=Phase.WELCOME;
             activity.setVolumeControlStream(AudioManager.STREAM_MUSIC);
-            for(View v:new View[]{mark,brand,console,greeting,prompt})
-                v.animate().alpha(1f).setDuration(950).setInterpolator(ease).start();
-            if(sound){audio.start();audio.confirm();}
+            phase=Phase.WARNING;
+            sky.setAlpha(.22f);
+            warning.animate().alpha(1f).setDuration(450).start();
+            if(sound)audio.start();
+            handler.postDelayed(()->{
+                if(!alive())return;
+                warning.animate().alpha(0f).setDuration(450).start();
+                sky.animate().alpha(1f).setDuration(1100).setInterpolator(ease).start();
+            },2800);
+            handler.postDelayed(()->{
+                if(!alive())return;
+                phase=Phase.WELCOME;
+                for(View v:new View[]{mark,brand,console,greeting,prompt})
+                    v.animate().alpha(1f).setDuration(950).setInterpolator(ease).start();
+                if(sound)audio.confirm();
+            },3300);
         }
         void enter(){
-            if(!alive())return;
+            if(!alive() || phase!=Phase.WELCOME)return;
             finished=true;phase=Phase.LEAVING;
             if(sound){audio.confirm();audio.fadeOut(handler);}
             try{
@@ -228,70 +240,60 @@ public final class WelcomeExperience {
 
     /** Original four-second stereo pad with slow harmonics and independent L/R air. */
     private static final class WelcomeSoundscape {
-        volatile AudioTrack ambient;
+        volatile MediaPlayer ambient;
         volatile boolean stopping=false;
-        final int rate=32000, frames=rate*4;
-        void start(){
-            new Thread(()->{
-                short[] pcm=new short[frames*2];
-                for(int i=0;i<frames;i++){
-                    double t=(double)i/rate;
-                    double breath=.78+.22*Math.cos(2*Math.PI*t/4.0);
-                    double root=Math.sin(2*Math.PI*110*t)*.46
-                        +Math.sin(2*Math.PI*165*t)*.24
-                        +Math.sin(2*Math.PI*220*t)*.12;
-                    double left=breath*(root+.16*Math.sin(2*Math.PI*55*t)+.12*Math.sin(2*Math.PI*330*t));
-                    double right=breath*(root+.16*Math.sin(2*Math.PI*55*t+.24)+.12*Math.sin(2*Math.PI*330*t+1.1));
-                    pcm[i*2]=(short)(Math.max(-1,Math.min(1,left))*8500);
-                    pcm[i*2+1]=(short)(Math.max(-1,Math.min(1,right))*8500);
-                }
-                AudioTrack track=null;
-                try{
-                    track=new AudioTrack.Builder()
-                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                        .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                        .setBufferSizeInBytes(pcm.length*2).setTransferMode(AudioTrack.MODE_STATIC).build();
-                    if(track.getState()!=AudioTrack.STATE_INITIALIZED){track.release();return;}
-                    track.write(pcm,0,pcm.length);
-                    track.setLoopPoints(0,frames,-1);
-                    track.setVolume(.85f);
-                    if(stopping){track.release();return;}
-                    ambient=track;track.play();
-                }catch(RuntimeException e){android.util.Log.e("PostlainWelcome","Ambient playback failed",e);if(track!=null)try{track.release();}catch(Exception ignored){}}
-            },"POSTLAIN-Ambient-Stereo").start();
-        }
-        void confirm(){
-            new Thread(()->{
-                final int sr=32000,n=sr/3;
-                short[] pcm=new short[n*2];
+        final java.util.ArrayList<MediaPlayer> cues=new java.util.ArrayList<>();
+        final Activity activity;
+        WelcomeSoundscape(Activity a){activity=a;}
+        java.io.File render(boolean loop) throws java.io.IOException {
+            int rate=44100, n=rate*(loop?8:2);
+            java.io.File file=new java.io.File(activity.getCacheDir(),loop?"welcome-pad-v5.wav":"welcome-chime-v5.wav");
+            try(java.io.DataOutputStream out=new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(file)))){
+                out.writeBytes("RIFF");le32(out,36+n*4);out.writeBytes("WAVEfmt ");le32(out,16);
+                le16(out,1);le16(out,2);le32(out,rate);le32(out,rate*4);le16(out,4);le16(out,16);
+                out.writeBytes("data");le32(out,n*4);
                 for(int i=0;i<n;i++){
-                    double t=(double)i/sr;
-                    double env=Math.min(1,t*60)*Math.exp(-10*t);
-                    double wave=(Math.sin(2*Math.PI*440*t)*.6+Math.sin(2*Math.PI*659.25*t)*.26);
-                    pcm[i*2]=(short)(wave*env*6500);
-                    pcm[i*2+1]=(short)(wave*env*6000);
+                    double t=(double)i/rate;
+                    double env=loop?.65+.35*Math.cos(2*Math.PI*t/8):Math.min(1,t*12)*Math.exp(-2.5*t)*Math.min(1,(2-t)*8);
+                    for(int ch=0;ch<2;ch++){
+                        double p=ch*.5;
+                        double wave=loop?(.32*Math.sin(2*Math.PI*220*t)+.24*Math.sin(2*Math.PI*330*t+p)+.16*Math.sin(2*Math.PI*440*t)+.10*Math.sin(2*Math.PI*550*t+p)):(.42*Math.sin(2*Math.PI*440*t)+.25*Math.sin(2*Math.PI*660*t+p)+.14*Math.sin(2*Math.PI*880*t));
+                        le16(out,(int)(wave*env*22000));
+                    }
                 }
-                AudioTrack track=null;
-                try{
-                    track=new AudioTrack.Builder()
-                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
-                        .setAudioFormat(new AudioFormat.Builder().setSampleRate(sr).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                        .setBufferSizeInBytes(pcm.length*2).setTransferMode(AudioTrack.MODE_STATIC).build();
-                    track.write(pcm,0,pcm.length);track.play();Thread.sleep(420);
-                }catch(Exception ignored){}finally{if(track!=null)try{track.release();}catch(Exception ignored){}}
-            },"POSTLAIN-Confirm").start();
-        }
-        void fadeOut(Handler handler){
-            for(int i=1;i<=9;i++){
-                final float volume=.85f*(1f-i/9f);
-                handler.postDelayed(()->{AudioTrack t=ambient;if(t!=null)try{t.setVolume(volume);}catch(Exception ignored){}},i*65);
             }
-            handler.postDelayed(this::stopNow,650);
+            return file;
         }
-        void stopNow(){
-            stopping=true;
-            AudioTrack t=ambient;ambient=null;
-            if(t!=null)try{t.stop();t.release();}catch(Exception ignored){}
+        static void le16(java.io.DataOutputStream o,int v)throws java.io.IOException{o.writeByte(v);o.writeByte(v>>8);}
+        static void le32(java.io.DataOutputStream o,int v)throws java.io.IOException{le16(o,v);le16(o,v>>16);}
+        void play(boolean loop){
+            new Thread(()->{
+                try{
+                    java.io.File file=render(loop);
+                    activity.runOnUiThread(()->{
+                        if(stopping)return;
+                        MediaPlayer player=new MediaPlayer();
+                        try{
+                            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                            player.setDataSource(file.getAbsolutePath());
+                            player.setLooping(loop);
+                            player.setVolume(loop?.65f:1f,loop?.65f:1f);
+                            player.setOnErrorListener((mp,w,e)->{android.util.Log.e("PostlainWelcome","MediaPlayer error "+w+"/"+e);return false;});
+                            player.setOnCompletionListener(mp->{if(!loop){cues.remove(mp);mp.release();}});
+                            if(loop)ambient=player;else cues.add(player);
+                            player.setOnPreparedListener(mp->{if(!stopping)mp.start();});
+                            player.prepareAsync();
+                        }catch(Exception e){android.util.Log.e("PostlainWelcome","Audio prepare failed",e);cues.remove(player);if(ambient==player)ambient=null;player.release();}
+                    });
+                }catch(Exception e){android.util.Log.e("PostlainWelcome","WAV generation failed",e);}
+            },"POSTLAIN-WAV").start();
         }
+        void start(){play(true);}
+        void confirm(){play(false);}
+        void fadeOut(Handler h){
+            for(int i=1;i<=9;i++){final float v=.65f*(1-i/9f);h.postDelayed(()->{MediaPlayer m=ambient;if(m!=null)try{m.setVolume(v,v);}catch(Exception ignored){}},i*65);}
+            h.postDelayed(this::stopNow,650);
+        }
+        void stopNow(){stopping=true;MediaPlayer m=ambient;ambient=null;if(m!=null)m.release();for(MediaPlayer c:cues)c.release();cues.clear();}
     }
 }
