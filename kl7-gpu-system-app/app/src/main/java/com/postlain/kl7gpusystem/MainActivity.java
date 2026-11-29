@@ -271,7 +271,7 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams c=new FrameLayout.LayoutParams(ux(120),-1,Gravity.RIGHT|Gravity.TOP);
         c.rightMargin=ux(44);
         bar.addView(clock,c);
-        TextView hints=cinematicText("✕  Select       ○  Back       □  Options       L1 / R1  Tabs",20,false);
+        TextView hints=cinematicText("✥  Navigate       ⓧ  Select       ◯  Back       □  Options       △  Details       L1 / R1  Tabs",21,false);
         hints.setTextColor(0xffafc4d8);hints.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout.LayoutParams hintPos=new FrameLayout.LayoutParams(-1,uy(76),Gravity.BOTTOM);
         hintPos.leftMargin=ux(92);shell.addView(hints,hintPos);homeFooter=hints;
@@ -287,7 +287,7 @@ public final class MainActivity extends Activity {
     
     private void buildNav(){
         nav.removeAllViews();
-        for(String n:new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}){
+        for(String n:new String[]{"HOME","LIBRARY","SYSTEM"}){
             LinearLayout entry=new LinearLayout(this);
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);
@@ -417,7 +417,7 @@ public final class MainActivity extends Activity {
             overlayHost.removeAllViews();quickReturn=null;
         }
         if(!"SYSTEM".equals(name))systemSection="";
-        tab=name;quickOpen=false;buildNav();
+        tab="CINEMA".equals(name)?"HOME":name;quickOpen=false;buildNav();
         if(homeAudio!=null)homeAudio.setAmbient("HOME".equals(name)&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         if(cinemaTicker!=null){handler.removeCallbacks(cinemaTicker);cinemaTicker=null;}
@@ -428,7 +428,6 @@ public final class MainActivity extends Activity {
         stage.setPadding(0,0,0,0);
         if("HOME".equals(name))home();
         else if("LIBRARY".equals(name))library();
-        else if("CINEMA".equals(name))cinema();
         else system();
         overlayHost.setVisibility(View.GONE);
         stage.setAlpha(v3MotionEnabled()?0f:1f);
@@ -524,11 +523,11 @@ public final class MainActivity extends Activity {
         scene.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(this);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{0xe908101b,0x90121c2b,0x0006101e}));
+            new int[]{0xf308101d,0xb8081427,0x0006101e}));
         scene.addView(shade,new FrameLayout.LayoutParams(-1,-1));
         View bottom=new View(this);
         bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-            new int[]{0xe8060c19,0x5f122036,0x000a1020}));
+            new int[]{0xf3060c19,0x60122036,0x000a1020}));
         scene.addView(bottom,new FrameLayout.LayoutParams(-1,-1));
         HomeGlass atmosphere=new HomeGlass(this,v3MotionEnabled(),true);scene.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
 
@@ -635,9 +634,9 @@ public final class MainActivity extends Activity {
                 if(!focused)return;
                 cue(0);selected=game;
                 base.setAccent(ambientColor(iconDrawable));atmosphere.setAccent(ambientColor(iconDrawable));
-                generatedArtwork.setGame(iconDrawable,tint,art.isEmpty()&&gameBanner==null);
+                generatedArtwork.setGame(iconDrawable,tint,false);
                 title.setText(game.loadLabel(getPackageManager()));
-                meta.setText("ANDROID  •  "+(art.isEmpty()&&gameBanner==null?"APPLICATION":"ARTWORK"));
+                meta.setText("ANDROID  ·  "+(isGame(game)?"GAME":"APPLICATION"));
                 if(v3MotionEnabled()){for(int k=0;k<hero.getChildCount();k++){View child=hero.getChildAt(k);child.animate().cancel();child.setAlpha(.25f);child.setTranslationX(-ux(18));child.animate().alpha(1f).translationX(0).setStartDelay(k*40L).setDuration(340).start();}}
                 play.setOnClickListener(v->launch(game));
                 details.setOnClickListener(v->showHomeOptions(game));
@@ -878,7 +877,7 @@ public final class MainActivity extends Activity {
         stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,true);
         ImageView libraryArt=new ImageView(this);libraryArt.setScaleType(ImageView.ScaleType.CENTER_CROP);scene.addView(libraryArt,new FrameLayout.LayoutParams(-1,-1));
-        View libraryShade=new View(this);libraryShade.setBackgroundColor(0xd008101c);scene.addView(libraryShade,new FrameLayout.LayoutParams(-1,-1));
+        View libraryShade=new View(this);libraryShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xe4071020,0xbf0b1425,0x790b1628}));scene.addView(libraryShade,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(ux(92),uy(118),ux(92),uy(94));
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
@@ -938,7 +937,7 @@ public final class MainActivity extends Activity {
             LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);
             cell.setFocusable(true);cell.setFocusableInTouchMode(true);cell.setClickable(true);
             GridLayout.LayoutParams gp=new GridLayout.LayoutParams();
-            gp.width=cellW;gp.height=cardH+uy(52);gp.setMargins(ux(12),uy(12),ux(12),uy(13));
+            gp.width=cellW;gp.height=cardH+uy(35);gp.setMargins(ux(12),uy(12),ux(12),uy(13));
             grid.addView(cell,gp);
             FrameLayout card=new FrameLayout(this);card.setClipChildren(false);
             android.graphics.drawable.Drawable appIcon=game.loadIcon(getPackageManager());
@@ -947,17 +946,29 @@ public final class MainActivity extends Activity {
             cell.addView(card,new LinearLayout.LayoutParams(-1,cardH));
             String art=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
             ImageView image=new ImageView(this);
-            if(art.isEmpty()){
-                image.setImageDrawable(appIcon);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                card.addView(image,new FrameLayout.LayoutParams(cellW/3,cellW/3,Gravity.CENTER));
-            }else{
-                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                card.addView(image,new FrameLayout.LayoutParams(-1,-1));
-                loadCover(image,art,cellW*2,false);
+            // Art is a subtle backdrop. The actual installed application's icon remains visible.
+            if(!art.isEmpty()){
+                ImageView cover=new ImageView(this);
+                cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                card.addView(cover,new FrameLayout.LayoutParams(-1,-1));
+                cover.setAlpha(.42f);
+                loadCover(cover,art,cellW*2,false);
+                View scrim=new View(this);
+                scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0xc7152038,0x65152236,0x9c0c1427}));
+                card.addView(scrim,new FrameLayout.LayoutParams(-1,-1));
             }
-            TextView label=cinematicText(name,26,false);
-            label.setPadding(ux(5),0,ux(3),0);
-            cell.addView(label,new LinearLayout.LayoutParams(-1,uy(50)));
+            image.setImageDrawable(appIcon);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(cellW/3,cellW/3,Gravity.LEFT|Gravity.CENTER_VERTICAL);
+            ip.leftMargin=ux(14);card.addView(image,ip);
+            TextView label=cinematicText(name,25,true);
+            label.setSingleLine(false);label.setMaxLines(2);label.setGravity(Gravity.CENTER_VERTICAL);
+            label.setTextColor(Color.luminance(iconEdgeColor(appIcon))>.42?0xff132033:Color.WHITE);
+            FrameLayout.LayoutParams titlePos=new FrameLayout.LayoutParams(cellW*5/9,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            titlePos.rightMargin=ux(14);card.addView(label,titlePos);
+            TextView platform=cinematicText(isGame(game)?"Android game":"Android app",17,false);
+            platform.setTextColor(0xff9cb5ce);
+            cell.addView(platform,new LinearLayout.LayoutParams(-1,uy(35)));
             cell.setOnClickListener(v->{selected=game;showGameDetails(game);});
             cell.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
             cell.setOnFocusChangeListener((v,focus)->{
