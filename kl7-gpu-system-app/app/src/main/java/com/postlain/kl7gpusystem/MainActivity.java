@@ -354,6 +354,15 @@ public final class MainActivity extends Activity {
     private void showTab(String name){
         if(!name.equals(tab))cue(1);
         tab=name;quickOpen=false;buildNav();
+        for(int i=0;i<stage.getChildCount();i++){
+            View child=stage.getChildAt(i);
+            if(child instanceof FrameLayout){
+                FrameLayout frame=(FrameLayout)child;
+                for(int j=0;j<frame.getChildCount();j++){
+                    View v=frame.getChildAt(j);if(v instanceof GlassMotionView)((GlassMotionView)v).stop();
+                }
+            }
+        }
         stage.removeAllViews();
         stage.setPadding(0,0,0,0);
         if("HOME".equals(name))home();
