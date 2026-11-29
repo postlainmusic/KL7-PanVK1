@@ -223,7 +223,16 @@ final class CinemaYouTube {
     }
     if(key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){showControls();return false;}
    }else{
-    if(keyboardLayer!=null&&(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_DPAD_CENTER)){
+    if(key==KeyEvent.KEYCODE_BUTTON_A){
+     View focused=host.getCurrentFocus();
+     if(focused instanceof WebView){
+      focused.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_ENTER));
+      focused.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_ENTER));
+      return true;
+     }
+     if(focused!=null&&focused.isClickable()){focused.performClick();return true;}
+    }
+    if(keyboardLayer!=null&&key==KeyEvent.KEYCODE_DPAD_CENTER){
      View focused=host.getCurrentFocus();if(focused!=null&&focused.isClickable())return focused.performClick();
     }
     if(key==KeyEvent.KEYCODE_BUTTON_X){showKeyboard();return true;}
