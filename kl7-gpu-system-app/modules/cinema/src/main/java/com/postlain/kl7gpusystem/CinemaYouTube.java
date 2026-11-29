@@ -242,7 +242,14 @@ final class CinemaYouTube {
   void search(){
    String query=search.getText().toString().trim();
    if(query.isEmpty()){showKeyboard();return;}
-   host.getSharedPreferences("postlain_cinema",0).edit().putString("youtube_last_query",query).apply();
+   android.content.SharedPreferences prefs=host.getSharedPreferences("postlain_cinema",0);
+   java.util.LinkedHashSet<String> known=new java.util.LinkedHashSet<>();
+   known.add(query);
+   for(String old:prefs.getString("youtube_search_history","").split("\n")){
+    if(!old.isEmpty()&&known.size()<12)known.add(old);
+   }
+   prefs.edit().putString("youtube_last_query",query)
+      .putString("youtube_search_history",android.text.TextUtils.join("\n",known)).apply();
    explore(query);
   }
   void explore(String query){
@@ -413,6 +420,28 @@ final class CinemaYouTube {
    panel.addView(prompt,new LinearLayout.LayoutParams(-1,host.uy(56)));
    TextView typed=label(search.getText().toString(),29,false,0xffc7dbf1);
    panel.addView(typed,new LinearLayout.LayoutParams(-1,host.uy(56)));
+   LinearLayout suggestions=new LinearLayout(host);
+   suggestions.setOrientation(LinearLayout.HORIZONTAL);
+   panel.addView(suggestions,new LinearLayout.LayoutParams(-1,host.uy(64)));
+   Runnable refreshSuggestions=()->{
+    suggestions.removeAllViews();
+    String prefix=search.getText().toString().trim().toLowerCase(Locale.ROOT);
+    java.util.LinkedHashSet<String> candidates=new java.util.LinkedHashSet<>();
+    for(String previous:host.getSharedPreferences("postlain_cinema",0)
+        .getString("youtube_search_history","").split("\n"))if(!previous.isEmpty())candidates.add(previous);
+    for(String sample:new String[]{"Music videos","Gaming","Live concert","Chill lo-fi","Shorts",
+       "Documentary 4K","Ambient music","Music playlist"})candidates.add(sample);
+    int count=0;
+    for(String suggestion:candidates){
+     if(!prefix.isEmpty()&&!suggestion.toLowerCase(Locale.ROOT).startsWith(prefix))continue;
+     if(count++>=3)break;
+     TextView chip=action(suggestion,false);
+     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,host.uy(51),1);
+     lp.rightMargin=host.ux(9);suggestions.addView(chip,lp);
+     chip.setOnClickListener(v->{search.setText(suggestion);typed.setText(suggestion);});
+    }
+   };
+   refreshSuggestions.run();
    String[] rows={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
    final TextView[] first={null};
    for(String keys:rows){
@@ -423,7 +452,7 @@ final class CinemaYouTube {
      LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,host.uy(62),1);
      kp.rightMargin=host.ux(6);line.addView(key,kp);
      if(first[0]==null)first[0]=key;
-     key.setOnClickListener(v->{search.append(String.valueOf(c));typed.setText(search.getText());});
+     key.setOnClickListener(v->{search.append(String.valueOf(c));typed.setText(search.getText());refreshSuggestions.run();});
     }
    }
    LinearLayout special=new LinearLayout(host);special.setGravity(Gravity.CENTER);
@@ -439,14 +468,14 @@ final class CinemaYouTube {
      else if(command.equals("CLEAR"))search.setText("");
      else if(command.equals("SEARCH")){page.removeView(veil);keyboardLayer=null;search();}
      else {page.removeView(veil);keyboardLayer=null;}
-     typed.setText(search.getText());
+     typed.setText(search.getText());refreshSuggestions.run();
     });
    }
    String last=host.getSharedPreferences("postlain_cinema",0).getString("youtube_last_query","");
    if(!last.isEmpty()){
     TextView hint=action("RECENT SEARCH: "+last,false);
     panel.addView(hint,new LinearLayout.LayoutParams(-1,host.uy(58)));
-    hint.setOnClickListener(v->{search.setText(last);typed.setText(last);});
+    hint.setOnClickListener(v->{search.setText(last);typed.setText(last);refreshSuggestions.run();});
    }
    veil.setFocusableInTouchMode(true);
    veil.setOnKeyListener((v,key,event)->{
@@ -475,6 +504,10 @@ final class CinemaYouTube {
    playerLayer.setBackgroundColor(Color.BLACK);
    page.addView(playerLayer,new FrameLayout.LayoutParams(-1,-1));
    web=new WebView(host);configureWebView(web);
+   web.setOnTouchListener((v,event)->{
+    if(event.getAction()==android.view.MotionEvent.ACTION_DOWN)showControls();
+    return false;
+   });
    web.addJavascriptInterface(new PlayerBridge(this),"AndroidPlayer");
    web.setWebViewClient(new WebViewClient());
    FrameLayout.LayoutParams playerParams=new FrameLayout.LayoutParams(-1,-1);
