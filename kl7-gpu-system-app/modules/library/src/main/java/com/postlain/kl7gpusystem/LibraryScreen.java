@@ -39,9 +39,11 @@ final class LibraryScreen {
         LinearLayout controls=new LinearLayout(host);controls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams filters=new LinearLayout.LayoutParams(-1,host.uy(105));
         filters.bottomMargin=host.uy(21);page.addView(controls,filters);
-        TextView all=host.v3Action("All games",false),recent=host.v3Action("Recent",false);
-        TextView searchButton=host.v3Action("Search",false),add=host.v3Action("+ Add game",true);
-        TextView remove=host.v3Action("− Remove",false);
+        TextView all=host.consoleTab("ALL GAMES","NAME".equals(host.filter));
+        TextView recent=host.consoleTab("RECENT","RECENT".equals(host.filter));
+        TextView searchButton=host.consoleTab("SEARCH",!host.search.isEmpty());
+        TextView add=host.v3Action("+ ADD GAME",true);
+        TextView remove=host.consoleTab("REMOVE",false);
         TextView[] actions={all,recent,searchButton,add,remove};
         int[] widths={210,190,196,255,220};
         remove.setOnClickListener(v->{if(host.selected!=null&&host.selectedPackages.contains(host.selected.activityInfo.packageName))host.showGameDetails(host.selected);else host.showInfo("Remove game","Select a game first.");});
