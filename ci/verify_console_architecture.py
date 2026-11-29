@@ -189,3 +189,28 @@ assert "smallestScreenSize|screenLayout" in manifest
 assert "if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}" in player
 assert "org.videolan.libvlc.Media" in fallback
 print("POSTLAIN CINEMA V3 native workspace, YouTube metadata, Local engine and shell: PASS")
+
+# POSTLAIN DIAGNOSTICS V1: app-only remote probes, no embedded GitHub credential.
+diag=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
+sys=(r/"modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
+gateway=(r.parent/"services/diagnostics-worker/src/index.js").read_text()
+assert "new DiagnosticsAgent(this)" in h and "diagnostics.install()" in h
+assert "diagnostics.resume()" in h and "diagnostics.pause()" in h
+assert "diagnostics.shutdown()" in h and "diagnostics.touch(event)" in h
+assert "diagnostics.key(event)" in h and "diagnostics.tab(name)" in h
+assert "Remote diagnostics" in sys and "Pairing ID" in sys
+assert "Thread.setDefaultUncaughtExceptionHandler" in diag
+assert "pending_crash" in diag and "pending_result" in diag
+assert "SecureRandom" in diag and "UUID.randomUUID" in diag
+assert "https://postlain-diagnostics.postlain-music.workers.dev" in diag
+assert "GITHUB_TOKEN" not in diag and "github.com/repos" not in diag
+assert "case \"SNAPSHOT\"" in diag and "case \"SCENARIO\"" in diag
+assert "case \"KEY\"" in diag and "keyCode(String key)" in diag
+assert "X-Postlain-Device" in diag and "Authorization" in diag
+assert "GITHUB_TOKEN" in gateway and "STATE" in gateway
+assert "/v1/enroll" in gateway and "/v1/commands" in gateway
+assert "/v1/result" in gateway and "/v1/report" in gateway
+assert 'c.user?.login===OWNER' in gateway
+assert 'issue.user?.login!==OWNER' in gateway
+assert "eval(" not in diag and "Runtime.getRuntime().exec(" not in diag
+print("POSTLAIN DIAGNOSTICS V1 authenticated two-way app inspection: PASS")
