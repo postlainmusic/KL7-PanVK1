@@ -86,7 +86,7 @@ final class HomeCardRenderer {
   card.setFocusable(true);card.setFocusableInTouchMode(true);card.setClickable(true);
   card.setContentDescription(game.loadLabel(h.getPackageManager()));
   GradientDrawable surface=new GradientDrawable();
-  surface.setColor(edge);surface.setCornerRadius(h.ux(30));card.setBackground(surface);
+  surface.setColor(edge);surface.setCornerRadius(h.ux(24));card.setBackground(surface);
   card.addView(new GlassSurface(h,edge,accent),new FrameLayout.LayoutParams(-1,-1));
   if(hasArt){
    ImageView cover=new ImageView(h);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -94,7 +94,7 @@ final class HomeCardRenderer {
    card.addView(cover,new FrameLayout.LayoutParams(-1,-1));
    View veil=new View(h);
    veil.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-    new int[]{0x10091024,0x42111b38,0xa60b1125}));
+    new int[]{0x06ffffff,0x00000000,0x3a08142b}));
    card.addView(veil,new FrameLayout.LayoutParams(-1,-1));
   }
   // Visual-only content: genuine game artwork takes precedence; labels live in the hero.

@@ -71,9 +71,9 @@ final class GameHub {
             if(hero!=null)hero.animate().cancel();
             if(rail!=null)rail.animate().cancel();
             // Hub expands below. Keep the carousel composed instead of cutting cards in half.
-            if(hero!=null)hero.animate().alpha(.38f).translationY(-h.uy(64))
+            if(hero!=null)hero.animate().alpha(.55f).translationY(-h.uy(64))
                     .setDuration(motion?370:0).setInterpolator(EASE).start();
-            if(rail!=null)rail.animate().alpha(.30f).translationY(-h.uy(85))
+            if(rail!=null)rail.animate().alpha(.78f).translationY(-h.uy(85))
                     .setDuration(motion?460:0).setInterpolator(EASE).start();
         }
 
@@ -149,6 +149,7 @@ final class GameHub {
         hub.setTranslationY(h.uy(190));hub.setAlpha(0f);
         hub.animate().alpha(1f).translationY(0).setDuration(motion?470:0)
                 .setInterpolator(EASE).start();
+        if(h.homeFooter!=null){h.homeFooter.animate().cancel();h.homeFooter.setAlpha(1f);}
         cards[0].requestFocus();
     }
 

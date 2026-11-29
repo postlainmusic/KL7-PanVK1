@@ -96,3 +96,11 @@ assert "TextView title=h.cinematicText(game.loadLabel" not in card
 assert "HomeArtworkCache.decode" in home_screen
 assert "FrameLayout hub=new FrameLayout" in hub
 print("POSTLAIN clean-artwork Home and integrated Game Hub: PASS")
+
+# Hub exit invariants: state reset is synchronous and prompts sit above overlays.
+assert "homeRail.setAlpha(1f)" in home_screen
+assert "host.overlayHost.setAlpha(1f)" in home_screen
+assert "homeFooter.bringToFront()" in h
+assert "railTail=host.ux(120)" in home_screen
+assert "rail.setPadding(railStart,host.uy(62),railTail" in home_screen
+print("POSTLAIN Hub exit and rail boundary state: PASS")

@@ -267,6 +267,8 @@ public abstract class ConsoleHost extends Activity {
         overlayHost=new FrameLayout(this);
         shell.addView(overlayHost,new FrameLayout.LayoutParams(-1,-1));
         overlayHost.setVisibility(View.GONE);
+        // Keep controller prompts above modal-style Hub overlays.
+        homeFooter.bringToFront();
         setContentView(shell);
         immersive();
     }

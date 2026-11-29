@@ -72,10 +72,12 @@ final class HomeScreen {
         rail.setClipChildren(false);rail.setClipToPadding(false);
         final int railStart=host.ux(104);
         final int step=host.ux(490);
-        rail.setPadding(railStart,host.uy(62),host.ux(1100),host.uy(58));
+        final int railTail=host.ux(120);
+        rail.setPadding(railStart,host.uy(62),railTail,host.uy(58));
         // 75% of the last tile may be occupied by a peek; reserve 25% as an affordance.
         final int[] activeIndex={0},scrollOffset={0};
         final int[] visibleCount={1};
+        final boolean[] railReady={false};
         final Runnable[] updateOffset={null};
         scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
         HomeCardRenderer.Tile[] tiles=new HomeCardRenderer.Tile[games.size()];
@@ -97,7 +99,7 @@ final class HomeScreen {
             card.setOnFocusChangeListener((view,focused)->{
                 if(!focused)return;
                 activeIndex[0]=index;
-                if(updateOffset[0]!=null)updateOffset[0].run();
+                if(railReady[0]&&updateOffset[0]!=null)updateOffset[0].run();
                 host.cue(0);host.selected=game;play.setNextFocusDownId(card.getId());
                 ambient.setGame(icon,tint,false);
                 int hue=HomeColorEngine.accent(tint);
@@ -133,7 +135,7 @@ final class HomeScreen {
         activeIndex[0]=selectedIndex;
         updateOffset[0]=()->{
             // Full tiles are safe. A partial peek is never counted as visible.
-            int viewport=Math.max(1,scroll.getWidth()-railStart);
+            int viewport=Math.max(1,scroll.getWidth()-railStart-railTail);
             visibleCount[0]=Math.max(1,viewport/step);
             int maxOffset=Math.max(0,tiles.length-visibleCount[0]);
             int index=activeIndex[0];
@@ -152,7 +154,7 @@ final class HomeScreen {
         scroll.setOnFocusChangeListener((v,focused)->{});
         play.setNextFocusDownId(tiles[selectedIndex].card.getId());
         scroll.post(()->{
-            updateOffset[0].run();
+            railReady[0]=true;
             tiles[selectedIndex].card.requestFocus();
             updateOffset[0].run();
         });
@@ -203,12 +205,12 @@ final class HomeScreen {
         if(!host.quickOpen)return;
         View homeHero=host.stage==null?null:host.stage.findViewWithTag("postlain-home-hero");
         View homeRail=host.stage==null?null:host.stage.findViewWithTag("postlain-home-rail");
-        long restore=host.v3MotionEnabled()?350:0;
-        if(homeHero!=null){homeHero.animate().cancel();homeHero.animate().alpha(1f).translationY(0)
-                .setDuration(restore).start();}
-        if(homeRail!=null){homeRail.animate().cancel();homeRail.animate().translationY(0)
-                .setDuration(restore).start();}
-        host.overlayHost.removeAllViews();host.overlayHost.setVisibility(View.GONE);host.quickOpen=false;
+        if(homeHero!=null){homeHero.animate().cancel();homeHero.setAlpha(1f);homeHero.setTranslationY(0f);}
+        if(homeRail!=null){homeRail.animate().cancel();homeRail.setAlpha(1f);homeRail.setTranslationY(0f);}
+        host.overlayHost.animate().cancel();
+        host.overlayHost.removeAllViews();host.overlayHost.setAlpha(1f);
+        host.overlayHost.setVisibility(View.GONE);host.quickOpen=false;
+        if(host.homeFooter!=null){host.homeFooter.animate().cancel();host.homeFooter.setAlpha(1f);host.homeFooter.setTranslationY(0f);}
         host.stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         host.nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if(host.quickReturn!=null&&host.quickReturn.isAttachedToWindow())host.quickReturn.requestFocus();
