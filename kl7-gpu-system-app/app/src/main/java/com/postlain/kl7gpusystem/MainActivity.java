@@ -1196,7 +1196,19 @@ public final class MainActivity extends Activity {
         quickItem(options,"Close",this::toggleQuick);
         options.getChildAt(1).requestFocus();
     }
-    private void quickItem(LinearLayout p,String label,Runnable action){TextView t=text(label,11,TEXT,true);t.setPadding(dp(12),0,dp(12),0);t.setBackground(shape(Color.rgb(14,27,43),Color.rgb(31,52,75),3));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(8);p.addView(t,lp);t.setFocusable(true);t.setOnClickListener(v->action.run());}
+    private void quickItem(LinearLayout parent,String label,Runnable action){
+        TextView item=cinematicText(label,28,false);
+        item.setPadding(ux(23),0,ux(12),0);
+        item.setBackground(v3Glass(0x224e6a84,0x1b14253b,0,11));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(86));lp.bottomMargin=uy(10);
+        parent.addView(item,lp);item.setFocusable(true);item.setClickable(true);
+        item.setOnClickListener(v->{cue(1);action.run();});
+        item.setOnFocusChangeListener((v,focused)->{
+            if(focused)cue(0);
+            item.setBackground(v3Glass(focused?0x9d748eaa:0x224e6a84,0x1b14253b,
+                focused?0xffc5e3ff:0,11));
+        });
+    }
 
     @Override public boolean onKeyDown(int key,KeyEvent e){
         if(stage==null || getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))return super.onKeyDown(key,e);
