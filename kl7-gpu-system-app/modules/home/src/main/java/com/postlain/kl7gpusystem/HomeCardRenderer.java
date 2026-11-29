@@ -20,7 +20,7 @@ final class HomeCardRenderer {
    ring.animate().scaleX(focused?1.12f:1f).scaleY(focused?1.12f:1f)
       .translationY(focused?-h.uy(5):0).setDuration(duration).start();
    glow.animate().cancel();glow.animate().alpha(focused?1f:0f).setDuration(duration).start();
-   reflection.animate().cancel();reflection.animate().alpha(focused?.72f:.18f).setDuration(duration).start();
+   reflection.animate().cancel();reflection.animate().alpha(focused?.52f:0f).setDuration(duration).start();
    slot.setTranslationZ(focused?h.ux(32):0);
    card.animate().cancel();
    card.animate().scaleX(focused?1.12f:1f).scaleY(focused?1.12f:1f)
@@ -44,7 +44,7 @@ final class HomeCardRenderer {
    // Controlled localized color bloom: glass has a light source, not a flat gradient.
    int bloom=Color.argb(35,Color.red(accent),Color.green(accent),Color.blue(accent));
    p.setShader(new RadialGradient(w*.72f,hh*1.04f,w*.78f,
-       new int[]{bloom,0x20000000,0x00000000},null,Shader.TileMode.CLAMP));
+       new int[]{bloom,0x08000000,0x00000000},null,Shader.TileMode.CLAMP));
    c.drawRect(0,0,w,hh,p);p.setShader(null);
    p.setShader(new LinearGradient(0,0,0,hh,new int[]{0x2affffff,0x05ffffff,0x00ffffff,0x0cffffff},
        new float[]{0,.24f,.72f,1},Shader.TileMode.CLAMP));
@@ -69,7 +69,7 @@ final class HomeCardRenderer {
    }
   };
   FrameLayout.LayoutParams refl=new FrameLayout.LayoutParams(width+h.ux(56),h.uy(125),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-  refl.bottomMargin=-h.uy(37);slot.addView(reflection,refl);reflection.setAlpha(.18f);
+  refl.bottomMargin=-h.uy(37);slot.addView(reflection,refl);reflection.setAlpha(0f);
   View glow=new View(h){
    final Paint p=new Paint(3);
    @Override protected void onDraw(Canvas c){
@@ -85,8 +85,10 @@ final class HomeCardRenderer {
   FrameLayout card=new FrameLayout(h);card.setClipToOutline(true);card.setClipChildren(true);
   card.setFocusable(true);card.setFocusableInTouchMode(true);card.setClickable(true);
   card.setContentDescription(game.loadLabel(h.getPackageManager()));
+  // A single rounded surface draws the card; no second flat rectangular fill behind it.
   GradientDrawable surface=new GradientDrawable();
-  surface.setColor(edge);surface.setCornerRadius(h.ux(24));card.setBackground(surface);
+  surface.setColor(android.graphics.Color.TRANSPARENT);surface.setCornerRadius(h.ux(24));
+  card.setBackground(surface);
   card.addView(new GlassSurface(h,edge,accent),new FrameLayout.LayoutParams(-1,-1));
   if(hasArt){
    ImageView cover=new ImageView(h);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);

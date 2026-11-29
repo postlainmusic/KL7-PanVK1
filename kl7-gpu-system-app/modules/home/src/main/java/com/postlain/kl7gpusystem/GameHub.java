@@ -60,7 +60,8 @@ final class GameHub {
         if(h.quickOpen)h.closeHomeOverlay();
         h.selected=app;
         h.openHomeOverlay();
-        h.overlayHost.removeAllViews(); // No dimming dialog; keep POSTLAIN backdrop visible.
+        h.overlayHost.removeAllViews(); // Full-width console overlay, never a centered modal.
+        h.overlayHost.setClipChildren(false);h.overlayHost.setClipToPadding(false);
         glassSnapshot=FrostedGlass.capture(h.mainBackground);
         int accent=h.iconEdgeColor(app.loadIcon(h.getPackageManager()));
         final boolean motion=h.v3MotionEnabled();
@@ -73,58 +74,59 @@ final class GameHub {
             // Hub expands below. Keep the carousel composed instead of cutting cards in half.
             if(hero!=null)hero.animate().alpha(.55f).translationY(-h.uy(64))
                     .setDuration(motion?370:0).setInterpolator(EASE).start();
-            if(rail!=null)rail.animate().alpha(.78f).translationY(-h.uy(85))
+            if(rail!=null)rail.animate().alpha(.92f).translationY(-h.uy(85))
                     .setDuration(motion?460:0).setInterpolator(EASE).start();
         }
 
         FrameLayout hub=new FrameLayout(h);
         hub.setTag(HUB);hub.setClipChildren(false);
         hub.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x00060c18,0xb3091425,0xf4070e1d}));
-        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-1,h.uy(605),Gravity.BOTTOM);
+            new int[]{0x08060c18,0xe5091425,0xfc070e1d}));
+        FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-1,h.uy(690),Gravity.BOTTOM);
+        hp.leftMargin=0;hp.rightMargin=0;
         h.overlayHost.addView(hub,hp);
-        // Restrict translucent treatment to the panel; retain full-resolution backdrop.
-        FrostedGlass.attach(hub,glassSnapshot);
+        // Full-bleed Hub, never place a downscaled 384x216 blurred rectangle over the whole screen.
+        hub.setClipToOutline(false);
 
         TextView section=txt(h,"GAME HUB  /  "+(h.isGame(app)?"GAME":"APPLICATION"),21,true,0xffc0dcfb);
         section.setLetterSpacing(.21f);
-        place(hub,section,h.ux(116),h.uy(32),h.ux(1100),h.uy(38));
+        place(hub,section,h.ux(50),h.uy(46),h.ux(1100),h.uy(38));
 
         ImageView icon=new ImageView(h);
         icon.setImageDrawable(app.loadIcon(h.getPackageManager()));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         icon.setBackground(new GlassSurface(h,accent,false,false));
         icon.setPadding(h.ux(12),h.uy(12),h.ux(12),h.uy(12));
-        place(hub,icon,h.ux(116),h.uy(91),h.ux(98),h.uy(98));
+        place(hub,icon,h.ux(50),h.uy(106),h.ux(98),h.uy(98));
 
         TextView name=txt(h,app.loadLabel(h.getPackageManager()).toString(),50,true,Color.WHITE);
-        place(hub,name,h.ux(238),h.uy(88),h.ux(1010),h.uy(72));
+        place(hub,name,h.ux(176),h.uy(103),h.ux(1010),h.uy(72));
 
         long last=h.getPreferences(h.MODE_PRIVATE)
                 .getLong("played_"+app.activityInfo.packageName,0L);
         String recent=last==0?"NOT YET OPENED THROUGH POSTLAIN":
                 "LAST OPENED  "+new SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(new Date(last));
         TextView details=txt(h,(h.isGame(app)?"ANDROID GAME":"ANDROID APPLICATION")+"     ·     "+recent,23,false,0xffc2d4e9);
-        place(hub,details,h.ux(240),h.uy(157),h.ux(1090),h.uy(42));
+        place(hub,details,h.ux(178),h.uy(171),h.ux(1090),h.uy(42));
 
         TextView launch=headerButton(h,"▶  PLAY",true,accent);
         launch.setTag("postlain-hub-header");
-        place(hub,launch,h.ux(1470),h.uy(107),h.ux(200),h.uy(74));
+        place(hub,launch,h.ux(1500),h.uy(121),h.ux(200),h.uy(74));
         launch.setOnClickListener(v->{h.closeHomeOverlay();h.launch(app);});
 
         TextView options=headerButton(h,"•••",false,accent);
         options.setTag("postlain-hub-header");
-        place(hub,options,h.ux(1690),h.uy(107),h.ux(94),h.uy(74));
+        place(hub,options,h.ux(1720),h.uy(121),h.ux(94),h.uy(74));
         options.setOnClickListener(v->showOptions(h,app));
         launch.setNextFocusRightId(options.getId());options.setNextFocusLeftId(launch.getId());
 
         View separator=new View(h);
         separator.setBackgroundColor(0x3daac9ee);
-        place(hub,separator,h.ux(116),h.uy(214),h.ux(1668),Math.max(1,h.uy(1)));
+        place(hub,separator,h.ux(50),h.uy(230),h.ux(1820),Math.max(1,h.uy(1)));
 
         LinearLayout strip=new LinearLayout(h);strip.setOrientation(LinearLayout.HORIZONTAL);
         strip.setClipChildren(false);strip.setClipToPadding(false);
-        place(hub,strip,h.ux(104),h.uy(246),h.ux(1700),h.uy(231));
+        place(hub,strip,h.ux(50),h.uy(263),h.ux(1820),h.uy(231));
         View[] cards=new View[4];
         cards[0]=card(h,strip,1.55f,"PLAY","Launch application",0,accent,true,()->
                 {h.closeHomeOverlay();h.launch(app);});
@@ -143,13 +145,14 @@ final class GameHub {
         launch.setNextFocusDownId(cards[0].getId());
         options.setNextFocusDownId(cards[3].getId());
 
-        TextView help=txt(h,"◀ ▶  Navigate       ✕  Select / Enter       ↑  Quick actions       ◯  Back       □  Options",
-                22,false,0xffd4e3f4);
-        place(hub,help,h.ux(116),h.uy(529),h.ux(1680),h.uy(42));
+        // One controller prompt bar only: the persistent shell footer owns it.
+        if(h.homeFooter instanceof TextView){
+            ((TextView)h.homeFooter).setText("◀ ▶  Navigate       ✕  Select / Enter       ↑  Quick actions       ◯  Back       □  Options");
+        }
         hub.setTranslationY(h.uy(190));hub.setAlpha(0f);
         hub.animate().alpha(1f).translationY(0).setDuration(motion?470:0)
                 .setInterpolator(EASE).start();
-        if(h.homeFooter!=null){h.homeFooter.animate().cancel();h.homeFooter.setAlpha(1f);}
+        if(h.homeFooter!=null){h.homeFooter.animate().cancel();h.homeFooter.setAlpha(1f);h.homeFooter.bringToFront();}
         cards[0].requestFocus();
     }
 

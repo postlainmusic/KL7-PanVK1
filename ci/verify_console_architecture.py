@@ -104,3 +104,12 @@ assert "homeFooter.bringToFront()" in h
 assert "railTail=host.ux(120)" in home_screen
 assert "rail.setPadding(railStart,host.uy(62),railTail" in home_screen
 print("POSTLAIN Hub exit and rail boundary state: PASS")
+
+# Full-bleed Hub and a single, crisp persistent controller bar.
+assert 'new FrameLayout.LayoutParams(-1,h.uy(690),Gravity.BOTTOM)' in hub
+assert 'FrostedGlass.attach(hub,glassSnapshot)' not in hub
+assert 'TextView help=txt(h,' not in hub
+assert 'homeFooter).setText' in hub
+assert 'homeFooter).setText' in home_screen
+assert 'reflection.setAlpha(0f)' in card
+print("POSTLAIN full-width Hub and one-footer contract: PASS")

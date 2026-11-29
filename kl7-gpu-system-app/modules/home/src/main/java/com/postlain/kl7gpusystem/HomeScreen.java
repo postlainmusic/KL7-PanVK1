@@ -210,7 +210,10 @@ final class HomeScreen {
         host.overlayHost.animate().cancel();
         host.overlayHost.removeAllViews();host.overlayHost.setAlpha(1f);
         host.overlayHost.setVisibility(View.GONE);host.quickOpen=false;
-        if(host.homeFooter!=null){host.homeFooter.animate().cancel();host.homeFooter.setAlpha(1f);host.homeFooter.setTranslationY(0f);}
+        if(host.homeFooter!=null){
+            host.homeFooter.animate().cancel();host.homeFooter.setAlpha(1f);host.homeFooter.setTranslationY(0f);
+            if(host.homeFooter instanceof TextView)((TextView)host.homeFooter).setText("✥  Navigate       ⓧ  Select       ◯  Back       □  Options       △  Details       L1 / R1  Tabs");
+        }
         host.stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         host.nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if(host.quickReturn!=null&&host.quickReturn.isAttachedToWindow())host.quickReturn.requestFocus();
