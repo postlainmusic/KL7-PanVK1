@@ -98,7 +98,7 @@ final class SystemScreen {
             host.v3Option(right,"POSTLAIN version",PostlainUpdater.version(host),
                 "Build "+PostlainUpdater.code(host)+" · Development",()->
                     host.showInfo("POSTLAIN VERSION",PostlainUpdater.version(host)+" · build "+PostlainUpdater.code(host)));
-            host.v3Option(right,"Storage folder",PostlainStorage.root(host)==null?"SET UP":"CONNECTED",
+            host.v3Option(right,"Storage folder",PostlainStorage.ready(host)?"CONNECTED":"SET UP",
                 PostlainStorage.status(host),()->PostlainStorage.request(host));
             host.v3Option(right,"Automatic updates",PostlainUpdater.enabled(host)?"ON":"OFF",
                 "Checks verified POSTLAIN releases at startup",()->{

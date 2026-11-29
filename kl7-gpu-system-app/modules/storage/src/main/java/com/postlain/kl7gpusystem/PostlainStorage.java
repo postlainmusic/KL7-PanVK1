@@ -13,6 +13,7 @@ public final class PostlainStorage {
    DocumentFile f=DocumentFile.fromTreeUri(c,uri);return f!=null&&f.isDirectory()&&f.canWrite()?f:null;
   }catch(Exception e){return null;}
  }
+ public static boolean ready(Context c){return root(c)!=null;}
  public static String status(Context c){return root(c)==null?"Not connected":"POSTLAIN_LAUNCHER · connected";}
  public static void ensure(Context c){DocumentFile f=root(c);if(f==null)return;for(String sub:CHILDREN)if(f.findFile(sub)==null)f.createDirectory(sub);}
  public static DocumentFile folder(Context c,String name){boolean ok=false;for(String s:CHILDREN)if(s.equals(name))ok=true;
