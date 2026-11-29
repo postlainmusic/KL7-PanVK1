@@ -7,7 +7,7 @@ import android.view.*;
 import android.view.animation.PathInterpolator;
 import android.widget.*;
 import android.media.*;
-import java.util.Random;
+
 
 /** Single-user cold start. All artwork is procedural; the master P is shared with Home. */
 public final class WelcomeExperience {
@@ -69,19 +69,37 @@ public final class WelcomeExperience {
         }
     }
     private static final class Atmosphere extends View {
-        final Paint p=new Paint(3);final long start=android.os.SystemClock.uptimeMillis();boolean running=true;
+        final Paint p=new Paint(3);
+        final long start=android.os.SystemClock.uptimeMillis();
+        boolean running=true;
+        final Path edge=new Path(),glass=new Path();
         Atmosphere(Activity a){super(a);}
         @Override protected void onDraw(Canvas c){
-            float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float t=(android.os.SystemClock.uptimeMillis()-start)/1000f;
-            p.setShader(new RadialGradient(w*.62f,h*.58f,w*.72f,new int[]{0xff20365c,0xff101d35,0xff03060d},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
-            for(int i=0;i<4;i++){
-                float y=h*(.12f+i*.25f), drift=(float)Math.sin(t*.23+i)*h*.035f;
-                Path edge=new Path();edge.moveTo(-w*.1f,y+h*.14f+drift);edge.cubicTo(w*.22f,y-h*.36f,w*.58f,y+h*.36f,w*1.1f,y-h*.19f+drift);
-                Path glass=new Path(edge);glass.lineTo(w*1.1f,y+h*.10f);glass.cubicTo(w*.58f,y+h*.51f,w*.22f,y-h*.15f,-w*.1f,y+h*.32f);glass.close();
-                p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,y-h*.3f,w*.7f,y+h*.3f,new int[]{0x0039518b,0x425d8ed0,0x526a50ba,0x00222e52},null,Shader.TileMode.CLAMP));c.drawPath(glass,p);p.setShader(null);
-                p.setStyle(Paint.Style.STROKE);for(int j=7;j>=1;j--){p.setStrokeWidth(h*.0025f*j);p.setColor(Color.argb(j==1?180:9,150,183,255));c.drawPath(edge,p);}p.setStyle(Paint.Style.FILL);
-            }
-            if(running&&isAttachedToWindow())postInvalidateDelayed(33);
+            float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+            float t=(android.os.SystemClock.uptimeMillis()-start)/1000f;
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new RadialGradient(w*.52f,h*.48f,w*.72f,new int[]{0xff142238,0xff0b1525,0xff040810},null,Shader.TileMode.CLAMP));
+            c.drawRect(0,0,w,h,p);p.setShader(null);
+            ribbon(c,w,h,t,.13f,-.30f,.30f,-.25f,0);
+            ribbon(c,w,h,t,.77f,.10f,.32f,-.26f,1);
+            ribbon(c,w,h,t,.84f,-.16f,.17f,-.04f,2);
+            ribbon(c,w,h,t,1.05f,.15f,-.08f,-.30f,3);
+            if(running&&isAttachedToWindow())postInvalidateOnAnimation();
+        }
+        void ribbon(Canvas c,float w,float h,float t,float y,float a,float b,float end,int i){
+            float drift=(float)Math.sin(t*.17+i*1.7)*.025f;
+            float flex=(float)Math.sin(t*.11+i)*.045f;
+            float y0=h*(y+drift),y1=h*(y+a+flex),y2=h*(y+b-flex),y3=h*(y+end+drift);
+            edge.reset();edge.moveTo(-w*.08f,y0);edge.cubicTo(w*.28f,y1,w*.67f,y2,w*1.08f,y3);
+            glass.set(edge);glass.lineTo(w*1.08f,y3+h*.16f);glass.cubicTo(w*.67f,y2+h*.22f,w*.28f,y1+h*.09f,-w*.08f,y0+h*.14f);glass.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0,y0-h*.16f,w*.45f,y0+h*.28f,new int[]{0x005a81ce,0x385f8ad4,0x24654bba,0x00142342},null,Shader.TileMode.CLAMP));c.drawPath(glass,p);p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);
+            for(int j=12;j>=1;j--){p.setStrokeWidth(h*.004f*j);p.setColor(Color.argb(j==1?100:3,104,143,235));c.drawPath(edge,p);}
+            p.setStrokeWidth(Math.max(1,h*.0014f));
+            p.setShader(new LinearGradient(0,0,w,0,new int[]{0x005b8fcf,0x707aa9ed,0xe8dceaff,0xc6b69bff,0x006a8ccc},null,Shader.TileMode.CLAMP));c.drawPath(edge,p);p.setShader(null);
+            if(i>0){c.save();c.translate(0,h*.13f);p.setStrokeWidth(h*.018f);p.setColor(0x0c779ce8);c.drawPath(edge,p);c.restore();}
+            p.setStyle(Paint.Style.FILL);
         }
     }
 }
