@@ -131,6 +131,7 @@ public final class MainActivity extends Activity {
     }
 
     private void immersive(){
+        if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams p=getWindow().getAttributes();p.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(p); }
         getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|
@@ -177,7 +178,7 @@ public final class MainActivity extends Activity {
         WelcomeExperience.show(this,handler,
             getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true),
             this::playStartupSound,
-            ()->{buildConsole();showTab("HOME");});
+            ()->{buildConsole();showTab("HOME");shell.setAlpha(0f);shell.animate().alpha(1f).setDuration(600).start();});
     }
 
     private final class SegmentedSpinner extends View{
@@ -230,7 +231,7 @@ public final class MainActivity extends Activity {
     
     private void buildNav(){
         nav.removeAllViews();
-        for(String n:new String[]{"HOME","LIBRARY","SYSTEM"}){
+        for(String n:new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}){
             LinearLayout entry=new LinearLayout(this);
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);
@@ -332,6 +333,7 @@ public final class MainActivity extends Activity {
         stage.setPadding(0,0,0,0);
         if("HOME".equals(name))home();
         else if("LIBRARY".equals(name))library();
+        else if("CINEMA".equals(name))cinema();
         else system();
         overlayHost.setVisibility(View.GONE);
     }
@@ -366,8 +368,7 @@ public final class MainActivity extends Activity {
         }
         b.recycle();
         int base=n==0?0xff354c64:Color.rgb((int)(r/n),(int)(g/n),(int)(bl/n));
-        int dark=Color.rgb((int)(Color.red(base)*.48f),(int)(Color.green(base)*.48f),(int)(Color.blue(base)*.48f));
-        return v3Glass(base,dark,focused?0xffe1edff:0x337e9ebc,8);
+        return shape(base,focused?0xffe1edff:0,8);
     }
     private void home(){
         List<ResolveInfo> games=selectedApps();
@@ -376,7 +377,7 @@ public final class MainActivity extends Activity {
         v3GlassBackdrop(scene,false);
         ImageView artBackdrop=new ImageView(this);
         artBackdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        artBackdrop.setImageResource(R.drawable.postlain_v3_hero);
+        artBackdrop.setImageDrawable(null);
         artBackdrop.setAlpha(.78f);
         scene.addView(artBackdrop,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(this);
@@ -400,10 +401,10 @@ public final class MainActivity extends Activity {
         content.addView(hero,heroPos);
         TextView line=text("FEATURED EXPERIENCE",10,0xffbdd4e8,true);
         line.setLetterSpacing(.20f);
-        hero.addView(line);
+        line.setVisibility(View.GONE);
         TextView title=text(games.isEmpty()?"YOUR GAME WORLD":"",30,Color.WHITE,true);
         title.setMaxLines(2);
-        title.setLetterSpacing(.10f);
+        title.setLetterSpacing(.02f);title.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
         title.setShadowLayer(dp(10),0,dp(2),0xff07101b);
         LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);
         titleLp.topMargin=dp(13);
@@ -440,7 +441,7 @@ public final class MainActivity extends Activity {
         bottomArea.addView(labelRow);
         TextView sectionTitle=text("YOUR GAMES",12,0xffeef3fb,true);
         sectionTitle.setLetterSpacing(.13f);
-        labelRow.addView(sectionTitle,new LinearLayout.LayoutParams(0,dp(26),1));
+        sectionTitle.setVisibility(View.INVISIBLE);labelRow.addView(sectionTitle,new LinearLayout.LayoutParams(0,dp(26),1));
         TextView all=text("ALL GAMES  ›",11,0xffc5def5,false);
         all.setPadding(dp(9),0,dp(9),0);all.setFocusable(true);
         labelRow.addView(all);
@@ -481,12 +482,12 @@ public final class MainActivity extends Activity {
             View dim=new View(this);
             dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                     new int[]{0xe0081120,0x00081120}));
-            tile.addView(dim,new FrameLayout.LayoutParams(-1,-1));
+            if(!uri.isEmpty())tile.addView(dim,new FrameLayout.LayoutParams(-1,-1));
             TextView name=text(gameName,12,Color.WHITE,true);
             name.setMaxLines(2);name.setShadowLayer(dp(4),0,dp(1),Color.BLACK);
             FrameLayout.LayoutParams label=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
             label.leftMargin=dp(11);label.rightMargin=dp(8);label.bottomMargin=dp(9);
-            tile.addView(name,label);
+            if(!uri.isEmpty())tile.addView(name,label);
             LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(cardW,cardH);
             layout.rightMargin=dp(9);
             rail.addView(tile,layout);
@@ -510,7 +511,7 @@ public final class MainActivity extends Activity {
                 if(!focus)return;
                 cue(0);
                 selected=game;
-                title.setText(gameName.toUpperCase(Locale.ROOT));
+                title.setText(gameName);
                 subtitle.setText("Installed on this device");
                 play.setOnClickListener(w->launch(game));
                 details.setOnClickListener(w->showGameDetails(game));
@@ -524,7 +525,7 @@ public final class MainActivity extends Activity {
                 scroll.post(()->scroll.smoothScrollTo(Math.max(0,tile.getLeft()-dp(14)),0));
             });
             tile.setFocusableInTouchMode(true);
-            tile.setOnClickListener(v->{cue(1);tile.requestFocus();});
+            tile.setOnClickListener(v->{cue(1);tile.requestFocus();if(selected==game)showGameDetails(game);});
             tile.setOnLongClickListener(v->{selected=game;chooseHeroArtwork();return true;});
             if(first==null||previous.equals(pkg))first=tile;
         }
@@ -973,11 +974,9 @@ public final class MainActivity extends Activity {
         String[] labels={"90%  COMPACT","100%  STANDARD","110%  LARGE"};
         float[] values={.9f,1f,1.1f};float current=getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f);
         int checked=Math.abs(current-.9f)<.01f?0:(Math.abs(current-1.1f)<.01f?2:1);
-        new android.app.AlertDialog.Builder(this).setTitle("INTERFACE SCALE")
-            .setSingleChoiceItems(labels,checked,(dialog,which)->{
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();
-                dialog.dismiss();systemSection="DISPLAY";showTab("SYSTEM");
-            }).setNegativeButton("CANCEL",null).show();
+        LinearLayout choices=new LinearLayout(this);choices.setOrientation(LinearLayout.VERTICAL);
+        android.app.Dialog dialog=panel("Interface scale",choices);
+        for(int i=0;i<labels.length;i++){final int which=i;settingRow(choices,labels[i],i==checked?"Selected":"",()->{getSharedPreferences(PREFS,MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();dialog.dismiss();systemSection="";showTab("SYSTEM");});}dialog.show();
     }
     private void settingRow(LinearLayout parent,String heading,String detail,Runnable action){
         LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(18),dp(13),dp(18),dp(13));
@@ -985,7 +984,7 @@ public final class MainActivity extends Activity {
         TextView h=text(heading,11,TEXT,true);h.setLetterSpacing(.12f);row.addView(h);
         TextView d=text(detail,9,MUTED,false);d.setPadding(0,dp(5),0,0);row.addView(d);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);parent.addView(row,lp);
-        row.setOnClickListener(v->action.run());row.setOnFocusChangeListener((v,focused)->v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5)));
+        row.setOnClickListener(v->{cue(1);action.run();});row.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5));});
     }
     private void showInfo(String title,String message){
         ScrollView scroll=new ScrollView(this);scroll.addView(text(message,14,TEXT,false));panel(title,scroll).show();
@@ -1111,6 +1110,8 @@ public final class MainActivity extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         if(event.getAction()==KeyEvent.ACTION_DOWN){
             int k=event.getKeyCode();
+            if(event.getRepeatCount()==0 && (k==KeyEvent.KEYCODE_BUTTON_L1||k==KeyEvent.KEYCODE_BUTTON_R1)){String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};int i=java.util.Arrays.asList(tabs).indexOf(tab);cue(1);showTab(tabs[(i+(k==KeyEvent.KEYCODE_BUTTON_R1?1:3))%4]);return true;}
+            if(k==KeyEvent.KEYCODE_BUTTON_B){cue(2);onBackPressed();return true;}
             if(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT||k==KeyEvent.KEYCODE_DPAD_UP||k==KeyEvent.KEYCODE_DPAD_DOWN){
                 View focused=getCurrentFocus();if(stage!=null && focused==null){stage.requestFocus();return true;}
             }
