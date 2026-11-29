@@ -25,7 +25,7 @@ final class PostlainUpdateDialog {
  final TextView title,detail,status,primary,secondary;
  final ProgressBar bar;
  final float scale;
- private PostlainUpdateDialog(Activity a,int current,int latest) {
+ private PostlainUpdateDialog(Activity a,int current,int latest,String versionName,String changelog,boolean mandatory) {
   activity=a;
   DisplayMetrics m=a.getResources().getDisplayMetrics();
   scale=Math.min(m.widthPixels/1920f,m.heightPixels/1080f);
@@ -48,7 +48,7 @@ final class PostlainUpdateDialog {
   title=label("Update available",59,Color.WHITE,true);
   LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,px(107));
   tp.topMargin=px(6);body.addView(title,tp);
-  detail=label("A new version of POSTLAIN Console is ready.",31,0xffbecae2,false);
+  detail=label("Version "+versionName+(mandatory?"  ·  Important update":""),31,0xffbecae2,false);
   detail.setMaxLines(2);detail.setSingleLine(false);
   body.addView(detail,new LinearLayout.LayoutParams(-1,px(76)));
   View divider=new View(a);
@@ -58,7 +58,7 @@ final class PostlainUpdateDialog {
   TextView versions=label("CURRENT  "+current+"      •      NEW BUILD  "+latest,27,0xff9cafce,false);
   versions.setLetterSpacing(.08f);
   body.addView(versions,new LinearLayout.LayoutParams(-1,px(58)));
-  status=label("✓  Verified release metadata and SHA-256 checksum",27,0xffa9c9ef,false);
+  status=label(changelog.isEmpty()?"New POSTLAIN Console version available":changelog,27,0xffa9c9ef,false);
   status.setSingleLine(false);status.setMaxLines(3);
   body.addView(status,new LinearLayout.LayoutParams(-1,px(77)));
   bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
@@ -104,9 +104,9 @@ final class PostlainUpdateDialog {
      view.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f).setDuration(160).start());
   return v;
  }
- static PostlainUpdateDialog show(Activity a,int current,int latest,java.util.function.Consumer<PostlainUpdateDialog> onDownload) {
+ static PostlainUpdateDialog show(Activity a,int current,int latest,String versionName,String changelog,boolean mandatory,java.util.function.Consumer<PostlainUpdateDialog> onDownload) {
   if(a.isFinishing()||a.isDestroyed())return null;
-  PostlainUpdateDialog ui=new PostlainUpdateDialog(a,current,latest);
+  PostlainUpdateDialog ui=new PostlainUpdateDialog(a,current,latest,versionName,changelog,mandatory);
   ui.primary.setOnClickListener(v->{
    ui.primary.setOnClickListener(null);ui.secondary.setText("CLOSE");
    ui.setState("Downloading update","Preparing secure download…",true);

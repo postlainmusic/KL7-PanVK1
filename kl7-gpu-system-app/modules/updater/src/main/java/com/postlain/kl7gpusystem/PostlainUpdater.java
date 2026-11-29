@@ -3,7 +3,9 @@ import android.app.*;import android.content.*;import android.content.pm.*;import
 import java.io.*;import java.net.*;import java.security.*;import java.util.Locale;import java.util.concurrent.*;import java.util.regex.*;import org.json.*;
 /** Signed GitHub Release updater. Downloaded APK stays in private scoped storage until confirmed installed. */
 public final class PostlainUpdater {
- private static final String API="https://api.github.com/repos/postlainmusic/KL7-PanVK1/releases/tags/console-dev";
+ private static final String API="https://github.com/postlainmusic/KL7-PanVK1/releases/download/console-dev/latest.json";
+ private static final long CHECK_INTERVAL_MS=4L*60*60*1000;
+ private static final String KEY_CHECKED_AT="checked_at";
  private static final String ORIGIN="https://github.com/postlainmusic/KL7-PanVK1/releases/download/";
  private static final ExecutorService IO=Executors.newSingleThreadExecutor();private static final Handler MAIN=new Handler(Looper.getMainLooper());
  private static final String PREF="postlain_ota";private static volatile boolean busy;
@@ -38,27 +40,24 @@ public final class PostlainUpdater {
  private static String text(String link)throws Exception{try(InputStream in=fetch(link);ByteArrayOutputStream out=new ByteArrayOutputStream()){
   byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>512*1024)throw new IOException("Metadata oversized");}return out.toString("UTF-8");}}
  public static void check(Activity a,boolean manual){
+  long now=System.currentTimeMillis();
+  if(!manual&&now-pref(a).getLong(KEY_CHECKED_AT,0L)<CHECK_INTERVAL_MS)return;
   if(busy){if(manual)show(a,"Already checking updates");return;}busy=true;
-  IO.execute(()->{try{JSONObject rel=new JSONObject(text(API));
-   Matcher m=Pattern.compile("POSTLAIN_VERSION_CODE=(\\d+)").matcher(rel.optString("body",""));
-   if(!m.find())throw new IOException("Missing version data");int latest=Integer.parseInt(m.group(1));
+  IO.execute(()->{try{
+   JSONObject manifest=new JSONObject(text(API));
+   int latest=manifest.getInt("versionCode");
+   String versionName=manifest.getString("versionName");
+   String link=manifest.getString("apkUrl");
+   String sha=manifest.getString("sha256").toLowerCase(Locale.ROOT);
+   String changelog=manifest.optString("changelog","");
+   boolean mandatory=manifest.optBoolean("mandatory",false);
+   if(latest<=0||versionName.isEmpty()||!sha.matches("[a-f0-9]{64}")||
+       !link.equals(ORIGIN+"console-dev/POSTLAIN-Console.apk"))throw new SecurityException("Invalid OTA manifest");
+   pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()).apply();
    if(latest<=code(a)){if(manual)show(a,"You have the latest POSTLAIN");return;}
-   String apk=null,sum=null;JSONArray assets=rel.getJSONArray("assets");
-   for(int i=0;i<assets.length();i++){JSONObject x=assets.getJSONObject(i);String n=x.optString("name");
-    if(n.equals("POSTLAIN-Console.apk"))apk=x.optString("browser_download_url");
-    if(n.equals("POSTLAIN-Console.apk.sha256"))sum=x.optString("browser_download_url");
-   }
-   if(apk==null||sum==null||!apk.startsWith(ORIGIN)||!sum.startsWith(ORIGIN))throw new SecurityException("Untrusted release");
-   String hash=text(sum).trim().split("\\s+")[0].toLowerCase(Locale.ROOT);
-   if(!hash.matches("[a-f0-9]{64}"))throw new IOException("Invalid checksum");
-   final String link=apk,sha=hash;
    MAIN.post(()->{if(a.isDestroyed()||a.isFinishing())return;
-    if(!manual&&enabled(a)){
-     // Automatic download is safe; Android still requires user approval to install.
-     download(a,latest,link,sha,null);
-    }else{
-     PostlainUpdateDialog.show(a,code(a),latest,ui->download(a,latest,link,sha,ui));
-    }
+    PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
+      ui->download(a,latest,link,sha,ui));
    });
   }catch(Exception e){if(manual)show(a,"Update check failed: "+e.getMessage());}finally{busy=false;}});
  }

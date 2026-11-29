@@ -78,3 +78,13 @@ assert "tile.slot.getLeft()+tile.slot.getWidth()/2" not in home_screen
 assert "download(a,latest,link,sha,null)" in updater
 assert "if(ui!=null)" in updater
 print("POSTLAIN edge-push navigation and verified auto-download: PASS")
+
+# Single builder emits manifest, and Android updater reads its secure release asset.
+assert 'latest.json' in workflow
+assert 'versionCode' in workflow and 'sha256' in workflow
+assert 'console-dev/latest.json' in updater
+assert 'CHECK_INTERVAL_MS' in updater
+assert 'PostlainUpdateDialog.show' in updater
+assert 'PostlainUpdater.check(this,false)' in h
+assert 'new AlertDialog.Builder' not in updater
+print("POSTLAIN JSON release manifest and OTA cooldown: PASS")
