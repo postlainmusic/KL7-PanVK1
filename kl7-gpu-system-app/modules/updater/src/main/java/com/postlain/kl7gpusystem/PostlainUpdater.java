@@ -15,8 +15,7 @@ public final class PostlainUpdater {
  private static volatile boolean outsideLauncher=false;
  private static volatile boolean ready=false;
  private static final Runnable LOOP=new Runnable(){public void run(){Activity activity=activeActivity;
-  if(activity!=null&&foreground&&enabled(activity))check(activity,false);
-  MAIN.postDelayed(this,CHECK_INTERVAL_MS);
+  if(activity!=null&&foreground&&enabled(activity)){check(activity,false);MAIN.postDelayed(this,CHECK_INTERVAL_MS);}
  }};
  private static Activity activeActivity;
  private static final String KEY_CHECKED_AT="checked_at";
