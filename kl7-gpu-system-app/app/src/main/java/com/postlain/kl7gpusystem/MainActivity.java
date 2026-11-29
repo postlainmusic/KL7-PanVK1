@@ -182,23 +182,38 @@ public final class MainActivity extends Activity {
 
     // Original synthesized startup signature. No copyrighted console audio is used.
     private void playStartupSound(){
+        // Original stereo boot chime with warm chord, stereo air and decaying tail.
         new Thread(()->{
-            final int rate=44100, frames=rate*2/3;
-            short[] pcm=new short[frames];
+            final int rate=32000,frames=Math.round(rate*1.45f);
+            short[] pcm=new short[frames*2];
             for(int i=0;i<frames;i++){
-                double t=(double)i/rate, fade=Math.min(1,t*18)*Math.max(0,1-t/0.67);
-                double f=180+520*t;
-                double wave=Math.sin(2*Math.PI*f*t)*0.48+Math.sin(2*Math.PI*(f*1.5)*t)*0.16+Math.sin(2*Math.PI*82*t)*0.22;
-                pcm[i]=(short)(wave*fade*5000);
+                double t=(double)i/rate;
+                double env=Math.min(1,t*17)*Math.exp(-2.7*t);
+                double chord=Math.sin(2*Math.PI*146.83*t)*.36
+                    +Math.sin(2*Math.PI*220*t)*.33
+                    +Math.sin(2*Math.PI*293.66*t)*.23
+                    +Math.sin(2*Math.PI*440*t)*.09;
+                double shine=Math.sin(2*Math.PI*(650+180*t)*t)*.07*Math.exp(-8*t);
+                pcm[2*i]=(short)((chord+shine)*env*10500);
+                pcm[2*i+1]=(short)((chord+shine*.8+Math.sin(2*Math.PI*329.63*t+.3)*.09)*env*9500);
             }
+            AudioTrack track=null;
             try{
-                AudioTrack track=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                track=new AudioTrack.Builder().setAudioAttributes(
+                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
                     .setBufferSizeInBytes(pcm.length*2).setTransferMode(AudioTrack.MODE_STATIC).build();
-                track.write(pcm,0,pcm.length);track.play();Thread.sleep(720);track.release();
-            }catch(Exception ignored){}
-        },"POSTLAIN-Startup-Audio").start();
+                track.write(pcm,0,pcm.length);
+                track.play();Thread.sleep(1540);
+            }catch(Exception ignored){}finally{
+                if(track!=null)try{track.release();}catch(Exception ignored){}
+            }
+        },"POSTLAIN-Boot-Chime").start();
     }
+
     private void showWelcome(){
         WelcomeExperience.show(this,handler,
             getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true),
@@ -649,6 +664,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        WelcomeExperience.cancel();
         handler.removeCallbacksAndMessages(null);
         if(sounds!=null)sounds.release();
         artworkWorker.shutdownNow();
@@ -1388,6 +1404,7 @@ public final class MainActivity extends Activity {
         return null;
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(WelcomeExperience.handleKey(event))return true;
         if(event.getAction()==KeyEvent.ACTION_DOWN && !getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
             int key=event.getKeyCode();
             if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT
