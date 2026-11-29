@@ -64,7 +64,7 @@ final class CinemaPlayer {
   final ConsoleHost host;
   final ExoPlayer player;
   final FrameLayout page,osd;
-  FrameLayout settingsOverlay;
+  FrameLayout settingsOverlay,audioOverlay;
   final PlayerView output;
   final ImageView ambient,seekPoster;
   final TextView heading,info,clock,playButton,aspectButton,speedButton,repeatButton,subtitleButton,previewTime;
@@ -264,6 +264,7 @@ final class CinemaPlayer {
    host.handler.removeCallbacks(refreshAmbient);
    if(vlc!=null){page.removeView(vlc.surface);vlc.close();vlc=null;}
    if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}
+   if(audioOverlay!=null){page.removeView(audioOverlay);audioOverlay=null;}
    output.setPlayer(null);player.release();
    if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);
    host.mainBackground.setVisibility(View.VISIBLE);
@@ -378,7 +379,7 @@ final class CinemaPlayer {
    }
    if(available.isEmpty()){info.setText("No selectable audio tracks");return;}
    FrameLayout veil=new FrameLayout(host);veil.setBackgroundColor(0xc509101a);
-   page.addView(veil,new FrameLayout.LayoutParams(-1,-1));
+   page.addView(veil,new FrameLayout.LayoutParams(-1,-1));audioOverlay=veil;
    LinearLayout panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
    panel.setPadding(host.ux(32),host.uy(24),host.ux(32),host.uy(28));
    panel.setBackground(host.v3Glass(0xff192a3f,0xff0c1727,0xff687e95,18));
@@ -394,7 +395,7 @@ final class CinemaPlayer {
     lp.bottomMargin=host.uy(7);panel.addView(item,lp);
     item.setOnClickListener(v->{
      player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().addOverride(selection).build());
-     page.removeView(veil);showControls();
+     page.removeView(veil);audioOverlay=null;showControls();
     });
    }
    TextView cancel=button("◯  CLOSE",false);
@@ -426,16 +427,16 @@ final class CinemaPlayer {
   void showControls(){
    if(closed)return;controls=true;osd.animate().cancel();
    osd.setVisibility(View.VISIBLE);osd.animate().alpha(1f).setDuration(180).start();
-   host.handler.removeCallbacks(hide);if(settingsOverlay==null)host.handler.postDelayed(hide,3500);
+   host.handler.removeCallbacks(hide);if(settingsOverlay==null&&audioOverlay==null)host.handler.postDelayed(hide,3500);
   }
   void hideControls(){
-   if(closed||dragging||settingsOverlay!=null)return;
+   if(closed||dragging||settingsOverlay!=null||audioOverlay!=null)return;
    controls=false;
    osd.animate().alpha(0f).setDuration(240).withEndAction(()->{if(!controls&&!closed)osd.setVisibility(View.GONE);}).start();
   }
   boolean key(int key){
    if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_DEL){
-    if(settingsOverlay!=null){dismissSettings();return true;}if(controls){hideControls();return true;}exit();return true;
+    if(settingsOverlay!=null){dismissSettings();return true;}if(audioOverlay!=null){page.removeView(audioOverlay);audioOverlay=null;showControls();return true;}if(controls){hideControls();return true;}exit();return true;
    }
    if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)return true;
    if(key==KeyEvent.KEYCODE_BUTTON_L2){seek(-30000);return true;}
