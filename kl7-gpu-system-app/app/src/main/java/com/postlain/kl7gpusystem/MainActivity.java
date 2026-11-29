@@ -1146,6 +1146,9 @@ public final class MainActivity extends Activity {
 
     @Override public boolean onKeyDown(int key,KeyEvent e){
         if(stage==null || getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))return super.onKeyDown(key,e);
+        if(cinemaVideo!=null && (key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_BACK)){
+            cinemaVideo.stopPlayback();cinemaVideo=null;showTab("CINEMA");return true;
+        }
         if(key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK)cue(2);
         if((key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK) && !quickOpen && "SYSTEM".equals(tab) && !systemSection.isEmpty()){systemSection="";showTab("SYSTEM");return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_B && quickOpen){toggleQuick();return true;}
