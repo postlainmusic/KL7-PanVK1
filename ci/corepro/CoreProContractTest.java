@@ -1,6 +1,9 @@
 import com.postlain.kl7gpusystem.corepro.CoreProCapabilities;
 import com.postlain.kl7gpusystem.corepro.CoreProEventBus;
 import com.postlain.kl7gpusystem.corepro.CoreProSupervisor;
+import com.postlain.kl7gpusystem.corepro.CoreProSessionState;
+import com.postlain.kl7gpusystem.corepro.CoreProResourcePolicy;
+import com.postlain.kl7gpusystem.corepro.CoreProUpdatePolicy;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
