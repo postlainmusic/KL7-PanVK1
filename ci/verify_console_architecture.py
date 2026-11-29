@@ -51,6 +51,10 @@ assert "tag_name:" in workflow and "console-dev" in workflow
 assert "APP_VERSION_NAME" in workflow
 updater=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdater.java").read_text()
 assert "MessageDigest" in updater and "PackageInstaller" in updater
+transfer=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainDownloadSession.java").read_text()
+assert "Range" in transfer and "Content-Range" in transfer
+assert "checksum(part)" in transfer and "MAX_ATTEMPTS" in transfer
+assert "scheduleAutoResume" in updater and "RETRY_SCHEDULED" in updater
 assert "REQUEST_INSTALL_PACKAGES" in (r/"app/src/main/AndroidManifest.xml").read_text()
 hub=(r/"modules/home/src/main/java/com/postlain/kl7gpusystem/GameHub.java").read_text()
 assert "boolean compact" in hub and "FrostedGlass.attach" in hub
@@ -65,7 +69,7 @@ assert "new ConsoleStatusIcons(this)" in h
 assert (r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").is_file()
 assert "PostlainUpdateDialog.show" in updater
 assert "new AlertDialog.Builder" not in updater
-assert "SHA-256 mismatch" in updater
+assert "APK checksum mismatch" in transfer
 print("POSTLAIN HOME REBORN design-lock checks: PASS")
 
 
@@ -76,7 +80,7 @@ assert "if(index>=first+visibleCount[0])" in home_screen
 assert "else if(index<first)" in home_screen
 assert "tile.slot.getLeft()+tile.slot.getWidth()/2" not in home_screen
 assert "ui->download(a,latest,link,sha,ui)" in updater
-assert "ui.progress(downloaded,total,speed)" in updater
+assert "ui.progress(bytes,total,speed)" in updater
 assert "if(ui!=null)" in updater
 print("POSTLAIN edge-push navigation and verified auto-download: PASS")
 
@@ -227,7 +231,7 @@ assert "private static boolean safe(Activity a)" in updater
 assert "resumePrepared(Activity a)" in updater
 assert "USER_ACTION_NOT_REQUIRED" in updater
 assert "verifySignedApk" in updater and "getApkContentsSigners" in updater
-assert "Signature[] current" in updater and "SHA-256 mismatch" in updater
+assert "Signature[] current" in updater and "APK checksum mismatch" in transfer
 assert "UPDATE_PACKAGES_WITHOUT_USER_ACTION" in manifest
 assert "PostlainUpdateDialog.showAuto" in updater and "ui.dismiss()" in updater
 assert "dialog.setCancelable(false)" in ui_update
