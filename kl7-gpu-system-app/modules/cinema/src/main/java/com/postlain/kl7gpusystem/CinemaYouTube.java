@@ -41,7 +41,7 @@ final class CinemaYouTube {
  static boolean playing(ConsoleHost host){return sessions.containsKey(host);}
  static boolean input(ConsoleHost host,int key){
   Session s=sessions.get(host);if(s==null)return false;
-  if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B||key==KeyEvent.KEYCODE_DEL){
+  if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B){
    close(host);host.showTab("CINEMA");return true;
   }
   if(s.web!=null){
@@ -64,7 +64,7 @@ final class CinemaYouTube {
  static void open(ConsoleHost h){
   close(h);Session s=new Session(h);sessions.put(h,s);s.open();
  }
- private static final class PlayerBridge {
+ public static final class PlayerBridge {
   private final Session session;
   PlayerBridge(Session session){this.session=session;}
   @JavascriptInterface public void ready(){session.host.runOnUiThread(()->{
@@ -226,6 +226,8 @@ final class CinemaYouTube {
    }
   }
   void play(String id,String title){
+   if(web!=null){handler.removeCallbacks(ticker);web.destroy();web=null;}
+   ready=false;duration=0;position=0;
    page.removeAllViews();
    page.setBackgroundColor(0xff06090e);
    FrameLayout playerSurface=new FrameLayout(host);
