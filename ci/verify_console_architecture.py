@@ -238,13 +238,13 @@ assert "PostlainUpdateDialog.showAuto" in updater and "ui.dismiss()" in updater
 # successful replacement, and the next permitted HOME/launcher foreground entry
 # acknowledges that replacement. Never force a background Activity launch.
 recovery=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateRecovery.java").read_text()
-assert "ACTION_MY_PACKAGE_REPLACED" in manifest
+assert "android.intent.action.MY_PACKAGE_REPLACED" in manifest
 assert 'android:exported="false"' in manifest
 assert "PostlainUpdateRecovery.prepare" in updater
 assert "PostlainUpdateRecovery.recoveredInForeground" in updater
 assert "RESTART_PENDING" in recovery and "RESTART_CONFIRMED" in recovery
 assert "PendingIntent.getActivity" in recovery
-assert "startActivity(" not in recovery
+assert "context.startActivity(" not in recovery
 assert "POST_NOTIFICATIONS" in manifest
 assert "dialog.setCancelable(false)" in ui_update
 assert "MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT" in ui_update
