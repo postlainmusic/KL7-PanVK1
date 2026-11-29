@@ -30,6 +30,7 @@ public abstract class ConsoleHost extends Activity {
     final com.postlain.kl7gpusystem.prism.PrismRuntime prism=new com.postlain.kl7gpusystem.prism.PrismRuntime();
     private com.postlain.kl7gpusystem.lingua.AndroidLinguaController lingua;
     String L(String key){return lingua==null?key:lingua.text(key);}
+    String linguaFormat(String key,Object... args){return lingua==null?key:lingua.runtime().format(key,args);}
     String interfaceLanguage(){return lingua==null?"en":lingua.preference();}
     boolean linguaAvailable(String tag){return lingua!=null&&lingua.available(tag);}
     String linguaLocaleTag(){return lingua==null?"en":lingua.runtime().selected();}
