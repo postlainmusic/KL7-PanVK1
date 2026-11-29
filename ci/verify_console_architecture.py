@@ -20,4 +20,28 @@ if not (root / "WelcomeExperience.java").exists():
     raise SystemExit("Welcome experience must be independently maintained")
 if not (root / "HomeAudio.java").exists():
     raise SystemExit("Original POSTLAIN UI audio must remain independently maintained")
+# Core feature actions must remain in their owning renderer, not in the Activity.
+delegates = {
+    "HomeScreen": ["loadHomeArtwork", "loadCover", "showHomeOptions",
+                   "openHomeOverlay", "closeHomeOverlay", "homeSheet",
+                   "homeAction", "showGameDetails"],
+    "LibraryScreen": ["showAndroidAppPicker"],
+    "CinemaScreen": ["collectVideos", "collectVideosRecursive", "mediaName",
+                     "cinemaTogglePlayback", "cinemaSeek", "videoTime",
+                     "playMedia", "getMediaSources", "openMediaFolderPicker"],
+    "SystemScreen": ["v3SystemRight", "showTimings", "openSystemSection",
+                     "systemDetail", "showScaleChoices", "settingRow",
+                     "showMediaSources", "systemPanel"],
+}
+for klass, methods in delegates.items():
+    file_content = (root / (klass + ".java")).read_text(encoding="utf-8")
+    for method in methods:
+        if not re.search(r"static\\s+\\S+\\s+" + method +
+                         r"\\(MainActivity host", file_content):
+            raise SystemExit(f"{klass}.{method}: renderer action missing")
+        if not re.search(r"\\b" + method + r"\\([^)]*\\)\\s*\\{\\s*"
+                         r"(?:return\\s+)?" + klass + r"\\." + method +
+                         r"\\(this", main):
+            raise SystemExit(f"MainActivity.{method}: missing compatibility delegate")
+
 print("POSTLAIN screen boundaries: PASS")
