@@ -505,6 +505,7 @@ public final class MainActivity extends Activity {
         final FrameLayout scene=new FrameLayout(this);
         stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,false);
+        View atmosphere=new HomeAtmosphere(this);scene.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
         final ImageView previous=new ImageView(this);previous.setScaleType(ImageView.ScaleType.CENTER_CROP);scene.addView(previous,new FrameLayout.LayoutParams(-1,-1));
         final ImageView backdrop=new ImageView(this);
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -552,12 +553,12 @@ public final class MainActivity extends Activity {
         sp.bottomMargin=uy(130);scene.addView(scrolling,sp);
         LinearLayout rail=new LinearLayout(this);
         rail.setGravity(Gravity.CENTER_VERTICAL);rail.setClipChildren(false);rail.setClipToPadding(false);
-        rail.setPadding(ux(90),uy(44),ux(1450),uy(44));
+        rail.setPadding(ux(90),uy(44),ux(1100),uy(44));
         scrolling.addView(rail);
         ArrayList<FrameLayout> tiles=new ArrayList<>();
         ArrayList<View> focusRings=new ArrayList<>();
         ArrayList<View> reflections=new ArrayList<>();
-        int slotW=ux(420),cardW=ux(370),cardH=uy(230);
+        int slotW=ux(435),cardW=ux(390),cardH=uy(235);
         String preferred=getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","");
         int initial=0;
         for(int i=0;i<games.size();i++){
@@ -569,7 +570,7 @@ public final class MainActivity extends Activity {
             FrameLayout slot=new FrameLayout(this);slot.setClipChildren(false);
             rail.addView(slot,new LinearLayout.LayoutParams(slotW,uy(276)));
             final int tint=iconEdgeColor(iconDrawable);
-            View reflection=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new RadialGradient(w*.5f,h*.12f,Math.max(w,h)*.52f,new int[]{0x887cbaff,0x337cbaff,0x007cbaff},null,Shader.TileMode.CLAMP));c.save();c.scale(1f,.32f, w*.5f,0);c.drawRect(0,0,w,h*3,p);c.restore();}};
+            View reflection=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new RadialGradient(w*.5f,h*.12f,Math.max(w,h)*.52f,new int[]{(tint & 0xffffff)|0x99000000,(tint & 0xffffff)|0x44000000,tint & 0xffffff},null,Shader.TileMode.CLAMP));c.save();c.scale(1f,.32f, w*.5f,0);c.drawRect(0,0,w,h*3,p);c.restore();}};
             FrameLayout.LayoutParams rp=new FrameLayout.LayoutParams(ux(450),uy(130),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);rp.bottomMargin=-uy(70);slot.addView(reflection,rp);reflection.setAlpha(0f);reflections.add(reflection);
             FrameLayout card=new FrameLayout(this);card.setClipChildren(false);
             card.setFocusable(true);card.setFocusableInTouchMode(true);card.setClickable(true);
@@ -597,7 +598,7 @@ public final class MainActivity extends Activity {
                 cue(0);selected=game;
                 ((GlassMotionView)scene.getChildAt(0)).setBaseColor(ambientColor(iconDrawable));
                 title.setText(game.loadLabel(getPackageManager()));
-                if(v3MotionEnabled()){hero.animate().cancel();hero.setAlpha(.55f);hero.setTranslationX(-ux(12));hero.animate().alpha(1f).translationX(0).setDuration(350).start();}
+                if(v3MotionEnabled()){for(int k=0;k<hero.getChildCount();k++){View child=hero.getChildAt(k);child.animate().cancel();child.setAlpha(.25f);child.setTranslationX(-ux(18));child.animate().alpha(1f).translationX(0).setStartDelay(k*45L).setDuration(340).start();}}
                 play.setOnClickListener(v->launch(game));
                 details.setOnClickListener(v->showGameDetails(game));
                 for(int j=0;j<tiles.size();j++){
@@ -622,7 +623,7 @@ public final class MainActivity extends Activity {
                     backdrop.setTag(art);backdrop.setAlpha(0f);
                     loadCover(backdrop,art,1920,true);
                 }
-                scrolling.post(()->scrolling.smoothScrollTo(Math.max(0,slot.getLeft()-ux(420)),0));
+                scrolling.post(()->scrolling.smoothScrollTo(Math.max(0,slot.getLeft()-ux(120)),0));
             });
             card.setOnClickListener(v->{if(selected==game)launch(game);else card.requestFocus();});
             card.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
@@ -1437,4 +1438,34 @@ public final class MainActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
+
+    /** Home-only GPU shader; does not alter the approved welcome scene. */
+    private static final class HomeAtmosphere extends View {
+        private final Paint paint=new Paint(3);
+        private final android.graphics.RuntimeShader shader;
+        private final long start=android.os.SystemClock.uptimeMillis();
+        HomeAtmosphere(android.content.Context c){super(c);
+            android.graphics.RuntimeShader compiled=null;
+            if(android.os.Build.VERSION.SDK_INT>=33){
+                try{compiled=new android.graphics.RuntimeShader(
+                    "uniform float2 resolution; uniform float time; "+
+                    "half4 main(float2 frag){float2 p=frag/resolution; float x=p.x; float y=p.y; "+
+                    "float3 col=float3(0.0); float a=0.0; "+
+                    "for(int i=0;i<3;i++){float k=float(i); float edge=0.85+k*0.095-0.19*x+0.105*sin(x*4.5+k*0.8+time*0.13); "+
+                    "float d=y-edge; float glow=exp(-abs(d)*65.0); float core=exp(-abs(d)*480.0); "+
+                    "float sweep=0.35+0.65*pow(0.5+0.5*cos(x*7.0-time*0.25+k),4.0); "+
+                    "float body=smoothstep(0.0,0.025,d)*(1.0-smoothstep(0.035,0.17,d)); "+
+                    "float3 hue=mix(float3(0.28,0.48,0.95),float3(0.67,0.40,0.94),0.5+0.5*sin(x*4.0+k)); "+
+                    "col+=hue*(glow*0.19+core*0.52*sweep+body*0.07); a+=glow*0.18+core*0.52*sweep+body*0.08;} "+
+                    "return half4(half3(min(col,float3(1.0))),half(clamp(a,0.0,1.0))); }");
+                }catch(RuntimeException ignored){}
+            }shader=compiled;
+        }
+        @Override protected void onDraw(Canvas c){super.onDraw(c);if(shader==null||getWidth()==0||getHeight()==0||!c.isHardwareAccelerated())return;
+            shader.setFloatUniform("resolution",(float)getWidth(),(float)getHeight());
+            shader.setFloatUniform("time",(android.os.SystemClock.uptimeMillis()-start)/1000f);
+            paint.setShader(shader);c.drawRect(0,0,getWidth(),getHeight(),paint);
+            if(isShown())postInvalidateDelayed(33);
+        }
+    }
 }
