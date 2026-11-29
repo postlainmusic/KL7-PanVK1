@@ -17,4 +17,10 @@ assert '"interface_language"' in bridge
 assert 'putString(KEY,tag)' in bridge
 assert 'context.getAssets().open("lingua/"+tag+".json")' in bridge
 assert 'Locale.setDefault(' not in bridge
-print("LINGUA UI WIRING + BUNDLED CATALOG + PERSISTENCE SOURCE GUARDS: PASS")
+assert 'chooseRegion(String selection)' in host
+assert 'lingua.runtime().addListener(' in host
+assert 'regional_locale' in bridge
+assert 'media_audio_language' in bridge
+assert 'media_subtitle_language' in bridge
+assert 'host.chooseRegion(next)' in system
+print("LINGUA UI WIRING + REGION/MEDIA PREFERENCES + PERSISTENCE SOURCE GUARDS: PASS")
