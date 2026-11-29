@@ -45,7 +45,7 @@ final class CinemaYouTube {
    close(host);host.showTab("CINEMA");return true;
   }
   if(s.web!=null){
-   if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE){s.toggle();return true;}
+   if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE){s.toggle();return true;}
    if(key==KeyEvent.KEYCODE_DPAD_LEFT){s.seek(-10000);return true;}
    if(key==KeyEvent.KEYCODE_DPAD_RIGHT){s.seek(10000);return true;}
    if(key==KeyEvent.KEYCODE_BUTTON_L1){s.seek(-10000);return true;}
@@ -63,6 +63,27 @@ final class CinemaYouTube {
  }
  static void open(ConsoleHost h){
   close(h);Session s=new Session(h);sessions.put(h,s);s.open();
+ }
+ private static final class PlayerBridge {
+  private final Session session;
+  PlayerBridge(Session session){this.session=session;}
+  @JavascriptInterface public void ready(){session.host.runOnUiThread(()->{
+   if(session.closed||session.web==null)return;
+   session.ready=true;
+   if(session.status!=null)session.status.setText("YOUTUBE · READY");
+  });}
+  @JavascriptInterface public void state(double seconds,double total,int state){session.host.runOnUiThread(()->{
+   if(session.closed||session.web==null)return;
+   session.position=(long)(Math.max(0,seconds)*1000);
+   session.duration=(long)(Math.max(0,total)*1000);
+   session.paused=state!=1;
+   if(session.playPause!=null)session.playPause.setText(session.paused?"▶ PLAY":"Ⅱ PAUSE");
+   if(session.clock!=null)session.clock.setText(Session.time(session.position)+" / "+Session.time(session.duration));
+   if(session.timeline!=null&&!session.dragging){
+    session.timeline.setMax((int)Math.min(Integer.MAX_VALUE,Math.max(1,session.duration/1000)));
+    session.timeline.setProgress((int)(session.position/1000));
+   }
+  });}
  }
  private static final class Session {
   final ConsoleHost host;final FrameLayout page;final LinearLayout results;
@@ -216,19 +237,8 @@ final class CinemaYouTube {
    web.getSettings().setMediaPlaybackRequiresUserGesture(false);
    web.setWebChromeClient(new WebChromeClient());
    web.setWebViewClient(new WebViewClient());
-   web.addJavascriptInterface(new Object(){
-    @JavascriptInterface public void ready(){host.runOnUiThread(()->{
-     if(closed||web==null)return;ready=true;status.setText("YOUTUBE · READY");
-    });}
-    @JavascriptInterface public void state(double seconds,double total,int state){host.runOnUiThread(()->{
-     if(closed||web==null)return;
-     position=(long)(Math.max(0,seconds)*1000);duration=(long)(Math.max(0,total)*1000);
-     paused=state!=1;
-     if(playPause!=null)playPause.setText(paused?"▶ PLAY":"Ⅱ PAUSE");
-     if(clock!=null)clock.setText(time(position)+" / "+time(duration));
-     if(timeline!=null&&!dragging){timeline.setMax((int)Math.min(Integer.MAX_VALUE,Math.max(1,duration/1000)));timeline.setProgress((int)(position/1000));}
-    });}
-   },"AndroidPlayer");
+   web.addJavascriptInterface(new PlayerBridge(this),"AndroidPlayer");
+
    // Official IFrame API, not an extracted stream. Player retains its own
    // YouTube overlays, branding, advertisements and required touch surfaces.
    String safeId=id.matches("[A-Za-z0-9_-]{11}")?id:"";
