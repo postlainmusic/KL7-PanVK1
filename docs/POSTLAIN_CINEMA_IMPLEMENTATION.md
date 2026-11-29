@@ -53,7 +53,7 @@ GET /v1/youtube/search?category=Explore&q=&region=VN&limit=24 returns normalized
 - Account sidebar currently shows guest mode until OAuth is separately configured.
 - The official iframe retains YouTube-provided controls, branding, ad handling and embedding limitations. No raw-stream extractor or forced 4K.
 
-Cloudflare source deployment, secret presence and a successful Android build DO NOT guarantee Google accepted the key. Verify a real request on a networked device and test whether the chosen YouTube videos permit embedding.
+Cloudflare deployment and the one-time GitHub Actions smoke check confirm the key can retrieve official YouTube metadata. Video embedding, actual controller UX and physical-device playback are separate checks.
 
 ## Local media
 
@@ -75,7 +75,7 @@ Fullscreen: shell chrome and source-specific controls share POSTLAIN visual lang
 - [x] CINEMA now renders through a single native transparent workspace.
 - [x] YouTube Mobile WebView discovery removed from the implementation.
 - [x] Cloudflare service deployed and YOUTUBE_API_KEY secret presence verified via management API.
-- [ ] Verify GET /health and real YouTube Data API results from a networked client.
+- [x] GET /health returned READY and both Explore and Music search returned real YouTube metadata in GitHub Actions run 46303422985 (2026-11-30 ICT). The one-shot YAML was then deleted.
 - [ ] Test all sidebar tabs, PS5 focus, edge clipping, D-Pad/analog, keyboard and search on TECNO KL7.
 - [ ] Test embed restrictions, subtitles/speed, player enter/exit, pause and shell autocollapse on TECNO KL7.
 - [ ] Test local MP4/MKV/HEVC/WebM, portrait ambient, seek previews, audio tracks, subtitles and resume on TECNO KL7.
