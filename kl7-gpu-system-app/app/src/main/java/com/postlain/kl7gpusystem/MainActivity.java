@@ -781,6 +781,10 @@ public final class MainActivity extends Activity {
     private void cinema(){
         FrameLayout scene=new FrameLayout(this);stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,false);
+        View glow=new View(this);
+        glow.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{0x7a071222,0x181c3554,0x080b1524}));
+        scene.addView(glow,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(ux(93),uy(144),ux(90),uy(108));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         TextView heading=cinematicText("Cinema",52,false);
