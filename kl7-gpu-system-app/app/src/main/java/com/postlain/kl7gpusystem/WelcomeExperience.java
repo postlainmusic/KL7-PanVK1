@@ -114,22 +114,43 @@ public final class WelcomeExperience {
         void start(){
             activity.setContentView(scene);scene.requestFocus();
             activity.setVolumeControlStream(AudioManager.STREAM_MUSIC);
-            phase=Phase.WARNING;
-            sky.setAlpha(.22f);
-            warning.animate().alpha(1f).setDuration(450).start();
-            if(sound)audio.start();
-            handler.postDelayed(()->{
-                if(!alive())return;
-                warning.animate().alpha(0f).setDuration(450).start();
-                sky.animate().alpha(1f).setDuration(1100).setInterpolator(ease).start();
-            },2800);
-            handler.postDelayed(()->{
-                if(!alive())return;
-                phase=Phase.WELCOME;
-                for(View v:new View[]{mark,brand,console,greeting,prompt})
-                    v.animate().alpha(1f).setDuration(950).setInterpolator(ease).start();
-                if(sound)audio.chime();
-            },3300);
+            phase=Phase.LOGO;
+            sky.setAlpha(0f);
+            FrameLayout splash=new FrameLayout(activity);
+            splash.setBackgroundColor(Color.WHITE);
+            ImageView icon=new ImageView(activity);
+            icon.setImageResource(R.drawable.postlain_master);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int size=Math.round(160*activity.getResources().getDisplayMetrics().density);
+            splash.addView(icon,new FrameLayout.LayoutParams(size,size,Gravity.CENTER));
+            scene.addView(splash,new FrameLayout.LayoutParams(-1,-1));
+            long started=SystemClock.uptimeMillis();
+            final boolean[] advanced={false};
+            Runnable advance=()->{
+                if(!alive()||advanced[0])return;
+                advanced[0]=true;
+                handler.postDelayed(()->{
+                    if(!alive())return;
+                    phase=Phase.WARNING;
+                    sky.setAlpha(.22f);
+                    splash.animate().alpha(0f).setDuration(550).withEndAction(()->scene.removeView(splash)).start();
+                    warning.animate().alpha(1f).setStartDelay(350).setDuration(500).start();
+                    handler.postDelayed(()->{
+                        if(!alive())return;
+                        warning.animate().alpha(0f).setDuration(450).start();
+                        sky.animate().alpha(1f).setDuration(1100).setInterpolator(ease).start();
+                    },2800);
+                    handler.postDelayed(()->{
+                        if(!alive())return;
+                        phase=Phase.WELCOME;
+                        for(View v:new View[]{mark,brand,console,greeting,prompt})
+                            v.animate().alpha(1f).setDuration(950).setInterpolator(ease).start();
+                    },3300);
+                },Math.max(650,2000-(SystemClock.uptimeMillis()-started)));
+            };
+            if(sound){audio.onAmbientStarted=advance;audio.start();audio.chime();}
+            else advance.run();
+            handler.postDelayed(advance,4500);
         }
         void enter(){
             if(!alive() || phase!=Phase.WELCOME)return;
@@ -141,12 +162,12 @@ public final class WelcomeExperience {
             for(int i=0;i<items.length;i++){
                 View v=items[i];v.animate().cancel();
                 v.animate().translationY(i<2?h*.20f:-h*.24f)
-                    .alpha(0f).setStartDelay(i*35L).setDuration(550)
+                    .alpha(0f).setStartDelay(i*65L).setDuration(1050)
                     .setInterpolator(ease).start();
             }
             mark.animate().scaleX(.90f).scaleY(.90f);
             android.animation.ValueAnimator exit=android.animation.ValueAnimator.ofFloat(0f,1f);
-            exit.setDuration(780);exit.setInterpolator(ease);
+            exit.setDuration(1350);exit.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
             exit.addUpdateListener(v->{sky.departure=(Float)v.getAnimatedValue();sky.invalidate();});
             exit.start();
             handler.postDelayed(()->{
@@ -157,11 +178,11 @@ public final class WelcomeExperience {
                 if(host!=null){
                     View curtain=new View(activity);curtain.setBackgroundColor(Color.BLACK);
                     host.addView(curtain,new ViewGroup.LayoutParams(-1,-1));
-                    curtain.animate().alpha(0f).setDuration(380).setInterpolator(ease)
+                    curtain.animate().alpha(0f).setDuration(450).setInterpolator(ease)
                         .withEndAction(()->host.removeView(curtain)).start();
                 }
                 cleanup();current.clear();
-            },820);
+            },1400);
         }
         void cleanup(){sky.stop();mark.stop();audio.stopNow();}
     }
@@ -256,6 +277,7 @@ public final class WelcomeExperience {
     /** Original four-second stereo pad with slow harmonics and independent L/R air. */
     private static final class WelcomeSoundscape {
         volatile MediaPlayer ambient;
+        Runnable onAmbientStarted;
         volatile boolean stopping=false;
         final java.util.ArrayList<MediaPlayer> cues=new java.util.ArrayList<>();
         final Activity activity;
@@ -265,6 +287,7 @@ public final class WelcomeExperience {
             int rate=44100, seconds=loop?16:kind==1?4:1, n=rate*seconds;
             java.io.File file=new java.io.File(activity.getCacheDir(),"welcome-v6-"+kind+".wav");
             double[] notes={110,164.8125,220,277.1875,329.625,415.3125};
+            if(file.isFile() && file.length()==44L+n*4L)return file;
             try(java.io.DataOutputStream out=new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(file)))){
                 out.writeBytes("RIFF");le32(out,36+n*4);out.writeBytes("WAVEfmt ");le32(out,16);
                 le16(out,1);le16(out,2);le32(out,rate);le32(out,rate*4);le16(out,4);le16(out,16);
@@ -316,7 +339,7 @@ public final class WelcomeExperience {
                             player.setOnErrorListener((mp,w,e)->{android.util.Log.e("PostlainWelcome","MediaPlayer error "+w+"/"+e);return false;});
                             player.setOnCompletionListener(mp->{if(!loop){cues.remove(mp);mp.release();}});
                             if(loop)ambient=player;else cues.add(player);
-                            player.setOnPreparedListener(mp->{if(!stopping)mp.start();});
+                            player.setOnPreparedListener(mp->{if(!stopping){mp.start();if(loop&&onAmbientStarted!=null)onAmbientStarted.run();}});
                             player.prepareAsync();
                         }catch(Exception e){android.util.Log.e("PostlainWelcome","Audio prepare failed",e);cues.remove(player);if(ambient==player)ambient=null;player.release();}
                     });
@@ -327,8 +350,8 @@ public final class WelcomeExperience {
         void chime(){play(1);}
         void confirm(){play(2);}
         void fadeOut(Handler h){
-            for(int i=1;i<=9;i++){final float v=.65f*(1-i/9f);h.postDelayed(()->{MediaPlayer m=ambient;if(m!=null)try{m.setVolume(v,v);}catch(Exception ignored){}},i*65);}
-            h.postDelayed(this::stopNow,650);
+            for(int i=1;i<=9;i++){final float v=.65f*(1-i/9f);h.postDelayed(()->{MediaPlayer m=ambient;if(m!=null)try{m.setVolume(v,v);}catch(Exception ignored){}},i*140);}
+            h.postDelayed(this::stopNow,1350);
         }
         void stopNow(){stopping=true;MediaPlayer m=ambient;ambient=null;if(m!=null)m.release();for(MediaPlayer c:cues)c.release();cues.clear();}
     }
