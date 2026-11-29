@@ -1,17 +1,25 @@
 package com.postlain.kl7gpusystem;
-import android.graphics.*;import android.graphics.drawable.Drawable;
-/** Icon-edge-colored atmospheric wallpaper for apps without usable banners. */
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+/** Premium, icon-color-matched fallback. Never scale an app icon into a fake game poster. */
 public final class AdaptiveArtwork {
  private AdaptiveArtwork(){}
  public static Bitmap fallback(Drawable icon,int edge){
-  Bitmap b=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-  int r=Color.red(edge),g=Color.green(edge),bl=Color.blue(edge);
-  p.setShader(new LinearGradient(0,0,320,180,new int[]{Color.rgb(Math.max(5,r/6),Math.max(8,g/6),Math.max(14,bl/6)),Color.rgb(Math.max(8,r/3),Math.max(12,g/3),Math.max(18,bl/3)),0xff07101c},null,Shader.TileMode.CLAMP));
-  canvas.drawRect(0,0,320,180,p);p.setShader(null);
-  if(icon!=null){Bitmap tiny=Bitmap.createBitmap(36,22,Bitmap.Config.ARGB_8888);Canvas t=new Canvas(tiny);
-   Rect bounds=new Rect(icon.getBounds());icon.setBounds(13,1,34,22);icon.draw(t);icon.setBounds(bounds);
-   p.setAlpha(170);canvas.drawBitmap(tiny,null,new Rect(70,-70,410,275),p);p.setAlpha(255);tiny.recycle();}
-  p.setShader(new RadialGradient(225,90,210,new int[]{0x554b6cbe,0x184468a7,0x00000000},null,Shader.TileMode.CLAMP));
-  canvas.drawRect(0,0,320,180,p);p.setShader(null);return b;
+  final int w=480,h=270;
+  Bitmap out=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+  Canvas canvas=new Canvas(out);
+  Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+  int r=Color.red(edge),g=Color.green(edge),b=Color.blue(edge);
+  int deep=Color.rgb(Math.max(5,r/16),Math.max(8,g/16),Math.max(19,b/13));
+  int mid=Color.rgb(Math.max(10,r/6),Math.max(13,g/6),Math.max(28,b/5));
+  p.setShader(new LinearGradient(0,0,w,h,new int[]{0xff070d1c,mid,deep},null,Shader.TileMode.CLAMP));
+  canvas.drawRect(0,0,w,h,p);p.setShader(null);
+  int glow=Color.argb(106,Math.max(50,r),Math.max(70,g),Math.max(100,b));
+  p.setShader(new RadialGradient(w*.77f,h*.36f,w*.70f,new int[]{glow,0x203a4e89,0x00000000},null,Shader.TileMode.CLAMP));
+  canvas.drawRect(0,0,w,h,p);p.setShader(null);
+  p.setColor(0x1fbbd0ff);p.setStrokeWidth(1.1f);p.setStyle(Paint.Style.STROKE);
+  canvas.drawArc(new RectF(w*.34f,-h*.60f,w*1.20f,h*1.28f),198,110,false,p);
+  p.setStyle(Paint.Style.FILL);
+  return out;
  }
 }
