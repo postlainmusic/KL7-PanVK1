@@ -30,8 +30,12 @@ final class SystemScreen {
         LinearLayout content=new LinearLayout(host);
         content.setPadding(host.ux(92),host.uy(148),host.ux(110),host.uy(112));
         scene.addView(content,new FrameLayout.LayoutParams(-1,-1));
+        ScrollView leftScroll=new ScrollView(host);
+        leftScroll.setFillViewport(true);
+        leftScroll.setVerticalScrollBarEnabled(true);
+        content.addView(leftScroll,new LinearLayout.LayoutParams(0,-1,1.05f));
         LinearLayout left=new LinearLayout(host);left.setOrientation(LinearLayout.VERTICAL);
-        content.addView(left,new LinearLayout.LayoutParams(0,-1,1.05f));
+        leftScroll.addView(left,new ScrollView.LayoutParams(-1,-2));
         View divider=new View(host);divider.setBackgroundColor(0x66768faa);
         LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(Math.max(1,host.ux(2)),-1);
         dpv.leftMargin=host.ux(42);dpv.rightMargin=host.ux(68);content.addView(divider,dpv);
@@ -39,8 +43,8 @@ final class SystemScreen {
         content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1.72f));
         LinearLayout right=new LinearLayout(host);right.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(right);
-        String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates","Diagnostics"};
-        String[] icons={"◉","♫","✣","▦","▤","✦","⬆","⌁"};
+        String[] groups={"Diagnostics","Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
+        String[] icons={"⌁","◉","♫","✣","▦","▤","✦","⬆"};
         for(int index=0;index<groups.length;index++){
             String group=groups[index];boolean active=group.equals(host.v3SystemCategory);
             LinearLayout entry=new LinearLayout(host);entry.setGravity(Gravity.CENTER_VERTICAL);
