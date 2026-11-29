@@ -43,8 +43,8 @@ final class SystemScreen {
         content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1.72f));
         LinearLayout right=new LinearLayout(host);right.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(right);
-        String[] groups={"Diagnostics","Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
-        String[] icons={"⌁","◉","♫","✣","▦","▤","✦","⬆"};
+        String[] groups={"Diagnostics","Theme","Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
+        String[] icons={"⌁","◈","◉","♫","✣","▦","▤","✦","⬆"};
         for(int index=0;index<groups.length;index++){
             String group=groups[index];boolean active=group.equals(host.v3SystemCategory);
             LinearLayout entry=new LinearLayout(host);entry.setGravity(Gravity.CENTER_VERTICAL);
@@ -83,7 +83,19 @@ final class SystemScreen {
     static void v3SystemRight(ConsoleHost host, LinearLayout right,String category) {
         right.removeAllViews();
         
-        if("Appearance".equals(category)){
+        if("Theme".equals(category)){
+            com.postlain.kl7gpusystem.prism.PrismTheme active=host.prism.snapshot();
+            TextView heading=host.cinematicText("MY THEMES",28,true);
+            right.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
+            boolean selected="postlain.default".equals(active.id);
+            host.v3Option(right,"POSTLAIN Default",selected?"ACTIVE":"APPLY",
+                "Original POSTLAIN appearance · Built-in theme 01",()->{
+                    if(!"postlain.default".equals(host.prism.snapshot().id)){
+                        host.prism.reset();
+                        host.recreate();
+                    }
+                });
+        }else if("Appearance".equals(category)){
             host.v3Option(right,"Interface scale",Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%","Adjust legibility for this display",host::showScaleChoices);
             host.v3Toggle(right,"Background motion","Slow animated glass gradient","background_motion",true);
             host.v3Option(right,"Artwork transitions","SMOOTH","Crossfade and focus easing",()->host.showInfo("ARTWORK","Artwork crossfade is enabled."));
