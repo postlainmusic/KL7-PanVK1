@@ -241,7 +241,7 @@ public final class MainActivity extends Activity {
     
     private void buildConsole(){
         shell=new FrameLayout(this);
-        shell.setBackgroundColor(0xff08101b);
+        shell.setBackgroundColor(Color.BLACK);
         stage=new FrameLayout(this);
         shell.addView(stage,new FrameLayout.LayoutParams(-1,-1));
         FrameLayout bar=new FrameLayout(this);
@@ -505,6 +505,7 @@ public final class MainActivity extends Activity {
         final FrameLayout scene=new FrameLayout(this);
         stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,false);
+        final ImageView previous=new ImageView(this);previous.setScaleType(ImageView.ScaleType.CENTER_CROP);scene.addView(previous,new FrameLayout.LayoutParams(-1,-1));
         final ImageView backdrop=new ImageView(this);
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         scene.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
@@ -555,7 +556,8 @@ public final class MainActivity extends Activity {
         scrolling.addView(rail);
         ArrayList<FrameLayout> tiles=new ArrayList<>();
         ArrayList<View> focusRings=new ArrayList<>();
-        int slotW=ux(405),cardW=ux(370),cardH=uy(210);
+        ArrayList<View> reflections=new ArrayList<>();
+        int slotW=ux(420),cardW=ux(370),cardH=uy(230);
         String preferred=getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","");
         int initial=0;
         for(int i=0;i<games.size();i++){
@@ -566,6 +568,9 @@ public final class MainActivity extends Activity {
             String art=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
             FrameLayout slot=new FrameLayout(this);slot.setClipChildren(false);
             rail.addView(slot,new LinearLayout.LayoutParams(slotW,uy(276)));
+            final int tint=iconEdgeColor(iconDrawable);
+            View reflection=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new RadialGradient(w*.5f,h*.12f,Math.max(w,h)*.52f,new int[]{0x887cbaff,0x337cbaff,0x007cbaff},null,Shader.TileMode.CLAMP));c.save();c.scale(1f,.32f, w*.5f,0);c.drawRect(0,0,w,h*3,p);c.restore();}};
+            FrameLayout.LayoutParams rp=new FrameLayout.LayoutParams(ux(450),uy(130),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);rp.bottomMargin=-uy(70);slot.addView(reflection,rp);reflection.setAlpha(0f);reflections.add(reflection);
             FrameLayout card=new FrameLayout(this);card.setClipChildren(false);
             card.setFocusable(true);card.setFocusableInTouchMode(true);card.setClickable(true);
             card.setContentDescription(game.loadLabel(getPackageManager()));
@@ -577,15 +582,14 @@ public final class MainActivity extends Activity {
             if(art.isEmpty()){
                 image.setImageDrawable(iconDrawable);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(cardW/3,cardW/3,Gravity.LEFT|Gravity.CENTER_VERTICAL);ip.leftMargin=ux(24);card.addView(image,ip);
-                TextView name=cinematicText(game.loadLabel(getPackageManager()).toString(),28,false);name.setTextColor(Color.luminance(iconEdgeColor(iconDrawable))>.42?0xff172033:Color.WHITE);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(cardW*5/9,-1,Gravity.RIGHT);np.rightMargin=ux(14);name.setGravity(Gravity.CENTER_VERTICAL);card.addView(name,np);
+                TextView name=cinematicText(game.loadLabel(getPackageManager()).toString(),28,false);name.setTextColor(Color.luminance(tint)>.42?0xff172033:Color.WHITE);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(cardW*5/9,-1,Gravity.RIGHT);np.rightMargin=ux(14);name.setGravity(Gravity.CENTER_VERTICAL);card.addView(name,np);
             }else{
                 image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 image.setClipToOutline(true);
                 card.addView(image,new FrameLayout.LayoutParams(-1,-1));
                 loadCover(image,art,cardW*2,false);
             }
-            View focusRing=new View(this);focusRing.setVisibility(View.INVISIBLE);
-            focusRing.setBackground(shape(0x0ee0f3ff,0xffdcecff,13));
+            View focusRing=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),r=ux(20);p.setStyle(Paint.Style.STROKE);for(int k=5;k>=1;k--){p.setStrokeWidth(ux(k*2));p.setColor(Color.argb(12,130,185,255));c.drawRoundRect(ux(3),ux(3),w-ux(3),h-ux(3),r,r,p);}p.setStrokeWidth(Math.max(1,ux(2)));p.setColor(0xffe0efff);c.drawRoundRect(ux(2),ux(2),w-ux(2),h-ux(2),r,r,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,0,w,0,new int[]{0x008ecaff,0xffeaf7ff,0x008ecaff},null,Shader.TileMode.CLAMP));c.drawRect(w*.18f,0,w*.82f,ux(3),p);p.setShader(null);}};focusRing.setVisibility(View.INVISIBLE);
             card.addView(focusRing,new FrameLayout.LayoutParams(-1,-1));
             tiles.add(card);focusRings.add(focusRing);
             card.setOnFocusChangeListener((view,focused)->{
@@ -599,14 +603,16 @@ public final class MainActivity extends Activity {
                 for(int j=0;j<tiles.size();j++){
                     FrameLayout target=tiles.get(j);
                     boolean active=target==card;
-                    focusRings.get(j).setVisibility(active?View.VISIBLE:View.INVISIBLE);
+                    focusRings.get(j).setVisibility(active?View.VISIBLE:View.INVISIBLE);reflections.get(j).animate().alpha(active?1f:0f).setDuration(300).start();
                     target.animate().cancel();
-                    target.setElevation(active?ux(22):0);target.setTranslationZ(active?ux(8):0);target.animate().alpha(active?1f:.88f).scaleX(active?1.12f:1f).scaleY(active?1.26f:1f)
+                    target.setElevation(active?ux(22):0);target.setTranslationZ(active?ux(8):0);target.animate().alpha(active?1f:.88f).scaleX(active?1.12f:1f).scaleY(active?1.12f:1f)
                         .setDuration(v3MotionEnabled()?300:0)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
                 }
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
                 backdrop.animate().cancel();
+                if(backdrop.getDrawable()!=null){previous.setImageDrawable(backdrop.getDrawable());previous.setAlpha(backdrop.getAlpha());}
+                previous.animate().cancel();previous.animate().alpha(0f).setDuration(650).start();
                 if(art.isEmpty()){
                     backdrop.setTag("");
                     backdrop.animate().alpha(0f).setDuration(250).withEndAction(()->{
