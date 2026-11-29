@@ -363,6 +363,7 @@ public final class MainActivity extends Activity {
                 }
             }
         }
+        if(cinemaVideo!=null){cinemaVideo.stopPlayback();cinemaVideo=null;}
         stage.removeAllViews();
         stage.setPadding(0,0,0,0);
         if("HOME".equals(name))home();
@@ -810,10 +811,35 @@ public final class MainActivity extends Activity {
         String text=uri.getLastPathSegment();if(text==null)return "Video";
         int slash=text.lastIndexOf('/');return slash>=0?text.substring(slash+1):text;
     }
+    private android.widget.VideoView cinemaVideo;
     private void playMedia(android.net.Uri uri){
-        try{Intent intent=new Intent(Intent.ACTION_VIEW);intent.setDataAndType(uri,"video/*");intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            cue(1);startActivity(intent);
-        }catch(android.content.ActivityNotFoundException e){showInfo("Cinema","No compatible video player is installed.");}
+        cue(1);
+        FrameLayout player=new FrameLayout(this);player.setBackgroundColor(Color.BLACK);
+        VideoView video=new VideoView(this);cinemaVideo=video;
+        player.addView(video,new FrameLayout.LayoutParams(-1,-1));
+        TextView back=v3Action("○  Back to Cinema",false);
+        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(205),dp(48),Gravity.LEFT|Gravity.TOP);
+        bp.leftMargin=dp(30);bp.topMargin=dp(20);player.addView(back,bp);
+        back.setOnClickListener(v->{video.stopPlayback();cinemaVideo=null;showTab("CINEMA");});
+        stage.removeAllViews();
+        stage.addView(player,new FrameLayout.LayoutParams(-1,-1));
+        try{
+            video.setVideoURI(uri);
+            video.setOnPreparedListener(mp->{
+                mp.setLooping(false);
+                android.widget.MediaController controls=new android.widget.MediaController(this);
+                controls.setAnchorView(video);video.setMediaController(controls);
+                controls.show(2000);video.start();
+            });
+            video.setOnErrorListener((mp,what,extra)->{
+                showInfo("Cinema","This video format cannot be decoded on the device.");
+                return true;
+            });
+            video.requestFocus();
+        }catch(Exception e){
+            cinemaVideo=null;showTab("CINEMA");
+            showInfo("Cinema","Unable to open the selected video.");
+        }
     }
     private Set<String> getMediaSources(){
         return new LinkedHashSet<>(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("media_tree_uris",Collections.emptySet()));
