@@ -21,7 +21,7 @@ final class HomeAudio {
   }catch(Exception e){android.util.Log.w("HomeAudio","Audio generation",e);}});
  }
  void setVolume(int value){ambientVolume=Math.max(0,Math.min(100,value));if(ambient!=null)ambient.setVolume(ambientVolume/100f);}
- void cue(int i){if(closed||i<0||i>2)return;long now=SystemClock.uptimeMillis();if(i==0&&now-last<75)return;last=now;if(ready[i])pool.play(ids[i],.85f,.85f,1,0,1);}
+ boolean cue(int i){if(closed||i<0||i>2)return false;long now=SystemClock.uptimeMillis();if(i==0&&now-last<75)return true;last=now;if(!ready[i])return false;return pool.play(ids[i],.85f,.85f,1,0,1)!=0;}
  void setAmbient(boolean enabled){wanted=enabled;if(ambient!=null&&!closed){try{if(enabled&&ambient.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING)ambient.play();else if(!enabled&&ambient.getPlayState()==AudioTrack.PLAYSTATE_PLAYING)ambient.pause();}catch(IllegalStateException e){android.util.Log.w("HomeAudio","Playback",e);}}}
  void close(){closed=true;worker.shutdownNow();pool.release();if(ambient!=null)ambient.release();}
 }
