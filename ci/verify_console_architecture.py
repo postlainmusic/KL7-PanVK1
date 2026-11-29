@@ -123,17 +123,45 @@ assert 'scroll.setClipToPadding(true)' in home_screen
 assert 'c.drawRect(0,0,w,hh,p);p.setShader(null)' not in card.split('View glow=new View(h){',1)[1].split('FrameLayout card=new FrameLayout',1)[0]
 print("POSTLAIN rounded focus glow and clipped card viewport: PASS")
 
-# CINEMA: native independent catalog, Media3-first player with LibVLC fallback.
+# CINEMA V3: one transparent native workspace over POSTLAIN Background Engine.
 cinema_dir=r/"modules/cinema/src/main/java/com/postlain/kl7gpusystem"
-for component in ("CinemaScreen","CinemaCatalog","CinemaPlayer","CinemaVlcFallback","CinemaYouTube"):
+for component in ("CinemaScreen","CinemaWorkspace","CinemaCatalog","CinemaPlayer",
+                  "CinemaVlcFallback","CinemaYouTube","CinemaYouTubeService"):
  assert (cinema_dir/(component+".java")).is_file(), component
 cinema=(cinema_dir/"CinemaScreen.java").read_text()
+workspace=(cinema_dir/"CinemaWorkspace.java").read_text()
 catalog=(cinema_dir/"CinemaCatalog.java").read_text()
 player=(cinema_dir/"CinemaPlayer.java").read_text()
 fallback=(cinema_dir/"CinemaVlcFallback.java").read_text()
 youtube=(cinema_dir/"CinemaYouTube.java").read_text()
+service=(cinema_dir/"CinemaYouTubeService.java").read_text()
 cinema_gradle=(r/"modules/cinema/build.gradle.kts").read_text()
-assert "VideoView" not in cinema
+app=(r/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
+worker=(r.parent/"services/youtube-worker/src/index.js").read_text()
+
+assert "CinemaWorkspace.open(host)" in cinema
+assert "CinemaWorkspace.input(this,key)" in app
+assert "CinemaWorkspace.close(this)" in app
+assert "void cinemaPlaybackChrome(boolean visible)" in h
+assert "boolean cinemaBrowseInput(int key)" in h
+assert "void cinemaShellContext(String context)" in h
+assert "PROMPT_YOUTUBE" in h and "PROMPT_PLAYBACK" in h
+assert "setBackgroundColor(Color.TRANSPARENT)" in workspace
+assert "new WebView(" not in workspace
+assert "m.youtube.com" not in workspace and "m.youtube.com" not in youtube
+assert "API SETTINGS" not in workspace and "API SETTINGS" not in youtube
+assert "new WebView(" in youtube and "https://www.youtube.com/iframe_api" in youtube
+assert "new YT.Player" in youtube and "player.getCurrentTime()" in youtube
+assert "playVideo(ConsoleHost host,String id,String title,String channel" in youtube
+assert "new HorizontalScrollView(host)" in workspace
+assert "HorizontalScrollView(host)" in workspace
+assert "CONTINUE WATCHING" in workspace and "LOCAL LIBRARY" in workspace
+assert '"Account","Search","Home","Trending","Music","Gaming","Live","Chill","Shorts","History","Local"' in workspace
+assert "void search()" in workspace and "void submitSearch()" in workspace
+assert "searchInput.addTextChangedListener" in workspace
+assert "host.cinemaPlaybackChrome(true)" in player and "host.cinemaPlaybackChrome(true)" in youtube
+assert "host.stage.removeAllViews()" not in player and "host.stage.removeAllViews()" not in youtube
+assert "CinemaWorkspace.resume(host)" in player and "CinemaWorkspace.resume(host)" in youtube
 assert "new ExoPlayer.Builder" in player and "new PlayerView" in player
 assert "RESIZE_MODE_FIT" in player and "RenderEffect.createBlurEffect" in player
 assert "activateFallback(error.getErrorCodeName())" in player
@@ -141,28 +169,11 @@ assert "new LibVLC(host,options)" in fallback
 assert "media3-exoplayer-hls" in cinema_gradle and "libvlc-all" in cinema_gradle
 assert "MediaMetadataRetriever" in catalog and "getFrameAtTime" in catalog
 assert "getCacheDir()" in catalog and "METADATA_KEY_VIDEO_WIDTH" in catalog
-assert "CinemaCatalog.resume" in cinema and "CONTINUE WATCHING" in cinema
-assert "HorizontalScrollView viewport" in cinema and "if(index>=next+visible)" in cinema
-assert "cinemaPlayerRelease()" in h and "cinemaPlayerInput(int key)" in h
-assert 'host.cinemaShellContext("PLAYBACK")' in player
-assert 'host.cinemaShellContext("CINEMA".equals(host.tab)?"CINEMA":"DEFAULT")' in player
-assert 'void cinemaShellContext(String context)' in h
-assert 'PROMPT_YOUTUBE' in h and 'PROMPT_PLAYBACK' in h
-assert "postDelayed(hide,3500)" in player
-assert "https://www.youtube.com/iframe_api" in youtube
-assert "new YT.Player" in youtube
-assert "new WebView(host)" in youtube
-assert "PlayerBridge" in youtube and "addJavascriptInterface" in youtube
-assert 'host.cinemaShellContext("YOUTUBE")' in youtube
-assert 'host.cinemaShellContext("PLAYBACK")' in youtube
-assert "API SETTINGS" not in youtube and "youtube_api_key" not in youtube
-assert "postlain_youtube_service_url" in (cinema_dir/"CinemaYouTubeService.java").read_text()
-assert "showKeyboard()" in youtube and "Chill / Lo-fi" in youtube and "History" in youtube
-assert "m.youtube.com/results?" in youtube
-assert "RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,AspectRatioFrameLayout.RESIZE_MODE_FIT" in player
-assert "void toggle()" in youtube and "void seekTo(int seconds)" in youtube
-assert '"YouTube"' in cinema and '"Local Cinema"' in cinema
-assert '"Netflix","com.netflix.mediaclient"' not in cinema
-assert "MediaItem.fromUri" in player
+assert "CinemaCatalog.resume" in workspace and "CinemaCatalog.read" in workspace
+assert "postlain-cinema-api.postlain-music.workers.dev" in service
+assert "youtube_cache" not in youtube
+assert "youtube_cache" not in workspace
+assert 'env.YOUTUBE_API_KEY' in worker and 'cache.put' in worker
+assert "AIza" not in worker and "AIza" not in workspace and "AIza" not in service
 assert "org.videolan.libvlc.Media" in fallback
-print("POSTLAIN CINEMA shell, YouTube TV, local portrait and playback boundaries: PASS")
+print("POSTLAIN CINEMA V3 native workspace, YouTube metadata, Local engine and shell: PASS")
