@@ -437,50 +437,20 @@ public abstract class ConsoleHost extends Activity {
     }
     
     int iconEdgeColor(android.graphics.drawable.Drawable icon){
-        if(icon==null)return 0xff304356;
-        if(icon instanceof android.graphics.drawable.AdaptiveIconDrawable){Drawable bg=((android.graphics.drawable.AdaptiveIconDrawable)icon).getBackground();if(bg instanceof android.graphics.drawable.ColorDrawable)return ((android.graphics.drawable.ColorDrawable)bg).getColor();}
-        android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(64,64,android.graphics.Bitmap.Config.ARGB_8888);
-        android.graphics.Canvas canvas=new android.graphics.Canvas(bitmap);
-        android.graphics.Rect prior=new android.graphics.Rect(icon.getBounds());
-        icon.setBounds(0,0,64,64);icon.draw(canvas);icon.setBounds(prior);
-        // Pick the dominant *opaque* outer perimeter color. Transparent edge pixels
-        // are deliberately ignored, not treated as a dark tint or a gradient.
-        java.util.HashMap<Integer,Integer> clusters=new java.util.HashMap<>();
-        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
-            if(x>=9&&x<55&&y>=9&&y<55)continue;
-            int color=bitmap.getPixel(x,y);
-            if(Color.alpha(color)<235)continue;
-            int key=((Color.red(color)>>4)<<8)|((Color.green(color)>>4)<<4)|(Color.blue(color)>>4);
-            clusters.put(key,clusters.getOrDefault(key,0)+1);
-        }
-        int winner=-1,best=0;
-        for(java.util.Map.Entry<Integer,Integer> entry:clusters.entrySet()){
-            if(entry.getValue()>best){winner=entry.getKey();best=entry.getValue();}
-        }
-        if(winner<0){bitmap.recycle();return 0xff304356;}
-        long red=0,green=0,blue=0,count=0;
-        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
-            if(x>=9&&x<55&&y>=9&&y<55)continue;
-            int color=bitmap.getPixel(x,y);
-            int key=((Color.red(color)>>4)<<8)|((Color.green(color)>>4)<<4)|(Color.blue(color)>>4);
-            if(Color.alpha(color)>=235&&key==winner){
-                red+=Color.red(color);green+=Color.green(color);blue+=Color.blue(color);count++;
-            }
-        }
-        bitmap.recycle();
-        return count>0?Color.rgb((int)(red/count),(int)(green/count),(int)(blue/count)):0xff304356;
+        return HomeColorEngine.edge(icon);
     }
     int ambientColor(android.graphics.drawable.Drawable icon){
         int sample=iconEdgeColor(icon);
-        return Color.rgb(Math.min(29,8+Color.red(sample)/13),
-            Math.min(44,14+Color.green(sample)/10),
-            Math.min(63,22+Color.blue(sample)/8));
+        return Color.rgb(Math.min(34,8+Color.red(sample)/12),
+            Math.min(49,12+Color.green(sample)/10),
+            Math.min(75,19+Color.blue(sample)/7));
     }
     GradientDrawable adaptiveCard(android.graphics.drawable.Drawable icon,boolean focused){
         int edge=iconEdgeColor(icon);
-        int dark=Color.rgb((int)(Color.red(edge)*.38f),(int)(Color.green(edge)*.38f),(int)(Color.blue(edge)*.38f));
-        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{edge,edge,dark});
-        g.setCornerRadius(ux(20));g.setStroke(Math.max(1,ux(1)),focused?0xffe1edff:0x26ffffff);
+        int end=HomeColorEngine.blend(edge,HomeColorEngine.light(edge)?0xff8aa4c1:0xff10203a,.43f);
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{edge,edge,end});
+        g.setCornerRadius(ux(22));
+        g.setStroke(Math.max(1,ux(1)),focused?0xffe5f2ff:0x33ffffff);
         return g;
     }
     // Full-HD design coordinates, scaled to the actual viewport.

@@ -33,9 +33,7 @@ final class MainBackground extends FrameLayout {
         ambientFallback=new ImageView(host);
         ambientFallback.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ambientFallback.setAlpha(0f);
-        if(android.os.Build.VERSION.SDK_INT>=31)
-            ambientFallback.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
-                24f,24f,android.graphics.Shader.TileMode.CLAMP));
+        // Fallback is generated atmospheric artwork, not a blurred enlarged app icon.
         addView(ambientFallback,new FrameLayout.LayoutParams(-1,-1));
         previous=new ImageView(host);previous.setScaleType(ImageView.ScaleType.CENTER_CROP);addView(previous,new FrameLayout.LayoutParams(-1,-1));
         backdrop=new ImageView(host);
@@ -55,6 +53,6 @@ final class MainBackground extends FrameLayout {
     void setFallback(Drawable icon,int accent,boolean enabled) {
         if(enabled)ambientFallback.setImageBitmap(AdaptiveArtwork.fallback(icon,accent));
         ambientFallback.animate().cancel();
-        ambientFallback.animate().alpha(enabled?.84f:0f).setDuration(330).start();
+        ambientFallback.animate().alpha(enabled?.68f:0f).setDuration(330).start();
     }
 }

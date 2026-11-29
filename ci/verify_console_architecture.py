@@ -24,6 +24,16 @@ for module in ("home","cinema","library","system"):
  assert klass+".render(this)" not in h
  assert re.search(r"abstract void "+module+r"\(\);",h)
 assert all(f'include(":modules:{x}")' in (r/"settings.gradle.kts").read_text() for x in m)
+# HOME REBORN components stay in the existing home module.
+home_dir=r/"modules/home/src/main/java/com/postlain/kl7gpusystem"
+for component in ("HomeColorEngine","HomeCardRenderer","HomeMotionEngine","HomeArtworkCache"):
+ assert (home_dir/(component+".java")).is_file(), component
+home_screen=(home_dir/"HomeScreen.java").read_text()
+assert "HomeCardRenderer.build" in home_screen
+assert "HomeMotionEngine.transition" in home_screen
+assert "HomeArtworkCache.decode" in home_screen
+assert 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' in h
+assert 'String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};' in h
 print("POSTLAIN MODULE BOUNDARIES: PASS")
 
 # Native non-modal Home Game Hub and separate options drawer.
