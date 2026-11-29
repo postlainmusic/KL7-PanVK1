@@ -47,7 +47,7 @@ final class CinemaScreen {
   appViewport.setHorizontalScrollBarEnabled(false);
   appViewport.setClipToPadding(false);
   appViewport.setClipChildren(true);
-  FrameLayout.LayoutParams appPos=new FrameLayout.LayoutParams(-1,host.uy(265),Gravity.TOP);
+  FrameLayout.LayoutParams appPos=new FrameLayout.LayoutParams(-1,host.uy(200),Gravity.TOP);
   appPos.topMargin=host.uy(112);scene.addView(appViewport,appPos);
   LinearLayout appRail=new LinearLayout(host);
   appRail.setOrientation(LinearLayout.HORIZONTAL);
@@ -58,7 +58,7 @@ final class CinemaScreen {
 
   FrameLayout detail=new FrameLayout(host);
   FrameLayout.LayoutParams detailPos=new FrameLayout.LayoutParams(-1,-1);
-  detailPos.topMargin=host.uy(390);detailPos.bottomMargin=host.uy(77);
+  detailPos.topMargin=host.uy(320);detailPos.bottomMargin=host.uy(77);
   scene.addView(detail,detailPos);
 
   FrameLayout appHero=new FrameLayout(host);
@@ -85,7 +85,7 @@ final class CinemaScreen {
   localView.addView(localContent,new ScrollView.LayoutParams(-1,-2));
 
   FrameLayout localHero=new FrameLayout(host);
-  localContent.addView(localHero,new LinearLayout.LayoutParams(-1,host.uy(311)));
+  localContent.addView(localHero,new LinearLayout.LayoutParams(-1,host.uy(242)));
   ImageView backdrop=new ImageView(host);
   backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);backdrop.setAlpha(0f);
   localHero.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
@@ -95,20 +95,20 @@ final class CinemaScreen {
   localHero.addView(vignette,new FrameLayout.LayoutParams(-1,-1));
   TextView badge=text(host,"LOCAL CINEMA · YOUR MEDIA",21,false,0xffb6a3df);
   badge.setLetterSpacing(.15f);
-  place(localHero,badge,host.ux(10),host.uy(24),host.ux(1160),host.uy(41));
+  place(localHero,badge,host.ux(10),host.uy(10),host.ux(1160),host.uy(35));
   TextView title=text(host,"YOUR CINEMA",67,true,0xfff5f9ff);
   title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-  place(localHero,title,host.ux(8),host.uy(72),host.ux(1560),host.uy(94));
+  place(localHero,title,host.ux(8),host.uy(42),host.ux(1560),host.uy(82));
   TextView details=text(host,"Your saved movies and videos",25,false,0xffcbd0e4);
-  place(localHero,details,host.ux(10),host.uy(171),host.ux(1260),host.uy(48));
+  place(localHero,details,host.ux(10),host.uy(124),host.ux(1260),host.uy(39));
   TextView play=host.v3Action("▶  PLAY",true);
-  place(localHero,play,host.ux(9),host.uy(235),host.ux(241),host.uy(68));
+  place(localHero,play,host.ux(9),host.uy(176),host.ux(241),host.uy(61));
   play.setEnabled(false);play.setAlpha(.53f);
   TextView pin=host.v3Action("+ WATCHLIST",false);
-  place(localHero,pin,host.ux(268),host.uy(235),host.ux(267),host.uy(68));
+  place(localHero,pin,host.ux(268),host.uy(176),host.ux(267),host.uy(61));
   pin.setEnabled(false);pin.setAlpha(.53f);
   TextView folders=host.v3Action("FOLDERS",false);
-  place(localHero,folders,host.ux(555),host.uy(235),host.ux(220),host.uy(68));
+  place(localHero,folders,host.ux(555),host.uy(176),host.ux(220),host.uy(61));
   folders.setOnClickListener(v->host.showMediaSources());
 
   HorizontalScrollView filterViewport=new HorizontalScrollView(host);
@@ -216,7 +216,7 @@ final class CinemaScreen {
    });
   }
 
-  // Focus selects a media source; activation stays inside CINEMA.
+  // Compact first-class source cards; browsing retains the console shell.
   mediaApps(host,appRail,appViewport,appHero,appBadge,appTitle,appDescription,
       appAction,localView,play,lanes);
 
@@ -310,128 +310,91 @@ final class CinemaScreen {
  private static void mediaApps(ConsoleHost h,LinearLayout rail,HorizontalScrollView viewport,
     FrameLayout external,TextView eyebrow,TextView title,TextView description,TextView primary,
     ScrollView local,TextView localPlay,LinearLayout lanes){
-  final List<TextView> states=new ArrayList<>();
-
   final java.util.Map<String,View> focusTargets=new java.util.LinkedHashMap<>();
   APP_FOCUS.put(h,focusTargets);
-  final String[] chosen={"YouTube"};
-  final Runnable[] refresh={null};
-  refresh[0]=()->{
-   for(int i=0;i<states.size();i++){
-    states.get(i).setText("YouTube".equals(MEDIA_APPS[i][0])?"EXPLORE":"YOUR VIDEOS");
-    
-   }
-   if(!"Local Cinema".equals(chosen[0])){
-    for(String[] app:MEDIA_APPS)if(app[0].equals(chosen[0])){
-     primary.setText("▶  EXPLORE");
-    }
-   }
+  Runnable refresh=()->{
+   // CINEMA sources are built-in, not external Android apps.
+   if(local.getVisibility()!=View.VISIBLE)primary.setText("▶  EXPLORE");
   };
-  APP_REFRESH.put(h,refresh[0]);
-  // Recheck source state when focus returns without recreating CINEMA.
-  final android.view.ViewTreeObserver.OnWindowFocusChangeListener windowListener=
-      hasFocus->{if(hasFocus&&rail.isAttachedToWindow())refresh[0].run();};
-  rail.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-   @Override public void onViewAttachedToWindow(View v){
-    v.getViewTreeObserver().addOnWindowFocusChangeListener(windowListener);
-   }
-   @Override public void onViewDetachedFromWindow(View v){
-    android.view.ViewTreeObserver observer=v.getViewTreeObserver();
-    if(observer.isAlive())observer.removeOnWindowFocusChangeListener(windowListener);
-    APP_REFRESH.remove(h);
-    APP_FOCUS.remove(h);
-   }
-  });
-
-  for(int i=0;i<MEDIA_APPS.length;i++){
-   final String[] app=MEDIA_APPS[i];
-   final String name=app[0],pkg=app[1];
-   final boolean isLocal="Local Cinema".equals(name);
-   LinearLayout column=new LinearLayout(h);
-   column.setOrientation(LinearLayout.VERTICAL);column.setGravity(Gravity.CENTER_HORIZONTAL);
-   column.setFocusable(true);column.setFocusableInTouchMode(true);column.setClickable(true);
-   column.setDefaultFocusHighlightEnabled(false);
-   column.setBackground(null);column.setForeground(null);
-   column.setElevation(0f);
-   column.setContentDescription(name);
-   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(h.ux(220),-1);
-   cp.rightMargin=h.ux(13);rail.addView(column,cp);
-
-   FrameLayout tile=new FrameLayout(h);
-   tile.setBackground(h.v3Glass((int)Long.decode(app[4]).longValue(),
-       0xff10192c,0x53748da4,15));
-   tile.setClipToOutline(true);
-   LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(h.ux(166),h.uy(166));
-   column.addView(tile,tp);
+  APP_REFRESH.put(h,refresh);
+  for(String[] source:MEDIA_APPS){
+   final boolean isLocal="Local Cinema".equals(source[0]);
+   final String name=source[0];
+   LinearLayout tile=new LinearLayout(h);
+   tile.setOrientation(LinearLayout.HORIZONTAL);
+   tile.setGravity(Gravity.CENTER_VERTICAL);
+   tile.setPadding(h.ux(28),h.uy(10),h.ux(22),h.uy(10));
+   tile.setFocusable(true);tile.setFocusableInTouchMode(true);tile.setClickable(true);
+   tile.setContentDescription(name);
    tile.setDefaultFocusHighlightEnabled(false);
-   ImageView icon=new ImageView(h);
-   icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-   int pad=isLocal?h.ux(40):h.ux(27);
-   icon.setPadding(pad,pad,pad,pad);
-   tile.addView(icon,new FrameLayout.LayoutParams(-1,-1));
-   if("YouTube".equals(name)){
+   tile.setBackground(h.v3Glass(isLocal?0xff263851:0xff332b3c,0xff0d1422,0x6f8299ba,16));
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(h.ux(495),h.uy(147));
+   lp.rightMargin=h.ux(22);rail.addView(tile,lp);
+   ImageView icon=new ImageView(h);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+   icon.setPadding(h.ux(6),h.uy(6),h.ux(6),h.uy(6));
+   if(isLocal)icon.setImageResource(android.R.drawable.ic_media_play);
+   else{
     int logo=h.getResources().getIdentifier("cinema_logo_youtube","drawable",h.getPackageName());
-    if(logo!=0)icon.setImageResource(logo);else icon.setImageResource(android.R.drawable.ic_media_play);
-   }else icon.setImageResource(android.R.drawable.ic_media_play);
-
-   TextView label=text(h,name,24,true,0xffeaf1ff);
-   label.setGravity(Gravity.CENTER);
-   label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-   column.addView(label,new LinearLayout.LayoutParams(-1,h.uy(34)));
-   TextView state=text(h,"YouTube".equals(name)?"EXPLORE":"YOUR VIDEOS",18,false,0xff8fa5c1);
-   state.setGravity(Gravity.CENTER);
-   column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(23)));
-   states.add(state);
-   focusTargets.put(name,column);
-   state.setVisibility(View.GONE);
-
-   Runnable perform=()->{
+    icon.setImageResource(logo==0?android.R.drawable.ic_media_play:logo);
+   }
+   tile.addView(icon,new LinearLayout.LayoutParams(h.ux(105),h.uy(92)));
+   LinearLayout copy=new LinearLayout(h);copy.setOrientation(LinearLayout.VERTICAL);
+   copy.setPadding(h.ux(19),0,0,0);
+   tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1f));
+   TextView heading=text(h,isLocal?"LOCAL CINEMA":"YOUTUBE TV",30,true,Color.WHITE);
+   copy.addView(heading);
+   TextView sub=text(h,isLocal?"Your movies & videos":"Discover & watch",22,false,0xffacbdd0);
+   copy.addView(sub);
+   focusTargets.put(name,tile);
+   if(!isLocal)focusTargets.put("com.google.android.youtube",tile);
+   Runnable navigate=()->{
     if(isLocal){
-     View first=localPlay.isEnabled()?localPlay:h.firstFocusable(lanes);
-     if(first!=null)first.requestFocus();
+     local.setVisibility(View.VISIBLE);external.setVisibility(View.GONE);
+     View next=localPlay.isEnabled()?localPlay:h.firstFocusable(lanes);
+     if(next!=null)next.requestFocus();
     }else CinemaYouTube.open(h);
    };
-   column.setOnClickListener(v->{if(!column.hasFocus()){column.requestFocus();return;}perform.run();});
-   column.setOnFocusChangeListener((v,focused)->{
+   tile.setOnClickListener(v->navigate.run());
+   tile.setOnFocusChangeListener((v,focused)->{
     if(focused){
-     h.cue(0);chosen[0]=name;
-     h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE).edit()
-        .putString("cinemaLastSelectedPackage",name).apply();
+     h.cue(0);
+     h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE).edit().putString("cinemaLastSelectedPackage",name).apply();
      local.setVisibility(isLocal?View.VISIBLE:View.GONE);
      external.setVisibility(isLocal?View.GONE:View.VISIBLE);
      if(!isLocal){
-      eyebrow.setText("CINEMA · STREAMING");
-      title.setText(name.toUpperCase(Locale.ROOT));
-      description.setText(app[5]);
+      eyebrow.setText("CINEMA / YOUTUBE");
+      title.setText("WATCH SOMETHING");
+      description.setText("Search, explore and play within POSTLAIN.");
       primary.setText("▶  EXPLORE");
-      primary.setOnClickListener(button->action(h,name,pkg));
+      primary.setOnClickListener(button->CinemaYouTube.open(h));
      }
-     int x=Math.max(0,column.getLeft()+column.getWidth()/2-viewport.getWidth()/2);
-     if(h.v3MotionEnabled())viewport.smoothScrollTo(x,0);else viewport.scrollTo(x,0);
+     viewport.smoothScrollTo(Math.max(0,tile.getLeft()-h.ux(90)),0);
     }
-    tile.setBackground(h.v3Glass((int)Long.decode(app[4]).longValue(),
-        0xff10192c,focused?0xffdfd3ff:0x53748da4,15));
-    // Never elevate the whole label+tile column: Android renders a gray focus box.
-    column.setElevation(0f);
-    column.animate().cancel();
-    column.animate().scaleX(focused?1.28f:1f).scaleY(focused?1.16f:1f)
-        .setDuration(h.v3MotionEnabled()?220:0).start();
+    tile.setBackground(h.v3Glass(isLocal?0xff263851:0xff332b3c,0xff0d1422,focused?0xffd6e8ff:0x6f8299ba,16));
+    tile.animate().cancel();
+    tile.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f)
+       .setDuration(h.v3MotionEnabled()?180:0).start();
    });
   }
   for(int i=0;i<rail.getChildCount();i++)rail.getChildAt(i).setId(View.generateViewId());
   for(int i=0;i<rail.getChildCount();i++){
-   View view=rail.getChildAt(i);
-   view.setNextFocusLeftId(rail.getChildAt(Math.max(0,i-1)).getId());
-   view.setNextFocusRightId(rail.getChildAt(Math.min(rail.getChildCount()-1,i+1)).getId());
+   View tile=rail.getChildAt(i);
+   tile.setNextFocusLeftId(rail.getChildAt(Math.max(0,i-1)).getId());
+   tile.setNextFocusRightId(rail.getChildAt(Math.min(rail.getChildCount()-1,i+1)).getId());
   }
   rail.post(()->{
-   if(!rail.isAttachedToWindow()||rail.getChildCount()==0)return;
-   String remembered=h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE)
-       .getString("cinemaLastSelectedPackage","YouTube");
-   View target=focusTargets.get(remembered);
-   if(target==null)target=rail.getChildAt(0);
+   if(!rail.isAttachedToWindow())return;
+   String last=h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE)
+      .getString("cinemaLastSelectedPackage","Local Cinema");
+   View target=focusTargets.get(last);
+   if(target==null)target=rail.getChildAt(1);
    target.requestFocus();
-   refresh[0].run();
+  });
+  rail.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   public void onViewAttachedToWindow(View v){}
+   public void onViewDetachedFromWindow(View v){
+    APP_FOCUS.remove(h);APP_REFRESH.remove(h);
+   }
   });
  }
 
