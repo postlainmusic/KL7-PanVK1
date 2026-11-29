@@ -46,7 +46,7 @@ final class CinemaScreen {
             ArrayList<android.net.Uri> videos=new ArrayList<>();
             for(String source:folders){try{host.collectVideos(android.net.Uri.parse(source),videos,0);}catch(Exception ignored){}}
             host.runOnUiThread(()->{
-                if(!scene.isAttachedToWindow()||isFinishing()||isDestroyed())return;
+                if(!scene.isAttachedToWindow()||host.isFinishing()||host.isDestroyed())return;
                 if(videos.isEmpty()){status.setText("Add a folder to watch your movies and series.");return;}
                 content.removeAllViews();
                 ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
