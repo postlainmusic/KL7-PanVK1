@@ -19,6 +19,11 @@ public final class PostlainUpdater {
  }
  public static void init(Activity a){cleanup(a);if(enabled(a))check(a,false);}
  private static void show(Activity a,String text){MAIN.post(()->{if(!a.isDestroyed())Toast.makeText(a,text,Toast.LENGTH_LONG).show();});}
+ private static final class ReleaseStream extends FilterInputStream {
+  final HttpURLConnection connection;final long size;
+  ReleaseStream(HttpURLConnection c)throws IOException{super(c.getInputStream());connection=c;size=c.getContentLengthLong();}
+  @Override public void close()throws IOException{try{super.close();}finally{connection.disconnect();}}
+ }
  private static InputStream fetch(String link)throws Exception{
   URL u=new URL(link);
   for(int i=0;i<7;i++){if(!"https".equalsIgnoreCase(u.getProtocol()))throw new SecurityException("HTTPS only");
@@ -27,7 +32,7 @@ public final class PostlainUpdater {
    int status=c.getResponseCode();
    if(status>=300&&status<400){String next=c.getHeaderField("Location");c.disconnect();if(next==null)throw new IOException("No redirect");u=new URL(u,next);continue;}
    if(status!=200){c.disconnect();throw new IOException("HTTP "+status);}
-   return new FilterInputStream(c.getInputStream()){public void close()throws IOException{super.close();c.disconnect();}};
+   return new ReleaseStream(c);
   }throw new IOException("Too many redirects");
  }
  private static String text(String link)throws Exception{try(InputStream in=fetch(link);ByteArrayOutputStream out=new ByteArrayOutputStream()){
@@ -47,27 +52,47 @@ public final class PostlainUpdater {
    String hash=text(sum).trim().split("\\s+")[0].toLowerCase(Locale.ROOT);
    if(!hash.matches("[a-f0-9]{64}"))throw new IOException("Invalid checksum");
    final String link=apk,sha=hash;
-   MAIN.post(()->{if(a.isDestroyed())return;new AlertDialog.Builder(a).setTitle("POSTLAIN UPDATE")
-    .setMessage("Build "+latest+" is ready. Download and install the verified update?")
-    .setNegativeButton("Later",null).setPositiveButton("Download",(d,w)->download(a,latest,link,sha)).show();});
+   MAIN.post(()->{if(a.isDestroyed())return;
+    PostlainUpdateDialog.show(a,code(a),latest,ui->download(a,latest,link,sha,ui));
+   });
   }catch(Exception e){if(manual)show(a,"Update check failed: "+e.getMessage());}finally{busy=false;}});
  }
- private static void download(Activity a,int latest,String url,String expected){
-  show(a,"Downloading POSTLAIN update...");
-  IO.execute(()->{File folder=a.getExternalFilesDir("updates");if(folder==null){show(a,"Storage unavailable");return;}
-   if(!folder.exists()&&!folder.mkdirs()){show(a,"Cannot create update folder");return;}
+ private static void download(Activity a,int latest,String url,String expected,PostlainUpdateDialog ui){
+  IO.execute(()->{File folder=a.getExternalFilesDir("updates");if(folder==null){
+   MAIN.post(()->ui.error("Storage unavailable",()->download(a,latest,url,expected,ui)));return;
+  }
+   if(!folder.exists()&&!folder.mkdirs()){
+    MAIN.post(()->ui.error("Cannot create update folder",()->download(a,latest,url,expected,ui)));return;
+   }
    File apk=new File(folder,"postlain-"+latest+".apk");
    try{MessageDigest sha=MessageDigest.getInstance("SHA-256");
     try(InputStream in=fetch(url);FileOutputStream out=new FileOutputStream(apk)){
+     long expectedBytes=in instanceof ReleaseStream?((ReleaseStream)in).size:-1;
      byte[] b=new byte[32768];int n;long size=0;
-     while((n=in.read(b))!=-1){size+=n;if(size>180L*1024*1024)throw new IOException("APK too large");sha.update(b,0,n);out.write(b,0,n);}
+     long began=SystemClock.elapsedRealtime(),last=began;
+     while((n=in.read(b))!=-1){
+      size+=n;if(size>180L*1024*1024)throw new IOException("APK too large");
+      sha.update(b,0,n);out.write(b,0,n);
+      long now=SystemClock.elapsedRealtime();
+      if(now-last>=240){final long downloaded=size,total=expectedBytes;
+       final double speed=downloaded*1000d/Math.max(1,now-began);
+       MAIN.post(()->ui.progress(downloaded,total,speed));last=now;
+      }
+     }
      out.getFD().sync();
+     final long downloaded=size,total=expectedBytes;
+     final double speed=downloaded*1000d/Math.max(1,SystemClock.elapsedRealtime()-began);
+     MAIN.post(()->{ui.progress(downloaded,total,speed);ui.setState("Verifying update",
+       "Checking SHA-256 integrity of downloaded APK…",true);});
     }
     StringBuilder got=new StringBuilder();for(byte v:sha.digest())got.append(String.format(Locale.ROOT,"%02x",v&255));
-    if(!expected.equals(got.toString()))throw new SecurityException("SHA256 mismatch");
+    if(!expected.equals(got.toString()))throw new SecurityException("SHA-256 mismatch");
     pref(a).edit().putInt("pending",latest).putString("file",apk.getName()).apply();
-    MAIN.post(()->install(a,apk));
-   }catch(Exception e){apk.delete();show(a,"Download failed: "+e.getMessage());}
+    MAIN.post(()->{ui.verified();ui.installing();install(a,apk);});
+   }catch(Exception e){
+    apk.delete();MAIN.post(()->ui.error("Download/verification failed: "+e.getMessage(),
+       ()->download(a,latest,url,expected,ui)));
+   }
   });
  }
  private static void install(Activity a,File apk){
@@ -86,7 +111,7 @@ public final class PostlainUpdater {
     }
     Intent callback=new Intent(a,a.getClass()).setAction("com.postlain.kl7gpusystem.UPDATE_RESULT").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
     PendingIntent pending=PendingIntent.getActivity(a,sessionId,callback,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
-    session.commit(pending.getIntentSender());show(a,"Confirm installation in Android");
+    session.commit(pending.getIntentSender());
    }
   }catch(Exception ex){show(a,"Installation failed: "+ex.getMessage());}});
  }
