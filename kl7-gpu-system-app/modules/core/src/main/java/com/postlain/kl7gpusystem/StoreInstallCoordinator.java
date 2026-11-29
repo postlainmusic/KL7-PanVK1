@@ -1,5 +1,7 @@
 package com.postlain.kl7gpusystem;
 
+import android.app.ActivityOptions;
+import android.graphics.Rect;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -80,7 +82,7 @@ final class StoreInstallCoordinator {
         store.setPackage("com.android.vending");
         store.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try{
-            host.startActivity(store);
+            if(!tryWindowedStore(store))host.startActivity(store);
             return;
         }catch(ActivityNotFoundException | SecurityException noPlay){
             // Android's documented web listing is the official fallback.
@@ -93,6 +95,28 @@ final class StoreInstallCoordinator {
         }catch(ActivityNotFoundException | SecurityException noBrowser){
             clear();
             host.showInfo("GOOGLE PLAY UNAVAILABLE","No compatible Google Play or browser app is available.");
+        }
+    }
+
+    private boolean tryWindowedStore(Intent store){
+        if(!host.getPackageManager().hasSystemFeature("android.software.freeform_window_management")){
+            Log.i(TAG,"Freeform not advertised; using regular Play Store handoff");
+            return false;
+        }
+        try{
+            Rect screen=new Rect();
+            host.getWindow().getDecorView().getWindowVisibleDisplayFrame(screen);
+            if(screen.width()<320||screen.height()<240)return false;
+            int margin=Math.max(12,screen.width()/40);
+            int width=Math.min(screen.width()-2*margin,Math.max(screen.height()*3/4,screen.width()*42/100));
+            Rect bounds=new Rect(screen.right-margin-width,screen.top+margin,screen.right-margin,screen.bottom-margin);
+            ActivityOptions options=ActivityOptions.makeBasic().setLaunchBounds(bounds);
+            host.startActivity(store,options.toBundle());
+            Log.i(TAG,"Requested bounded Play Store launch; system determines actual window mode");
+            return true;
+        }catch(RuntimeException ex){
+            Log.w(TAG,"Bounded launch unavailable; falling back",ex);
+            return false;
         }
     }
 
@@ -119,6 +143,12 @@ final class StoreInstallCoordinator {
             preferences.edit().putBoolean(KEY_ADDED,true).apply();
         }
         refresh();
+        // Multi-resume can keep the launcher resumed while Play is visible.
+        if(added&&pkg.equals(preferences.getString(KEY_PACKAGE,""))){
+            host.handler.postDelayed(()->{
+                if(!matchingInstalledLauncher(pkg).isEmpty())finishReturn(pkg);
+            },450);
+        }
     }
 
     private void refresh(){
