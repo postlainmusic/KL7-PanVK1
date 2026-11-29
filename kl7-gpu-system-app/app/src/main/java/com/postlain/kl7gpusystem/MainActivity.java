@@ -387,6 +387,12 @@ public final class MainActivity extends Activity {
     }
     private void showTab(String name){
         if(!name.equals(tab))cue(1);
+        if(quickOpen){
+            stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            overlayHost.removeAllViews();quickReturn=null;
+        }
+        if(!"SYSTEM".equals(name))systemSection="";
         tab=name;quickOpen=false;buildNav();
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         if(cinemaTicker!=null){handler.removeCallbacks(cinemaTicker);cinemaTicker=null;}
@@ -788,7 +794,7 @@ public final class MainActivity extends Activity {
             cell.setOnClickListener(v->{selected=game;showGameDetails(game);});
             cell.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
             cell.setOnFocusChangeListener((v,focus)->{
-                if(focus){cue(0);((GlassMotionView)scene.getChildAt(0)).setBaseColor(ambientColor(appIcon));}
+                if(focus){cue(0);selected=game;((GlassMotionView)scene.getChildAt(0)).setBaseColor(ambientColor(appIcon));}
                 card.setBackground(adaptiveCard(appIcon,focus));
                 cell.animate().scaleX(focus?1.055f:1f).scaleY(focus?1.055f:1f)
                     .setDuration(v3MotionEnabled()?220:0).start();
@@ -1310,8 +1316,8 @@ public final class MainActivity extends Activity {
         if(key==KeyEvent.KEYCODE_BACK){if(quickOpen){toggleQuick();return true;}if(!"HOME".equals(tab)){showTab("HOME");return true;}}
         if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER){return super.onKeyDown(key,e);}
         if(key==KeyEvent.KEYCODE_BUTTON_B){if(!"HOME".equals(tab)){showTab("HOME");return true;}return super.onKeyDown(key,e);}
-        if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null&&"HOME".equals(tab)){showGameDetails(selected);return true;}}
-        if(key==KeyEvent.KEYCODE_BUTTON_Y){toggleQuick();return true;}
+        if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null&&("HOME".equals(tab)||"LIBRARY".equals(tab))){showGameDetails(selected);return true;}}
+        if(key==KeyEvent.KEYCODE_BUTTON_Y){if(selected!=null&&("HOME".equals(tab)||"LIBRARY".equals(tab))){showGameDetails(selected);return true;}toggleQuick();return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_L2||key==KeyEvent.KEYCODE_BUTTON_R2){
             if("HOME".equals(tab)){
                 View focus=getCurrentFocus();int d=key==KeyEvent.KEYCODE_BUTTON_R2?View.FOCUS_RIGHT:View.FOCUS_LEFT;
