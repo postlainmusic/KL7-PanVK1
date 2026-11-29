@@ -323,16 +323,13 @@ final class CinemaScreen {
     FrameLayout external,TextView eyebrow,TextView title,TextView description,TextView primary,
     ScrollView local,TextView localPlay,LinearLayout lanes){
   final List<TextView> states=new ArrayList<>();
-  final List<String> packages=new ArrayList<>();
-  final List<ImageView> icons=new ArrayList<>();
+
   final java.util.Map<String,View> focusTargets=new java.util.LinkedHashMap<>();
   APP_FOCUS.put(h,focusTargets);
   final String[] chosen={"YouTube"};
-  final Runnable[] selectedAction={null};
   final Runnable[] refresh={null};
   refresh[0]=()->{
    for(int i=0;i<states.size();i++){
-    String pkg=packages.get(i);
     states.get(i).setText("YouTube".equals(MEDIA_APPS[i][0])?"EXPLORE":"YOUR VIDEOS");
     
    }
@@ -343,8 +340,7 @@ final class CinemaScreen {
    }
   };
   APP_REFRESH.put(h,refresh[0]);
-  // Recheck installed app states when returning from Play, without rebuilding
-  // the Cinema tab or polling in the background. Unregister on detach.
+  // Recheck source state when focus returns without recreating CINEMA.
   final android.view.ViewTreeObserver.OnWindowFocusChangeListener windowListener=
       hasFocus->{if(hasFocus&&rail.isAttachedToWindow())refresh[0].run();};
   rail.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
@@ -361,7 +357,7 @@ final class CinemaScreen {
 
   for(int i=0;i<MEDIA_APPS.length;i++){
    final String[] app=MEDIA_APPS[i];
-   final String name=app[0],pkg=app[1],brand=app[2];
+   final String name=app[0],pkg=app[1];
    final boolean isLocal="Local Cinema".equals(name);
    LinearLayout column=new LinearLayout(h);
    column.setOrientation(LinearLayout.VERTICAL);column.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -397,9 +393,8 @@ final class CinemaScreen {
    TextView state=text(h,"YouTube".equals(name)?"EXPLORE":"YOUR VIDEOS",18,false,0xff8fa5c1);
    state.setGravity(Gravity.CENTER);
    column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(23)));
-   states.add(state);packages.add(pkg);icons.add(icon);
-   focusTargets.put(pkg,column);
-   for(String alias:variants(pkg))focusTargets.put(alias,column);
+   states.add(state);
+   focusTargets.put(name,column);
    state.setVisibility(View.GONE);
 
    Runnable perform=()->{
@@ -417,7 +412,7 @@ final class CinemaScreen {
      local.setVisibility(isLocal?View.VISIBLE:View.GONE);
      external.setVisibility(isLocal?View.GONE:View.VISIBLE);
      if(!isLocal){
-      eyebrow.setText("");
+      eyebrow.setText("CINEMA · STREAMING");
       title.setText(name.toUpperCase(Locale.ROOT));
       description.setText(app[5]);
       primary.setText("▶  EXPLORE");
