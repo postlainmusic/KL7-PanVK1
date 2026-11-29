@@ -1106,16 +1106,23 @@ public final class MainActivity extends Activity {
     }
     private void openSystemSection(String section){systemSection=section;showTab("SYSTEM");}
     private void systemDetail(){
+        FrameLayout scene=new FrameLayout(this);
+        stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
+        v3GlassBackdrop(scene,true);
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(58),dp(20),dp(58),dp(16));
-        stage.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView back=text("‹   SETTINGS",10,ACCENT,true);back.setLetterSpacing(.12f);
-        back.setFocusable(true);back.setOnClickListener(v->{systemSection="";showTab("SYSTEM");});
-        page.addView(back,new LinearLayout.LayoutParams(-1,dp(30)));
-        TextView title=text(systemSection,25,TEXT,true);title.setPadding(0,dp(8),0,dp(8));page.addView(title);
+        page.setPadding(ux(98),uy(123),ux(125),uy(112));
+        scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        TextView back=cinematicText("‹  Back to System",23,false);
+        back.setTextColor(0xffc5dcf3);back.setFocusable(true);back.setClickable(true);
+        back.setOnClickListener(v->{systemSection="";showTab("SYSTEM");});
+        back.setOnFocusChangeListener((v,focus)->{if(focus)cue(0);back.setTextColor(focus?Color.WHITE:0xffc5dcf3);});
+        page.addView(back,new LinearLayout.LayoutParams(-1,uy(68)));
+        TextView title=cinematicText(systemSection,48,false);
+        page.addView(title,new LinearLayout.LayoutParams(-1,uy(103)));
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
-        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);
+        scroll.setClipToPadding(false);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(body);
         if("PERSONALIZATION".equals(systemSection)){
             settingRow(body,"INTERFACE SIZE","Choose a scale that fits the display",()->showScaleChoices());
             settingRow(body,"GAME ARTWORK","Assign title artwork from HOME",()->{systemSection="";showTab("HOME");});
@@ -1174,12 +1181,22 @@ public final class MainActivity extends Activity {
         for(int i=0;i<labels.length;i++){final int which=i;settingRow(choices,labels[i],i==checked?"Selected":"",()->{getSharedPreferences(PREFS,MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();dialog.dismiss();systemSection="";showTab("SYSTEM");});}dialog.show();
     }
     private void settingRow(LinearLayout parent,String heading,String detail,Runnable action){
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(14),dp(8),dp(14),dp(8));
-        row.setBackground(shape(Color.rgb(8,15,26),Color.rgb(27,42,60),5));row.setFocusable(true);row.setClickable(true);
-        TextView h=text(heading,11,TEXT,true);h.setLetterSpacing(.025f);row.addView(h);
-        TextView d=text(detail,9,MUTED,false);d.setPadding(0,dp(5),0,0);row.addView(d);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);parent.addView(row,lp);
-        row.setOnClickListener(v->{cue(1);action.run();});row.setOnFocusChangeListener((v,focused)->{if(focused)cue(0);v.setBackground(shape(focused?Color.rgb(16,34,53):Color.rgb(8,15,26),focused?ACCENT:Color.rgb(27,42,60),5));});
+        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(ux(22),uy(14),ux(20),uy(12));
+        row.setBackground(v3Glass(0x2a7896b7,0x1c13243a,0,13));
+        row.setFocusable(true);row.setClickable(true);
+        TextView title=cinematicText(heading,24,false);
+        row.addView(title,new LinearLayout.LayoutParams(-1,uy(41)));
+        TextView subtitle=cinematicText(detail,17,false);
+        subtitle.setTextColor(0xffadc3d8);row.addView(subtitle,new LinearLayout.LayoutParams(-1,uy(31)));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(100));
+        lp.bottomMargin=uy(9);parent.addView(row,lp);
+        row.setOnClickListener(v->{cue(1);action.run();});
+        row.setOnFocusChangeListener((v,focused)->{
+            if(focused)cue(0);
+            row.setBackground(v3Glass(focused?0x8a7392af:0x2a7896b7,
+                0x1c13243a,focused?0xffbfdfff:0,13));
+        });
     }
     private void showInfo(String title,String message){
         ScrollView scroll=new ScrollView(this);scroll.addView(text(message,14,TEXT,false));panel(title,scroll).show();
