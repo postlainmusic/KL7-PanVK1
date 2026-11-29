@@ -493,8 +493,11 @@ public final class MainActivity extends Activity {
             Math.min(63,22+Color.blue(sample)/8));
     }
     private GradientDrawable adaptiveCard(android.graphics.drawable.Drawable icon,boolean focused){
-        // App icon card: flat, full-bleed, exact perimeter-derived color. No gradient.
-        return shape(iconEdgeColor(icon),focused?0xffe1edff:0,10);
+        int edge=iconEdgeColor(icon);
+        int dark=Color.rgb((int)(Color.red(edge)*.38f),(int)(Color.green(edge)*.38f),(int)(Color.blue(edge)*.38f));
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{edge,edge,dark});
+        g.setCornerRadius(ux(20));g.setStroke(Math.max(1,ux(1)),focused?0xffe1edff:0x26ffffff);
+        return g;
     }
     // Full-HD design coordinates, scaled to the actual viewport.
     private int ux(float x){return Math.round(getResources().getDisplayMetrics().widthPixels*x/1920f);}
@@ -568,7 +571,7 @@ public final class MainActivity extends Activity {
         ArrayList<FrameLayout> tiles=new ArrayList<>();
         ArrayList<View> focusRings=new ArrayList<>();
         ArrayList<View> reflections=new ArrayList<>();ArrayList<View> glows=new ArrayList<>();
-        int slotW=ux(410),cardW=ux(350),cardH=uy(220);
+        int slotW=ux(410),cardW=ux(380),cardH=uy(218);
         String preferred=getSharedPreferences(PREFS,MODE_PRIVATE).getString("focused_game","");
         int initial=0;
         for(int i=0;i<games.size();i++){
@@ -605,11 +608,12 @@ public final class MainActivity extends Activity {
             slot.addView(card,new FrameLayout.LayoutParams(cardW,cardH,Gravity.CENTER));
 
             ImageView image=new ImageView(this);
-            if(art.isEmpty()&&gameBanner==null){
+            {
                 image.setImageDrawable(iconDrawable);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(cardW/3,cardW/3,Gravity.LEFT|Gravity.CENTER_VERTICAL);ip.leftMargin=ux(11);card.addView(image,ip);
                 TextView name=cinematicText(game.loadLabel(getPackageManager()).toString(),28,false);name.setTextColor(Color.luminance(tint)>.42?0xff172033:Color.WHITE);name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);FrameLayout.LayoutParams np=new FrameLayout.LayoutParams(cardW*5/9,-1,Gravity.RIGHT);np.rightMargin=ux(14);name.setGravity(Gravity.CENTER_VERTICAL);card.addView(name,np);
-            }else{
+            }/* Android apps retain their icon even when hero artwork is available. */
+            if(false){
                 image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 image.setClipToOutline(true);
                 card.addView(image,new FrameLayout.LayoutParams(-1,-1));
@@ -622,7 +626,7 @@ public final class MainActivity extends Activity {
                 coverTitle.setGravity(Gravity.BOTTOM);coverTitle.setPadding(ux(16),0,ux(12),uy(14));
                 card.addView(coverTitle,new FrameLayout.LayoutParams(-1,-1));
             }
-            View focusRing=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),r=ux(20);p.setStyle(Paint.Style.STROKE);for(int k=5;k>=1;k--){p.setStrokeWidth(ux(k*2));p.setColor(Color.argb(12,130,185,255));c.drawRoundRect(ux(3),ux(3),w-ux(3),h-ux(3),r,r,p);}p.setStrokeWidth(Math.max(1,ux(2)));p.setColor(0xffe0efff);c.drawRoundRect(ux(2),ux(2),w-ux(2),h-ux(2),r,r,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,0,w,0,new int[]{0x008ecaff,0xffeaf7ff,0x008ecaff},null,Shader.TileMode.CLAMP));c.drawRect(w*.18f,0,w*.82f,ux(3),p);p.setShader(null);}};focusRing.setVisibility(View.INVISIBLE);
+            View focusRing=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),r=ux(20);p.setStyle(Paint.Style.STROKE);for(int k=5;k>=1;k--){p.setStrokeWidth(ux(k*2));p.setColor(Color.argb(20,Math.max(100,Color.red(tint)),Math.max(100,Color.green(tint)),Math.max(150,Color.blue(tint))));c.drawRoundRect(ux(3),ux(3),w-ux(3),h-ux(3),r,r,p);}p.setStrokeWidth(Math.max(1,ux(2)));p.setColor(0xffe0efff);c.drawRoundRect(ux(2),ux(2),w-ux(2),h-ux(2),r,r,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,0,w,0,new int[]{0x008ecaff,0xffeaf7ff,0x008ecaff},null,Shader.TileMode.CLAMP));c.drawRect(w*.18f,0,w*.82f,ux(3),p);c.drawRect(w*.18f,h-ux(3),w*.82f,h,p);p.setShader(null);}};focusRing.setVisibility(View.INVISIBLE);
             slot.addView(focusRing,new FrameLayout.LayoutParams(cardW+ux(16),cardH+uy(16),Gravity.CENTER));
             View glow=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new RadialGradient(w*.5f,h*.78f,w*.55f,new int[]{0x777b91ff,0x227b91ff,0x007b91ff},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);}};
             slot.addView(glow,0,new FrameLayout.LayoutParams(-1,-1));glow.setAlpha(0f);glows.add(glow);
@@ -634,7 +638,7 @@ public final class MainActivity extends Activity {
                 generatedArtwork.setGame(iconDrawable,tint,art.isEmpty()&&gameBanner==null);
                 title.setText(game.loadLabel(getPackageManager()));
                 meta.setText("ANDROID  •  "+(art.isEmpty()&&gameBanner==null?"APPLICATION":"ARTWORK"));
-                if(v3MotionEnabled()){for(int k=0;k<hero.getChildCount();k++){View child=hero.getChildAt(k);child.animate().cancel();child.setAlpha(.25f);child.setTranslationX(-ux(18));child.animate().alpha(1f).translationX(0).setStartDelay(k*45L).setDuration(340).start();}}
+                if(v3MotionEnabled()){for(int k=0;k<hero.getChildCount();k++){View child=hero.getChildAt(k);child.animate().cancel();child.setAlpha(.25f);child.setTranslationX(-ux(18));child.animate().alpha(1f).translationX(0).setStartDelay(k*40L).setDuration(340).start();}}
                 play.setOnClickListener(v->launch(game));
                 details.setOnClickListener(v->showHomeOptions(game));
                 for(int j=0;j<tiles.size();j++){
@@ -642,20 +646,20 @@ public final class MainActivity extends Activity {
                     boolean active=target==card;glows.get(j).animate().alpha(active?1f:0f).setDuration(v3MotionEnabled()?300:0).start();
                     focusRings.get(j).setVisibility(active?View.VISIBLE:View.INVISIBLE);reflections.get(j).invalidate();reflections.get(j).animate().alpha(active?.55f:0f).setDuration(v3MotionEnabled()?300:0).start();
                     target.animate().cancel();
-                    target.setElevation(active?ux(22):0);target.setTranslationZ(active?ux(8):0);target.animate().alpha(active?1f:.88f).scaleX(active?1.12f:1f).scaleY(active?1.12f:1f)
-                        .setDuration(v3MotionEnabled()?300:0)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    target.setElevation(active?ux(22):0);target.setTranslationZ(active?ux(8):0);target.animate().alpha(active?1f:.88f).scaleX(active?1.10f:1f).scaleY(active?1.10f:1f)
+                        .setDuration(v3MotionEnabled()?250:0)
+                        .setInterpolator(new android.view.animation.PathInterpolator(.22f,1f,.36f,1f)).start();
                 }
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
                 backdrop.animate().cancel();previous.animate().cancel();
                 if(art.isEmpty()&&gameBanner!=null){
                     previous.setImageDrawable(backdrop.getDrawable());previous.setAlpha(backdrop.getAlpha());
                     backdrop.setTag(null);backdrop.setImageDrawable(gameBanner);backdrop.setAlpha(0f);
-                    backdrop.animate().alpha(1f).setDuration(v3MotionEnabled()?470:0).start();
-                    previous.animate().alpha(0f).setDuration(v3MotionEnabled()?470:0).start();
+                    backdrop.animate().alpha(1f).setDuration(v3MotionEnabled()?350:0).start();
+                    previous.animate().alpha(0f).setDuration(v3MotionEnabled()?350:0).start();
                 }else if(art.isEmpty()){
-                    backdrop.setTag("");backdrop.animate().alpha(0f).setDuration(v3MotionEnabled()?400:0).withEndAction(()->{if("".equals(backdrop.getTag()))backdrop.setImageDrawable(null);}).start();
-                    previous.animate().alpha(0f).setDuration(v3MotionEnabled()?400:0).start();
+                    backdrop.setTag("");backdrop.animate().alpha(0f).setDuration(v3MotionEnabled()?350:0).withEndAction(()->{if("".equals(backdrop.getTag()))backdrop.setImageDrawable(null);}).start();
+                    previous.animate().alpha(0f).setDuration(v3MotionEnabled()?350:0).start();
                 }else{
                     loadHomeArtwork(backdrop,previous,art);
                 }
@@ -686,7 +690,7 @@ public final class MainActivity extends Activity {
             target.animate().cancel();previous.animate().cancel();
             previous.setImageDrawable(target.getDrawable());previous.setAlpha(target.getAlpha());
             target.setImageBitmap(bitmap);target.setAlpha(0f);
-            long duration=v3MotionEnabled()?480:0;
+            long duration=v3MotionEnabled()?350:0;
             target.animate().alpha(1f).setDuration(duration).start();
             previous.animate().alpha(0f).setDuration(duration).withEndAction(()->{if(target.getTag()==token)previous.setImageDrawable(null);}).start();
         };
