@@ -14,9 +14,9 @@ final class HomeMotionEngine{
  }
  static void banner(ConsoleHost h,Drawable banner){
   ImageView target=h.mainBackground.backdrop,previous=h.mainBackground.previous;
-  target.animate().cancel();previous.animate().cancel();
+  target.setTag(new Object());target.animate().cancel();previous.animate().cancel();
   previous.setImageDrawable(target.getDrawable());previous.setAlpha(target.getAlpha());
-  target.setImageDrawable(banner);target.setAlpha(0f);
+  target.setScaleType(ImageView.ScaleType.CENTER_CROP);target.setImageDrawable(banner);target.setAlpha(0f);
   target.animate().alpha(1f).setDuration(h.v3MotionEnabled()?630:0).start();
   previous.animate().alpha(0f).setDuration(h.v3MotionEnabled()?630:0).start();
  }

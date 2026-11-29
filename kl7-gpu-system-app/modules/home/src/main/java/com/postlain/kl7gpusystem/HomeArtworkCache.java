@@ -27,9 +27,9 @@ final class HomeArtworkCache{
     o.inJustDecodeBounds=false;o.inSampleSize=1;
     while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>width&&o.inSampleSize<64)o.inSampleSize*=2;
     try(InputStream in=h.getContentResolver().openInputStream(source)){bitmap=BitmapFactory.decodeStream(in,null,o);}
-    if(bitmap!=null){try(FileOutputStream out=new FileOutputStream(disk)){bitmap.compress(Bitmap.CompressFormat.WEBP,88,out);}}
+    if(bitmap!=null){File tmp=new File(dir,disk.getName()+".tmp");try(FileOutputStream out=new FileOutputStream(tmp)){bitmap.compress(Bitmap.CompressFormat.WEBP,88,out);}if(!tmp.renameTo(disk))tmp.delete();trim(dir,disk);}
    }
-   if(bitmap!=null)h.images.put(key,bitmap);return bitmap;
+   if(bitmap!=null){disk.setLastModified(System.currentTimeMillis());h.images.put(key,bitmap);}return bitmap;
   }catch(Exception ex){android.util.Log.w("PostlainArtwork","Artwork unavailable",ex);return null;}
  }
  static void load(ConsoleHost h,ImageView view,String source,int width,boolean fade){
@@ -41,6 +41,11 @@ final class HomeArtworkCache{
    Bitmap b=decode(h,source,width);
    if(b!=null)h.runOnUiThread(()->apply(h,view,b,source,fade));
   });
+ }
+ private static void trim(File dir,File keep){
+  File[] files=dir.listFiles((d,n)->n.endsWith(".webp"));if(files==null)return;
+  java.util.Arrays.sort(files,java.util.Comparator.comparingLong(File::lastModified));long total=0;for(File f:files)total+=f.length();
+  for(File f:files){if(total<=64L*1024*1024)break;if(f.equals(keep))continue;long size=f.length();if(f.delete())total-=size;}
  }
  private static void apply(ConsoleHost h,ImageView view,Bitmap bitmap,String token,boolean fade){
   if(h.isDestroyed()||!token.equals(view.getTag()))return;

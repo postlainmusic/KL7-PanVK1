@@ -67,7 +67,7 @@ final class HomeScreen {
         sp.bottomMargin=host.uy(119);scene.addView(scroll,sp);
         LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.CENTER_VERTICAL);
         rail.setClipChildren(false);rail.setClipToPadding(false);
-        rail.setPadding(host.ux(90),host.uy(36),host.ux(1500),host.uy(44));
+        rail.setPadding(host.ux(90),host.uy(36),host.ux(756),host.uy(44));
         scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
         HomeCardRenderer.Tile[] tiles=new HomeCardRenderer.Tile[games.size()];
         int initial=0;
@@ -82,12 +82,12 @@ final class HomeScreen {
             String artwork=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("hero_art_"+pkg,"");
             final int tint=HomeColorEngine.edge(icon);
             HomeCardRenderer.Tile tile=HomeCardRenderer.build(host,game,icon,banner,artwork,host.ux(408),host.uy(236));
-            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(448),host.uy(304)));
+            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(480),host.uy(304)));
             FrameLayout card=tile.card;card.setId(View.generateViewId());card.setNextFocusUpId(play.getId());
             host.homeCards.add(card);
             card.setOnFocusChangeListener((view,focused)->{
                 if(!focused)return;
-                host.cue(0);host.selected=game;
+                host.cue(0);host.selected=game;play.setNextFocusDownId(card.getId());
                 ambient.setGame(icon,tint,false);
                 int hue=host.ambientColor(icon);
                 host.mainBackground.base.setAccent(hue);
@@ -127,7 +127,7 @@ final class HomeScreen {
             Bitmap bitmap=HomeArtworkCache.decode(host,source,1920);
             if(bitmap==null)return;
             host.runOnUiThread(()->{
-                if(host.isDestroyed()||target.getTag()!=token)return;
+                if(host.isDestroyed()||target.getTag()!=token||!target.isAttachedToWindow())return;
                 target.animate().cancel();previous.animate().cancel();
                 previous.setImageDrawable(target.getDrawable());previous.setAlpha(target.getAlpha());
                 target.setScaleType(ImageView.ScaleType.CENTER_CROP);target.setImageBitmap(bitmap);target.setAlpha(0f);

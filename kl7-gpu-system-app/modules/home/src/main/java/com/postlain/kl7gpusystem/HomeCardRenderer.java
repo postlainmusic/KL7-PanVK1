@@ -14,7 +14,7 @@ final class HomeCardRenderer {
   void setSelected(ConsoleHost h,boolean focus,boolean motion){
    ring.setVisibility(focus?View.VISIBLE:View.INVISIBLE);
    glow.animate().cancel();glow.animate().alpha(focus?1f:0f).setDuration(motion?360:0).start();
-   card.animate().cancel();card.setElevation(focus?h.ux(24):h.ux(2));
+   card.animate().cancel();card.setElevation(focus?h.ux(16):h.ux(2));slot.setTranslationZ(focus?h.ux(30):0);
    card.animate().scaleX(focus?1.15f:1).scaleY(focus?1.15f:1).translationY(focus?-h.uy(10):0)
     .alpha(focus?1:.91f).setDuration(motion?360:0).start();
   }
@@ -26,7 +26,7 @@ final class HomeCardRenderer {
   card.setFocusable(true);card.setFocusableInTouchMode(true);card.setClickable(true);
   card.setContentDescription(game.loadLabel(h.getPackageManager()));
   boolean hasArt=(art!=null&&!art.isEmpty())||banner!=null;
-  int fade=HomeColorEngine.blend(edge,HomeColorEngine.light(edge)?0xff8ba1bc:0xff0d1831,.43f);
+  int fade=HomeColorEngine.blend(edge,HomeColorEngine.light(edge)?0xfffaf9f6:HomeColorEngine.shade(edge,.72f),.24f);
   GradientDrawable surface=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,hasArt?
       new int[]{HomeColorEngine.shade(edge,.65f),0xff091323}:
       new int[]{edge,edge,HomeColorEngine.blend(edge,fade,.6f),fade});
@@ -43,7 +43,7 @@ final class HomeCardRenderer {
   }
   ImageView iconView=new ImageView(h);iconView.setImageDrawable(icon);iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
   FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(width/3,width/3,Gravity.LEFT|Gravity.CENTER_VERTICAL);
-  ip.leftMargin=h.ux(14);card.addView(iconView,ip);
+  ip.leftMargin=0;card.addView(iconView,ip);
   TextView title=h.cinematicText(game.loadLabel(h.getPackageManager()).toString(),35,true);
   title.setSingleLine(false);title.setMaxLines(2);
   title.setTextColor(hasArt?Color.WHITE:(HomeColorEngine.light(edge)?0xff102039:Color.WHITE));
@@ -54,7 +54,7 @@ final class HomeCardRenderer {
    @Override protected void onDraw(Canvas canvas){
     float w=getWidth(),hh=getHeight(),radius=h.ux(29);
     p.setStyle(Paint.Style.STROKE);
-    for(int j=7;j>0;j--){
+    for(int j=3;j>0;j--){
      p.setColor(Color.argb(10+(7-j)*5,Color.red(accent),Color.green(accent),Color.blue(accent)));
      p.setStrokeWidth(Math.max(1,h.ux(j*3)));
      canvas.drawRoundRect(h.ux(12),h.uy(10),w-h.ux(12),hh-h.uy(10),radius,radius,p);
@@ -70,7 +70,7 @@ final class HomeCardRenderer {
    @Override protected void onDraw(Canvas c){
     float w=getWidth(),hh=getHeight();
     p.setShader(new RadialGradient(w*.5f,hh*.70f,w*.65f,
-      new int[]{Color.argb(140,Color.red(accent),Color.green(accent),Color.blue(accent)),0x183c64b0,0x00000000},null,Shader.TileMode.CLAMP));
+      new int[]{Color.argb(65,Color.red(accent),Color.green(accent),Color.blue(accent)),0x08000000,0x00000000},null,Shader.TileMode.CLAMP));
     c.drawRect(0,0,w,hh,p);p.setShader(null);
    }
   };slot.addView(glow,0,new FrameLayout.LayoutParams(-1,-1));glow.setAlpha(0f);
