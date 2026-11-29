@@ -1,0 +1,785 @@
+package com.postlain.kl7gpusystem;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * CINEMA V3: a single, fully transparent TV workspace drawn over the existing
+ * POSTLAIN Background Engine. Shell header/footer are owned by ConsoleHost.
+ * Only full-screen video players receive opaque backing surfaces.
+ */
+final class CinemaWorkspace {
+ private static final WeakHashMap<ConsoleHost,Screen> SCREENS=new WeakHashMap<>();
+ private static final ExecutorService POSTERS=Executors.newFixedThreadPool(3);
+ private static final android.util.LruCache<String,Bitmap> POSTER_CACHE=
+   new android.util.LruCache<String,Bitmap>(10*1024) {
+    @Override protected int sizeOf(String key,Bitmap b){return Math.max(1,b.getByteCount()/1024);}
+   };
+ private static final String[] SECTIONS={
+   "Account","Search","Home","Trending","Music","Gaming","Live","Chill","Shorts","History","Local"
+ };
+ private CinemaWorkspace(){}
+ static void open(ConsoleHost host){
+  close(host);
+  Screen screen=new Screen(host);
+  SCREENS.put(host,screen);
+  screen.mount();
+ }
+ static void close(ConsoleHost host){
+  Screen old=SCREENS.remove(host);
+  if(old!=null)old.closed=true;
+ }
+ static void focus(ConsoleHost host,String target){
+  Screen screen=SCREENS.get(host);
+  if(screen==null)return;
+  String item=target!=null&&(target.equalsIgnoreCase("local")||
+    target.equalsIgnoreCase("Local Cinema"))?"Local":"Home";
+  screen.choose(item);
+  View button=screen.navItems.get(item);
+  if(button!=null)button.requestFocus();
+ }
+ static void refresh(ConsoleHost host){
+  Screen screen=SCREENS.get(host);
+  if(screen!=null&&"Local".equals(screen.section))screen.scanLocal();
+ }
+ static void resume(ConsoleHost host){
+  Screen screen=SCREENS.get(host);
+  if(screen==null||screen.closed)return;
+  host.cinemaShellContext("Local".equals(screen.section)?"CINEMA":"YOUTUBE");
+  if(screen.savedFocus!=null&&screen.savedFocus.isAttachedToWindow()){
+   screen.savedFocus.requestFocus();
+  }else{
+   View nav=screen.navItems.get(screen.section);
+   if(nav!=null)nav.requestFocus();
+  }
+ }
+ static boolean input(ConsoleHost host,int key){
+  Screen screen=SCREENS.get(host);
+  return screen!=null&&!screen.closed&&screen.input(key);
+ }
+
+ static final class Screen {
+  final ConsoleHost host;
+  final FrameLayout root;
+  final LinearLayout sidebar,content;
+  final Map<String,TextView> navItems=new LinkedHashMap<>();
+  final ArrayList<CinemaCatalog.Entry> localItems=new ArrayList<>();
+  final ArrayList<CinemaYouTubeService.Video> recentItems=new ArrayList<>();
+  String section="Home",query="",category="Explore";
+  boolean closed=false,localLoading=true;
+  int serial=0;
+  TextView heroTitle,heroMeta,heroDescription,heroAction,notice;
+  ImageView heroPoster;
+  LinearLayout lanes,resultsPanel;
+  ScrollView laneScroll;
+  EditText searchInput;
+  View savedFocus;
+  CinemaYouTubeService.Video selectedVideo;
+  CinemaCatalog.Entry selectedLocal;
+
+  Screen(ConsoleHost host){
+   this.host=host;
+   root=new FrameLayout(host);
+   root.setBackgroundColor(Color.TRANSPARENT);
+   root.setClipChildren(true);
+   LinearLayout shell=new LinearLayout(host);
+   shell.setOrientation(LinearLayout.HORIZONTAL);
+   shell.setPadding(host.ux(64),host.uy(118),host.ux(64),host.uy(84));
+   root.addView(shell,new FrameLayout.LayoutParams(-1,-1));
+   sidebar=new LinearLayout(host);
+   sidebar.setOrientation(LinearLayout.VERTICAL);
+   sidebar.setPadding(host.ux(12),0,host.ux(35),0);
+   shell.addView(sidebar,new LinearLayout.LayoutParams(0,-1,1f));
+   content=new LinearLayout(host);
+   content.setOrientation(LinearLayout.VERTICAL);
+   content.setPadding(host.ux(9),0,host.ux(3),0);
+   shell.addView(content,new LinearLayout.LayoutParams(0,-1,2f));
+   loadRecent();
+   makeSidebar();
+  }
+  TextView type(String text,int size,boolean strong,int color){
+   TextView v=host.cinematicText(text,size,strong);
+   v.setTextColor(color);return v;
+  }
+  TextView action(String label,boolean primary){
+   TextView v=host.v3Action(label,primary);
+   v.setFocusable(true);v.setClickable(true);
+   v.setContentDescription(label);
+   return v;
+  }
+  void mount(){
+   host.stage.addView(root,new FrameLayout.LayoutParams(-1,-1));
+   String previously=host.getSharedPreferences("postlain_cinema",0).getString("workspace_section","Home");
+   if(!Arrays.asList(SECTIONS).contains(previously))previously="Home";
+   choose(previously);
+   root.post(()->{
+    if(closed||!root.isAttachedToWindow())return;
+    View first=navItems.get(section);
+    if(first!=null)first.requestFocus();
+   });
+   scanLocal();
+  }
+  void makeSidebar(){
+   TextView title=type("CINEMA",40,true,Color.WHITE);
+   title.setLetterSpacing(.21f);
+   sidebar.addView(title,new LinearLayout.LayoutParams(-1,host.uy(52)));
+   TextView hint=type("YOUR ENTERTAINMENT SPACE",18,false,0xffb2c2d7);
+   hint.setLetterSpacing(.13f);
+   LinearLayout.LayoutParams hintParams=new LinearLayout.LayoutParams(-1,host.uy(45));
+   hintParams.bottomMargin=host.uy(9);
+   sidebar.addView(hint,hintParams);
+   ScrollView sidebarScroll=new ScrollView(host);
+   sidebarScroll.setFillViewport(false);
+   sidebarScroll.setVerticalScrollBarEnabled(false);
+   sidebar.addView(sidebarScroll,new LinearLayout.LayoutParams(-1,0,1));
+   LinearLayout menu=new LinearLayout(host);menu.setOrientation(LinearLayout.VERTICAL);
+   sidebarScroll.addView(menu,new ScrollView.LayoutParams(-1,-2));
+   String[] icons={"◉","⌕","⌂","◆","♫","▣","◉","♪","▸","↺","▤"};
+   for(int index=0;index<SECTIONS.length;index++){
+    String sectionName=SECTIONS[index],glyph=icons[index];
+    TextView item=type("  "+glyph+"     "+sectionName.toUpperCase(Locale.ROOT),28,false,0xffaebed2);
+    item.setGravity(Gravity.CENTER_VERTICAL);
+    item.setPadding(host.ux(13),0,host.ux(9),0);
+    item.setFocusable(true);item.setClickable(true);
+    item.setContentDescription("CINEMA "+sectionName);
+    item.setBackgroundColor(Color.TRANSPARENT);
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(62));
+    p.bottomMargin=host.uy(4);
+    menu.addView(item,p);
+    navItems.put(sectionName,item);
+    item.setOnClickListener(v->choose(sectionName));
+    item.setOnFocusChangeListener((v,focused)->{
+     if(focused)host.cue(0);
+     paintMenu();
+     if(focused)sidebarScroll.smoothScrollTo(0,Math.max(0,item.getTop()-host.uy(240)));
+    });
+   }
+  }
+  void paintMenu(){
+   for(Map.Entry<String,TextView> entry:navItems.entrySet()){
+    TextView item=entry.getValue();
+    boolean selected=entry.getKey().equals(section);
+    boolean focused=item.hasFocus();
+    item.setTextColor(focused?Color.WHITE:selected?0xffe6f2ff:0xffa9bbd0);
+    if(focused||selected)
+     item.setBackground(host.v3Glass(focused?0x5c8ba9d0:0x34334c65,
+       0x1223354a,focused?0xffd4e7ff:0x487f9ec5,12));
+    else item.setBackgroundColor(Color.TRANSPARENT);
+    item.animate().cancel();
+    item.animate().translationX(focused?host.ux(7):0).setDuration(host.v3MotionEnabled()?145:0).start();
+   }
+  }
+  void choose(String selection){
+   if(closed)return;
+   section=selection;
+   serial++;
+   savedFocus=null;
+   host.getSharedPreferences("postlain_cinema",0).edit()
+     .putString("workspace_section",section).apply();
+   host.cinemaShellContext("Local".equals(section)?"CINEMA":"YOUTUBE");
+   content.removeAllViews();
+   heroTitle=null;heroMeta=null;heroDescription=null;heroAction=null;
+   heroPoster=null;notice=null;lanes=null;resultsPanel=null;laneScroll=null;
+   searchInput=null;selectedVideo=null;selectedLocal=null;
+   paintMenu();
+   if("Account".equals(selection))account();
+   else if("Search".equals(selection))search();
+   else if("History".equals(selection))history();
+   else if("Local".equals(selection))local();
+   else {
+    category=categoryFor(selection);
+    youtube(selection);
+   }
+  }
+  String categoryFor(String name){
+   if(name.equals("Music"))return "Music";
+   if(name.equals("Gaming"))return "Gaming";
+   if(name.equals("Trending"))return "Trending";
+   if(name.equals("Live"))return "Live";
+   if(name.equals("Chill"))return "Chill / Lo-fi";
+   if(name.equals("Shorts"))return "Shorts / Vertical";
+   return "Explore";
+  }
+  void heading(String breadcrumb,String title){
+   TextView badge=type(breadcrumb.toUpperCase(Locale.ROOT),19,true,0xffb7cbe0);
+   badge.setLetterSpacing(.15f);
+   content.addView(badge,new LinearLayout.LayoutParams(-1,host.uy(32)));
+   TextView header=type(title,40,true,Color.WHITE);
+   content.addView(header,new LinearLayout.LayoutParams(-1,host.uy(60)));
+  }
+  void createHero(String scope){
+   LinearLayout hero=new LinearLayout(host);
+   hero.setOrientation(LinearLayout.HORIZONTAL);
+   hero.setGravity(Gravity.CENTER_VERTICAL);
+   content.addView(hero,new LinearLayout.LayoutParams(-1,host.uy(225)));
+   LinearLayout copy=new LinearLayout(host);
+   copy.setOrientation(LinearLayout.VERTICAL);
+   copy.setPadding(host.ux(5),host.uy(7),host.ux(15),host.uy(7));
+   hero.addView(copy,new LinearLayout.LayoutParams(0,-1,1f));
+   TextView label=type(scope.toUpperCase(Locale.ROOT),20,false,0xffb6d2ef);
+   label.setLetterSpacing(.15f);
+   copy.addView(label,new LinearLayout.LayoutParams(-1,host.uy(29)));
+   heroTitle=type("DISCOVER",48,true,Color.WHITE);
+   heroTitle.setMaxLines(2);heroTitle.setSingleLine(false);
+   heroTitle.setEllipsize(TextUtils.TruncateAt.END);
+   copy.addView(heroTitle,new LinearLayout.LayoutParams(-1,host.uy(76)));
+   heroMeta=type("POSTLAIN CINEMA",23,false,0xffc0d1e5);
+   copy.addView(heroMeta,new LinearLayout.LayoutParams(-1,host.uy(31)));
+   heroDescription=type("",20,false,0xffaabccf);
+   copy.addView(heroDescription,new LinearLayout.LayoutParams(-1,host.uy(31)));
+   heroAction=action("▶ PLAY",true);
+   LinearLayout.LayoutParams play=new LinearLayout.LayoutParams(host.ux(164),host.uy(49));
+   play.topMargin=host.uy(4);copy.addView(heroAction,play);
+   heroAction.setVisibility(View.INVISIBLE);
+   heroPoster=new ImageView(host);heroPoster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+   heroPoster.setVisibility(View.INVISIBLE);
+   LinearLayout.LayoutParams poster=new LinearLayout.LayoutParams(host.ux(307),host.uy(172));
+   poster.leftMargin=host.ux(10);hero.addView(heroPoster,poster);
+  }
+  void createLanes(){
+   laneScroll=new ScrollView(host);
+   laneScroll.setVerticalScrollBarEnabled(false);
+   laneScroll.setFillViewport(false);
+   content.addView(laneScroll,new LinearLayout.LayoutParams(-1,0,1));
+   lanes=new LinearLayout(host);lanes.setOrientation(LinearLayout.VERTICAL);
+   laneScroll.addView(lanes,new ScrollView.LayoutParams(-1,-2));
+  }
+  void status(String message,boolean retry,Runnable reload){
+   if(lanes==null)return;
+   lanes.removeAllViews();
+   TextView note=type(message,26,false,0xffd2e1f0);
+   note.setGravity(Gravity.CENTER_VERTICAL);
+   note.setSingleLine(false);note.setMaxLines(3);
+   lanes.addView(note,new LinearLayout.LayoutParams(-1,host.uy(110)));
+   if(retry){
+    TextView button=action("↻ RETRY",false);
+    lanes.addView(button,new LinearLayout.LayoutParams(host.ux(230),host.uy(63)));
+    button.setOnClickListener(v->reload.run());
+   }
+  }
+  void youtube(String tab){
+   heading("CINEMA / YOUTUBE TV",tab.equals("Home")?"FOR YOU":tab.toUpperCase(Locale.ROOT));
+   createHero("FEATURED / "+tab);
+   heroTitle.setText("CURATED FOR YOUR SCREEN");
+   heroMeta.setText("YouTube videos in the POSTLAIN workspace");
+   heroDescription.setText("Select a video to preview and play");
+   createLanes();
+   fetchVideo(category,defaultQuery(tab),false);
+  }
+  String defaultQuery(String tab){
+   if(tab.equals("Music"))return "official music video";
+   if(tab.equals("Gaming"))return "gameplay";
+   if(tab.equals("Live"))return "live music";
+   if(tab.equals("Chill"))return "chill lofi playlist";
+   if(tab.equals("Shorts"))return "youtube shorts";
+   return "";
+  }
+  void fetchVideo(String selectedCategory,String q,boolean searchMode){
+   final int request=++serial;
+   if(searchMode)searchStatus("Searching YouTube…");
+   else status("LOADING YOUTUBE DISCOVERY…",false,()->{});
+   new Thread(()->{
+    try{
+     List<CinemaYouTubeService.Video> data=CinemaYouTubeService.search(host,q,selectedCategory);
+     host.runOnUiThread(()->{
+      if(closed||request!=serial)return;
+      if(searchMode)showSearchResults(data);
+      else showVideoResults(data);
+     });
+    }catch(Exception ex){
+     host.runOnUiThread(()->{
+      if(closed||request!=serial)return;
+      if(searchMode)searchStatus("Search unavailable. Check the connection and try again.");
+      else status("YOUTUBE DATA UNAVAILABLE\nCheck Internet or API quota. No mobile-web fallback.",
+        true,()->fetchVideo(selectedCategory,q,false));
+     });
+    }
+   },"POSTLAIN-YouTube-API").start();
+  }
+  void showVideoResults(List<CinemaYouTubeService.Video> all){
+   if(lanes==null)return;
+   lanes.removeAllViews();
+   if(all.isEmpty()){status("No videos found for this category.",true,()->fetchVideo(category,defaultQuery(section),false));return;}
+   if(all.size()<=9)videoRail("DISCOVER",all);
+   else {
+    videoRail(section.equals("Home")?"RECOMMENDED":"FEATURED",all.subList(0,Math.min(12,all.size())));
+    videoRail("MORE TO EXPLORE",all.subList(Math.min(12,all.size()),all.size()));
+   }
+   selectVideo(all.get(0));
+  }
+  void videoRail(String title,List<CinemaYouTubeService.Video> videos){
+   TextView heading=type(title,28,true,0xffedf5ff);
+   heading.setLetterSpacing(.09f);
+   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,host.uy(45));
+   hp.topMargin=host.uy(7);
+   lanes.addView(heading,hp);
+   HorizontalScrollView scroll=new HorizontalScrollView(host);
+   scroll.setHorizontalScrollBarEnabled(false);
+   scroll.setClipToPadding(true);scroll.setClipChildren(true);
+   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(241)));
+   LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.TOP);
+   rail.setPadding(host.ux(12),host.uy(7),host.ux(42),host.uy(12));
+   scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
+   int count=0;
+   for(CinemaYouTubeService.Video video:videos){
+    if(count++>=24)break;
+    LinearLayout card=videoCard(video,scroll);
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(304),host.uy(214));
+    p.rightMargin=host.ux(18);rail.addView(card,p);
+   }
+  }
+  LinearLayout videoCard(CinemaYouTubeService.Video video,HorizontalScrollView scroll){
+   LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.VERTICAL);
+   card.setFocusable(true);card.setClickable(true);
+   card.setPadding(host.ux(5),host.uy(5),host.ux(5),host.uy(5));
+   FrameLayout imageBox=new FrameLayout(host);
+   card.addView(imageBox,new LinearLayout.LayoutParams(-1,host.uy(150)));
+   ImageView poster=new ImageView(host);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+   imageBox.addView(poster,new FrameLayout.LayoutParams(-1,-1));
+   TextView missing=type("▣  VIDEO POSTER",20,false,0xffbbd4ec);
+   missing.setGravity(Gravity.CENTER);
+   imageBox.addView(missing,new FrameLayout.LayoutParams(-1,-1));
+   loadPoster(video.thumbnail,poster,missing);
+   if(video.duration!=null&&!video.duration.isEmpty()){
+    TextView duration=type(video.duration,19,true,Color.WHITE);
+    duration.setGravity(Gravity.CENTER);
+    duration.setPadding(host.ux(7),0,host.ux(7),0);
+    duration.setBackground(host.v3Glass(0xd30b1222,0xd30b1222,0,5));
+    FrameLayout.LayoutParams dp=new FrameLayout.LayoutParams(-2,host.uy(27),Gravity.RIGHT|Gravity.BOTTOM);
+    dp.bottomMargin=host.uy(8);dp.rightMargin=host.ux(8);imageBox.addView(duration,dp);
+   }
+   TextView title=type(video.title,23,true,0xffedf5ff);
+   card.addView(title,new LinearLayout.LayoutParams(-1,host.uy(29)));
+   TextView channel=type(video.channel+(video.views.isEmpty()?"":" · "+video.views),18,false,0xffb2c6dc);
+   card.addView(channel,new LinearLayout.LayoutParams(-1,host.uy(25)));
+   Runnable play=()->{savedFocus=card;CinemaYouTube.playVideo(host,video.id,video.title,video.channel);};
+   card.setOnClickListener(v->play.run());
+   card.setOnFocusChangeListener((v,f)->{
+    paintCard(card,f);
+    if(f){
+     savedFocus=card;
+     selectVideo(video);
+     scroll.smoothScrollTo(Math.max(0,card.getLeft()-host.ux(24)),0);
+     host.cue(0);
+    }
+   });
+   paintCard(card,false);
+   return card;
+  }
+  void paintCard(View card,boolean focused){
+   card.setBackground(focused?host.v3Glass(0x4c708bb4,0x1b1a2f42,0xffd9ebff,12)
+     :host.v3Glass(0x10243855,0x08243855,0,12));
+   card.animate().cancel();
+   card.animate().scaleX(focused?1.035f:1f).scaleY(focused?1.035f:1f)
+     .setDuration(host.v3MotionEnabled()?160:0).start();
+  }
+  void selectVideo(CinemaYouTubeService.Video video){
+   selectedVideo=video;
+   if(heroTitle==null)return;
+   heroTitle.setText(video.title);
+   heroMeta.setText(video.channel+(video.views.isEmpty()?"":" · "+video.views)+
+     (video.duration.isEmpty()?"":" · "+video.duration));
+   heroDescription.setText(video.description==null?"":video.description);
+   heroAction.setVisibility(View.VISIBLE);
+   heroAction.setOnClickListener(v->CinemaYouTube.playVideo(host,video.id,video.title,video.channel));
+   heroPoster.setVisibility(View.VISIBLE);
+   loadPoster(video.thumbnail,heroPoster,null);
+  }
+  void loadPoster(String url,ImageView target,View placeholder){
+   if(url==null||!url.startsWith("https://"))return;
+   target.setTag(url);
+   Bitmap cached;
+   synchronized(POSTER_CACHE){cached=POSTER_CACHE.get(url);}
+   if(cached!=null){target.setImageBitmap(cached);if(placeholder!=null)placeholder.setVisibility(View.GONE);return;}
+   POSTERS.execute(()->{
+    HttpURLConnection connection=null;
+    try{
+     connection=(HttpURLConnection)new URL(url).openConnection();
+     connection.setConnectTimeout(4000);connection.setReadTimeout(5000);
+     if(connection.getResponseCode()!=200)return;
+     Bitmap value;
+     try(java.io.InputStream input=connection.getInputStream()){
+      BitmapFactory.Options options=new BitmapFactory.Options();
+      options.inSampleSize=2;options.inPreferredConfig=Bitmap.Config.RGB_565;
+      value=BitmapFactory.decodeStream(input,null,options);
+     }
+     if(value==null)return;
+     synchronized(POSTER_CACHE){POSTER_CACHE.put(url,value);}
+     host.runOnUiThread(()->{
+      if(closed||!url.equals(target.getTag()))return;
+      target.setImageBitmap(value);
+      if(placeholder!=null)placeholder.setVisibility(View.GONE);
+     });
+    }catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}
+   });
+  }
+  void history(){
+   heading("CINEMA / YOUTUBE","WATCH HISTORY");
+   createHero("RECENTLY WATCHED");
+   createLanes();
+   if(recentItems.isEmpty()){status("Nothing watched yet. Choose Home to discover videos.",false,()->{});return;}
+   videoRail("CONTINUE EXPLORING",recentItems);
+   selectVideo(recentItems.get(0));
+  }
+  void loadRecent(){
+   String raw=host.getSharedPreferences("postlain_cinema",0).getString("youtube_recent","");
+   if(raw.isEmpty())return;
+   for(String line:raw.split("\n")){
+    String[] fields=line.split("\\|",3);
+    if(fields.length>=2&&fields[0].matches("[A-Za-z0-9_-]{11}"))
+     recentItems.add(new CinemaYouTubeService.Video(fields[0],fields[1],
+       fields.length==3?fields[2]:"YouTube","",
+       "https://i.ytimg.com/vi/"+fields[0]+"/hqdefault.jpg","",""));
+   }
+  }
+  void account(){
+   heading("CINEMA / ACCOUNT","YOUTUBE ACCOUNT");
+   TextView line=type("GUEST MODE",36,true,Color.WHITE);
+   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(100));
+   p.topMargin=host.uy(85);content.addView(line,p);
+   TextView info=type("Explore YouTube without signing in. Google OAuth is not configured yet.",25,false,0xffc6d7eb);
+   info.setSingleLine(false);info.setMaxLines(4);
+   content.addView(info,new LinearLayout.LayoutParams(-1,host.uy(135)));
+   TextView home=action("EXPLORE YOUTUBE",true);
+   content.addView(home,new LinearLayout.LayoutParams(host.ux(330),host.uy(66)));
+   home.setOnClickListener(v->choose("Home"));
+  }
+  void scanLocal(){
+   if(closed)return;
+   localLoading=true;
+   Set<String> sources=host.getMediaSources();
+   host.cinemaWorker.execute(()->{
+    List<Uri> files=new ArrayList<>();
+    for(String folder:sources){
+     try{host.collectVideos(Uri.parse(folder),files,0);}catch(Exception ignored){}
+    }
+    List<CinemaCatalog.Entry> found=CinemaCatalog.read(host,files);
+    host.runOnUiThread(()->{
+     if(closed)return;
+     localLoading=false;
+     localItems.clear();localItems.addAll(found);
+     CinemaScreen.rememberCatalog(host,found);
+     if("Local".equals(section))local();
+    });
+   });
+  }
+  void local(){
+   content.removeAllViews();
+   heading("CINEMA / DEVICE","LOCAL CINEMA");
+   createHero("YOUR MEDIA");
+   heroTitle.setText("YOUR VIDEO LIBRARY");
+   heroMeta.setText("Browse videos on this device");
+   heroDescription.setText("Media3 · LibVLC decoder fallback");
+   heroAction.setText("＋ FOLDERS");
+   heroAction.setVisibility(View.VISIBLE);
+   heroAction.setOnClickListener(v->host.showMediaSources());
+   createLanes();
+   if(localLoading){status("SCANNING LOCAL MEDIA…",false,()->{});return;}
+   if(localItems.isEmpty()){
+    status("NO VIDEOS YET\nAdd a media folder to start your local cinema.",false,()->{});
+    TextView add=action("+ ADD VIDEO FOLDER",true);
+    lanes.addView(add,new LinearLayout.LayoutParams(host.ux(360),host.uy(72)));
+    add.setOnClickListener(v->host.showMediaSources());
+    return;
+   }
+   ArrayList<CinemaCatalog.Entry> resume=new ArrayList<>(),watchlist=new ArrayList<>();
+   for(CinemaCatalog.Entry e:localItems){
+    if(CinemaCatalog.resume(host,e.uri)>10000)resume.add(e);
+    if(CinemaCatalog.pinned(host,e.uri))watchlist.add(e);
+   }
+   if(!resume.isEmpty())localRail("CONTINUE WATCHING",resume);
+   if(!watchlist.isEmpty())localRail("YOUR WATCHLIST",watchlist);
+   localRail("LOCAL LIBRARY",localItems);
+   selectLocal(localItems.get(0));
+  }
+  void localRail(String title,List<CinemaCatalog.Entry> items){
+   TextView label=type(title,28,true,0xffedf5ff);
+   label.setLetterSpacing(.09f);
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(46));
+   lp.topMargin=host.uy(6);lanes.addView(label,lp);
+   HorizontalScrollView scroll=new HorizontalScrollView(host);
+   scroll.setHorizontalScrollBarEnabled(false);
+   scroll.setClipToPadding(true);scroll.setClipChildren(true);
+   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(243)));
+   LinearLayout rail=new LinearLayout(host);
+   rail.setPadding(host.ux(12),host.uy(8),host.ux(40),host.uy(12));
+   scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
+   for(CinemaCatalog.Entry entry:items){
+    LinearLayout card=new LinearLayout(host);
+    card.setOrientation(LinearLayout.VERTICAL);
+    card.setPadding(host.ux(5),host.uy(5),host.ux(5),host.uy(5));
+    card.setFocusable(true);card.setClickable(true);
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(host.ux(304),host.uy(217));
+    cp.rightMargin=host.ux(18);rail.addView(card,cp);
+    FrameLayout art=new FrameLayout(host);
+    card.addView(art,new LinearLayout.LayoutParams(-1,host.uy(149)));
+    if(entry.thumbnail!=null){
+     ImageView thumbnail=new ImageView(host);
+     thumbnail.setImageBitmap(entry.thumbnail);
+     thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+     art.addView(thumbnail,new FrameLayout.LayoutParams(-1,-1));
+    }else{
+     TextView fallback=type("▣ "+entry.format+" · "+entry.aspect(),22,true,0xffb4d6f5);
+     fallback.setGravity(Gravity.CENTER);
+     art.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
+    }
+    TextView badge=type(entry.length()+"  ·  "+entry.format,18,true,0xffe7f3ff);
+    badge.setPadding(host.ux(6),0,host.ux(6),0);
+    badge.setBackground(host.v3Glass(0xbd102438,0xbd102438,0,5));
+    FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,host.uy(29),Gravity.RIGHT|Gravity.BOTTOM);
+    bp.rightMargin=host.ux(8);bp.bottomMargin=host.uy(8);art.addView(badge,bp);
+    long progress=CinemaCatalog.resume(host,entry.uri);
+    if(progress>0&&entry.duration>0){
+     View line=new View(host);line.setBackgroundColor(0xffabcfff);
+     FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(
+       Math.max(host.ux(3),(int)(host.ux(287)*Math.min(1d,(double)progress/entry.duration))),
+       host.uy(4),Gravity.LEFT|Gravity.BOTTOM);
+     art.addView(line,pp);
+    }
+    TextView name=type(entry.displayTitle(),23,true,0xffedf5ff);
+    card.addView(name,new LinearLayout.LayoutParams(-1,host.uy(31)));
+    TextView meta=type(entry.quality()+" · "+entry.aspect(),18,false,0xffa9bdd2);
+    card.addView(meta,new LinearLayout.LayoutParams(-1,host.uy(26)));
+    card.setOnClickListener(v->{
+     savedFocus=card;
+     CinemaPlayer.start(host,entry,new ArrayList<>(localItems));
+    });
+    card.setOnFocusChangeListener((v,focused)->{
+     paintCard(card,focused);
+     if(focused){
+      savedFocus=card;selectLocal(entry);
+      scroll.smoothScrollTo(Math.max(0,card.getLeft()-host.ux(25)),0);
+      host.cue(0);
+     }
+    });
+    paintCard(card,false);
+   }
+  }
+  void selectLocal(CinemaCatalog.Entry entry){
+   selectedLocal=entry;
+   if(heroTitle==null)return;
+   heroTitle.setText(entry.displayTitle());
+   long progress=CinemaCatalog.resume(host,entry.uri);
+   heroMeta.setText(entry.length()+" · "+entry.format+" · "+entry.quality());
+   heroDescription.setText(entry.aspect()+(progress>10000?" · Resume "+CinemaCatalog.time(progress):""));
+   heroAction.setText(progress>10000?"▶ RESUME":"▶ PLAY");
+   heroAction.setVisibility(View.VISIBLE);
+   heroAction.setOnClickListener(v->CinemaPlayer.start(host,entry,new ArrayList<>(localItems)));
+   if(heroPoster!=null){
+    heroPoster.setImageBitmap(entry.thumbnail);
+    heroPoster.setVisibility(entry.thumbnail==null?View.INVISIBLE:View.VISIBLE);
+   }
+  }
+  void search(){
+   heading("CINEMA / SEARCH","SEARCH YOUTUBE");
+   LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.HORIZONTAL);
+   content.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+   LinearLayout keys=new LinearLayout(host);keys.setOrientation(LinearLayout.VERTICAL);
+   keys.setPadding(0,host.uy(10),host.ux(15),0);
+   body.addView(keys,new LinearLayout.LayoutParams(0,-1,1.2f));
+   LinearLayout resultSide=new LinearLayout(host);
+   resultSide.setOrientation(LinearLayout.VERTICAL);
+   resultSide.setPadding(host.ux(14),host.uy(10),0,0);
+   body.addView(resultSide,new LinearLayout.LayoutParams(0,-1,1f));
+   searchInput=new EditText(host);
+   searchInput.setSingleLine(true);
+   searchInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(26));
+   searchInput.setTextColor(Color.WHITE);searchInput.setHintTextColor(0xffb7cadb);
+   searchInput.setHint("Type or select letters…");
+   searchInput.setPadding(host.ux(13),0,host.ux(13),0);
+   searchInput.setShowSoftInputOnFocus(false);
+   searchInput.setBackground(host.v3Glass(0x342d4b68,0x20243855,0x8bc1d8f0,11));
+   searchInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+   keys.addView(searchInput,new LinearLayout.LayoutParams(-1,host.uy(60)));
+   searchInput.setOnEditorActionListener((v,id,e)->{submitSearch();return true;});
+   TextView mini=type("D-PAD KEYBOARD  /  HARDWARE INPUT SUPPORTED",18,true,0xffb7cde3);
+   LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(-1,host.uy(48));
+   ml.topMargin=host.uy(12);keys.addView(mini,ml);
+   String[] rows={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM12","34567890-_"};
+   TextView first=null;
+   for(String letters:rows){
+    LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);
+    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,host.uy(69));
+    rp.bottomMargin=host.uy(5);keys.addView(row,rp);
+    for(char letter:letters.toCharArray()){
+     TextView key=action(String.valueOf(letter),false);
+     key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(21));
+     LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,host.uy(58),1);
+     kp.rightMargin=host.ux(4);row.addView(key,kp);
+     if(first==null)first=key;
+     key.setOnClickListener(v->appendSearch(String.valueOf(letter)));
+    }
+   }
+   LinearLayout actions=new LinearLayout(host);actions.setGravity(Gravity.CENTER_VERTICAL);
+   keys.addView(actions,new LinearLayout.LayoutParams(-1,host.uy(74)));
+   for(String command:new String[]{"SPACE","⌫ DELETE","CLEAR","SEARCH"}){
+    TextView button=action(command,command.equals("SEARCH"));
+    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,host.uy(62),1);
+    ap.rightMargin=host.ux(6);actions.addView(button,ap);
+    button.setOnClickListener(v->{
+     if(command.equals("SPACE"))appendSearch(" ");
+     else if(command.equals("⌫ DELETE")){
+      int len=searchInput.length();if(len>0)searchInput.getText().delete(len-1,len);
+     }else if(command.equals("CLEAR"))searchInput.setText("");
+     else submitSearch();
+    });
+   }
+   TextView hardware=action("⌨ USE DEVICE KEYBOARD",false);
+   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,host.uy(61));
+   hp.topMargin=host.uy(14);keys.addView(hardware,hp);
+   hardware.setOnClickListener(v->{
+    searchInput.requestFocus();
+    android.view.inputmethod.InputMethodManager manager=
+      (android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE);
+    if(manager!=null)manager.showSoftInput(searchInput,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+   });
+   TextView resultTitle=type("SUGGESTIONS & RESULTS",24,true,0xffe0efff);
+   resultSide.addView(resultTitle,new LinearLayout.LayoutParams(-1,host.uy(53)));
+   ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
+   resultSide.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+   resultsPanel=new LinearLayout(host);resultsPanel.setOrientation(LinearLayout.VERTICAL);
+   scroll.addView(resultsPanel,new ScrollView.LayoutParams(-1,-2));
+   searchInput.addTextChangedListener(new TextWatcher(){
+    @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+    @Override public void onTextChanged(CharSequence s,int start,int before,int count){
+     query=s.toString();renderSuggestions();
+    }
+    @Override public void afterTextChanged(Editable e){}
+   });
+   renderSuggestions();
+   if(first!=null)first.requestFocus();
+  }
+  void appendSearch(String letters){
+   if(searchInput==null)return;
+   searchInput.append(letters);
+  }
+  void renderSuggestions(){
+   if(resultsPanel==null)return;
+   resultsPanel.removeAllViews();
+   String text=query.trim().toLowerCase(Locale.ROOT);
+   java.util.LinkedHashSet<String> options=new java.util.LinkedHashSet<>();
+   String history=host.getSharedPreferences("postlain_cinema",0).getString("youtube_search_history","");
+   for(String q:history.split("\n"))if(!q.trim().isEmpty())options.add(q.trim());
+   options.addAll(Arrays.asList("Official music videos","Gaming","Live music","Lo-fi chill",
+     "Documentaries 4K","Gaming soundtrack","Shorts","Ambient music"));
+   int added=0;
+   for(String suggestion:options){
+    if(!text.isEmpty()&&!suggestion.toLowerCase(Locale.ROOT).contains(text))continue;
+    if(added++>=7)break;
+    TextView option=action("⌕  "+suggestion,false);
+    option.setGravity(Gravity.CENTER_VERTICAL);
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(62));
+    p.bottomMargin=host.uy(11);resultsPanel.addView(option,p);
+    option.setOnClickListener(v->{
+     searchInput.setText(suggestion);submitSearch();
+    });
+   }
+   if(added==0){
+    TextView hint=type("Press SEARCH to find videos",24,false,0xffc4d5ea);
+    resultsPanel.addView(hint);
+   }
+  }
+  void submitSearch(){
+   if(searchInput==null)return;
+   String term=searchInput.getText().toString().trim();
+   if(term.isEmpty())return;
+   query=term;
+   java.util.LinkedHashSet<String> known=new java.util.LinkedHashSet<>();
+   known.add(term);
+   for(String s:host.getSharedPreferences("postlain_cinema",0)
+      .getString("youtube_search_history","").split("\n"))
+    if(!s.isEmpty()&&known.size()<12)known.add(s);
+   host.getSharedPreferences("postlain_cinema",0).edit()
+     .putString("youtube_search_history",TextUtils.join("\n",known))
+     .putString("youtube_last_query",term).apply();
+   fetchVideo("Explore",term,true);
+  }
+  void searchStatus(String text){
+   if(resultsPanel==null)return;
+   resultsPanel.removeAllViews();
+   TextView hint=type(text,24,false,0xffc4d7e8);
+   hint.setSingleLine(false);hint.setMaxLines(4);
+   resultsPanel.addView(hint,new LinearLayout.LayoutParams(-1,host.uy(130)));
+  }
+  void showSearchResults(List<CinemaYouTubeService.Video> videos){
+   if(resultsPanel==null)return;
+   resultsPanel.removeAllViews();
+   if(videos.isEmpty()){searchStatus("No videos found. Try a different search.");return;}
+   int count=0;
+   for(CinemaYouTubeService.Video video:videos){
+    if(count++>=15)break;
+    LinearLayout item=new LinearLayout(host);item.setGravity(Gravity.CENTER_VERTICAL);
+    item.setFocusable(true);item.setClickable(true);
+    item.setPadding(host.ux(5),host.uy(3),host.ux(5),host.uy(3));
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(97));
+    p.bottomMargin=host.uy(7);resultsPanel.addView(item,p);
+    FrameLayout preview=new FrameLayout(host);
+    item.addView(preview,new LinearLayout.LayoutParams(host.ux(145),host.uy(82)));
+    ImageView image=new ImageView(host);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    preview.addView(image,new FrameLayout.LayoutParams(-1,-1));
+    loadPoster(video.thumbnail,image,null);
+    LinearLayout copy=new LinearLayout(host);copy.setOrientation(LinearLayout.VERTICAL);
+    copy.setPadding(host.ux(12),0,0,0);
+    item.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+    TextView title=type(video.title,21,true,Color.WHITE);copy.addView(title);
+    TextView channel=type(video.channel,18,false,0xffb2c7db);copy.addView(channel);
+    item.setOnClickListener(v->{savedFocus=item;CinemaYouTube.playVideo(host,video.id,video.title,video.channel);});
+    item.setOnFocusChangeListener((v,focused)->{
+     paintCard(item,focused);
+     if(focused){savedFocus=item;host.cue(0);}
+    });
+   }
+  }
+  boolean input(int key){
+   if(key==KeyEvent.KEYCODE_BUTTON_X&&!"Search".equals(section)){
+    choose("Search");
+    View nav=navItems.get("Search");if(nav!=null)nav.requestFocus();
+    return true;
+   }
+   if(key==KeyEvent.KEYCODE_BUTTON_A){
+    View f=host.getCurrentFocus();
+    if(f!=null&&f.isClickable()){f.performClick();return true;}
+   }
+   if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_BUTTON_B){
+    View focus=host.getCurrentFocus();
+    View nav=navItems.get(section);
+    if(focus!=null&&focus!=nav){
+     if(nav!=null)nav.requestFocus();
+     return true;
+    }
+   }
+   return false;
+  }
+ }
+}
