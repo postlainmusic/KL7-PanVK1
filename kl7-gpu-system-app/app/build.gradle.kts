@@ -46,6 +46,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("androidx.room:room-runtime:2.8.5")
     annotationProcessor("androidx.room:room-compiler:2.8.5")
     // Media3 1.5.1 supports compileSdk 35 and stays compatible with AGP 8.7.3.
