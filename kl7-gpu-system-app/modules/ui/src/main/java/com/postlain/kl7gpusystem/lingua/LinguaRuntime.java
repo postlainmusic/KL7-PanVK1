@@ -9,6 +9,14 @@ public final class LinguaRuntime {
     private final Map<String,Map<String,String>> catalogs=new LinkedHashMap<>();
     private String selected=DEFAULT;
     private long revision;
+    private final java.util.Set<Listener> listeners=new java.util.concurrent.CopyOnWriteArraySet<>();
+    public interface Listener { void onLocaleChanged(String localeTag,long revision); }
+    public void addListener(Listener listener){if(listener!=null)listeners.add(listener);}
+    public void removeListener(Listener listener){listeners.remove(listener);}
+    private void changed(){
+        long next=++revision;
+        for(Listener listener:listeners)listener.onLocaleChanged(selected,next);
+    }
 
     public static String canonical(String tag){
         if(tag==null || tag.length()>128 || !tag.matches("[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*"))
@@ -35,13 +43,22 @@ public final class LinguaRuntime {
             copy.put(e.getKey(),e.getValue());
         }
         catalogs.put(tag,Collections.unmodifiableMap(copy));
-        revision++;
+        changed();
     }
     public synchronized boolean hasCatalog(String tag){return catalogs.containsKey(canonical(tag));}
-    public synchronized void select(String tag){selected=canonical(tag);revision++;}
+    public synchronized void select(String tag){
+        String target=canonical(tag);
+        if(!selected.equals(target)){selected=target;changed();}
+    }
+    public synchronized void notifyChanged(){changed();}
     public synchronized String selected(){return selected;}
     public synchronized long revision(){return revision;}
     public synchronized Locale locale(){return Locale.forLanguageTag(selected);}
+    public synchronized boolean isRtl(){
+        String script=locale().getScript();
+        if(!script.isEmpty())return java.util.Set.of("Arab","Hebr","Thaa","Nkoo","Adlm","Syrc","Rohg").contains(script);
+        return java.util.Set.of("ar","he","fa","ur","ps","dv","yi","sd").contains(locale().getLanguage());
+    }
 
     public synchronized String text(String id){
         if(id==null)return "";
