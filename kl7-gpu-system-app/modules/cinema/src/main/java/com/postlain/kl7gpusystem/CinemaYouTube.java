@@ -68,10 +68,12 @@ final class CinemaYouTube {
   final SeekBar volume;
   final android.media.AudioManager audioManager;
   final ArrayList<CinemaYouTubeService.Video> queue=new ArrayList<>();
-  final String videoId;
-  boolean closed,ready,dragging,visible=true,muted=false;
+  String videoId,currentChannel;
+  boolean closed,ready,dragging,visible=true,muted=false,hasPlaybackError=false;
   int reportedVolume=80;
   double reportedSpeed=1.0;
+  long lastRealPositionMs,lastRealPositionAt;
+  String lastError="";
   long positionMs,durationMs;
   int playingState=-1,queueIndex=-1;
   final Runnable hide=()->hideControls();
@@ -85,12 +87,14 @@ final class CinemaYouTube {
       "v:player.getVolume(),m:player.isMuted(),r:player.getPlaybackRate(),"+
       "error:window.playerError||0});}catch(e){return JSON.stringify({ready:false})}})()",
       result->update(result));
-    handler.postDelayed(this,1000);
+    handler.postDelayed(this,playingState==1?600:1100);
    }
   };
   Session(ConsoleHost h,String id,String name,String channel,
       List<CinemaYouTubeService.Video> items){
-   host=h;videoId=id;
+   host=h;videoId=id;currentChannel=channel;
+   reportedVolume=h.getSharedPreferences("postlain_cinema",0)
+     .getInt("youtube_volume",80);
    audioManager=(android.media.AudioManager)h.getSystemService(android.content.Context.AUDIO_SERVICE);
    if(items!=null)queue.addAll(items);
    for(int i=0;i<queue.size();i++)if(queue.get(i).id.equals(id)){queueIndex=i;break;}
@@ -184,6 +188,8 @@ final class CinemaYouTube {
       if(ready)evaluate("if(window.player){player.setVolume("+value+");"+
         (value>0?"player.unMute();":"player.mute();")+"}");
       volumeLabel.setText(value==0?"MUTED":"VOL "+value);
+      host.getSharedPreferences("postlain_cinema",0).edit()
+        .putInt("youtube_volume",value).apply();
       showControls();
      }
     }
@@ -218,11 +224,14 @@ final class CinemaYouTube {
     "function onYouTubeIframeAPIReady(){player=new YT.Player('player',{"+
     "width:'100%',height:'100%',videoId:'"+videoId+"',"+
     "playerVars:{playsinline:1,autoplay:1,controls:0,rel:0,origin:'https://postlain.com'},"+
-    "events:{onReady:function(){window.playerReady=true;},onError:function(e){window.playerError=e.data;}}});}"+
+    "events:{onReady:function(){window.playerReady=true;player.setVolume("+reportedVolume+");player.playVideo();},"+
+    "onStateChange:function(e){window.playerState=e.data;},"+
+    "onPlaybackRateChange:function(e){window.playerRate=e.data;},"+
+    "onError:function(e){window.playerError=e.data;}}});}"+
     "</script><style>html,body,#player,iframe{width:100%;height:100%;overflow:hidden}</style>"+
     "</body></html>";
    web.loadDataWithBaseURL("https://postlain.com/",html,"text/html","UTF-8",null);
-   saveRecent(videoId,title.getText().toString(),subtitle.getText().toString());
+   saveRecent(videoId,title.getText().toString(),currentChannel);
    handler.post(tick);
    showControls();
    play.requestFocus();
@@ -253,7 +262,14 @@ final class CinemaYouTube {
     JSONObject state=new JSONObject((String)decoded);
     ready=state.optBoolean("ready",false);
     int error=state.optInt("error",0);
-    if(error!=0){message("YouTube cannot embed this video (error "+error+")");return;}
+    if(error!=0){
+     if(!hasPlaybackError||!lastError.equals(String.valueOf(error))){
+      hasPlaybackError=true;lastError=String.valueOf(error);
+      message("This video cannot be embedded (YouTube error "+error+"). Select another.");
+     }
+     return;
+    }
+    hasPlaybackError=false;lastError="";
     if(!ready)return;
     playingState=state.optInt("s",-1);
     reportedVolume=Math.max(0,Math.min(100,state.optInt("v",reportedVolume)));
@@ -263,6 +279,8 @@ final class CinemaYouTube {
     if(!volume.isPressed())volume.setProgress(reportedVolume);
     speedLabel.setText(String.format(java.util.Locale.US,"%.2g×",reportedSpeed));
     positionMs=(long)(Math.max(0,state.optDouble("p",0))*1000);
+    lastRealPositionMs=positionMs;
+    lastRealPositionAt=android.os.SystemClock.elapsedRealtime();
     durationMs=(long)(Math.max(0,state.optDouble("d",0))*1000);
     play.setText(playingState==1?"Ⅱ PAUSE":"▶ PLAY");
     clock.setText(CinemaCatalog.time(positionMs)+" / "+CinemaCatalog.time(durationMs));
@@ -282,6 +300,8 @@ final class CinemaYouTube {
   void seek(long difference){seekTo((int)Math.max(0,Math.min(Integer.MAX_VALUE,(positionMs+difference)/1000)));}
   void seekTo(int seconds){
    if(ready)evaluate("if(window.player)player.seekTo("+Math.max(0,seconds)+",true)");
+   positionMs=Math.max(0,seconds)*1000L;
+   timeline.setProgress(seconds);
    showControls();
   }
   void skip(int delta){
@@ -290,7 +310,22 @@ final class CinemaYouTube {
     message("No more videos in this row");return;
    }
    CinemaYouTubeService.Video video=queue.get(next);
-   CinemaYouTube.playVideo(host,video.id,video.title,video.channel,queue);
+   loadNextVideo(video,next);
+  }
+  /** Reuse the existing embedded player, preserving its decoder/JS runtime. */
+  void loadNextVideo(CinemaYouTubeService.Video next,int index){
+   if(closed)return;
+   if(!next.id.matches("[A-Za-z0-9_-]{11}"))return;
+   videoId=next.id;currentChannel=next.channel;
+   queueIndex=index;positionMs=0;durationMs=0;
+   playingState=-1;hasPlaybackError=false;lastError="";
+   title.setText(next.title);
+   subtitle.setText(next.channel+" · YouTube official player");
+   timeline.setProgress(0);clock.setText("0:00 / 0:00");
+   saveRecent(videoId,next.title,currentChannel);
+   if(ready)evaluate("if(window.player)player.loadVideoById('"+next.id+"');");
+   else web.reload();
+   showControls();
   }
   void speed(){
    if(ready)evaluate("if(window.player){var rates=player.getAvailablePlaybackRates();"+
