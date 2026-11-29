@@ -140,6 +140,7 @@ public abstract class ConsoleHost extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        PostlainUpdater.result(this,getIntent());
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         homeAudio=new HomeAudio(this);
         homeAudio.setVolume(getSharedPreferences(PREFS,MODE_PRIVATE).getInt("home_ambient_volume",55));
@@ -156,7 +157,7 @@ public abstract class ConsoleHost extends Activity {
             long deadline=android.os.Build.VERSION.SDK_INT>=31?metrics.getMetric(FrameMetrics.DEADLINE):0;
             if(deadline>0 && duration>deadline)lateFrames++;
         },handler);
-        immersive(); installAssets(); scanApps(); loadSelectedApps(); if(getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))phoneMode(true);else showWelcome();
+        immersive(); installAssets(); scanApps(); loadSelectedApps(); if(getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){phoneMode(true);PostlainUpdater.init(this);}else showWelcome();
     }
 
     // Original synthesized startup signature. No copyrighted console audio is used.
@@ -203,6 +204,11 @@ public abstract class ConsoleHost extends Activity {
                 shell.setAlpha(1f);
                 header.setAlpha(0f);header.setTranslationY(-uy(30));header.animate().alpha(1f).translationY(0).setStartDelay(480).setDuration(650).start();
                 stage.animate().cancel();stage.setAlpha(0f);stage.setTranslationY(uy(22));stage.animate().alpha(1f).translationY(0).setStartDelay(550).setDuration(850).start();
+                handler.postDelayed(()->{
+                    if(isFinishing()||isDestroyed())return;
+                    PostlainStorage.firstRun(this);
+                    PostlainUpdater.init(this);
+                },1700);
                 homeFooter.setAlpha(0f);homeFooter.animate().alpha(1f).setStartDelay(1150).setDuration(400).start();
             });
     }
@@ -502,6 +508,9 @@ public abstract class ConsoleHost extends Activity {
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
     @Override protected void onPause(){if(homeAudio!=null)homeAudio.setAmbient(false);super.onPause();}
+    @Override protected void onNewIntent(Intent i){
+        super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
+    }
     @Override protected void onResume(){super.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);}
     @Override protected void onDestroy() {
         if(homeAudio!=null)homeAudio.close();
@@ -590,6 +599,7 @@ public abstract class ConsoleHost extends Activity {
     abstract void openMediaFolderPicker();
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(PostlainStorage.result(this,requestCode,resultCode,data))return;
         if(requestCode==REQUEST_HERO_ART&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             android.net.Uri uri=data.getData();
             try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}

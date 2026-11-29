@@ -155,6 +155,7 @@ final class HomeScreen {
                 host.cue(0);host.selected=game;
                 host.mainBackground.base.setAccent(host.ambientColor(iconDrawable));host.mainBackground.atmosphere.setAccent(host.ambientColor(iconDrawable));
                 generatedArtwork.setGame(iconDrawable,tint,false);
+                host.mainBackground.setFallback(iconDrawable,tint,art.isEmpty()&&gameBanner==null);
                 title.setText(game.loadLabel(host.getPackageManager()));
                 meta.setText("ANDROID  ·  "+(host.isGame(game)?"GAME":"APPLICATION"));
                 if(host.v3MotionEnabled()){for(int k=0;k<hero.getChildCount();k++){View child=hero.getChildAt(k);child.animate().cancel();child.setAlpha(.25f);child.setTranslationX(-host.ux(18));child.animate().alpha(1f).translationX(0).setStartDelay(k*40L).setDuration(340).start();}}
@@ -165,7 +166,9 @@ final class HomeScreen {
                     boolean active=target==card;glows.get(j).animate().alpha(active?1f:0f).setDuration(host.v3MotionEnabled()?300:0).start();
                     focusRings.get(j).setVisibility(active?View.VISIBLE:View.INVISIBLE);focusRings.get(j).setScaleX(active?1.10f:1f);focusRings.get(j).setScaleY(active?1.10f:1f);reflections.get(j).invalidate();reflections.get(j).animate().alpha(active?.55f:0f).setDuration(host.v3MotionEnabled()?300:0).start();
                     target.animate().cancel();
-                    target.setElevation(active?host.ux(22):0);target.setTranslationZ(active?host.ux(8):0);target.animate().alpha(active?1f:.88f).scaleX(active?1.10f:1f).scaleY(active?1.10f:1f)
+                    target.setElevation(active?host.ux(22):0);target.setTranslationZ(active?host.ux(8):0);target.setCameraDistance(host.ux(7800));
+                    target.animate().rotationY(active?-3.4f:0f).rotationX(active?2.0f:0f)
+                        .alpha(active?1f:.88f).scaleX(active?1.10f:1f).scaleY(active?1.10f:1f)
                         .setDuration(host.v3MotionEnabled()?250:0)
                         .setInterpolator(new android.view.animation.PathInterpolator(.22f,1f,.36f,1f)).start();
                 }
