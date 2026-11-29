@@ -541,6 +541,8 @@ public abstract class ConsoleHost extends Activity {
     abstract void homeAction(LinearLayout parent,String title,String subtitle,Runnable action);
 
     abstract void showGameDetails(ResolveInfo game);
+    abstract boolean dismissGameHubDrawer();
+    abstract boolean isGameHubShowing();
     void launch(ResolveInfo a){
         try{Intent i=new Intent(Intent.ACTION_MAIN);i.addCategory(Intent.CATEGORY_LAUNCHER);i.setClassName(a.activityInfo.packageName,a.activityInfo.name);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);cue(1);startActivity(i);getPreferences(MODE_PRIVATE).edit().putLong("played_"+a.activityInfo.packageName,System.currentTimeMillis()).apply();}catch(android.content.ActivityNotFoundException | SecurityException unavailable){Toast.makeText(this,"Game unavailable",Toast.LENGTH_SHORT).show();scanApps();loadSelectedApps();showTab("HOME");}
     }
@@ -763,6 +765,12 @@ public abstract class ConsoleHost extends Activity {
             if(key==KeyEvent.KEYCODE_DPAD_LEFT){cinemaSeek(-10000);return true;}
             if(key==KeyEvent.KEYCODE_DPAD_RIGHT){cinemaSeek(10000);return true;}
         }
+        if((key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||
+                key==KeyEvent.KEYCODE_BUTTON_B)&&dismissGameHubDrawer())return true;
+        if(key==KeyEvent.KEYCODE_DPAD_UP&&quickOpen&&isGameHubShowing()&&
+                getCurrentFocus()!=null&&"postlain-hub-header".equals(getCurrentFocus().getTag())){
+            closeHomeOverlay();return true;
+        }
         if(key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK)cue(2);
         if((key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK) && !quickOpen && "SYSTEM".equals(tab) && !systemSection.isEmpty()){systemSection="";showTab("SYSTEM");return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_B && quickOpen){closeHomeOverlay();return true;}
@@ -800,6 +808,10 @@ public abstract class ConsoleHost extends Activity {
                 if(initial!=null){initial.requestFocus();heldDirection=direction;lastNavigation=event.getEventTime();return true;}
             }
             if(direction==View.FOCUS_DOWN&&"HOME".equals(tab)&&!quickOpen&&homeCards.contains(focus)&&selected!=null){showGameDetails(selected);heldDirection=direction;lastNavigation=event.getEventTime();return true;}
+            if(direction==View.FOCUS_UP&&quickOpen&&isGameHubShowing()&&focus!=null&&
+                    "postlain-hub-header".equals(focus.getTag())){
+                closeHomeOverlay();heldDirection=direction;lastNavigation=event.getEventTime();return true;
+            }
             View next=focus==null?null:focus.focusSearch(direction);
             if(next!=null)next.requestFocus();
             heldDirection=direction;

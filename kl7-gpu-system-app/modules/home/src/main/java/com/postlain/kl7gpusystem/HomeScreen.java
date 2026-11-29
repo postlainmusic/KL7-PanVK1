@@ -30,7 +30,7 @@ final class HomeScreen {
         final ImageView previous=host.mainBackground.previous;
         final ImageView backdrop=host.mainBackground.backdrop;
 
-        LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout hero=new LinearLayout(host);hero.setTag("postlain-home-hero");hero.setOrientation(LinearLayout.VERTICAL);
         FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(host.ux(1000),host.uy(390),Gravity.TOP|Gravity.LEFT);
         hp.leftMargin=host.ux(125);hp.topMargin=host.uy(180);scene.addView(hero,hp);
         TextView tag=host.cinematicText("SELECTED GAME",23,false);tag.setLetterSpacing(.22f);tag.setTextColor(0xffb9cbe2);hero.addView(tag,new LinearLayout.LayoutParams(-1,host.uy(48)));
@@ -57,7 +57,7 @@ final class HomeScreen {
             return;
         }
 
-        HorizontalScrollView scrolling=new HorizontalScrollView(host);
+        HorizontalScrollView scrolling=new HorizontalScrollView(host);scrolling.setTag("postlain-home-rail");
         scrolling.setClipChildren(false);scrolling.setClipToPadding(false);
         scrolling.setHorizontalScrollBarEnabled(false);
         FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,host.uy(365),Gravity.BOTTOM);
@@ -263,14 +263,7 @@ final class HomeScreen {
     }
 
     static void showHomeOptions(ConsoleHost host, ResolveInfo game) {
-        if(game==null)return;host.selected=game;host.openHomeOverlay();
-        LinearLayout sheet=host.homeSheet(game.loadLabel(host.getPackageManager()).toString(),820);
-        host.homeAction(sheet,"▶  Play","Launch this Android title",()->{host.closeHomeOverlay();host.launch(game);});
-        host.homeAction(sheet,"▣  Change artwork","Choose a local image",()->{host.closeHomeOverlay();host.chooseHeroArtwork();});
-        host.homeAction(sheet,"◇  Game Hub","Details and library management",()->{host.closeHomeOverlay();host.showGameDetails(game);});
-        host.homeAction(sheet,"○  Back","Close options",host::closeHomeOverlay);
-        View first=host.firstFocusable(sheet);if(first!=null)first.requestFocus();
-    
+        GameHub.showOptions(host,game);
     }
 
     static void openHomeOverlay(ConsoleHost host) {
@@ -287,6 +280,13 @@ final class HomeScreen {
 
     static void closeHomeOverlay(ConsoleHost host) {
         if(!host.quickOpen)return;
+        View homeHero=host.stage==null?null:host.stage.findViewWithTag("postlain-home-hero");
+        View homeRail=host.stage==null?null:host.stage.findViewWithTag("postlain-home-rail");
+        long restore=host.v3MotionEnabled()?350:0;
+        if(homeHero!=null){homeHero.animate().cancel();homeHero.animate().alpha(1f).translationY(0)
+                .setDuration(restore).start();}
+        if(homeRail!=null){homeRail.animate().cancel();homeRail.animate().translationY(0)
+                .setDuration(restore).start();}
         host.overlayHost.removeAllViews();host.overlayHost.setVisibility(View.GONE);host.quickOpen=false;
         host.stage.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         host.nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
@@ -323,34 +323,7 @@ final class HomeScreen {
     }
 
     static void showGameDetails(ConsoleHost host, ResolveInfo game) {
-        if(game==null)return;host.selected=game;host.openHomeOverlay();
-        LinearLayout sheet=host.homeSheet("GAME HUB",1080);
-        LinearLayout titleRow=new LinearLayout(host);titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        sheet.addView(titleRow,new LinearLayout.LayoutParams(-1,host.uy(98)));
-        ImageView icon=new ImageView(host);icon.setImageDrawable(game.loadIcon(host.getPackageManager()));
-        titleRow.addView(icon,new LinearLayout.LayoutParams(host.uy(72),host.uy(72)));
-        LinearLayout labels=new LinearLayout(host);labels.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams labelLp=new LinearLayout.LayoutParams(0,-1,1);labelLp.leftMargin=host.ux(20);
-        titleRow.addView(labels,labelLp);
-        TextView title=host.cinematicText(game.loadLabel(host.getPackageManager()).toString(),31,true);
-        labels.addView(title,new LinearLayout.LayoutParams(-1,host.uy(50)));
-        long last=host.getPreferences(host.MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0);
-        String recent=last==0?"Never launched through POSTLAIN":
-            ("Last opened "+new java.text.SimpleDateFormat("dd MMM yyyy",java.util.Locale.getDefault()).format(new java.util.Date(last)));
-        TextView time=host.cinematicText(recent,19,false);time.setTextColor(0xffabc4dc);
-        labels.addView(time,new LinearLayout.LayoutParams(-1,host.uy(30)));
-        host.homeAction(sheet,"▶  Play","Start this installed application",()->{host.closeHomeOverlay();host.launch(game);});
-        host.homeAction(sheet,"▣  Artwork","Import a local cinematic image",()->{host.closeHomeOverlay();host.chooseHeroArtwork();});
-        host.homeAction(sheet,"◇  Graphics and performance","Open real device diagnostics and limitations",()->{host.closeHomeOverlay();host.openSystemSection("GAME BOOSTER");});
-        host.homeAction(sheet,"−  Remove from Library","Does not uninstall the application",()->{
-            String pkg=game.activityInfo.packageName;host.selectedPackages.remove(pkg);host.persistSelectedApps();
-            if(pkg.equals(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("focused_game","")))
-                host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().remove("focused_game").apply();
-            host.selected=null;host.closeHomeOverlay();host.showTab(host.tab);
-        });
-        host.homeAction(sheet,"○  Back","Return to the collection",host::closeHomeOverlay);
-        View first=host.firstFocusable(sheet);if(first!=null)first.requestFocus();
-    
+        GameHub.showHub(host,game);
     }
 
 }

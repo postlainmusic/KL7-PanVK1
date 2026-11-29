@@ -17,6 +17,8 @@ public final class MainActivity extends ConsoleHost {
     @Override LinearLayout homeSheet(String title,int w) { return HomeScreen.homeSheet(this, title, w); }
     @Override void homeAction(LinearLayout parent,String title,String subtitle,Runnable action) { HomeScreen.homeAction(this, parent, title, subtitle, action); }
     @Override void showGameDetails(ResolveInfo game) { HomeScreen.showGameDetails(this, game); }
+    @Override boolean dismissGameHubDrawer() { return GameHub.dismissDrawer(this); }
+    @Override boolean isGameHubShowing() { return GameHub.isOpen(this); }
     @Override void library() { LibraryScreen.render(this); }
     @Override void cinema() { CinemaScreen.render(this); }
     @Override void collectVideos(android.net.Uri folder,List<android.net.Uri> result,int depth) { CinemaScreen.collectVideos(this, folder, result, depth); }
