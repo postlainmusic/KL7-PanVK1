@@ -246,6 +246,13 @@ final class CinemaScreen {
   {"Local Cinema","","local","postlain.com","0xff283a57","Your personal movies, videos and folders"}
  };
  private static final WeakHashMap<ConsoleHost,Runnable> APP_REFRESH=new WeakHashMap<>();
+ private static final WeakHashMap<ConsoleHost,java.util.Map<String,View>> APP_FOCUS=new WeakHashMap<>();
+ static void focusPackage(ConsoleHost host,String pkg){
+  if(pkg==null||pkg.isEmpty()||host.stage==null||!"CINEMA".equals(host.tab))return;
+  java.util.Map<String,View> targets=APP_FOCUS.get(host);
+  View tile=targets==null?null:targets.get(pkg);
+  if(tile!=null&&tile.isAttachedToWindow())tile.requestFocus();
+ }
  static void refreshAppStates(ConsoleHost host){
   Runnable refresh=APP_REFRESH.get(host);
   if(refresh!=null)refresh.run();
@@ -281,13 +288,9 @@ final class CinemaScreen {
    try{launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);h.startActivity(launch);}
    catch(Exception ex){h.showInfo("CANNOT OPEN "+name,"This app cannot be opened on your device.");}
   }else{
-   Intent store=new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg));
-   store.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-   try{h.startActivity(store);}
-   catch(ActivityNotFoundException ex){
-    try{h.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+pkg)));}
-    catch(Exception fail){h.showInfo("INSTALL "+name,"No compatible app store is available.");}
-   }
+   // The Android / Play installer owns the download. Launcher tracks the package
+   // and returns focus to this tile on completion or cancellation.
+   h.startStoreInstall(pkg);
   }
  }
  private static android.graphics.drawable.Drawable appIcon(ConsoleHost h,String pkg){
@@ -327,6 +330,9 @@ final class CinemaScreen {
     ScrollView local,TextView localPlay,LinearLayout lanes){
   final List<TextView> states=new ArrayList<>();
   final List<String> packages=new ArrayList<>();
+  final List<ImageView> icons=new ArrayList<>();
+  final java.util.Map<String,View> focusTargets=new java.util.LinkedHashMap<>();
+  APP_FOCUS.put(h,focusTargets);
   final String[] chosen={"YouTube"};
   final Runnable[] selectedAction={null};
   final Runnable[] refresh={null};
@@ -334,6 +340,10 @@ final class CinemaScreen {
    for(int i=0;i<states.size();i++){
     String pkg=packages.get(i);
     states.get(i).setText(pkg.isEmpty()?"LOCAL":installed(h,pkg)?"OPEN":"INSTALL");
+    if(!pkg.isEmpty()){
+     Drawable updated=appIcon(h,pkg);
+     if(updated!=null)icons.get(i).setImageDrawable(updated);
+    }
    }
    if(!"Local Cinema".equals(chosen[0])){
     for(String[] app:MEDIA_APPS)if(app[0].equals(chosen[0])){
@@ -354,6 +364,7 @@ final class CinemaScreen {
     android.view.ViewTreeObserver observer=v.getViewTreeObserver();
     if(observer.isAlive())observer.removeOnWindowFocusChangeListener(windowListener);
     APP_REFRESH.remove(h);
+    APP_FOCUS.remove(h);
    }
   });
 
@@ -364,6 +375,9 @@ final class CinemaScreen {
    LinearLayout column=new LinearLayout(h);
    column.setOrientation(LinearLayout.VERTICAL);column.setGravity(Gravity.CENTER_HORIZONTAL);
    column.setFocusable(true);column.setFocusableInTouchMode(true);column.setClickable(true);
+   column.setDefaultFocusHighlightEnabled(false);
+   column.setBackground(null);column.setForeground(null);
+   column.setElevation(0f);
    column.setContentDescription(name);
    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(h.ux(220),-1);
    cp.rightMargin=h.ux(13);rail.addView(column,cp);
@@ -374,6 +388,7 @@ final class CinemaScreen {
    tile.setClipToOutline(true);
    LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(h.ux(166),h.uy(166));
    column.addView(tile,tp);
+   tile.setDefaultFocusHighlightEnabled(false);
    ImageView icon=new ImageView(h);
    icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
    int pad=isLocal?h.ux(40):h.ux(27);
@@ -390,7 +405,9 @@ final class CinemaScreen {
    TextView state=text(h,isLocal?"LOCAL":installed(h,pkg)?"OPEN":"INSTALL",18,false,0xff8fa5c1);
    state.setGravity(Gravity.CENTER);
    column.addView(state,new LinearLayout.LayoutParams(-1,h.uy(23)));
-   states.add(state);packages.add(pkg);
+   states.add(state);packages.add(pkg);icons.add(icon);
+   focusTargets.put(pkg,column);
+   for(String alias:variants(pkg))focusTargets.put(alias,column);
    state.setVisibility(View.GONE);
 
    Runnable perform=()->{
@@ -417,7 +434,8 @@ final class CinemaScreen {
     }
     tile.setBackground(h.v3Glass((int)Long.decode(app[4]).longValue(),
         0xff10192c,focused?0xffdfd3ff:0x53748da4,15));
-    column.setElevation(focused?h.dp(16):0);
+    // Never elevate the whole label+tile column: Android renders a gray focus box.
+    column.setElevation(0f);
     column.animate().cancel();
     column.animate().scaleX(focused?1.28f:1f).scaleY(focused?1.16f:1f)
         .setDuration(h.v3MotionEnabled()?220:0).start();
