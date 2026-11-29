@@ -368,17 +368,18 @@ public final class MainActivity extends Activity {
         });
     }
     private String v3SystemCategory="Appearance";
+    private void stopGlassRecursive(View view){
+        if(view instanceof GlassMotionView){((GlassMotionView)view).stop();return;}
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)stopGlassRecursive(group.getChildAt(i));
+        }
+    }
     private void showTab(String name){
         if(!name.equals(tab))cue(1);
         tab=name;quickOpen=false;buildNav();
         for(int i=0;i<stage.getChildCount();i++){
-            View child=stage.getChildAt(i);
-            if(child instanceof FrameLayout){
-                FrameLayout frame=(FrameLayout)child;
-                for(int j=0;j<frame.getChildCount();j++){
-                    View v=frame.getChildAt(j);if(v instanceof GlassMotionView)((GlassMotionView)v).stop();
-                }
-            }
+            stopGlassRecursive(stage.getChildAt(i));
         }
         if(cinemaVideo!=null){cinemaVideo.stopPlayback();cinemaVideo=null;}
         stage.removeAllViews();
