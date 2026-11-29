@@ -321,21 +321,48 @@ public abstract class ConsoleHost extends Activity {
         glass.setMotion(v3MotionEnabled());
         scene.addView(glass,new FrameLayout.LayoutParams(-1,-1));
     }
+    /** Shared console action: soft rectangular PS-style focus, never pill buttons. */
     TextView v3Action(String label, boolean filled){
-        TextView b=text(label,13,Color.WHITE,true);
+        TextView b=text(label,13,filled?0xff101923:0xffe2ebf6,true);
         b.setGravity(Gravity.CENTER);
-        b.setLetterSpacing(.015f);
+        b.setLetterSpacing(.035f);
         b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        b.setPadding(dp(10),0,dp(10),0);
+        b.setPadding(dp(12),0,dp(12),0);
         b.setAutoSizeTextTypeUniformWithConfiguration(Math.max(1,dp(9)),Math.max(2,dp(13)),1,android.util.TypedValue.COMPLEX_UNIT_PX);
-        b.setBackground(v3Glass(filled?0x9b9baebe:0x331b3249,filled?0x9b23354a:0x330a1425,
-                filled?0xffc2e1fa:0x667e9ebc,30));
+        b.setBackground(v3Glass(filled?0xfff0f4fb:0x7a20354d,filled?0xffd9e6f4:0x66121e30,
+                filled?0xfff8fbff:0x557c91a8,8));
         b.setFocusable(true);b.setClickable(true);
         b.setOnFocusChangeListener((v,focused)->{
             if(focused)cue(0);
-            v.animate().scaleX(focused?1.05f:1f).scaleY(focused?1.05f:1f).setDuration(170).start();
+            b.setBackground(v3Glass(focused?0xfff5f9ff:(filled?0xfff0f4fb:0x7a20354d),
+                focused?0xffddeaf6:(filled?0xffd9e6f4:0x66121e30),
+                focused?0xffffffff:(filled?0xfff8fbff:0x557c91a8),8));
+            b.setTextColor(focused?0xff101923:(filled?0xff101923:0xffe2ebf6));
+            b.animate().cancel();
+            b.animate().scaleX(focused?1.035f:1f).scaleY(focused?1.035f:1f)
+                .setDuration(v3MotionEnabled()?170:0).start();
         });
         return b;
+    }
+    /** Text-only console tab with selected underline, distinct from solid actions. */
+    TextView consoleTab(String label,boolean active){
+        TextView v=cinematicText(label,25,active);
+        v.setGravity(Gravity.CENTER);
+        v.setTextColor(active?Color.WHITE:0xff9fb3c9);
+        v.setLetterSpacing(.09f);
+        v.setBackground(v3Glass(0x00102030,0x00102030,active?0x00ffffff:0,2));
+        v.setFocusable(true);v.setClickable(true);
+        v.setOnFocusChangeListener((view,focus)->{
+            if(focus)cue(0);
+            v.setTextColor(focus||active?Color.WHITE:0xff9fb3c9);
+            v.setBackground(v3Glass(focus?0x39334e69:0x00102030,
+                focus?0x15213348:0x00102030,0,4));
+            v.animate().cancel();
+            v.animate().alpha(focus||active?1f:.78f)
+              .scaleX(focus?1.03f:1f).scaleY(focus?1.03f:1f)
+              .setDuration(v3MotionEnabled()?140:0).start();
+        });
+        return v;
     }
     void v3Toggle(LinearLayout body,String name,String desc,String key,boolean defaultValue){
         boolean active=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean(key,defaultValue);
