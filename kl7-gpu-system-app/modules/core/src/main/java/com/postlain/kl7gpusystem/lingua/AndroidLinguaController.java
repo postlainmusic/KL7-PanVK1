@@ -15,6 +15,9 @@ import java.util.Map;
 /** Android-only catalog loader and user preference adapter. No global Locale mutation. */
 public final class AndroidLinguaController {
     private static final String KEY="interface_language";
+    private static final String REGION="regional_locale";
+    private static final String MEDIA_AUDIO="media_audio_language";
+    private static final String MEDIA_SUBTITLE="media_subtitle_language";
     private final SharedPreferences preferences;
     private final LinguaRuntime runtime=new LinguaRuntime();
 
@@ -63,6 +66,29 @@ public final class AndroidLinguaController {
         return value==null?"en":value;
     }
     public boolean available(String tag){return runtime.hasCatalog(tag);}
+    public String regionalPreference(){return preferences.getString(REGION,"system");}
+    public String regionalLocale(){
+        String choice=regionalPreference();
+        String tag="system".equals(choice)?Locale.getDefault().toLanguageTag():choice;
+        try{return LinguaRuntime.canonical(tag);}
+        catch(IllegalArgumentException invalid){return "en";}
+    }
+    public void chooseRegion(String tag){
+        if(!"system".equals(tag))tag=LinguaRuntime.canonical(tag);
+        preferences.edit().putString(REGION,tag).apply();
+        runtime.notifyChanged();
+    }
+    public java.text.NumberFormat numberFormat(){return java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag(regionalLocale()));}
+    public java.text.DateFormat dateFormat(){return java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM,Locale.forLanguageTag(regionalLocale()));}
+    public String mediaAudio(){return preferences.getString(MEDIA_AUDIO,"auto");}
+    public String mediaSubtitle(){return preferences.getString(MEDIA_SUBTITLE,"auto");}
+    public void chooseMediaAudio(String tag){chooseMedia(MEDIA_AUDIO,tag);}
+    public void chooseMediaSubtitle(String tag){chooseMedia(MEDIA_SUBTITLE,tag);}
+    private void chooseMedia(String key,String tag){
+        if(!"auto".equals(tag))tag=LinguaRuntime.canonical(tag);
+        preferences.edit().putString(key,tag).apply();
+        runtime.notifyChanged();
+    }
     public void choose(String tag){
         if(!"en".equals(tag)&&!"vi".equals(tag)&&!"system".equals(tag))
             throw new IllegalArgumentException("Unsupported shipped language");
