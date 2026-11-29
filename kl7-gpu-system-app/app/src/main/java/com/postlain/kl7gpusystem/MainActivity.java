@@ -677,86 +677,92 @@ public final class MainActivity extends Activity {
     private String search = "";
     
     private void library(){
-        FrameLayout scene=new FrameLayout(this);stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout scene=new FrameLayout(this);
+        stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,true);
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(ux(64),uy(122),ux(64),uy(100));
+        page.setPadding(ux(92),uy(118),ux(92),uy(94));
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(header,new LinearLayout.LayoutParams(-1,uy(88)));
-        List<ResolveInfo> games=selectedApps();
-        TextView heading=text("Library",33,Color.WHITE,false);
-        heading.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
+        page.addView(header,new LinearLayout.LayoutParams(-1,uy(103)));
+        TextView heading=cinematicText("Library",51,false);
         header.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
-        TextView count=text(games.size()+"  GAMES",12,0xffb8cce0,true);header.addView(count);
+        List<ResolveInfo> games=selectedApps();
+        TextView count=cinematicText(games.size()+" titles",24,false);
+        count.setTextColor(0xffb6c8db);header.addView(count);
         LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-1,uy(86));
-        clp.bottomMargin=uy(15);page.addView(controls,clp);
-        TextView all=v3Action("All games",false);
-        TextView recent=v3Action("Recent",false);
-        TextView searchButton=v3Action("Search",false);
-        TextView add=v3Action("+ Add game",true);
-        TextView[] buttons={all,recent,searchButton,add};
-        for(TextView button:buttons){
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,uy(60));
-            lp.rightMargin=ux(15);controls.addView(button,lp);
+        LinearLayout.LayoutParams filters=new LinearLayout.LayoutParams(-1,uy(105));
+        filters.bottomMargin=uy(21);page.addView(controls,filters);
+        TextView all=v3Action("All games",false),recent=v3Action("Recent",false);
+        TextView searchButton=v3Action("Search",false),add=v3Action("+ Add game",true);
+        TextView[] actions={all,recent,searchButton,add};
+        int[] widths={210,190,196,255};
+        for(int i=0;i<actions.length;i++){
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ux(widths[i]),uy(65));
+            lp.rightMargin=ux(17);controls.addView(actions[i],lp);
         }
         all.setOnClickListener(v->{filter="NAME";search="";showTab("LIBRARY");});
         recent.setOnClickListener(v->{filter="RECENT";showTab("LIBRARY");});
         searchButton.setOnClickListener(v->{
-            EditText query=new EditText(this);query.setTextColor(Color.WHITE);query.setSingleLine(true);
-            query.setHintTextColor(0xffa4bbd1);query.setHint("Find a game");query.setText(search);
-            LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.addView(query);
-            android.app.Dialog dialog=panel("Search library",form);
-            TextView apply=v3Action("Search",true);form.addView(apply,new LinearLayout.LayoutParams(-1,dp(56)));
-            apply.setOnClickListener(btn->{search=query.getText().toString().trim();dialog.dismiss();showTab("LIBRARY");});
-            dialog.show();
+            EditText query=new EditText(this);query.setTextColor(Color.WHITE);
+            query.setSingleLine(true);query.setText(search);query.setHint("Search titles");
+            LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
+            form.addView(query,new LinearLayout.LayoutParams(-1,dp(55)));
+            android.app.Dialog d=panel("Search library",form);
+            TextView submit=v3Action("Search",true);
+            form.addView(submit,new LinearLayout.LayoutParams(-1,dp(52)));
+            submit.setOnClickListener(button->{search=query.getText().toString().trim();d.dismiss();showTab("LIBRARY");});
+            d.show();
         });
         add.setOnClickListener(v->showAndroidAppPicker());
-        if(filter.equals("RECENT"))games.sort(Comparator.comparingLong(
-                (ResolveInfo game)->getPreferences(MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0)).reversed());
-        games.removeIf(game->!game.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)
-                .contains(search.toLowerCase(Locale.ROOT)));
+        if("RECENT".equals(filter))games.sort(Comparator.comparingLong(
+            (ResolveInfo g)->getPreferences(MODE_PRIVATE).getLong("played_"+g.activityInfo.packageName,0)).reversed());
+        games.removeIf(g->!g.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT)
+            .contains(search.toLowerCase(Locale.ROOT)));
         if(games.isEmpty()){
-            TextView empty=text(search.isEmpty()?"No games yet. Choose + Add game.":"No games match your search.",17,MUTED,false);
+            TextView empty=cinematicText(search.isEmpty()?"Your library is empty. Add a game to begin.":"No matching games",30,false);
             empty.setGravity(Gravity.CENTER);page.addView(empty,new LinearLayout.LayoutParams(-1,0,1));return;
         }
-        ScrollView scrolling=new ScrollView(this);scrolling.setVerticalScrollBarEnabled(false);
-        page.addView(scrolling,new LinearLayout.LayoutParams(-1,0,1));
-        GridLayout grid=new GridLayout(this);grid.setClipChildren(false);grid.setClipToPadding(false);
-        grid.setColumnCount(4);scrolling.addView(grid);
-        int available=getResources().getDisplayMetrics().widthPixels-ux(128);
-        int width=Math.max(dp(125),available/4-ux(25));
-        int posterH=Math.min(Math.round(width*.56f),uy(245));
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);scroll.setClipChildren(false);
+        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        GridLayout grid=new GridLayout(this);grid.setColumnCount(4);grid.setClipChildren(false);
+        grid.setClipToPadding(false);scroll.addView(grid);
+        int available=getResources().getDisplayMetrics().widthPixels-ux(184);
+        int cellW=(available-ux(24)*4)/4;
+        int cardH=Math.round(cellW*.57f);
         for(ResolveInfo game:games){
             String pkg=game.activityInfo.packageName;
-            String title=game.loadLabel(getPackageManager()).toString();
+            String name=game.loadLabel(getPackageManager()).toString();
             LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);
             cell.setFocusable(true);cell.setFocusableInTouchMode(true);cell.setClickable(true);
-            GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=width;
-            gp.height=posterH+uy(48);gp.setMargins(ux(12),uy(7),ux(12),uy(7));grid.addView(cell,gp);
-            FrameLayout card=new FrameLayout(this);
-            card.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),false));
-            cell.addView(card,new LinearLayout.LayoutParams(-1,posterH));
-            String artwork=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
+            GridLayout.LayoutParams gp=new GridLayout.LayoutParams();
+            gp.width=cellW;gp.height=cardH+uy(52);gp.setMargins(ux(12),uy(12),ux(12),uy(13));
+            grid.addView(cell,gp);
+            FrameLayout card=new FrameLayout(this);card.setClipChildren(false);
+            android.graphics.drawable.Drawable appIcon=game.loadIcon(getPackageManager());
+            card.setBackground(adaptiveCard(appIcon,false));
+            cell.addView(card,new LinearLayout.LayoutParams(-1,cardH));
+            String art=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
             ImageView image=new ImageView(this);
-            if(artwork.isEmpty()){
-                image.setImageDrawable(game.loadIcon(getPackageManager()));image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                card.addView(image,new FrameLayout.LayoutParams(width/3,width/3,Gravity.CENTER));
+            if(art.isEmpty()){
+                image.setImageDrawable(appIcon);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                card.addView(image,new FrameLayout.LayoutParams(cellW/3,cellW/3,Gravity.CENTER));
             }else{
                 image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 card.addView(image,new FrameLayout.LayoutParams(-1,-1));
-                loadCover(image,artwork,width*2,false);
+                loadCover(image,art,cellW*2,false);
             }
-            TextView label=text(title,13,Color.WHITE,false);label.setSingleLine(true);
-            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            cell.addView(label,new LinearLayout.LayoutParams(-1,uy(42)));
-            cell.setOnClickListener(v->{selected=game;cue(1);showGameDetails(game);});
+            TextView label=cinematicText(name,26,false);
+            label.setPadding(ux(5),0,ux(3),0);
+            cell.addView(label,new LinearLayout.LayoutParams(-1,uy(50)));
+            cell.setOnClickListener(v->{selected=game;showGameDetails(game);});
             cell.setOnLongClickListener(v->{selected=game;showGameDetails(game);return true;});
             cell.setOnFocusChangeListener((v,focus)->{
-                if(focus)cue(0);cell.animate().scaleX(focus?1.035f:1).scaleY(focus?1.035f:1)
-                    .setDuration(v3MotionEnabled()?180:0).start();
-                card.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),focus));
+                if(focus)cue(0);
+                card.setBackground(adaptiveCard(appIcon,focus));
+                cell.animate().scaleX(focus?1.055f:1f).scaleY(focus?1.055f:1f)
+                    .setDuration(v3MotionEnabled()?220:0).start();
             });
         }
     }
