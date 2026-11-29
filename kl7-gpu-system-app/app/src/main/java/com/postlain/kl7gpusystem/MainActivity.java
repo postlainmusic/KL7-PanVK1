@@ -251,7 +251,7 @@ public final class MainActivity extends Activity {
                 if(focused)cue(0);
                 entry.animate().alpha(focused||n.equals(tab)?1f:.75f).setDuration(130).start();
             });
-            entry.setOnClickListener(v->showTab(n));
+            entry.setOnClickListener(v->{cue(1);showTab(n);});
             nav.addView(entry,new LinearLayout.LayoutParams(-2,-1));
         }
     }
@@ -353,6 +353,22 @@ public final class MainActivity extends Activity {
         startActivityForResult(pick,REQUEST_HERO_ART);
     }
     
+    private GradientDrawable adaptiveCard(android.graphics.drawable.Drawable icon, boolean focused){
+        android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(48,48,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c=new android.graphics.Canvas(b);
+        android.graphics.Rect old=new android.graphics.Rect(icon.getBounds());
+        icon.setBounds(0,0,48,48);icon.draw(c);icon.setBounds(old);
+        long r=0,g=0,bl=0,n=0;
+        for(int y=0;y<48;y++)for(int x=0;x<48;x++){
+            if(x>8&&x<39&&y>8&&y<39)continue;
+            int p=b.getPixel(x,y);if(Color.alpha(p)<200)continue;
+            r+=Color.red(p);g+=Color.green(p);bl+=Color.blue(p);n++;
+        }
+        b.recycle();
+        int base=n==0?0xff354c64:Color.rgb((int)(r/n),(int)(g/n),(int)(bl/n));
+        int dark=Color.rgb((int)(Color.red(base)*.48f),(int)(Color.green(base)*.48f),(int)(Color.blue(base)*.48f));
+        return v3Glass(base,dark,focused?0xffe1edff:0x337e9ebc,8);
+    }
     private void home(){
         List<ResolveInfo> games=selectedApps();
         FrameLayout scene=new FrameLayout(this);
@@ -403,7 +419,8 @@ public final class MainActivity extends Activity {
         hero.addView(buttons,buttonRow);
         TextView play=v3Action("▶   PLAY",true);
         buttons.addView(play,new LinearLayout.LayoutParams(dp(125),dp(39)));
-        TextView details=v3Action("•••",false);
+        TextView details=v3Action("⋯",false);
+        details.setSingleLine(true);details.setPadding(0,0,0,0);
         LinearLayout.LayoutParams detailsLp=new LinearLayout.LayoutParams(dp(49),dp(39));
         detailsLp.leftMargin=dp(10);
         buttons.addView(details,detailsLp);
@@ -452,11 +469,14 @@ public final class MainActivity extends Activity {
             tile.setClipChildren(false);
             tile.setFocusable(true);tile.setClickable(true);
             tile.setContentDescription(gameName);
-            tile.setBackground(v3Glass(0xbb263c52,0x99414a5e,0x8889b7de,8));
+            tile.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),false));
+            tile.setClipToOutline(true);
             ImageView thumb=new ImageView(this);
             thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            thumb.setImageResource(R.drawable.postlain_v3_hero);
-            tile.addView(thumb,new FrameLayout.LayoutParams(-1,-1));
+            thumb.setImageDrawable(game.loadIcon(getPackageManager()));
+            thumb.setScaleType(uri.isEmpty()?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);
+            int iconSize=Math.round(cardW/3f);
+            tile.addView(thumb,uri.isEmpty()?new FrameLayout.LayoutParams(iconSize,iconSize,Gravity.CENTER):new FrameLayout.LayoutParams(-1,-1));
             if(!uri.isEmpty())loadCover(thumb,uri,cardW*2,false);
             View dim=new View(this);
             dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
@@ -471,12 +491,13 @@ public final class MainActivity extends Activity {
             layout.rightMargin=dp(9);
             rail.addView(tile,layout);
             tile.setOnFocusChangeListener((v,focus)->{
-                tile.setBackground(v3Glass(focus?0xb86788aa:0xbb263c52,0x55334356,
-                        focus?Color.WHITE:0x8889b7de,8));
+                tile.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),focus));
                 LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)tile.getLayoutParams();
                 int fromW=p.width,fromH=p.height;
                 int toW=focus?focusW:cardW,toH=focus?focusH:cardH;
+                if(tile.getTag() instanceof android.animation.ValueAnimator)((android.animation.ValueAnimator)tile.getTag()).cancel();
                 android.animation.ValueAnimator animator=android.animation.ValueAnimator.ofFloat(0f,1f);
+                tile.setTag(animator);
                 animator.setDuration(v3MotionEnabled()?240:0);
                 animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
                 animator.addUpdateListener(a->{
@@ -502,7 +523,8 @@ public final class MainActivity extends Activity {
                 }
                 scroll.post(()->scroll.smoothScrollTo(Math.max(0,tile.getLeft()-dp(14)),0));
             });
-            tile.setOnClickListener(v->launch(game));
+            tile.setFocusableInTouchMode(true);
+            tile.setOnClickListener(v->{cue(1);tile.requestFocus();});
             tile.setOnLongClickListener(v->{selected=game;chooseHeroArtwork();return true;});
             if(first==null||previous.equals(pkg))first=tile;
         }
@@ -684,7 +706,8 @@ public final class MainActivity extends Activity {
             lp.width=cell;lp.height=Math.round(cell*1.32f)+dp(33);
             lp.setMargins(dp(6),dp(4),dp(6),dp(13));grid.addView(cellContainer,lp);
             FrameLayout poster=new FrameLayout(this);
-            poster.setBackground(v3Glass(0xff354c64,0xff101c2c,0x66688cad,6));
+            poster.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),false));
+            poster.setClipToOutline(true);
             cellContainer.addView(poster,new LinearLayout.LayoutParams(-1,0,1f));
             String uri=getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+pkg,"");
             if(!uri.isEmpty()){
@@ -696,7 +719,7 @@ public final class MainActivity extends Activity {
                 ImageView icon=new ImageView(this);
                 icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 icon.setImageDrawable(game.loadIcon(getPackageManager()));
-                FrameLayout.LayoutParams mid=new FrameLayout.LayoutParams(Math.round(cell*.40f),Math.round(cell*.40f),Gravity.CENTER);
+                FrameLayout.LayoutParams mid=new FrameLayout.LayoutParams(Math.round(cell/3f),Math.round(cell/3f),Gravity.CENTER);
                 poster.addView(icon,mid);
             }
             TextView name=text(label,12,0xffeff4fc,true);
@@ -704,11 +727,11 @@ public final class MainActivity extends Activity {
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             name.setPadding(0,dp(7),0,0);
             cellContainer.addView(name,new LinearLayout.LayoutParams(-1,dp(33)));
-            cellContainer.setOnClickListener(v->showGameDetails(game));
+            cellContainer.setOnClickListener(v->{cue(1);showGameDetails(game);});
+            cellContainer.setOnLongClickListener(v->{showGameDetails(game);return true;});
             cellContainer.setOnFocusChangeListener((v,focused)->{
                 if(focused)cue(0);
-                poster.setBackground(v3Glass(focused?0xff5d819e:0xff354c64,
-                        0xff101c2c,focused?Color.WHITE:0x66688cad,6));
+                poster.setBackground(adaptiveCard(game.loadIcon(getPackageManager()),focused));
                 poster.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f)
                         .setDuration(170).start();
             });
