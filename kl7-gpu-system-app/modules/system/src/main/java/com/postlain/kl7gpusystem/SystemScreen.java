@@ -39,8 +39,8 @@ final class SystemScreen {
         content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1.72f));
         LinearLayout right=new LinearLayout(host);right.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(right);
-        String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance"};
-        String[] icons={"◉","♫","✣","▦","▤","✦"};
+        String[] groups={"Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
+        String[] icons={"◉","♫","✣","▦","▤","✦","⬆"};
         for(int index=0;index<groups.length;index++){
             String group=groups[index];boolean active=group.equals(host.v3SystemCategory);
             LinearLayout entry=new LinearLayout(host);entry.setGravity(Gravity.CENTER_VERTICAL);
@@ -94,6 +94,18 @@ final class SystemScreen {
             host.v3Option(right,"Manage installed games","OPEN","Choose which applications appear here",host::showAndroidAppPicker);
             host.v3Option(right,"Change game artwork","OPEN","Assign your own high-quality cover imagery",()->host.showTab("HOME"));
             host.v3Option(right,"Media folders","MANAGE","Grant access to local video folders",()->host.openSystemSection("MEDIA SOURCES"));
+        }else if("Storage & updates".equals(category)){
+            host.v3Option(right,"POSTLAIN version",PostlainUpdater.version(host),
+                "Build "+PostlainUpdater.code(host)+" · Development",()->
+                    host.showInfo("POSTLAIN VERSION",PostlainUpdater.version(host)+" · build "+PostlainUpdater.code(host)));
+            host.v3Option(right,"Storage folder",PostlainStorage.root(host)==null?"SET UP":"CONNECTED",
+                PostlainStorage.status(host),()->PostlainStorage.request(host));
+            host.v3Option(right,"Automatic updates",PostlainUpdater.enabled(host)?"ON":"OFF",
+                "Checks verified POSTLAIN releases at startup",()->{
+                    PostlainUpdater.toggle(host);host.v3SystemRight(right,category);
+                });
+            host.v3Option(right,"Check for updates","CHECK","Query verified GitHub release",()->PostlainUpdater.check(host,true));
+            host.v3Option(right,"Install downloaded update","RETRY","Retry verified APK after failed installation",()->PostlainUpdater.retry(host));
         }else if("Device".equals(category)){
             host.v3Option(right,"Phone launcher","SWITCH","Switch to portrait Android mode",()->host.phoneMode(true));
             host.v3Option(right,"Default home","OPEN","Choose the Android home app",()->host.startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
@@ -182,6 +194,12 @@ final class SystemScreen {
             report.setGravity(Gravity.TOP|Gravity.LEFT);report.setTextIsSelectable(true);
             report.setPadding(host.dp(14),host.dp(14),host.dp(14),host.dp(14));
             report.setBackground(host.shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5));body.addView(report,new LinearLayout.LayoutParams(-1,-2));
+        }else if("STORAGE & UPDATES".equals(host.systemSection)){
+            host.settingRow(body,"VERSION",PostlainUpdater.version(host)+" · Build "+PostlainUpdater.code(host),()->{});
+            host.settingRow(body,"STORAGE",PostlainStorage.status(host),()->PostlainStorage.request(host));
+            host.settingRow(body,"AUTO UPDATE",PostlainUpdater.enabled(host)?"Enabled":"Disabled",()->{PostlainUpdater.toggle(host);host.showTab("SYSTEM");});
+            host.settingRow(body,"CHECK UPDATES","Download verified builds",()->PostlainUpdater.check(host,true));
+            host.settingRow(body,"RETRY INSTALL","Use previously verified APK",()->PostlainUpdater.retry(host));
         }else if("ABOUT POSTLAIN".equals(host.systemSection)){
             TextView about=host.text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,host.TEXT,false);
             about.setPadding(0,host.dp(14),0,host.dp(14));body.addView(about);
