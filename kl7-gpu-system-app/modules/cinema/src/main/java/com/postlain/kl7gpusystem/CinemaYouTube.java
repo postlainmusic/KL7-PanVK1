@@ -64,10 +64,14 @@ final class CinemaYouTube {
   final FrameLayout page,chrome;
   final WebView web;
   final SeekBar timeline;
-  final TextView title,subtitle,clock,play,preview;
+  final TextView title,subtitle,clock,play,preview,volumeLabel,speedLabel;
+  final SeekBar volume;
+  final android.media.AudioManager audioManager;
   final ArrayList<CinemaYouTubeService.Video> queue=new ArrayList<>();
   final String videoId;
-  boolean closed,ready,dragging,visible=true;
+  boolean closed,ready,dragging,visible=true,muted=false;
+  int reportedVolume=80;
+  double reportedSpeed=1.0;
   long positionMs,durationMs;
   int playingState=-1,queueIndex=-1;
   final Runnable hide=()->hideControls();
@@ -78,6 +82,7 @@ final class CinemaYouTube {
       "(function(){try{if(!window.player)return JSON.stringify({ready:false});"+
       "return JSON.stringify({ready:window.playerReady===true,"+
       "p:player.getCurrentTime(),d:player.getDuration(),s:player.getPlayerState(),"+
+      "v:player.getVolume(),m:player.isMuted(),r:player.getPlaybackRate(),"+
       "error:window.playerError||0});}catch(e){return JSON.stringify({ready:false})}})()",
       result->update(result));
     handler.postDelayed(this,1000);
@@ -86,6 +91,7 @@ final class CinemaYouTube {
   Session(ConsoleHost h,String id,String name,String channel,
       List<CinemaYouTubeService.Video> items){
    host=h;videoId=id;
+   audioManager=(android.media.AudioManager)h.getSystemService(android.content.Context.AUDIO_SERVICE);
    if(items!=null)queue.addAll(items);
    for(int i=0;i<queue.size();i++)if(queue.get(i).id.equals(id)){queueIndex=i;break;}
    page=new FrameLayout(h);
@@ -163,9 +169,26 @@ final class CinemaYouTube {
    play=add(actions,"Ⅱ PAUSE",175,this::toggle);
    add(actions,"+10s",140,()->seek(10000));
    add(actions,"⏭",120,()->skip(1));
-   add(actions,"SPEED",155,this::speed);
-   add(actions,"QUALITY",172,()->message("YouTube selects available playback quality"));
-   add(actions,"CC / AUDIO",200,()->message("Captions and audio controls are inside the official YouTube player"));
+   speedLabel=add(actions,"1.0×",140,this::speed);
+   volumeLabel=add(actions,"VOL",122,this::mute);
+   volume=new SeekBar(h);
+   volume.setMax(100);volume.setProgress(reportedVolume);
+   volume.setProgressTintList(ColorStateList.valueOf(0xffb6d7ff));
+   volume.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
+   LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(h.ux(140),h.uy(56));
+   actions.addView(volume,vp);
+   volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+    @Override public void onStartTrackingTouch(SeekBar bar){showControls();}
+    @Override public void onProgressChanged(SeekBar bar,int value,boolean user){
+     if(user){reportedVolume=value;muted=value==0;
+      if(ready)evaluate("if(window.player){player.setVolume("+value+");"+
+        (value>0?"player.unMute();":"player.mute();")+"}");
+      volumeLabel.setText(value==0?"MUTED":"VOL "+value);
+      showControls();
+     }
+    }
+    @Override public void onStopTrackingTouch(SeekBar bar){}
+   });
   }
   TextView label(String text,int size,boolean weight,int color){
    TextView value=host.cinematicText(text,size,weight);
@@ -194,7 +217,7 @@ final class CinemaYouTube {
     "var player=null;window.playerReady=false;window.playerError=0;"+
     "function onYouTubeIframeAPIReady(){player=new YT.Player('player',{"+
     "width:'100%',height:'100%',videoId:'"+videoId+"',"+
-    "playerVars:{playsinline:1,autoplay:1,controls:1,rel:0,origin:'https://postlain.com'},"+
+    "playerVars:{playsinline:1,autoplay:1,controls:0,rel:0,origin:'https://postlain.com'},"+
     "events:{onReady:function(){window.playerReady=true;},onError:function(e){window.playerError=e.data;}}});}"+
     "</script><style>html,body,#player,iframe{width:100%;height:100%;overflow:hidden}</style>"+
     "</body></html>";
@@ -233,6 +256,12 @@ final class CinemaYouTube {
     if(error!=0){message("YouTube cannot embed this video (error "+error+")");return;}
     if(!ready)return;
     playingState=state.optInt("s",-1);
+    reportedVolume=Math.max(0,Math.min(100,state.optInt("v",reportedVolume)));
+    muted=state.optBoolean("m",muted);
+    reportedSpeed=state.optDouble("r",reportedSpeed);
+    volumeLabel.setText(muted?"MUTED":"VOL "+reportedVolume);
+    if(!volume.isPressed())volume.setProgress(reportedVolume);
+    speedLabel.setText(String.format(java.util.Locale.US,"%.2g×",reportedSpeed));
     positionMs=(long)(Math.max(0,state.optDouble("p",0))*1000);
     durationMs=(long)(Math.max(0,state.optDouble("d",0))*1000);
     play.setText(playingState==1?"Ⅱ PAUSE":"▶ PLAY");
@@ -267,21 +296,21 @@ final class CinemaYouTube {
    if(ready)evaluate("if(window.player){var rates=player.getAvailablePlaybackRates();"+
     "var at=rates.indexOf(player.getPlaybackRate());"+
     "if(rates.length)player.setPlaybackRate(rates[(at+1)%rates.length]);}");
-   message("Playback speed uses YouTube-supported rates");
+   showControls();
+  }
+  void mute(){
+   if(ready)evaluate("if(window.player){if(player.isMuted())player.unMute();else player.mute();}");
+   showControls();
   }
   void message(String text){subtitle.setText(text);showControls();}
   void adjustVideo(boolean docked){
-   FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)web.getLayoutParams();
-   p.topMargin=docked?host.uy(197):0;
-   p.bottomMargin=docked?host.uy(265):0;
-   web.setLayoutParams(p);
+   // Video surface stays fixed at fullscreen; chrome fades over it instead of resizing.
   }
   void showControls(){
    if(closed)return;
    visible=true;
    chrome.animate().cancel();
    chrome.setVisibility(View.VISIBLE);chrome.setAlpha(1f);
-   adjustVideo(true);
    host.cinemaPlaybackChrome(true);
    handler.removeCallbacks(hide);
    handler.postDelayed(hide,4000);
@@ -292,7 +321,6 @@ final class CinemaYouTube {
    chrome.animate().alpha(0f).setDuration(250).withEndAction(()->{
     if(!closed&&!visible){
      chrome.setVisibility(View.GONE);
-     adjustVideo(false);
      host.cinemaPlaybackChrome(false);
     }
    }).start();
@@ -305,8 +333,13 @@ final class CinemaYouTube {
    if(key==KeyEvent.KEYCODE_BUTTON_R1){skip(1);return true;}
    if(key==KeyEvent.KEYCODE_BUTTON_L2){seek(-10000);return true;}
    if(key==KeyEvent.KEYCODE_BUTTON_R2){seek(10000);return true;}
-   if(key==KeyEvent.KEYCODE_BUTTON_X){message("Quality is controlled by YouTube");return true;}
-   if(key==KeyEvent.KEYCODE_BUTTON_Y){message("Use the official YouTube CC / audio controls");return true;}
+   if(key==KeyEvent.KEYCODE_BUTTON_X){mute();return true;}
+   if(key==KeyEvent.KEYCODE_BUTTON_Y){speed();return true;}
+   if(key==KeyEvent.KEYCODE_VOLUME_UP||key==KeyEvent.KEYCODE_VOLUME_DOWN){
+    if(audioManager!=null)audioManager.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+      key==KeyEvent.KEYCODE_VOLUME_UP?android.media.AudioManager.ADJUST_RAISE:android.media.AudioManager.ADJUST_LOWER,0);
+    showControls();return true;
+   }
    if(key==KeyEvent.KEYCODE_DPAD_LEFT&&timeline.hasFocus()){seek(-10000);return true;}
    if(key==KeyEvent.KEYCODE_DPAD_RIGHT&&timeline.hasFocus()){seek(10000);return true;}
    if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_ENTER||
