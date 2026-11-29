@@ -772,14 +772,14 @@ public final class MainActivity extends Activity {
         FrameLayout scene=new FrameLayout(this);stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
         v3GlassBackdrop(scene,false);
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(ux(80),uy(120),ux(80),uy(100));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
-        TextView heading=text("Cinema",32,Color.WHITE,false);
-        heading.setTypeface(Typeface.create("sans-serif-light",0));page.addView(heading);
+        page.setPadding(ux(93),uy(144),ux(90),uy(108));scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        TextView heading=cinematicText("Cinema",52,false);
+        page.addView(heading,new LinearLayout.LayoutParams(-1,uy(106)));
         LinearLayout commands=new LinearLayout(this);commands.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-1,uy(100));page.addView(commands,clp);
         TextView add=v3Action("+ Add media folder",true);
-        commands.addView(add,new LinearLayout.LayoutParams(ux(330),uy(68)));add.setOnClickListener(v->{cue(1);openMediaFolderPicker();});
-        TextView sources=v3Action("Manage folders",false);LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(ux(260),uy(68));mlp.leftMargin=ux(25);commands.addView(sources,mlp);
+        commands.addView(add,new LinearLayout.LayoutParams(ux(350),uy(72)));add.setOnClickListener(v->{cue(1);openMediaFolderPicker();});
+        TextView sources=v3Action("Manage folders",false);LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(ux(290),uy(72));mlp.leftMargin=ux(25);commands.addView(sources,mlp);
         sources.setOnClickListener(v->{cue(1);showMediaSources();});
         ArrayList<android.net.Uri> videos=new ArrayList<>();
         for(String source:getMediaSources()){
