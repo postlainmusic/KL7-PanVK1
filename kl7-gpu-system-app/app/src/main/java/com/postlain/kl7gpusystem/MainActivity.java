@@ -161,6 +161,9 @@ public final class MainActivity extends Activity {
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build()).build();
         int[] files={R.raw.move,R.raw.confirm,R.raw.back};
         for(int i=0;i<files.length;i++)cues[i]=sounds.load(this,files[i],1);
+        sounds.setOnLoadCompleteListener((pool,sampleId,status)->{
+            if(status!=0)android.util.Log.w("PostlainAudio","UI sample load failed: "+sampleId);
+        });
         getWindow().addOnFrameMetricsAvailableListener((window,metrics,lost)->{
             long duration=metrics.getMetric(FrameMetrics.TOTAL_DURATION);
             frames[frameCount++ % frames.length]=duration;
