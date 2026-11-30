@@ -159,7 +159,7 @@ assert "new YT.Player" in youtube and "player.getCurrentTime()" in youtube
 assert "playVideo(ConsoleHost host,String id,String title,String channel" in youtube
 assert "new HorizontalScrollView(host)" in workspace
 assert "HorizontalScrollView(host)" in workspace
-assert "CONTINUE WATCHING" in workspace and "LOCAL LIBRARY" in workspace
+assert 'host.L("cinema.continue_watching")' in workspace and 'host.L("cinema.local_library")' in workspace
 assert '"Account","Search","Home","Trending","Music","Gaming","Live","Chill","Shorts","History","Local"' in workspace
 assert "void search()" in workspace and "void submitSearch()" in workspace
 assert "searchInput.addTextChangedListener" in workspace
