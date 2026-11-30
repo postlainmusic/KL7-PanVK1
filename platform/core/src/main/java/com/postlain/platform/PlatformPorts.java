@@ -28,6 +28,12 @@ public final class PlatformPorts {
   public interface Updates { Result<String> installer(); }
   public interface Security { Result<Boolean> verify(String payloadId); }
   public interface Diagnostics { Result<String> redactedSummary(); }
-  public interface Localization { Result<String> languageTag(); }
-  public interface Theme { Result<String> themeId(); }
+  public interface Localization {
+    Result<String> languageTag();
+    default Result<Long> revision() { return Result.unavailable(Capability.Status.UNKNOWN, "Language revision not exposed by host"); }
+  }
+  public interface Theme {
+    Result<String> themeId();
+    default Result<Long> revision() { return Result.unavailable(Capability.Status.UNKNOWN, "Theme revision not exposed by host"); }
+  }
 }

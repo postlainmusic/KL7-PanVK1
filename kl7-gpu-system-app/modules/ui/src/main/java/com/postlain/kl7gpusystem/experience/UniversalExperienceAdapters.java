@@ -11,11 +11,25 @@ public final class UniversalExperienceAdapters {
 
     public static PlatformPorts.Localization localization(LinguaRuntime runtime) {
         Objects.requireNonNull(runtime, "lingua");
-        return () -> PlatformPorts.Result.available(runtime.selected());
+        return new PlatformPorts.Localization() {
+            @Override public PlatformPorts.Result<String> languageTag() {
+                return PlatformPorts.Result.available(runtime.selected());
+            }
+            @Override public PlatformPorts.Result<Long> revision() {
+                return PlatformPorts.Result.available(runtime.revision());
+            }
+        };
     }
 
     public static PlatformPorts.Theme theme(PrismRuntime runtime) {
         Objects.requireNonNull(runtime, "prism");
-        return () -> PlatformPorts.Result.available(runtime.snapshot().id);
+        return new PlatformPorts.Theme() {
+            @Override public PlatformPorts.Result<String> themeId() {
+                return PlatformPorts.Result.available(runtime.snapshot().id);
+            }
+            @Override public PlatformPorts.Result<Long> revision() {
+                return PlatformPorts.Result.available(runtime.revision());
+            }
+        };
     }
 }
