@@ -219,5 +219,8 @@
   "graphics.stock_vulkan": "Vulkan hệ thống",
   "graphics.experimental": "Thử nghiệm driver",
   "updates.download_verified": "Tải các bản dựng đã xác minh",
-  "updates.verified_apk": "Dùng APK đã được xác minh"
+  "updates.verified_apk": "Dùng APK đã được xác minh",
+  "cinema.section.explore": "Khám phá",
+  "cinema.section.library": "Thư viện",
+  "cinema.filter.all": "Tất cả"
 }
