@@ -105,6 +105,7 @@ final class CinemaWorkspace {
   boolean closed=false,localLoading=true;
   int serial=0;
   TextView heroTitle,heroMeta,heroDescription,heroAction,notice,activeFilterChip;
+  View filterBar;
   ImageView heroPoster;
   LinearLayout lanes,resultsPanel;
   ScrollView laneScroll;
@@ -240,7 +241,7 @@ final class CinemaWorkspace {
    host.cinemaShellContext("Local".equals(section)?"CINEMA":"YOUTUBE");
    content.removeAllViews();
    heroTitle=null;heroMeta=null;heroDescription=null;heroAction=null;
-   heroPoster=null;notice=null;lanes=null;resultsPanel=null;laneScroll=null;activeFilterChip=null;
+   heroPoster=null;notice=null;lanes=null;resultsPanel=null;laneScroll=null;activeFilterChip=null;filterBar=null;
    searchInput=null;selectedVideo=null;selectedLocal=null;
    paintMenu();
    if("Account".equals(selection))account();
@@ -324,9 +325,15 @@ final class CinemaWorkspace {
    lanes=new LinearLayout(host);lanes.setOrientation(LinearLayout.VERTICAL);
    laneScroll.addView(lanes,new ScrollView.LayoutParams(-1,-2));
   }
+  void clearResults(){
+   if(lanes==null)return;
+   if("Explore".equals(section)&&filterBar!=null&&filterBar.getParent()==lanes){
+    while(lanes.getChildCount()>1)lanes.removeViewAt(1);
+   }else lanes.removeAllViews();
+  }
   void status(String message,boolean retry,Runnable reload){
    if(lanes==null)return;
-   lanes.removeAllViews();
+   clearResults();
    TextView note=type(message,26,false,0xffd2e1f0);
    note.setGravity(Gravity.CENTER_VERTICAL);
    note.setSingleLine(false);note.setMaxLines(3);
@@ -354,6 +361,7 @@ final class CinemaWorkspace {
   void addDiscoveryFilters(){
    HorizontalScrollView scroll=new HorizontalScrollView(host);
    scroll.setHorizontalScrollBarEnabled(false);
+   filterBar=scroll;
    lanes.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(66)));
    LinearLayout row=new LinearLayout(host);
    row.setGravity(Gravity.CENTER_VERTICAL);
@@ -413,8 +421,7 @@ final class CinemaWorkspace {
   }
   void showVideoResults(List<CinemaYouTubeService.Video> all){
    if(lanes==null)return;
-   lanes.removeAllViews();
-   if("Explore".equals(section))addDiscoveryFilters();
+   clearResults();
    currentQueue.clear();currentQueue.addAll(all);
    if(all.isEmpty()){status(host.L("cinema.no_category"),true,()->fetchVideo(category,defaultQuery(section),false));return;}
    if(all.size()<=9)videoRail(host.L("cinema.discover"),all);
