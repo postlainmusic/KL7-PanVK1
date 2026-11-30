@@ -10,7 +10,10 @@ public final class ModuleRegistry {
   }
   public enum Health { REGISTERED,RUNNING,FAILED,SKIPPED,STOPPED }
   private static final class Slot {
-    final String id;final Module module;final Set<String> deps;Health health=Health.REGISTERED;
+    final String id;final Module module;final Set<String> deps;
+    Health health=Health.REGISTERED;
+    boolean entered;
+    boolean stopped;
     Slot(String id,Module module,Set<String> deps){this.id=id;this.module=module;this.deps=deps;}
   }
   private final Map<String,Slot> modules=new LinkedHashMap<>();
@@ -45,28 +48,47 @@ public final class ModuleRegistry {
     for(String id:modules.keySet())visit(id,new LinkedHashSet<>(),done,plan);
     order=Collections.unmodifiableList(plan);started=true;
     for(Slot slot:order){
-      boolean ready=true;
-      for(String dep:slot.deps)if(modules.get(dep).health!=Health.RUNNING)ready=false;
-      if(!ready){slot.health=Health.SKIPPED;continue;}
+      if(!dependenciesRunning(slot)){slot.health=Health.SKIPPED;continue;}
+      slot.entered=true;
       try{slot.module.onStart();slot.health=Health.RUNNING;}
       catch(RuntimeException failed){failure(slot,"start");}
     }
   }
+  private boolean dependenciesRunning(Slot slot){
+    for(String dep:slot.deps)if(modules.get(dep).health!=Health.RUNNING)return false;
+    return true;
+  }
+  /** If a provider fails, quarantine every dependent before subsequent callbacks. */
+  private void quarantineDependents(){
+    for(Slot slot:order){
+      if(slot.health==Health.RUNNING&&!dependenciesRunning(slot)){
+        slot.health=Health.SKIPPED;
+        events.publish(RuntimeEvents.Type.MODULE_FAILED,slot.id+":dependency");
+      }
+    }
+  }
   public synchronized void foreground(){
-    for(Slot slot:order)if(slot.health==Health.RUNNING){
-      try{slot.module.onForeground();}catch(RuntimeException failed){failure(slot,"foreground");}
+    for(Slot slot:order){
+      if(slot.health!=Health.RUNNING)continue;
+      if(!dependenciesRunning(slot)){quarantineDependents();continue;}
+      try{slot.module.onForeground();}catch(RuntimeException failed){failure(slot,"foreground");quarantineDependents();}
     }
   }
   public synchronized void background(){
     for(int i=order.size()-1;i>=0;i--){
       Slot slot=order.get(i);
-      if(slot.health==Health.RUNNING)try{slot.module.onBackground();}catch(RuntimeException failed){failure(slot,"background");}
+      if(slot.health!=Health.RUNNING)continue;
+      if(!dependenciesRunning(slot)){quarantineDependents();continue;}
+      try{slot.module.onBackground();}catch(RuntimeException failed){failure(slot,"background");quarantineDependents();}
     }
   }
   public synchronized void stop(){
     for(int i=order.size()-1;i>=0;i--){
       Slot slot=order.get(i);
-      if(slot.health==Health.RUNNING||slot.health==Health.FAILED)try{slot.module.onStop();}catch(RuntimeException ignored){}
+      if(slot.entered&&!slot.stopped){
+        slot.stopped=true;
+        try{slot.module.onStop();}catch(RuntimeException ignored){}
+      }
       slot.health=Health.STOPPED;
     }
   }
