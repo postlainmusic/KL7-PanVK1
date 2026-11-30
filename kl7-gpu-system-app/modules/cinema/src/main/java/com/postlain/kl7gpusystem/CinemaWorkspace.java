@@ -165,8 +165,8 @@ final class CinemaWorkspace {
    scanLocal();
   }
   String sectionLabel(String key){
-   if("Explore".equals(key))return host.L("cinema.section.trending").replace("TRENDING","Explore");
-   if("Library".equals(key))return host.L("cinema.watch_history");
+   if("Explore".equals(key))return host.L("cinema.section.explore");
+   if("Library".equals(key))return host.L("cinema.section.library");
    return host.L("cinema.section."+key.toLowerCase(Locale.ROOT));
   }
   void makeSidebar(){
@@ -179,7 +179,7 @@ final class CinemaWorkspace {
    for(int index=0;index<SECTIONS.length;index++){
     String sectionName=SECTIONS[index],glyph=MAIN_ICONS[index];
     String sectionLabel=sectionLabel(sectionName);
-    TextView item=type(glyph,28,false,0xffb2c5dc);
+    TextView item=type(glyph,34,false,0xffb2c5dc);
     item.setGravity(Gravity.CENTER_VERTICAL);
     item.setPadding(host.ux(18),0,host.ux(4),0);
     item.setSingleLine(true);
@@ -272,7 +272,7 @@ final class CinemaWorkspace {
    hero.setBackground(host.v3Glass(0x990b1421,0x51233043,0x273d4f69,17));
    hero.setClipChildren(true);
    hero.setClipToPadding(true);
-   LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,host.uy(285));
+   LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,host.uy(305));
    heroParams.bottomMargin=host.uy(9);
    content.addView(hero,heroParams);
 
@@ -291,7 +291,9 @@ final class CinemaWorkspace {
    LinearLayout copy=new LinearLayout(host);copy.setOrientation(LinearLayout.VERTICAL);
    copy.setGravity(Gravity.CENTER_VERTICAL);
    copy.setPadding(host.ux(30),host.uy(14),host.ux(14),host.uy(13));
-   hero.addView(copy,new FrameLayout.LayoutParams(host.ux(790),-1,Gravity.LEFT));
+   FrameLayout.LayoutParams copyParams=new FrameLayout.LayoutParams(-1,-1,Gravity.LEFT);
+   copyParams.rightMargin=host.ux(495);
+   hero.addView(copy,copyParams);
    TextView label=type(scope.toUpperCase(Locale.ROOT),19,true,0xffb9cde7);
    label.setLetterSpacing(.11f);
    copy.addView(label,new LinearLayout.LayoutParams(-1,host.uy(31)));
@@ -354,7 +356,8 @@ final class CinemaWorkspace {
    row.setGravity(Gravity.CENTER_VERTICAL);
    scroll.addView(row,new HorizontalScrollView.LayoutParams(-2,-1));
    for(String item:DISCOVERY_FILTERS){
-    String label="Explore".equals(item)?"All":item;
+    String label="Explore".equals(item)?host.L("cinema.filter.all"):
+       host.L("cinema.section."+item.toLowerCase(Locale.ROOT));
     TextView chip=action(label,false);
     chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,host.ux(20));
     chip.setGravity(Gravity.CENTER);
@@ -365,7 +368,7 @@ final class CinemaWorkspace {
     chip.setOnClickListener(v->{
      filter=item;category=categoryFor(item);
      host.getSharedPreferences("postlain_cinema",0).edit().putString("explore_filter",filter).apply();
-     youtube("Explore");
+     choose("Explore");
     });
    }
   }
