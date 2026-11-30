@@ -11,6 +11,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  attestations: write
+  id-token: write
 concurrency:
   group: postlain-windows-poc-${{ github.ref }}
   cancel-in-progress: true
@@ -28,12 +30,29 @@ jobs:
       - name: Compile shared core and package Windows app image
         shell: pwsh
         run: ./ci/build_windows_poc.ps1
+      - name: Package the complete portable preview
+        shell: pwsh
+        run: |
+          $archive = 'build/windows-poc/POSTLAIN-Windows-x64.zip'
+          Compress-Archive -LiteralPath 'build/windows-poc/dist/POSTLAIN-Platform-POC' -DestinationPath $archive
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          @{ schema = 1; platform = 'windows-x64'; channel = 'developer'; commit = $env:GITHUB_SHA; file = 'POSTLAIN-Windows-x64.zip'; sha256 = $hash } | ConvertTo-Json | Set-Content 'build/windows-poc/windows-manifest.json'
+      - name: Attest the preview archive
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: build/windows-poc/POSTLAIN-Windows-x64.zip
+      - name: Verify the published provenance
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify build/windows-poc/POSTLAIN-Windows-x64.zip --repo "$env:GITHUB_REPOSITORY" --signer-workflow "$env:GITHUB_REPOSITORY/.github/workflows/postlain-windows-poc.yml"
       - name: Publish runnable POC and evidence
         uses: actions/upload-artifact@v4
         with:
           name: postlain-windows-poc-${{ github.sha }}
           path: |
-            build/windows-poc/dist/POSTLAIN-Platform-POC/**
+            build/windows-poc/POSTLAIN-Windows-x64.zip
+            build/windows-poc/windows-manifest.json
             build/windows-poc/phase03-evidence.txt
           if-no-files-found: error
           retention-days: 14
