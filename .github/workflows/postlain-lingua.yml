@@ -11,9 +11,11 @@ on:
       - 'ci/LinguaContractTest.java'
       - 'ci/LinguaPackContractTest.java'
       - 'ci/test_lingua_worker.mjs'
+      - 'ci/test_lingua_live.mjs'
       - 'cloudflare/lingua/**'
       - 'ci/lingua_validate.py'
       - 'ci/lingua_source_guard.py'
+      - 'ci/test_lingua_live.mjs'
       - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java'
       - 'kl7-gpu-system-app/modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java'
       - '.github/workflows/postlain-lingua.yml'
@@ -58,3 +60,12 @@ jobs:
           java -cp /tmp/postlain-lingua LinguaPackContractTest
       - name: Verify Cloudflare signed delivery and catalog parity
         run: node ci/test_lingua_worker.mjs
+
+  production:
+    name: Attest live Cloudflare Ed25519 packs
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployed signed packs against Android trust anchor
+        run: node ci/test_lingua_live.mjs
