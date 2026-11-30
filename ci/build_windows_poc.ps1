@@ -14,7 +14,8 @@ if ($core.Count -lt 10 -or $poc.Count -lt 2) { throw 'Universal Core or Windows 
 $sourcePaths = @($core.FullName) + @($poc.FullName)
 & javac --release 17 -encoding UTF-8 -d $classes @sourcePaths
 if ($LASTEXITCODE -ne 0) { throw 'JDK 17 compilation failed.' }
-& jar --create --file $jar -C $classes .
+$catalogs = Join-Path $repo 'kl7-gpu-system-app/app/src/main/assets'
+& jar --create --file $jar -C $classes . -C $catalogs lingua
 if ($LASTEXITCODE -ne 0) { throw 'POC JAR packaging failed.' }
 $jpackageArgs = @('--type', 'app-image', '--dest', $dist, '--name', 'POSTLAIN-Platform-POC',
   '--input', $jars, '--main-jar', 'postlain-windows-poc.jar',
@@ -24,12 +25,12 @@ if ($LASTEXITCODE -ne 0) { throw 'jpackage app-image creation failed.' }
 $exe = Join-Path $dist 'POSTLAIN-Platform-POC/POSTLAIN-Platform-POC.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw 'Packaged Windows launcher was not created.' }
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
-$process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', $report) -PassThru -Wait
+$process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru -Wait
 $timer.Stop()
 if ($process.ExitCode -ne 0) { throw "Packaged POC exited with code $($process.ExitCode)." }
 if (-not (Test-Path -LiteralPath $report)) { throw 'Packaged POC did not write its smoke report.' }
 $smoke = Get-Content -Raw -LiteralPath $report
-if ($smoke -notmatch 'POSTLAIN_WINDOWS_POC=PASS' -or $smoke -notmatch 'platform=windows' -or $smoke -notmatch 'runtime_state=STARTED') {
+if ($smoke -notmatch 'POSTLAIN_WINDOWS_POC=PASS' -or $smoke -notmatch 'platform=windows' -or $smoke -notmatch 'runtime_state=STARTED' -or $smoke -notmatch 'offline_experience=PASS') {
   throw "Unexpected smoke report: $smoke"
 }
 $bytes = (Get-ChildItem -LiteralPath (Join-Path $dist 'POSTLAIN-Platform-POC') -File -Recurse | Measure-Object -Property Length -Sum).Sum

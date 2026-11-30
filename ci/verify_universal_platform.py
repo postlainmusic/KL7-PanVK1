@@ -11,7 +11,7 @@ CORE=ROOT/"platform/core/src/main/java"
 TEST=ROOT/"ci/platform/PlatformContractTest.java"
 EXPERIENCE_TEST=ROOT/"ci/platform/ExperienceBridgeContractTest.java"
 UI=ROOT/"kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem"
-EXPERIENCE_SOURCES=[UI/"lingua/LinguaRuntime.java",UI/"prism/PrismTheme.java",UI/"prism/PrismRuntime.java",UI/"experience/UniversalExperienceAdapters.java"]
+EXPERIENCE_SOURCES=[UI/"experience/UniversalExperienceAdapters.java"]
 SOURCES=sorted(CORE.rglob("*.java"))
 assert len(SOURCES)>=10, "Incomplete platform core"
 assert TEST.is_file() and EXPERIENCE_TEST.is_file()
@@ -19,7 +19,7 @@ assert all(p.is_file() for p in EXPERIENCE_SOURCES), "Experience adapters missin
 assert shutil.which("java") and shutil.which("javac"), "JDK required"
 for source in SOURCES:
     content=source.read_text()
-    assert "package com.postlain.platform;" in content, source
+    assert re.search(r"(?m)^package com\.postlain\.(?:platform|kl7gpusystem\.(?:lingua|prism));$", content), source
     for blocked in ("import android.","import androidx.","import com.android.","import com.google.android.","android.content.","android.app.","android.os."):
         assert blocked not in content, (source,blocked)
     assert "System.loadLibrary" not in content

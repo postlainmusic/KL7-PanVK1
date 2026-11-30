@@ -110,11 +110,11 @@ final class SystemScreen {
             com.postlain.kl7gpusystem.prism.PrismTheme active=host.prism.snapshot();
             TextView heading=host.cinematicText(host.L("theme.my"),28,true);
             right.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
-            boolean selected="postlain.default".equals(active.id);
+            boolean selected=com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(active.id);
             host.v3Option(right,host.L("theme.default"),selected?host.L("status.active"):host.L("status.apply"),
                 host.L("theme.about"),()->{
-                    if(!"postlain.default".equals(host.prism.snapshot().id)){
-                        host.prism.reset();
+                    if(!com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(host.prism.snapshot().id)){
+                        host.resetInterfaceTheme();
                         host.recreate();
                     }
                 });

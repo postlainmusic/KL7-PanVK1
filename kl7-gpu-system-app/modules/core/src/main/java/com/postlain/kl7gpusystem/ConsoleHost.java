@@ -29,6 +29,10 @@ public abstract class ConsoleHost extends Activity {
     static final int BG=Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255);
     final com.postlain.kl7gpusystem.prism.PrismRuntime prism=new com.postlain.kl7gpusystem.prism.PrismRuntime();
     private com.postlain.kl7gpusystem.lingua.AndroidLinguaController lingua;
+    void resetInterfaceTheme() {
+        if (lingua != null) lingua.resetTheme();
+        prism.reset();
+    }
     String L(String key){return lingua==null?key:lingua.text(key);}
     String linguaFormat(String key,Object... args){
         if(lingua==null)return key;
@@ -289,6 +293,7 @@ public abstract class ConsoleHost extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this);
+        prism.activate(lingua.experiencePreferences().theme());
         lingua.runtime().addListener((localeTag,revision)->handler.post(()->onLinguaRevision(localeTag,revision)));
         lingua.startRemoteUpdate();
         corePro=new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this);

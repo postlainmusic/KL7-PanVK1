@@ -44,6 +44,10 @@ Run `python3 ci/verify_universal_platform.py` for the JDK-only core, mock platfo
 - [Windows POC CI run](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46354006078)
 - The app image and smoke/size evidence are retained as a 14-day CI artifact. Comparative Java/Kotlin/Rust benchmarks and human Windows review remain open.
 
+## GEN01 Phase 04 · Universal Foundation
+
+- [Shared offline language and theme foundation](PHASE_04_STATUS.md)
+
 ## Repeatable audit / Kiểm thử lặp lại
 
 Run `python3 tools/platform_audit.py --out platform-audit.json` at repository root. This is **read-only** and needs neither Android SDK nor a Mesa build. The permanent GitHub Actions workflow `postlain-platform-audit.yml` produces a 30-day JSON artifact and checks module cycles, source inventory, and important Android baseline contracts.

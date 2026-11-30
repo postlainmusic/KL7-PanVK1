@@ -14,7 +14,9 @@ assert 'host.L(groupKeys[index])' in system
 assert 'host.chooseInterfaceLanguage("vi")' in system
 assert 'host.chooseInterfaceLanguage("system")' in system
 assert '"interface_language"' in bridge
-assert 'putString(KEY,tag)' in bridge
+assert 'putString(KEY, value.language())' in bridge
+assert 'ExperiencePreferences.STORAGE_KEY' in bridge
+assert 'BundledCatalogs.register(runtime, tag, in)' in bridge
 assert 'context.getAssets().open("lingua/"+tag+".json")' in bridge
 assert 'Locale.setDefault(' not in bridge
 assert 'chooseRegion(String selection)' in host

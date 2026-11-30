@@ -3,11 +3,9 @@ package com.postlain.kl7gpusystem.lingua;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
-import org.json.JSONObject;
-import java.io.ByteArrayOutputStream;
+import com.postlain.platform.BundledCatalogs;
+import com.postlain.platform.ExperiencePreferences;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -27,8 +25,7 @@ public final class AndroidLinguaController {
     public AndroidLinguaController(Context context){
         app=context.getApplicationContext();
         preferences=app.getSharedPreferences("postlain_console",Context.MODE_PRIVATE);
-        load(app,"en");
-        load(app,"vi");
+        for (String tag : BundledCatalogs.LANGUAGES) load(app, tag);
         if(!runtime.hasCatalog("en")){
             Map<String,String> essentials=new LinkedHashMap<>();
             essentials.put("nav.home","HOME");
@@ -53,21 +50,8 @@ public final class AndroidLinguaController {
     public void shutdown(){updater.shutdown();}
 
     private void load(Context context,String tag){
-        try(InputStream in=context.getAssets().open("lingua/"+tag+".json");
-            ByteArrayOutputStream data=new ByteArrayOutputStream()){
-            byte[] chunk=new byte[4096];int n;
-            while((n=in.read(chunk))!=-1){
-                if(data.size()+n>256*1024)throw new IllegalArgumentException("Catalog too large");
-                data.write(chunk,0,n);
-            }
-            JSONObject parsed=new JSONObject(new String(data.toByteArray(),StandardCharsets.UTF_8));
-            Map<String,String> messages=new LinkedHashMap<>();
-            Iterator<String> keys=parsed.keys();
-            while(keys.hasNext()){
-                String key=keys.next();
-                messages.put(key,parsed.getString(key));
-            }
-            runtime.register(tag,messages);
+        try(InputStream in=context.getAssets().open("lingua/"+tag+".json")){
+            BundledCatalogs.register(runtime, tag, in);
         }catch(Exception e){
             Log.e("PostlainLingua","Bundled "+tag+" catalog rejected: "+e.getClass().getSimpleName());
         }
@@ -75,9 +59,15 @@ public final class AndroidLinguaController {
 
     public LinguaRuntime runtime(){return runtime;}
     public String text(String id){return runtime.text(id);}
-    public String preference(){
-        String value=preferences.getString(KEY,"en");
-        return value==null?"en":value;
+    public ExperiencePreferences experiencePreferences() {
+        return ExperiencePreferences.load(preferences.getString(ExperiencePreferences.STORAGE_KEY, null),
+                preferences.getString(KEY, LinguaRuntime.DEFAULT));
+    }
+    public String preference() { return experiencePreferences().language(); }
+    public void resetTheme() { saveExperience(experiencePreferences().withDefaultTheme()); }
+    private void saveExperience(ExperiencePreferences value) {
+        preferences.edit().putString(ExperiencePreferences.STORAGE_KEY, value.serialize())
+                .putString(KEY, value.language()).apply();
     }
     public boolean available(String tag){return runtime.hasCatalog(tag);}
     public String regionalPreference(){return preferences.getString(REGION,"system");}
@@ -109,7 +99,7 @@ public final class AndroidLinguaController {
         if(!"system".equals(tag))tag=LinguaRuntime.canonical(tag);
         if(!"system".equals(tag)&&!runtime.hasCatalog(tag))
             throw new IllegalStateException("Missing bundled catalog");
-        preferences.edit().putString(KEY,tag).apply();
+        saveExperience(experiencePreferences().withLanguage(tag));
         if(android.os.Build.VERSION.SDK_INT>=33){
             android.app.LocaleManager manager=app.getSystemService(android.app.LocaleManager.class);
             if(manager!=null)manager.setApplicationLocales("system".equals(tag)?
@@ -133,7 +123,7 @@ public final class AndroidLinguaController {
             android.os.LocaleList selected=manager.getApplicationLocales();
             String fromSystem=selected.isEmpty()?"system":LinguaRuntime.canonical(selected.get(0).toLanguageTag());
             if(!fromSystem.equals(preference())){
-                preferences.edit().putString(KEY,fromSystem).apply();
+                saveExperience(experiencePreferences().withLanguage(fromSystem));
                 resolvePreference();
             }
         }catch(RuntimeException failure){Log.w("PostlainLingua","Platform locale sync skipped");}
@@ -146,19 +136,8 @@ public final class AndroidLinguaController {
         return !before.equals(runtime.selected());
     }
     private void resolvePreference(){
-        String wanted=preference();
-        if("system".equals(wanted)){
-            try{
-                android.os.LocaleList locales=app.getResources().getConfiguration().getLocales();
-                wanted=LinguaRuntime.canonical((locales.isEmpty()?Locale.getDefault():locales.get(0)).toLanguageTag());
-            }
-            catch(IllegalArgumentException ignored){wanted="en";}
-        }else{
-            try{wanted=LinguaRuntime.canonical(wanted);}
-            catch(IllegalArgumentException invalid){wanted="en";}
-        }
-        String lang=Locale.forLanguageTag(wanted).getLanguage();
-        if(!runtime.hasCatalog(wanted)&&!runtime.hasCatalog(lang))wanted="en";
-        runtime.select(wanted);
+        android.os.LocaleList locales = app.getResources().getConfiguration().getLocales();
+        Locale systemLocale = locales.isEmpty() ? Locale.getDefault() : locales.get(0);
+        experiencePreferences().applyLanguage(runtime, systemLocale.toLanguageTag());
     }
 }

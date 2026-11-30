@@ -4,7 +4,7 @@ import com.postlain.kl7gpusystem.prism.PrismRuntime;
 import com.postlain.kl7gpusystem.prism.PrismTheme;
 import com.postlain.kl7gpusystem.experience.UniversalExperienceAdapters;
 public final class ExperienceBridgeContractTest {
-  public static void main(String[] unused) {
+  public static void main(String[] unused) throws java.io.IOException {
     LinguaRuntime lingua=new LinguaRuntime();
     PrismRuntime prism=new PrismRuntime();
     PlatformPorts.Localization l=UniversalExperienceAdapters.localization(lingua);
@@ -21,6 +21,24 @@ public final class ExperienceBridgeContractTest {
     prism.activate(custom);
     if(t.revision().value()<=themeBefore)throw new AssertionError("PRISM revision");
     if(!"postlain.test".equals(t.themeId().value()))throw new AssertionError("Live theme binding");
-    System.out.println("PRISM + LINGUA UNIVERSAL EXPERIENCE PORTS: PASS");
+    LinguaRuntime offline = new LinguaRuntime();
+    for (String tag : BundledCatalogs.LANGUAGES) {
+      java.nio.file.Path catalog = java.nio.file.Path.of("kl7-gpu-system-app/app/src/main/assets/lingua", tag + ".json");
+      try (java.io.InputStream input = java.nio.file.Files.newInputStream(catalog)) {
+        BundledCatalogs.register(offline, tag, input);
+      }
+    }
+    ExperiencePreferences migrated = ExperiencePreferences.load(null, "vi");
+    ExperiencePreferences reopened = ExperiencePreferences.load(migrated.serialize(), "en");
+    reopened.applyLanguage(offline, "en");
+    if (!"vi".equals(reopened.language()) || !"TRANG CHỦ".equals(offline.text("nav.home"))
+        || reopened.theme().accent != PrismTheme.defaults().accent) {
+      throw new AssertionError("Shared offline language and theme round trip");
+    }
+    ExperiencePreferences.load("broken", "vi").applyLanguage(offline, "en");
+    if (!"vi".equals(offline.selected())) throw new AssertionError("Legacy preference fallback");
+    reopened.withLanguage("system").applyLanguage(offline, "vi-VN");
+    if (!"TRANG CHỦ".equals(offline.text("nav.home"))) throw new AssertionError("System locale fallback");
+    System.out.println("PRISM + LINGUA UNIVERSAL EXPERIENCE PORTS AND OFFLINE SCHEMA: PASS");
   }
 }
