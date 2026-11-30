@@ -14,6 +14,14 @@ navigator=Path("platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/Co
 assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_bridge
 assert "CoreProExperienceNavigator.reduce" in windows
 assert all(x in navigator for x in ("NEXT_SECTION","PREVIOUS_SECTION","BACK"))
+for behavior in ('"control TAB"', '"control shift TAB"', '"ESCAPE"', 'window.getWidth() < 820',
+                 'new GridLayout(1, 4', 'requestFocusInWindow()', 'setAccessibleName'):
+    assert behavior in windows, ("Windows responsive/focus input", behavior)
+assert "KEYCODE_BUTTON_L1" in h and "KEYCODE_BUTTON_R1" in h
+assert 'CoreProInputContract.Source.CONTROLLER' in h
+assert 'CoreProInputContract.Action.NEXT_SECTION' in h
+assert 'CoreProInputContract.Action.PREVIOUS_SECTION' in h
+
 assert "stage.removeAllViews()" in h
 m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"cinema":["CinemaScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"core":["ConsoleHost"]}
 m.update({"storage":["PostlainStorage"],"updater":["PostlainUpdater"],
