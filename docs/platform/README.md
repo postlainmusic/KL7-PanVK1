@@ -38,6 +38,12 @@ Run `python3 ci/verify_universal_platform.py` for the JDK-only core, mock platfo
 
 **Important:** Phase 02 code verification is not a physical TECNO KL7 acceptance or a Windows executable. Phase 01's production/device gates remain open.
 
+## GEN01 Phase 03 · Technology Validation
+
+- [Phase 03 Windows x64 POC, technology screening and acceptance evidence](PHASE_03_STATUS.md)
+- [Windows POC CI run](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46354006078)
+- The app image and smoke/size evidence are retained as a 14-day CI artifact. Comparative Java/Kotlin/Rust benchmarks and human Windows review remain open.
+
 ## Repeatable audit / Kiểm thử lặp lại
 
 Run `python3 tools/platform_audit.py --out platform-audit.json` at repository root. This is **read-only** and needs neither Android SDK nor a Mesa build. The permanent GitHub Actions workflow `postlain-platform-audit.yml` produces a 30-day JSON artifact and checks module cycles, source inventory, and important Android baseline contracts.
