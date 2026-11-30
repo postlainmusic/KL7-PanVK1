@@ -25,10 +25,11 @@
         android:icon="@drawable/postlain_master"
         android:label="POSTLAIN LAUNCHER"
         android:theme="@style/AppTheme"
+        android:localeConfig="@xml/locale_config"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|locale|layoutDirection"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"

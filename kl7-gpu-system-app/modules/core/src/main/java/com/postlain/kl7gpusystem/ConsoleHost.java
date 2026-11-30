@@ -730,6 +730,10 @@ public abstract class ConsoleHost extends Activity {
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
     }
+    @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
+        super.onConfigurationChanged(configuration);
+        if(lingua!=null){lingua.syncPlatformLocale(false);lingua.refreshSystemLocale();}
+    }
     @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(corePro!=null)corePro.stop();

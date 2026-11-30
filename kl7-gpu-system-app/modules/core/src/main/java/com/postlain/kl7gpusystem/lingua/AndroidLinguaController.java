@@ -15,15 +15,17 @@ import java.util.Map;
 /** Android-only catalog loader and user preference adapter. No global Locale mutation. */
 public final class AndroidLinguaController {
     private static final String KEY="interface_language";
+    private static final String PLATFORM_SYNC="lingua.platform_locale_initialized";
     private static final String REGION="regional_locale";
     private static final String MEDIA_AUDIO="media_audio_language";
     private static final String MEDIA_SUBTITLE="media_subtitle_language";
     private final SharedPreferences preferences;
+    private final Context app;
     private final LinguaRuntime runtime=new LinguaRuntime();
     private final AndroidLinguaPackUpdater updater;
 
     public AndroidLinguaController(Context context){
-        Context app=context.getApplicationContext();
+        app=context.getApplicationContext();
         preferences=app.getSharedPreferences("postlain_console",Context.MODE_PRIVATE);
         load(app,"en");
         load(app,"vi");
@@ -38,6 +40,7 @@ public final class AndroidLinguaController {
         }
         updater=new AndroidLinguaPackUpdater(app,this,preferences);
         updater.loadCached();
+        syncPlatformLocale(true);
         resolvePreference();
     }
 
@@ -107,8 +110,35 @@ public final class AndroidLinguaController {
         if(!"system".equals(tag)&&!runtime.hasCatalog(tag))
             throw new IllegalStateException("Missing bundled catalog");
         preferences.edit().putString(KEY,tag).apply();
+        if(android.os.Build.VERSION.SDK_INT>=33){
+            android.app.LocaleManager manager=app.getSystemService(android.app.LocaleManager.class);
+            if(manager!=null)manager.setApplicationLocales("system".equals(tag)?
+                new android.os.LocaleList():new android.os.LocaleList(Locale.forLanguageTag(tag)));
+        }
         resolvePreference();
     }
+    /** The Android 13+ per-app language setting can be changed outside POSTLAIN. */
+    public void syncPlatformLocale(boolean initial){
+        if(android.os.Build.VERSION.SDK_INT<33)return;
+        try{
+            android.app.LocaleManager manager=app.getSystemService(android.app.LocaleManager.class);
+            if(manager==null)return;
+            if(initial&&!preferences.getBoolean(PLATFORM_SYNC,false)){
+                String existing=preference();
+                if(preferences.contains(KEY)&&!"system".equals(existing))
+                    manager.setApplicationLocales(new android.os.LocaleList(Locale.forLanguageTag(existing)));
+                preferences.edit().putBoolean(PLATFORM_SYNC,true).apply();
+                return;
+            }
+            android.os.LocaleList selected=manager.getApplicationLocales();
+            String fromSystem=selected.isEmpty()?"system":LinguaRuntime.canonical(selected.get(0).toLanguageTag());
+            if(!fromSystem.equals(preference())){
+                preferences.edit().putString(KEY,fromSystem).apply();
+                resolvePreference();
+            }
+        }catch(RuntimeException failure){Log.w("PostlainLingua","Platform locale sync skipped");}
+    }
+
     public boolean refreshSystemLocale(){
         if(!"system".equals(preference()))return false;
         String before=runtime.selected();
@@ -118,7 +148,10 @@ public final class AndroidLinguaController {
     private void resolvePreference(){
         String wanted=preference();
         if("system".equals(wanted)){
-            try{wanted=LinguaRuntime.canonical(Locale.getDefault().toLanguageTag());}
+            try{
+                android.os.LocaleList locales=app.getResources().getConfiguration().getLocales();
+                wanted=LinguaRuntime.canonical((locales.isEmpty()?Locale.getDefault():locales.get(0)).toLanguageTag());
+            }
             catch(IllegalArgumentException ignored){wanted="en";}
         }else{
             try{wanted=LinguaRuntime.canonical(wanted);}
