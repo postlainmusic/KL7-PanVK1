@@ -60,6 +60,7 @@ public final class WindowsPoc {
     private WindowsPoc() {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 0) WindowsDiagnostics.install();
         long started = System.nanoTime();
         CoreProRuntime runtime = new CoreProRuntime(new WindowsPlatformHost(),
                 CoreProResourcePolicy.Signals::unknown, new CoreProSessionState(), session -> {});
@@ -670,8 +671,14 @@ public final class WindowsPoc {
             summary.setEditable(false);
             summary.getAccessibleContext().setAccessibleName(lingua.text("system.diagnostics"));
             summary.setCaretPosition(0);
-            JOptionPane.showMessageDialog(window, new JScrollPane(summary),
-                    lingua.text("system.diagnostics"), JOptionPane.INFORMATION_MESSAGE);
+            boolean vi = "vi".equals(lingua.locale().getLanguage());
+            Object[] choices = {vi ? "Gửi báo cáo / Ghép thiết bị" : "Send report / Pair device",
+                    vi ? "Tắt gửi log" : "Disable reporting", vi ? "Đóng" : "Close"};
+            int action = JOptionPane.showOptionDialog(window, new JScrollPane(summary),
+                    lingua.text("system.diagnostics") + " · " + WindowsDiagnostics.status(),
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, choices, choices[2]);
+            if (action == 0) WindowsDiagnostics.send(window, vi);
+            if (action == 1) WindowsDiagnostics.disable();
         });
         JButton fullscreen = new JButton();
         fullscreen.setName("button:appearance.fullscreen");
@@ -755,6 +762,7 @@ public final class WindowsPoc {
         if (destination == null || destination == CoreProSessionState.View.PHONE) return;
         active.set(destination);
         runtime.enterView(destination);
+        WindowsDiagnostics.section(destination.name());
         ((java.awt.CardLayout) pages.getLayout()).show(pages, destination.name());
         for (Map.Entry<CoreProSessionState.View, JButton> entry : buttons.entrySet()) {
             boolean selected = entry.getKey() == destination;
