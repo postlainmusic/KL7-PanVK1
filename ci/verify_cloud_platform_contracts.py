@@ -9,7 +9,7 @@ sources={
   "cinema":("services/youtube-worker/src/index.js",("/health","/v1/youtube/search"),("YOUTUBE_API_KEY",)),
 }
 for service,(path,routes,markers) in sources.items():
-    code=(ROOT/path).read_text()
+    code=(ROOT/path).read_text().replace(chr(92)+"/","/")
     for route in routes:
         assert route in code, f"{service} route missing: {route}"
     for marker in markers:
