@@ -4,6 +4,13 @@ import {webcrypto} from "node:crypto";
 import worker from "../cloudflare/lingua/worker.mjs";
 
 globalThis.crypto ??= webcrypto;
+const updaterSource=readFileSync("kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/AndroidLinguaPackUpdater.java","utf8");
+const pinned=updaterSource.match(/private static final String PUBLIC_KEY="([^"]+)"/)?.[1];
+assert.ok(pinned,"Android public signing key missing");
+const ownerPublicKey="MCowBQYDK2VwAyEAR0moRq9GZ/pBk3tLdGBYe+AV09P5AWZ05xHhKZ4dD84=";
+assert.equal(pinned,ownerPublicKey,"Unexpected or stale owner signing key");
+assert.equal(Buffer.from(pinned,"base64").length,44,"Expected SPKI DER Ed25519 public key");
+
 const base="https://postlain-lingua.test";
 const fetchWorker=(route,env={})=>worker.fetch(new Request(base+route),env);
 
