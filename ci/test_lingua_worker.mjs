@@ -33,7 +33,7 @@ for(const locale of ["en","vi"]){
     const pack=await response.json();
     assert.equal(pack.schema,1);
     assert.equal(pack.locale,locale);
-    assert.equal(pack.version,1);
+    assert.equal(pack.version,2);
     const payload=Buffer.from(pack.payload,"base64");
     assert.ok(payload.length>100);
     const hash=Buffer.from(await crypto.subtle.digest("SHA-256",payload)).toString("hex");
