@@ -50,7 +50,7 @@ public final class AndroidLinguaPackUpdater {
             try{
                 PackageData pack=parse(new String(Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8));
                 if(!file.getName().equals(pack.locale+".pllang") || !isAllowedVersion(pack))continue;
-                owner.registerVerified(pack.locale,pack.messages);
+                if(android.os.Build.VERSION.SDK_INT>=33)owner.registerVerified(pack.locale,pack.messages);
             }catch(Exception bad){Log.w(TAG,"Cached catalog rejected: "+bad.getClass().getSimpleName());}
         }
     }
@@ -72,7 +72,8 @@ public final class AndroidLinguaPackUpdater {
                     if(!locale.equals(pack.locale) || pack.version!=version || !isAllowedVersion(pack))
                         throw new SecurityException("Catalog replay or mismatch");
                     save(pack);
-                    owner.registerVerified(pack.locale,pack.messages);
+                    // Android presentation must only be mutated by its main-thread adapter.
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(()->owner.registerVerified(pack.locale,pack.messages));
                 }catch(Exception invalid){Log.w(TAG,"Remote catalog skipped: "+invalid.getClass().getSimpleName());}
             }
         }catch(Exception offline){Log.d(TAG,"Signed language update unavailable: "+offline.getClass().getSimpleName());}
