@@ -20,3 +20,7 @@ include(":modules:data")
 include(":modules:storage")
 include(":modules:updater")
 include(":modules:artwork")
+
+// Shared JDK-only platform contracts; not an Android SDK module.
+include(":platform-core")
+project(":platform-core").projectDir = file("../platform/core")

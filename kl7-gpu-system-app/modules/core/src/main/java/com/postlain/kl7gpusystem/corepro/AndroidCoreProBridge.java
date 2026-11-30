@@ -20,27 +20,37 @@ public final class AndroidCoreProBridge {
     private final CoreProPresencePolicy presence = new CoreProPresencePolicy();
     private final CoreProRealtimeState realtime = new CoreProRealtimeState();
     private final AndroidSessionJournal sessions;
+    private final com.postlain.platform.UniversalRuntime universal;
 
     public AndroidCoreProBridge(Context context) {
         if (context == null) throw new IllegalArgumentException("context");
         this.context = context.getApplicationContext();
         this.sessions = new AndroidSessionJournal(this.context);
+        this.universal = new com.postlain.platform.UniversalRuntime(
+                new AndroidUniversalPlatformHost(this.context, capabilities));
     }
 
     public void start() {
         supervisor.start();
         refresh();
+        universal.start();
     }
 
     public void foreground() {
         supervisor.foreground();
         refresh();
+        universal.foreground();
     }
 
-    public void background() { supervisor.background(); }
-    public void stop() { realtime.disable(); outbox.clear(); supervisor.stop(); }
+    public void background() { universal.background(); supervisor.background(); }
+    public void stop() { universal.stop(); realtime.disable(); outbox.clear(); supervisor.stop(); }
 
-    public void refreshNow() { refresh(); }
+    public void refreshNow() { refresh(); universal.refreshCapabilities(); }
+
+    /** Android observations exposed through the universal, fail-closed registry. */
+    public java.util.Map<String, com.postlain.platform.Capability> platformCapabilities() {
+        return universal.capabilities().snapshot();
+    }
 
     public Map<CoreProCapabilities.Key, CoreProCapabilities.Entry> capabilities() {
         return capabilities.snapshot();
