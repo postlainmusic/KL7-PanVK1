@@ -672,11 +672,11 @@ public final class WindowsPoc {
             summary.getAccessibleContext().setAccessibleName(lingua.text("system.diagnostics"));
             summary.setCaretPosition(0);
             boolean vi = "vi".equals(lingua.locale().getLanguage());
-            Object[] choices = {vi ? "Gửi báo cáo / Ghép thiết bị" : "Send report / Pair device",
+            Object[] diagChoices = {vi ? "Gửi báo cáo / Ghép thiết bị" : "Send report / Pair device",
                     vi ? "Tắt gửi log" : "Disable reporting", vi ? "Đóng" : "Close"};
             int action = JOptionPane.showOptionDialog(window, new JScrollPane(summary),
                     lingua.text("system.diagnostics") + " · " + WindowsDiagnostics.status(),
-                    JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, choices, choices[2]);
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, diagChoices, diagChoices[2]);
             if (action == 0) WindowsDiagnostics.send(window, vi);
             if (action == 1) WindowsDiagnostics.disable();
         });
