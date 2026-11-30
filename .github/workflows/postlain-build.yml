@@ -60,14 +60,14 @@ jobs:
           python3 ci/lingua_validate.py --locale vi
           python3 ci/lingua_source_guard.py
           mkdir -p /tmp/postlain-lingua-build
-          javac -encoding UTF-8 -d /tmp/postlain-lingua-build kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
+          javac -encoding UTF-8 -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
           java -cp /tmp/postlain-lingua-build LinguaContractTest
           java -cp /tmp/postlain-lingua-build LinguaPackContractTest
           node ci/test_lingua_worker.mjs
           python3 ci/verify_console_architecture.py
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
-          javac -d /tmp/postlain-prism-test kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
+          javac -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
           java -cp /tmp/postlain-prism-test PrismContractTest
       - name: Restore exact PanVK driver build for current Mesa sources
         id: panvk-driver-cache
