@@ -1,7 +1,14 @@
 name: POSTLAIN WINDOWS PLATFORM POC
-# Temporarily paused: Android APK is the only active product build.
-# Restore push triggers and remove the job guard when Windows development resumes.
 on:
+  push:
+    branches: [postlain-console-v4]
+    paths:
+      - 'platform/**'
+      - 'design-system/**'
+      - 'appicon/appicon.png'
+      - 'ci/build_windows_poc.ps1'
+      - 'kl7-gpu-system-app/app/src/main/assets/lingua/**'
+      - '.github/workflows/postlain-windows-poc.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +19,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   windows-x64-poc:
-    if: ${{ false }}
     name: Build and launch Windows x64 POC
     runs-on: windows-2022
     timeout-minutes: 15

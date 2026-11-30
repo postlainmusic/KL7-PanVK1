@@ -1,0 +1,26 @@
+name: POSTLAIN UI SYNC
+on:
+  push:
+    branches: [postlain-console-v4]
+    paths:
+      - 'design-system/**'
+      - 'platform/**'
+      - 'kl7-gpu-system-app/modules/core/**'
+      - 'appicon/**'
+      - 'ci/verify_ui_sync.py'
+      - 'ci/build_windows_poc.ps1'
+      - '.github/workflows/postlain-ui-sync.yml'
+  pull_request:
+    branches: [postlain-console-v4]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ui-sync-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ci/verify_ui_sync.py

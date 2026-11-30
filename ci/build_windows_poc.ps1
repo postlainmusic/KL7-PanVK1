@@ -15,6 +15,7 @@ $sourcePaths = @($core.FullName) + @($poc.FullName)
 & javac --release 17 -encoding UTF-8 -d $classes @sourcePaths
 if ($LASTEXITCODE -ne 0) { throw 'JDK 17 compilation failed.' }
 $catalogs = Join-Path $repo 'kl7-gpu-system-app/app/src/main/assets'
+Copy-Item -LiteralPath (Join-Path $repo 'appicon/appicon.png') -Destination (Join-Path $classes 'postlain-brand.png')
 & jar --create --file $jar -C $classes . -C $catalogs lingua
 if ($LASTEXITCODE -ne 0) { throw 'POC JAR packaging failed.' }
 $jpackageArgs = @('--type', 'app-image', '--dest', $dist, '--name', 'POSTLAIN-Platform-POC',

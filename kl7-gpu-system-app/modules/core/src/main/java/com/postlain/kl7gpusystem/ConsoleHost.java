@@ -452,7 +452,7 @@ public abstract class ConsoleHost extends Activity {
     
     void buildNav(){
         nav.removeAllViews();
-        for(String n:new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}){
+        for(String n:com.postlain.platform.DesignContract.sections()){
             LinearLayout entry=new LinearLayout(this);
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);

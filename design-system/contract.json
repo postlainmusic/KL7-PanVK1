@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "revision": "1.0.0",
+  "shell": {
+    "sections": [
+      "HOME",
+      "CINEMA",
+      "LIBRARY",
+      "SYSTEM"
+    ],
+    "navigation": "centered-top",
+    "footer": "bottom",
+    "logo": "appicon/appicon.png",
+    "reference": [
+      1920,
+      1080
+    ]
+  },
+  "screens": {
+    "HOME": "cinematic showcase",
+    "CINEMA": "YouTube and Local; no featured hero",
+    "LIBRARY": "responsive artwork gallery",
+    "SYSTEM": "hierarchical settings"
+  },
+  "platforms": {
+    "android": {
+      "status": "existing",
+      "ui": "native Android",
+      "extensions": [
+        "Android launcher",
+        "Mali/PanVK"
+      ]
+    },
+    "windows": {
+      "status": "preview",
+      "ui": "independent JVM desktop",
+      "extensions": [
+        "Steam discovery",
+        "desktop input"
+      ]
+    },
+    "ios": {
+      "status": "planned",
+      "ui": "independent",
+      "extensions": []
+    },
+    "macos": {
+      "status": "planned",
+      "ui": "independent",
+      "extensions": []
+    }
+  }
+}

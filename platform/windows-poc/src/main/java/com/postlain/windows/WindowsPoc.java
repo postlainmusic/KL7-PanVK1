@@ -212,18 +212,32 @@ public final class WindowsPoc {
         JPanel masthead = new JPanel(new BorderLayout());
         masthead.setOpaque(false);
         JLabel brand = new JLabel("POSTLAIN");
+        java.net.URL logo = WindowsPoc.class.getResource("/postlain-brand.png");
+        if (logo != null) {
+            javax.swing.ImageIcon icon = new javax.swing.ImageIcon(logo);
+            brand.setIcon(new javax.swing.ImageIcon(icon.getImage().getScaledInstance(38, 38, java.awt.Image.SCALE_SMOOTH)));
+        }
         brand.setForeground(color(theme.text));
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 17f));
         JLabel platform = new JLabel("WINDOWS  /  " + runtime.identity().deviceClass().toUpperCase(Locale.ROOT));
         platform.setForeground(color(theme.muted));
         platform.setFont(platform.getFont().deriveFont(Font.PLAIN, 11f));
-        masthead.add(brand, BorderLayout.WEST);
-        masthead.add(platform, BorderLayout.EAST);
+        JPanel left = new JPanel(new BorderLayout());
+        left.setOpaque(false);
+        left.add(brand, BorderLayout.WEST);
+        JPanel right = new JPanel(new BorderLayout());
+        right.setOpaque(false);
+        right.add(platform, BorderLayout.EAST);
+        int edge = Math.max(brand.getPreferredSize().width, platform.getPreferredSize().width);
+        left.setPreferredSize(new java.awt.Dimension(edge, 50));
+        right.setPreferredSize(new java.awt.Dimension(edge, 50));
+        masthead.add(left, BorderLayout.WEST);
+        masthead.add(right, BorderLayout.EAST);
         top.add(masthead);
 
         JPanel body = new JPanel(new BorderLayout(20, 0));
         body.setOpaque(false);
-        JPanel nav = new JPanel(new GridLayout(4, 1, 0, 8));
+        JPanel nav = new JPanel(new GridLayout(1, 4, 8, 0));
         nav.setOpaque(false);
         nav.getAccessibleContext().setAccessibleName("POSTLAIN sections");
         JPanel pages = new JPanel(new java.awt.CardLayout());
@@ -240,14 +254,13 @@ public final class WindowsPoc {
         for (Map.Entry<CoreProSessionState.View, JPanel> entry : pageMap.entrySet()) {
             pages.add(entry.getValue(), entry.getKey().name());
         }
-        body.add(nav, BorderLayout.WEST);
+        masthead.add(nav, BorderLayout.CENTER);
         body.add(pages, BorderLayout.CENTER);
 
         JLabel footer = new JLabel("POSTLAIN · Ctrl+Tab / Ctrl+Shift+Tab · Esc → " + lingua.text("nav.home"));
         footer.setForeground(color(theme.muted));
         footer.setFont(footer.getFont().deriveFont(Font.PLAIN, 11f));
-        top.add(Box.createVerticalStrut(12));
-        top.add(footer);
+        shell.add(footer, BorderLayout.SOUTH);
         shell.add(top, BorderLayout.NORTH);
         shell.add(body, BorderLayout.CENTER);
 
@@ -255,11 +268,10 @@ public final class WindowsPoc {
                 new AtomicReference<>(CoreProSessionState.View.HOME);
         Map<CoreProSessionState.View, JButton> navButtons =
                 new EnumMap<>(CoreProSessionState.View.class);
-        for (CoreProSessionState.View view : new CoreProSessionState.View[]{
-                CoreProSessionState.View.HOME, CoreProSessionState.View.CINEMA,
-                CoreProSessionState.View.LIBRARY, CoreProSessionState.View.SYSTEM}) {
+        for (String section : com.postlain.platform.DesignContract.sections()) {
+            CoreProSessionState.View view = CoreProSessionState.View.valueOf(section);
             JButton button = new JButton();
-            button.setHorizontalAlignment(SwingConstants.LEFT);
+            button.setHorizontalAlignment(SwingConstants.CENTER);
             button.setFocusPainted(true);
             button.setForeground(color(theme.text));
             button.setBackground(new Color(0xff121c2b, true));
@@ -283,7 +295,7 @@ public final class WindowsPoc {
         Runnable updateLabels = () -> {
             for (Map.Entry<CoreProSessionState.View, JButton> entry : navButtons.entrySet()) {
                 String label = lingua.text(navKey(entry.getKey()));
-                entry.getValue().setText("  " + sectionGlyph(entry.getKey()) + "  " + label);
+                entry.getValue().setText(label);
                 entry.getValue().getAccessibleContext().setAccessibleName(label);
             }
             footer.setText("POSTLAIN · Ctrl+Tab / Ctrl+Shift+Tab · Esc → " + lingua.text("nav.home"));
@@ -319,25 +331,9 @@ public final class WindowsPoc {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { toggleFullscreen(window); }
         });
 
-        window.addComponentListener(new ComponentAdapter() {
-            @Override public void componentResized(ComponentEvent event) {
-                boolean compact = window.getWidth() < 820;
-                if (compact && nav.getParent() == body) {
-                    body.remove(nav);
-                    nav.setLayout(new GridLayout(1, 4, 8, 0));
-                    top.add(nav, 1);
-                } else if (!compact && nav.getParent() == top) {
-                    top.remove(nav);
-                    nav.setLayout(new GridLayout(4, 1, 0, 8));
-                    body.add(nav, BorderLayout.WEST);
-                }
-                shell.revalidate();
-                shell.repaint();
-            }
-        });
         window.setContentPane(shell);
-        window.setMinimumSize(new java.awt.Dimension(620, 420));
-        window.setSize(1120, 700);
+        window.setMinimumSize(new java.awt.Dimension(860, 480));
+        window.setSize(1280, 720);
         window.setLocationRelativeTo(null);
         window.addWindowListener(new WindowAdapter() {
             @Override public void windowIconified(WindowEvent event) { runtime.background(); }
@@ -762,7 +758,7 @@ public final class WindowsPoc {
         ((java.awt.CardLayout) pages.getLayout()).show(pages, destination.name());
         for (Map.Entry<CoreProSessionState.View, JButton> entry : buttons.entrySet()) {
             boolean selected = entry.getKey() == destination;
-            entry.getValue().setText("  " + sectionGlyph(entry.getKey()) + "  " + entry.getValue().getAccessibleContext().getAccessibleName());
+            entry.getValue().setText(entry.getValue().getAccessibleContext().getAccessibleName());
             entry.getValue().setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(selected ? color(theme.accent)
                             : new Color(0x334d6482, true), selected ? 2 : 1),
