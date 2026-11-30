@@ -12,7 +12,7 @@ Source: `platform/core/src/main/java/com/postlain/platform/`, JDK 17, independen
 | RuntimeEvents | Synchronous typed events and bounded 32-item history | Failed optional listeners isolated |
 | ModuleRegistry | Version 1 module ID + dependency DAG, deterministic order, lifecycle isolation | Failed prerequisites skip dependents |
 | StateEnvelope / StateStore / StateMigrations | Immutable bounded payload, schema version, SHA-256, forward migration and downgrade rejection | Backend must handle durable atomic writes separately |
-| PlatformPorts | Permissions, input, display, graphics, audio, media, storage, applications, network, updates, security, diagnostics, localization, theme | Host must signal unavailable explicitly |
+| PlatformPorts | Permissions, input, display, graphics, audio, media, storage, applications, network, updates, security, diagnostics, localization, theme | Host must signal unavailable explicitly; LINGUA and PRISM expose revision for adaptive UI refresh |
 | CloudBoundary | Trusted HTTPS origin and payload distinction | Signed **data** is not an OS installer or permission to execute code |
 | PlatformVersion | Contract schema constant, explicit incompatible-version rejection | Independent of APK versionCode |
 | UniversalExperienceAdapters | Live ports to current PRISM and LINGUA runtimes | Uses existing code, no translation of user/game text |

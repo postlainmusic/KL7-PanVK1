@@ -41,6 +41,13 @@
 - Còn bài kiểm thử vật lý Phase 01, bảo mật khóa ký production và rà soát bản quyền phần mềm.
 - **Không công bố 20% hoàn thành toàn dự án** khi các điều kiện đó chưa đạt.
 
+## Verified engineering evidence / Bằng chứng triển khai
+
+- **[Universal Architecture CI](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46350785452): SUCCESS**. Java 17 core, mock runtime, Android adapter contract, PRISM/LINGUA revision, Cloudflare protocol tests.
+- **[Android APK Build CI](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46350785367): SUCCESS**. Gradle `:platform-core` integration, APK build, verified development release and Continuum checks.
+- **[Release APK](https://github.com/postlainmusic/KL7-PanVK1/releases/download/console-dev/POSTLAIN-Console.apk)**: development only, not production signing.
+- **Bảo lưu:** Chưa nghiệm thu UI trên TECNO KL7 thật; mốc 20% chưa chốt.
+
 ## Implementation evidence
 
 - [GEN01 Phase 02 source and verification status](PHASE_02_STATUS.md)
