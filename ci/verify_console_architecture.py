@@ -8,7 +8,12 @@ assert "public final class MainActivity extends ConsoleHost" in a
 assert "public abstract class ConsoleHost extends Activity" in h
 assert "shell.addView(mainBackground" in h
 assert 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' in h
-assert 'String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};' in h
+android_bridge=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
+windows=(Path("platform/windows-poc/src/main/java/com/postlain/windows/WindowsPoc.java")).read_text()
+navigator=Path("platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProExperienceNavigator.java").read_text()
+assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_bridge
+assert "CoreProExperienceNavigator.reduce" in windows
+assert all(x in navigator for x in ("NEXT_SECTION","PREVIOUS_SECTION","BACK"))
 assert "stage.removeAllViews()" in h
 m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"cinema":["CinemaScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"core":["ConsoleHost"]}
 m.update({"storage":["PostlainStorage"],"updater":["PostlainUpdater"],
