@@ -12,6 +12,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import org.json.JSONObject;
 import org.json.JSONTokener;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +56,7 @@ final class CinemaYouTube {
   if(id==null||!id.matches("[A-Za-z0-9_-]{11}"))return;
   close(host);
   Session session=new Session(host,id,title==null?"YouTube":title,
-    channel==null?"YouTube":channel);
+    channel==null?"YouTube":channel,queue);
   SESSIONS.put(host,session);
   host.postlainPlaybackState(true);
   session.open();
@@ -66,9 +67,12 @@ final class CinemaYouTube {
   private final Handler handler=new Handler(Looper.getMainLooper());
   private final FrameLayout page;
   private final WebView web;
-  private final String videoId;
-  private final String videoTitle;
-  private final String channel;
+  private String videoId;
+  private String videoTitle;
+  private String channel;
+  private final ArrayList<CinemaYouTubeService.Video> queue=new ArrayList<>();
+  private int queueIndex=-1;
+  private long durationMs,positionMs,lastSavedMs;
   private final long openedAt=android.os.SystemClock.elapsedRealtime();
   private View youtubeFullscreenView;
   private WebChromeClient.CustomViewCallback fullscreenCallback;
@@ -78,17 +82,24 @@ final class CinemaYouTube {
     if(closed)return;
     web.evaluateJavascript(
       "(function(){try{return JSON.stringify({ready:!!window.playerReady,"+
-      "state:window.player?player.getPlayerState():-1,error:window.playerError||0})}"+
+      "state:window.player?player.getPlayerState():-1,"+
+      "p:window.player?player.getCurrentTime():0,"+
+      "d:window.player?player.getDuration():0,"+
+      "error:window.playerError||0})}"+
       "catch(e){return JSON.stringify({ready:false})}})()",
       Session.this::onPlayerState);
     handler.postDelayed(this,1200);
    }
   };
-  Session(ConsoleHost host,String videoId,String title,String channel){
+  Session(ConsoleHost host,String videoId,String title,String channel,
+      List<CinemaYouTubeService.Video> items){
    this.host=host;
    this.videoId=videoId;
    this.videoTitle=title;
    this.channel=channel;
+   if(items!=null)queue.addAll(items);
+   for(int i=0;i<queue.size();i++)
+    if(videoId.equals(queue.get(i).id)){queueIndex=i;break;}
    page=new FrameLayout(host);
    page.setBackgroundColor(Color.BLACK);
    page.setFocusableInTouchMode(true);
@@ -130,7 +141,7 @@ final class CinemaYouTube {
      "var player=null;window.playerReady=false;window.playerError=0;"+
      "function onYouTubeIframeAPIReady(){player=new YT.Player('player',{"+
      "width:'100%',height:'100%',videoId:'"+videoId+"',"+
-     "playerVars:{autoplay:1,controls:1,playsinline:1,fs:1,rel:0,"+
+     "playerVars:{autoplay:1,controls:1,playsinline:1,fs:1,rel:0,start:"+resumeSeconds()+"," +
      "color:'white',enablejsapi:1,origin:'https://postlain.com'},"+
      "events:{onReady:function(){window.playerReady=true;},"+
      "onError:function(e){window.playerError=e.data;}}});}"+
@@ -148,6 +159,12 @@ final class CinemaYouTube {
     Object decoded=new JSONTokener(json).nextValue();
     if(!(decoded instanceof String))return;
     JSONObject state=new JSONObject((String)decoded);
+    positionMs=(long)(Math.max(0,state.optDouble("p",0))*1000);
+    durationMs=(long)(Math.max(0,state.optDouble("d",0))*1000);
+    if(state.optInt("state",-1)==1&&positionMs-lastSavedMs>=10000){
+     lastSavedMs=positionMs;
+     storePosition();
+    }
     if(state.optInt("state",-1)==1&&!firstPlayingRecorded){
      firstPlayingRecorded=true;
      long elapsed=android.os.SystemClock.elapsedRealtime()-openedAt;
@@ -175,6 +192,10 @@ final class CinemaYouTube {
     javascript("if(window.player){if(player.getPlayerState()==1)player.pauseVideo();else player.playVideo()}");
     return true;
    }
+   if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1){
+    skip(key==KeyEvent.KEYCODE_BUTTON_R1?1:-1);
+    return true;
+   }
    if(key==KeyEvent.KEYCODE_BUTTON_L2||key==KeyEvent.KEYCODE_BUTTON_R2){
     int seconds=key==KeyEvent.KEYCODE_BUTTON_R2?10:-10;
     javascript("if(window.player){player.seekTo(Math.max(0,player.getCurrentTime()"+
@@ -182,6 +203,31 @@ final class CinemaYouTube {
     return true;
    }
    return false;
+  }
+  void skip(int delta){
+   int next=queueIndex+delta;
+   if(queueIndex<0||next<0||next>=queue.size())return;
+   CinemaYouTubeService.Video item=queue.get(next);
+   if(!item.id.matches("[A-Za-z0-9_-]{11}"))return;
+   storePosition();
+   queueIndex=next;
+   videoId=item.id;videoTitle=item.title;channel=item.channel;
+   positionMs=0;durationMs=0;lastSavedMs=0;
+   firstPlayingRecorded=false;
+   javascript("if(window.player)player.loadVideoById('"+videoId+"',"+
+       resumeSeconds()+")");
+   saveRecent();
+  }
+  int resumeSeconds(){
+   long saved=host.getSharedPreferences("postlain_cinema",0)
+     .getLong("youtube_position_"+videoId,0);
+   return (int)Math.max(0,Math.min(86400,saved/1000));
+  }
+  void storePosition(){
+   if(positionMs<1000)return;
+   long position=durationMs>0&&positionMs>=durationMs-10000?0:positionMs;
+   host.getSharedPreferences("postlain_cinema",0).edit()
+     .putLong("youtube_position_"+videoId,position).apply();
   }
   void javascript(String script){
    if(!closed)web.evaluateJavascript(script,null);
@@ -202,6 +248,7 @@ final class CinemaYouTube {
   }
   void release(){
    if(closed)return;
+   storePosition();
    closed=true;
    handler.removeCallbacks(tick);
    hideYouTubeFullscreen();
