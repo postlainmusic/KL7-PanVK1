@@ -104,7 +104,7 @@ final class CinemaWorkspace {
   String section="Home",query="",category="Explore",filter="Explore";
   boolean closed=false,localLoading=true;
   int serial=0;
-  TextView heroTitle,heroMeta,heroDescription,heroAction,notice;
+  TextView heroTitle,heroMeta,heroDescription,heroAction,notice,activeFilterChip;
   ImageView heroPoster;
   LinearLayout lanes,resultsPanel;
   ScrollView laneScroll;
@@ -117,7 +117,10 @@ final class CinemaWorkspace {
   Screen(ConsoleHost host){
    this.host=host;
    root=new FrameLayout(host);
-   root.setBackgroundColor(Color.TRANSPARENT);
+   // The Cinema surface owns its backdrop: console waves must not run through
+   // rows, captions or local-media placeholders.
+   root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+      new int[]{0xff080f1c,0xff142138,0xff0a1221}));
    root.setClipChildren(true);
    LinearLayout shell=new LinearLayout(host);
    shell.setOrientation(LinearLayout.HORIZONTAL);
@@ -237,7 +240,7 @@ final class CinemaWorkspace {
    host.cinemaShellContext("Local".equals(section)?"CINEMA":"YOUTUBE");
    content.removeAllViews();
    heroTitle=null;heroMeta=null;heroDescription=null;heroAction=null;
-   heroPoster=null;notice=null;lanes=null;resultsPanel=null;laneScroll=null;
+   heroPoster=null;notice=null;lanes=null;resultsPanel=null;laneScroll=null;activeFilterChip=null;
    searchInput=null;selectedVideo=null;selectedLocal=null;
    paintMenu();
    if("Account".equals(selection))account();
@@ -365,10 +368,16 @@ final class CinemaWorkspace {
         0x1223374c,item.equals(filter)?0xffdceaff:0x283c5673,11));
     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(host.ux(165),host.uy(46));
     cp.rightMargin=host.ux(13);row.addView(chip,cp);
+    if(item.equals(filter))activeFilterChip=chip;
     chip.setOnClickListener(v->{
+     if(item.equals(filter))return;
      filter=item;category=categoryFor(item);
      host.getSharedPreferences("postlain_cinema",0).edit().putString("explore_filter",filter).apply();
      choose("Explore");
+     root.post(()->{
+      if(!closed&&activeFilterChip!=null&&activeFilterChip.isAttachedToWindow())
+       activeFilterChip.requestFocus();
+     });
     });
    }
   }
@@ -549,14 +558,26 @@ final class CinemaWorkspace {
   }
   void account(){
    heading("CINEMA / ACCOUNT",host.L("cinema.youtube_account"));
-   TextView line=type(host.L("cinema.guest"),36,true,Color.WHITE);
-   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(100));
-   p.topMargin=host.uy(85);content.addView(line,p);
+   FrameLayout panel=new FrameLayout(host);
+   panel.setBackground(host.v3Glass(0x9a14233c,0x6d14213a,0x345b7698,18));
+   LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,host.uy(405));
+   pp.topMargin=host.uy(23);
+   content.addView(panel,pp);
+   LinearLayout details=new LinearLayout(host);details.setOrientation(LinearLayout.VERTICAL);
+   details.setGravity(Gravity.CENTER_VERTICAL);
+   details.setPadding(host.ux(44),host.uy(25),host.ux(44),host.uy(25));
+   panel.addView(details,new FrameLayout.LayoutParams(-1,-1));
+   TextView symbol=type("◉",48,false,0xffa7c4e4);
+   details.addView(symbol,new LinearLayout.LayoutParams(-1,host.uy(58)));
+   TextView line=type(host.L("cinema.guest"),39,true,Color.WHITE);
+   details.addView(line,new LinearLayout.LayoutParams(-1,host.uy(68)));
    TextView info=type(host.L("cinema.guest_description"),25,false,0xffc6d7eb);
-   info.setSingleLine(false);info.setMaxLines(4);
-   content.addView(info,new LinearLayout.LayoutParams(-1,host.uy(135)));
+   info.setSingleLine(false);info.setMaxLines(3);
+   LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,host.uy(100));
+   ip.bottomMargin=host.uy(18);
+   details.addView(info,ip);
    TextView home=action(host.L("cinema.explore"),true);
-   content.addView(home,new LinearLayout.LayoutParams(host.ux(330),host.uy(66)));
+   details.addView(home,new LinearLayout.LayoutParams(host.ux(330),host.uy(64)));
    home.setOnClickListener(v->choose("Home"));
   }
   void scanLocal(){
@@ -634,8 +655,22 @@ final class CinemaWorkspace {
      thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
      art.addView(thumbnail,new FrameLayout.LayoutParams(-1,-1));
     }else{
-     TextView fallback=type("▣ "+entry.format+" · "+entry.aspect(),22,true,0xffb4d6f5);
+     // Honest, intentionally designed placeholder when Android cannot decode
+     // an MKV/HEVC frame. Never pretend it is a thumbnail.
+     art.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        new int[]{0xff22344d,0xff101b2d,0xff19273e}));
+     LinearLayout fallback=new LinearLayout(host);
+     fallback.setOrientation(LinearLayout.VERTICAL);
      fallback.setGravity(Gravity.CENTER);
+     fallback.setPadding(host.ux(12),host.uy(10),host.ux(12),host.uy(10));
+     TextView icon=type("▣",48,false,0xffaecae4);
+     icon.setGravity(Gravity.CENTER);
+     fallback.addView(icon,new LinearLayout.LayoutParams(-1,host.uy(72)));
+     TextView format=type(entry.format+" · "+entry.aspect(),18,true,0xffbbd4ec);
+     format.setGravity(Gravity.CENTER);
+     format.setSingleLine(true);
+     format.setEllipsize(TextUtils.TruncateAt.END);
+     fallback.addView(format,new LinearLayout.LayoutParams(-1,host.uy(34)));
      art.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
     }
     TextView badge=type(entry.length()+"  ·  "+entry.format,18,true,0xffe7f3ff);
