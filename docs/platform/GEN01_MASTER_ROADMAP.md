@@ -25,4 +25,4 @@ Deliver smallest useful slices **inside** phases. A minimal EXE prototype is des
 
 A phase's number is **not** achieved by documentation alone. Known open gates remain explicitly marked. Every actual milestone release carries EN/VI notes.
 
-Phase 01 is active; see [PHASE_01_STATUS.md](PHASE_01_STATUS.md). No Windows native executable is currently accepted.
+Current delivery and outstanding acceptance for Phases 07–10 are tracked in [Developer preview and release readiness](GEN01_RELEASE_READINESS.md).
