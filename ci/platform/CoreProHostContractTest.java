@@ -34,6 +34,9 @@ public final class CoreProHostContractTest {
             if (event.type() != RuntimeEvents.Type.CAPABILITIES_CHANGED) events.add(event.type());
         });
         runtime.start();
+        if (runtime.moduleCapabilities().size() != 5 ||
+                runtime.moduleCapabilities().values().stream().anyMatch(java.util.Objects::isNull))
+            throw new AssertionError("Missing module observations");
         runtime.foreground();
         runtime.foreground();
         runtime.enterView(CoreProSessionState.View.CINEMA);

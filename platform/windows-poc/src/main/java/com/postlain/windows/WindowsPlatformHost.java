@@ -13,7 +13,11 @@ public final class WindowsPlatformHost implements PlatformHost {
   }
   @Override public PlatformIdentity identity() { return identity; }
   @Override public Map<String, Capability> inspectCapabilities() {
-    return Map.of("desktop.ui", new Capability("desktop.ui", Capability.Status.AVAILABLE,
+    boolean canOpen = java.awt.Desktop.isDesktopSupported()
+        && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN);
+    Capability open = new Capability("desktop.open", canOpen ? Capability.Status.AVAILABLE : Capability.Status.RESTRICTED,
+        Capability.Source.RUNTIME_PROBE, "Desktop OPEN action support on the current display");
+    return Map.of("desktop.open", open, "desktop.ui", new Capability("desktop.ui", Capability.Status.AVAILABLE,
         Capability.Source.RUNTIME_PROBE, "Swing toolkit is present in this JDK runtime image"));
   }
 }
