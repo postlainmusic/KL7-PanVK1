@@ -19,6 +19,24 @@ Observed license files: `licenses/Apache-2.0`, `licenses/BSL-1.0`, `licenses/GPL
 
 Declared Android dependencies include `androidx.documentfile:documentfile:1.1.0`, Media3 1.5.1, Room 2.8.5 and `org.videolan.android:libvlc-all:3.6.5`. Gradle transitive license obligations and native VLC distribution/licensing must be audited against **actual resolved artifacts**. Mesa-derived source is extensive and cannot all be relicensed proprietary merely because the repo is POSTLAIN branded.
 
+## Actual packaged native libraries (development APK)
+
+Inspected **existing** compiled development APK artifact from [run 46332255540](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46332255540), SHA-256 `615d29f40d5043b300b5d68693cfcad4e70a8de48dcc4610651785ebb5419c76`, **not** a new physical installation. ZIP entry inventory shows **seven** `arm64-v8a` ELF libraries:
+
+| Bundled library | Approx. uncompressed size | Distribution/licensing review |
+| --- | ---: | --- |
+| `libvlc.so` | 41.09 MiB | LibVLC source/linkage/notices; verify LGPL/GPL obligations from actual artifact |
+| `libvulkan_panfrost.so` | 19.25 MiB | Mesa/PanVK source provenance, applicable license headers and build options |
+| `libc++_shared.so` | 1.20 MiB | Android NDK C++ runtime redistribution |
+| `libkl7probe.so` | 1.18 MiB | POSTLAIN JNI native source + bundled third-party linkage |
+| `libdrm.so` | 0.09 MiB | DRM userspace library license and native linkage |
+| `libvlcjni.so` | 0.09 MiB | JNI adapter to LibVLC |
+| `libhardware.so` | very small | Android compatibility/stub library provenance and correct licensing |
+
+Total native uncompressed bytes: **65,965,960**; all seven under `lib/arm64-v8a/`. These values do not equal compressed APK footprint and do not certify runtime usage. Native GPU/codec dependencies must be isolated in platform-specific packaging; do not ship them blindly in Windows/macOS/iOS product artifacts.
+
+**Licensing clearance is still OPEN.** Enumerating library names is not proof of source license obligations or compliance.
+
 ## Required follow-up
 
 - Generate SBOM (SPDX or CycloneDX) from resolved build outputs and compiled native library manifests.
