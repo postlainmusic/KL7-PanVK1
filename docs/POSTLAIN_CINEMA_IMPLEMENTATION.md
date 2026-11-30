@@ -1,4 +1,6 @@
-# POSTLAIN CINEMA V3 | Native Console TV Workspace
+# POSTLAIN CINEMA | Historical V3 Implementation Notes
+
+> **Superseded for GOAL 01/02.** The active Android CINEMA 2.0 specification, current official YouTube playback behavior and visual acceptance contract are in [docs/cinema/CINEMA_2_GOALS_ACCEPTANCE.md](cinema/CINEMA_2_GOALS_ACCEPTANCE.md). V3 screenshots and UI ratios below are historical and **must not** be used as current design acceptance.
 
 Branch: postlain-console-v4 (single development branch)
 Device: TECNO KL7, Android 14, Mali-G57 MC2, no root
@@ -9,13 +11,13 @@ Repository rules: POSTLAIN_RULES.md, including mandatory cleanup of one-shot wor
 CINEMA is one transparent TV workspace above the existing POSTLAIN Background Engine. It does not own a full-screen background or mobile YouTube web browsing page.
 
 - Global ConsoleHost remains responsible for the POSTLAIN logo, HOME | CINEMA | LIBRARY | SYSTEM, status HUD, time, and context-aware footer.
-- Inside CINEMA, native layout uses a 1:2 left sidebar/right content split.
+- Historical V3 ratio was 1:2; replaced by compact focus-expandable icon rail in CINEMA 2.0.
 - Sidebar sections: Account, Search, Home, Trending, Music, Gaming, Live, Chill, Shorts, History, Local.
 - Right TV content: hero preview, real metadata, video poster and horizontal swimlanes with PS5-style rounded focus and scroll.
 - Search: built-in TV D-Pad keyboard, search history and suggestions on the left of the content region, results on the right. Supports touch and hardware keyboard.
 - Local: same component language, SAF media folders, Continue Watching, Watchlist and library.
 - Fullscreen players overlay the workspace. They do not destroy the underlying views, focus or category.
-- Shell header/footer remain present during browsing; playback shell and playbar reveal together when the user interacts, then hide after 3.5 to 4 seconds of inactivity.
+- Shell header/footer remain during browsing. For YouTube playback they are fully hidden; only YouTube's official UI is shown. Local media retains native controls.
 
 No fabricated video results, account login state, metadata, thumbnails or playback quality claims.
 
@@ -27,7 +29,7 @@ No fabricated video results, account login state, metadata, thumbnails or playba
 | modules/cinema/CinemaScreen.java | CINEMA entry point, local SAF file traversal and playback bridge |
 | modules/cinema/CinemaWorkspace.java | Sole native browser UI, sidebar, TV search, YouTube/Local content, loading/error/empty states and focus |
 | modules/cinema/CinemaYouTubeService.java | POSTLAIN HTTPS service client, normalized metadata and offline response cache |
-| modules/cinema/CinemaYouTube.java | Official IFrame fullscreen player ONLY, timeline/queue/speed and direct return |
+| modules/cinema/CinemaYouTube.java | Official IFrame fullscreen player with YouTube-owned controls, controller shortcuts, queue and return |
 | modules/cinema/CinemaCatalog.java | SAF metadata, rotation-aware thumbnail, disk cache, resume and watchlist |
 | modules/cinema/CinemaPlayer.java | Media3 local player, controls, aspect/ambient, tracks, queue and resume |
 | modules/cinema/CinemaVlcFallback.java | Native LibVLC fallback for unsupported media tracks/codecs |
@@ -84,44 +86,3 @@ Fullscreen: shell chrome and source-specific controls share POSTLAIN visual lang
 Code/CI and real-device runtime verification remain separate. A successful GitHub Actions build proves an APK can be produced, not that 100% of visual and media cases pass.
 
 
-## V4 technical playback lab: Official YouTube IFrame
-
-Implementation source: modules/cinema/src/main/java/com/postlain/kl7gpusystem/CinemaYouTube.java
-
-The browse layer still uses only native Android controls. Video playback uses the official IFrame Player API. Embedded media remains under YouTube's control; no stream extraction, ad filtering, HTML overlay injected into the YouTube iframe, fake quality settings, or undocumented audio-track selection.
-
-### Player decisions
-
-- Use official playerVars controls:0 to avoid the duplicate YouTube transport bar. Google documents this value, but YouTube branding, overlays, ads and embedding rules still apply. Never mask mandatory player elements.
-- Keep the WebView video surface at its full available size when POSTLAIN playback chrome appears; do not resize or crop the iframe to reserve vertical space for buttons.
-- Native Play/Pause, Seek +/-10 seconds, volume 0-100, mute/unmute, speed cycling, queue previous/next and progress/time are connected to supported IFrame Player API calls.
-- SeekBar only requests a network seek on release, not on every intermediate drag event.
-- Player queue calls loadVideoById on the existing IFrame instance so video changes do not recreate a WebView or reset the underlying JS runtime.
-- Native state is synchronized with the official player: read duration/currentTime/playerState/volume/mute/playbackRate; poll more often while playing than while idle. onReady, onStateChange, onPlaybackRateChange, onError and onAutoplayBlocked events are also registered.
-- Search and source data remain on POSTLAIN Cloudflare. API key never appears in player or APK.
-- A denied embed or blocked autoplay displays a native status message, without silently starting a separate Android application.
-
-### What cannot be promised by the API
-
-- Forcing 1080p/4K or a specific codec. YouTube controls stream adaptation.
-- Switching language audio tracks or arbitrary captions programmatically. The documented captions module does not offer a general subtitle/audio track selector.
-- Custom thumbnail previews on every timeline position. The IFrame API does not expose them.
-- YouTube account recommendations and subscriptions without separately authorized OAuth.
-
-### Runtime diagnostics for the physical TECNO KL7
-
-During playback, POSTLAIN logs first-playing startup latency with tag POSTLAIN_CINEMA and stores it at SharedPreferences postlain_cinema / youtube_last_startup_ms. This is a runtime measurement and cannot be inferred from a CI build.
-
-Record real device scenarios:
-1. Play a public embeddable video with a 16:9 frame. Confirm one transport bar, playing state and fullscreen viewport that never moves when bar shows/hides.
-2. Press controller Play/Pause, seek -10/+10, switch queue next/previous, and verify actual video/time transitions.
-3. Move volume from 80 to 0 to 100, toggle mute, use hardware volume keys; verify volume at both embedded-player and Android system levels.
-4. Cycle supported playback speeds and confirm the video changes, not just a button label.
-5. Seek and skip while buffering, while paused and while loading. Verify no stale video ID, blank screen or unwanted WebView recreation.
-6. Test a video that forbids embedding and disconnected network. Expect a clear error, not forced playback or a fake success.
-7. Measure startup and playback FPS/RAM/CPU with device instrumentation. The current CI pipeline validates code and APK signing only.
-8. Test Local PiP entry from the settings sheet; Android should not re-create the MainActivity merely because its configuration changed, and settings must not be rendered in the PiP window.
-
-To view filtered playback logs from an authorized ADB shell: adb logcat -s POSTLAIN_CINEMA:I *:S
-
-No assertion of physical hardware pass is implied until the user runs the release on TECNO KL7.
