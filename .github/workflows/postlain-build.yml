@@ -68,6 +68,7 @@ jobs:
           node ci/test_lingua_worker.mjs
           python3 ci/verify_console_architecture.py
           python3 ci/verify_cinema_goals.py
+          node ci/test_cinema_worker.mjs
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
           javac -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
