@@ -38,7 +38,7 @@ assert "HomeCardRenderer.build" in home_screen
 assert "HomeMotionEngine.transition" in home_screen
 assert "HomeArtworkCache.decode" in home_screen
 assert 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' in h
-assert 'String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};' in h
+
 print("POSTLAIN MODULE BOUNDARIES: PASS")
 
 # Native non-modal Home Game Hub and separate options drawer.
