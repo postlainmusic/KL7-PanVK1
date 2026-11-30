@@ -26,7 +26,7 @@ public final class AndroidLinguaPackUpdater {
     private static final String TAG="PostlainLingua";
     private static final String ENDPOINT="https://postlain-lingua.postlain-music.workers.dev";
     // Ed25519 public SPKI. Private signing material never ships in the app or repository.
-    private static final String PUBLIC_KEY="MCowBQYDK2VwAyEAet87z+Mh+vdHgai+S4bUS6y7CVA1cHmjLZn10KK/1eA=";
+    private static final String PUBLIC_KEY="MCowBQYDK2VwAyEAR0moRq9GZ/pBk3tLdGBYe+AV09P5AWZ05xHhKZ4dD84=";
     private static final int MAX_HTTP_BYTES=512*1024;
     private final Context app;
     private final AndroidLinguaController owner;
