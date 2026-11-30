@@ -18,9 +18,9 @@ globalThis.fetch=async input=>{
   const url=new URL(input);
   assert.equal(url.hostname,"www.googleapis.com","official Data API only");
   assert.equal(url.searchParams.get("key"),"test-only","secret stays server side");
-  const v={id:"dQw4w9WgXc",snippet:{title:"Official Example",
+  const v={id:"dQw4w9WgXcQ",snippet:{title:"Official Example",
     channelTitle:"Official Channel",description:"Description",
-    thumbnails:{high:{url:"https://i.ytimg.com/vi/dQw4w9WgXc/hqdefault.jpg"}}},
+    thumbnails:{high:{url:"https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"}}},
     contentDetails:{duration:"PT2M3S"},statistics:{viewCount:"1245"}};
   if(url.pathname.endsWith("/videos"))return Response.json({items:[v]});
   if(url.pathname.endsWith("/search"))return Response.json({items:[{id:{videoId:v.id}}]});
@@ -38,7 +38,7 @@ assert.equal(result.status,200);
 const browse=await result.json();
 assert.equal(browse.source,"youtube_data_api");
 assert.equal(browse.items.length,1);
-assert.equal(browse.items[0].videoId,"dQw4w9WgXc");
+assert.equal(browse.items[0].videoId,"dQw4w9WgXcQ");
 assert.equal(browse.items[0].duration,"2:03");
 assert.ok(!JSON.stringify(browse).includes("test-only"),"API secret not leaked");
 await Promise.all(tasks);
