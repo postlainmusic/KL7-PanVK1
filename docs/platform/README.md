@@ -24,6 +24,20 @@ This is the new platform roadmap, **not** the legacy CORE PRO+ Stage A `PHASE_01
 14. [Device acceptance / Test KL7](DEVICE_BASELINE_GUIDE.md)
 15. [Risk register / Theo dõi rủi ro](RISK_REGISTER.md)
 
+## GEN01 Phase 02 · Universal Architecture
+
+- [Phase 02 source implementation and acceptance status / Trạng thái triển khai](PHASE_02_STATUS.md)
+- [Contract specification / Đặc tả hợp đồng nền tảng](PHASE_02_CONTRACT_SPEC.md)
+- [Bilingual engineering checkpoint / Ghi chú kỹ thuật song ngữ](PHASE_02_CHECKPOINT_EN_VI.md)
+- [ADR-0001: Java 17 shared core](adr/0001-universal-core-java17.md)
+- [ADR-0002: Capability evidence and ports](adr/0002-capabilities-and-ports.md)
+- [ADR-0003: Module DAG and versioned state](adr/0003-lifecycle-module-state.md)
+- [ADR-0004: Cloud protocol and Experience contracts](adr/0004-cloud-abi-experience.md)
+
+Run `python3 ci/verify_universal_platform.py` for the JDK-only core, mock platform, Android adapter contract fixture and live PRISM/LINGUA port tests. Run `python3 ci/verify_cloud_platform_contracts.py` for the source-level Cloudflare API boundary. The reusable `POSTLAIN UNIVERSAL ARCHITECTURE` GitHub Actions workflow tests these without building or shipping PanVK.
+
+**Important:** Phase 02 code verification is not a physical TECNO KL7 acceptance or a Windows executable. Phase 01's production/device gates remain open.
+
 ## Repeatable audit / Kiểm thử lặp lại
 
 Run `python3 tools/platform_audit.py --out platform-audit.json` at repository root. This is **read-only** and needs neither Android SDK nor a Mesa build. The permanent GitHub Actions workflow `postlain-platform-audit.yml` produces a 30-day JSON artifact and checks module cycles, source inventory, and important Android baseline contracts.
