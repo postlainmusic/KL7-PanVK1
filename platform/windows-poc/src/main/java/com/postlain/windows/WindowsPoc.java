@@ -43,9 +43,11 @@ public final class WindowsPoc {
       runtime.stop();
       return;
     }
-    SwingUtilities.invokeLater(() -> showWindow(runtime, initMs));
+    Path closeReport = args.length == 2 && "--verify-window-close".equals(args[0])
+        ? Path.of(args[1]) : null;
+    SwingUtilities.invokeLater(() -> showWindow(runtime, initMs, closeReport));
   }
-  private static void showWindow(UniversalRuntime runtime, long initMs) {
+  private static void showWindow(UniversalRuntime runtime, long initMs, Path closeReport) {
     runtime.foreground();
     Capability ui = runtime.capabilities().get("desktop.ui");
     JLabel title = new JLabel("POSTLAIN PLATFORM · Windows proof", SwingConstants.CENTER);
@@ -69,7 +71,16 @@ public final class WindowsPoc {
     frame.setSize(620, 340);
     frame.setLocationRelativeTo(null);
     frame.addWindowListener(new java.awt.event.WindowAdapter() {
-      @Override public void windowClosed(java.awt.event.WindowEvent event) { runtime.stop(); }
+      @Override public void windowClosed(java.awt.event.WindowEvent event) {
+        runtime.stop();
+        if (closeReport != null) {
+          try {
+            Files.writeString(closeReport, runtime.state().name(), StandardCharsets.UTF_8);
+          } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+          }
+        }
+      }
     });
     frame.setVisible(true);
   }

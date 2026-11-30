@@ -23,6 +23,27 @@ $jpackageArgs = @('--type', 'app-image', '--dest', $dist, '--name', 'POSTLAIN-Pl
 if ($LASTEXITCODE -ne 0) { throw 'jpackage app-image creation failed.' }
 $exe = Join-Path $dist 'POSTLAIN-Platform-POC/POSTLAIN-Platform-POC.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw 'Packaged Windows launcher was not created.' }
+$closeReport = Join-Path $buildRoot 'window-close-report.txt'
+Remove-Item -LiteralPath $closeReport -ErrorAction SilentlyContinue
+$windowProcess = Start-Process -FilePath $exe -ArgumentList @('--verify-window-close', ('"' + $closeReport + '"')) -PassThru
+try {
+  $deadline = [DateTime]::UtcNow.AddSeconds(20)
+  do {
+    Start-Sleep -Milliseconds 100
+    $windowProcess.Refresh()
+    if ($windowProcess.HasExited) { throw 'POC exited before opening its window.' }
+  } until ($windowProcess.MainWindowHandle -ne [IntPtr]::Zero -or [DateTime]::UtcNow -ge $deadline)
+  if (-not $windowProcess.CloseMainWindow()) { throw 'Could not send the Windows close event.' }
+  if (-not $windowProcess.WaitForExit(10000)) { throw 'POC stayed alive after closing its window.' }
+  if ($windowProcess.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $closeReport) -or
+      (Get-Content -Raw -LiteralPath $closeReport) -ne 'STOPPED') {
+    throw 'Closing the window did not stop the core and exit cleanly.'
+  }
+  Write-Host 'WINDOW_CLOSE_PROCESS_EXIT=PASS'
+} finally {
+  if (-not $windowProcess.HasExited) { Stop-Process -Id $windowProcess.Id -Force }
+  $windowProcess.Dispose()
+}
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', $report) -PassThru -Wait
 $timer.Stop()
@@ -33,7 +54,7 @@ if ($smoke -notmatch 'POSTLAIN_WINDOWS_POC=PASS' -or $smoke -notmatch 'platform=
   throw "Unexpected smoke report: $smoke"
 }
 $bytes = (Get-ChildItem -LiteralPath (Join-Path $dist 'POSTLAIN-Platform-POC') -File -Recurse | Measure-Object -Property Length -Sum).Sum
-@($smoke.TrimEnd(), "launcher_cold_start_ms=$($timer.ElapsedMilliseconds)", "app_image_bytes=$bytes") |
+@($smoke.TrimEnd(), 'WINDOW_CLOSE_PROCESS_EXIT=PASS', "launcher_cold_start_ms=$($timer.ElapsedMilliseconds)", "app_image_bytes=$bytes") |
   Set-Content -LiteralPath $evidence -Encoding utf8
 Write-Host $smoke
 Write-Host "launcher_cold_start_ms=$($timer.ElapsedMilliseconds)"
