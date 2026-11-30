@@ -66,8 +66,8 @@ public final class LinguaRuntime {
     public synchronized Locale locale(){return Locale.forLanguageTag(selected);}
     public synchronized boolean isRtl(){
         String script=locale().getScript();
-        if(!script.isEmpty())return java.util.Set.of("Arab","Hebr","Thaa","Nkoo","Adlm","Syrc","Rohg").contains(script);
-        return java.util.Set.of("ar","he","fa","ur","ps","dv","yi","sd").contains(locale().getLanguage());
+        if(!script.isEmpty())return Arrays.asList("Arab","Hebr","Thaa","Nkoo","Adlm","Syrc","Rohg").contains(script);
+        return Arrays.asList("ar","he","fa","ur","ps","dv","yi","sd").contains(locale().getLanguage());
     }
 
     public synchronized String text(String id){

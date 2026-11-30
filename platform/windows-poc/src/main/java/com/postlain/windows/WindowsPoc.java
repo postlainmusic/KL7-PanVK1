@@ -124,7 +124,10 @@ public final class WindowsPoc {
         for (JLabel label : new JLabel[]{languageLabel, themeLabel, themeValue}) {
             label.setForeground(new Color(theme.text, true));
         }
-        JComboBox<String> language = new JComboBox<>(new String[]{ExperiencePreferences.SYSTEM, "en", "vi"});
+        java.util.ArrayList<String> choices = new java.util.ArrayList<>();
+        choices.add(ExperiencePreferences.SYSTEM);
+        choices.addAll(BundledCatalogs.LANGUAGES);
+        JComboBox<String> language = new JComboBox<>(choices.toArray(new String[0]));
         String initialChoice = initial.language();
         language.setSelectedItem(ExperiencePreferences.SYSTEM.equals(initialChoice)
                 || BundledCatalogs.LANGUAGES.contains(initialChoice) ? initialChoice : null);
