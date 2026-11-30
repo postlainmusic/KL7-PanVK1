@@ -16,7 +16,8 @@ assert 'api(project(":platform-core"))' in ui_gradle
 assert "implements PlatformHost" in adapter
 assert "CoreProCapabilities" in adapter and "original.snapshot()" in adapter
 assert "new AndroidUniversalPlatformHost(this.context, capabilities)" in bridge
-for call in ("universal.start()", "universal.foreground()", "universal.background()", "universal.stop()", "universal.refreshCapabilities()"):
+assert "new CoreProRuntime(" in bridge
+for call in ("runtime.start()", "runtime.foreground()", "runtime.background()", "runtime.stop()", "runtime.refresh()"):
     assert call in bridge, "Missing lifecycle bridge: "+call
 assert "AndroidCapabilityProbe.inspect(context)" in bridge
 for risky in ("getSystemService", "requestPermissions(", "startService(", "System.loadLibrary", "Thread.sleep(", "new Thread("):

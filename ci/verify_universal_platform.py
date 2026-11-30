@@ -19,7 +19,7 @@ assert all(p.is_file() for p in EXPERIENCE_SOURCES), "Experience adapters missin
 assert shutil.which("java") and shutil.which("javac"), "JDK required"
 for source in SOURCES:
     content=source.read_text()
-    assert re.search(r"(?m)^package com\.postlain\.(?:platform|kl7gpusystem\.(?:lingua|prism));$", content), source
+    assert re.search(r"(?m)^package com\.postlain\.(?:platform|kl7gpusystem\.(?:lingua|prism|corepro));$", content), source
     for blocked in ("import android.","import androidx.","import com.android.","import com.google.android.","android.content.","android.app.","android.os."):
         assert blocked not in content, (source,blocked)
     assert "System.loadLibrary" not in content
@@ -32,9 +32,10 @@ with tempfile.TemporaryDirectory(prefix="postlain-universal-") as tmp:
 # compilation is independently validated by POSTLAIN BUILD, not by this stub.
 adapter_sources=[
     ROOT/"ci/platform/stubs/android/content/Context.java",
-    ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java",
     ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java",
     ROOT/"ci/platform/AndroidAdapterContractTest.java",
+    ROOT/"platform/windows-poc/src/main/java/com/postlain/windows/WindowsPlatformHost.java",
+    ROOT/"ci/platform/CoreProHostContractTest.java",
 ]
 assert all(x.is_file() for x in adapter_sources)
 with tempfile.TemporaryDirectory(prefix="postlain-android-adapter-") as tmp:
@@ -42,5 +43,8 @@ with tempfile.TemporaryDirectory(prefix="postlain-android-adapter-") as tmp:
                     *map(str,SOURCES),*map(str,adapter_sources)],check=True,cwd=ROOT)
     subprocess.run(["java","-cp",tmp,
                     "com.postlain.kl7gpusystem.corepro.AndroidAdapterContractTest"],check=True,cwd=ROOT)
+
+    subprocess.run(["java","-cp",tmp,
+                    "com.postlain.kl7gpusystem.corepro.CoreProHostContractTest"],check=True,cwd=ROOT)
 
 print("PURE JAVA17 CORE; NO ANDROID SDK: PASS")

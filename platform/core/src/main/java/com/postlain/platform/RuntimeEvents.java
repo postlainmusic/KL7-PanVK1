@@ -8,7 +8,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 /** Bounded synchronous event history with observer isolation. */
 public final class RuntimeEvents {
-  public enum Type { STARTED,FOREGROUND,BACKGROUND,STOPPED,CAPABILITIES_CHANGED,MODULE_FAILED }
+  public enum Type { STARTED,FOREGROUND,BACKGROUND,STOPPED,CAPABILITIES_CHANGED,MODULE_FAILED,SESSION_CHANGED }
   public static final class Event {
     private final Type type; private final String detail;
     Event(Type type,String detail){this.type=type;this.detail=detail;}

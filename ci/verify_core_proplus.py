@@ -10,7 +10,8 @@ import re
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "kl7-gpu-system-app"
 CORE = BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/corepro"
-JAVA = [CORE / name for name in (
+SHARED = ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro"
+JAVA = [SHARED / name for name in (
     "CoreProEventBus.java", "CoreProSupervisor.java", "CoreProCapabilities.java",
     "CoreProResourcePolicy.java", "CoreProSessionState.java", "CoreProUpdatePolicy.java",
     "CoreProFrameTimeline.java", "CoreProMediaSession.java",
@@ -79,7 +80,7 @@ def visit(name):
     visited.add(name)
 for module in graph:
     visit(module)
-for source in CORE.glob("CorePro*.java"):
+for source in SHARED.glob("CorePro*.java"):
     content = source.read_text()
     assert not re.search(r'^import\s+android\.', content, re.MULTILINE), f"Android leaked into portable core: {source.name}"
 system = (BASE / "modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()

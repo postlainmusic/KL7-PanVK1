@@ -1,11 +1,15 @@
 package com.postlain.windows;
 
+import com.postlain.kl7gpusystem.corepro.CoreProResourcePolicy;
+import com.postlain.kl7gpusystem.corepro.CoreProRuntime;
+import com.postlain.kl7gpusystem.corepro.CoreProSessionState;
 import com.postlain.kl7gpusystem.lingua.LinguaRuntime;
 import com.postlain.kl7gpusystem.prism.PrismTheme;
 import com.postlain.platform.BundledCatalogs;
 import com.postlain.platform.ExperiencePreferences;
 import com.postlain.platform.PlatformIdentity;
 import com.postlain.platform.PlatformVersion;
+import com.postlain.platform.RuntimeEvents;
 import com.postlain.platform.UniversalRuntime;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -22,12 +26,15 @@ import java.nio.file.Path;
 import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
@@ -36,7 +43,8 @@ public final class WindowsPoc {
 
     public static void main(String[] args) throws Exception {
         long started = System.nanoTime();
-        UniversalRuntime runtime = new UniversalRuntime(new WindowsPlatformHost());
+        CoreProRuntime runtime = new CoreProRuntime(new WindowsPlatformHost(),
+                CoreProResourcePolicy.Signals::unknown, new CoreProSessionState(), session -> {});
         runtime.start();
         long initMs = (System.nanoTime() - started) / 1_000_000L;
         LinguaRuntime lingua = new LinguaRuntime();
@@ -65,14 +73,15 @@ public final class WindowsPoc {
         SwingUtilities.invokeLater(() -> showWindow(runtime, lingua, store, initial));
     }
 
-    private static void verify(UniversalRuntime runtime, LinguaRuntime lingua, Path report, long initMs)
+    private static void verify(CoreProRuntime runtime, LinguaRuntime lingua, Path report, long initMs)
             throws IOException {
         if (runtime.identity().os() != PlatformIdentity.OS.WINDOWS
                 || runtime.state() != UniversalRuntime.State.STARTED
-                || !runtime.capabilities().get("desktop.ui").available()
+                || !runtime.platformCapabilities().get("desktop.ui").available()
                 || PlatformVersion.CONTRACT_SCHEMA != 1) {
             throw new IllegalStateException("Windows host smoke check failed");
         }
+        UniversalRuntime.State initialState = runtime.state();
         Path sandbox = Files.createTempDirectory("postlain-experience-");
         Path file = sandbox.resolve("experience.cfg");
         try {
@@ -89,10 +98,26 @@ public final class WindowsPoc {
             Files.deleteIfExists(file);
             Files.deleteIfExists(sandbox);
         }
+        runtime.foreground();
+        runtime.enterView(CoreProSessionState.View.SYSTEM);
+        runtime.background();
+        if (runtime.state() != UniversalRuntime.State.BACKGROUND
+                || runtime.session().consoleTab() != CoreProSessionState.View.SYSTEM
+                || !runtime.diagnosticReport().contains("Lifecycle: BACKGROUND")
+                || runtime.events().snapshot().stream().noneMatch(
+                        event -> event.type() == RuntimeEvents.Type.SESSION_CHANGED)) {
+            throw new IllegalStateException("Shared CORE PRO+ lifecycle check failed");
+        }
+        runtime.stop();
+        if (runtime.state() != UniversalRuntime.State.STOPPED || !runtime.platformCapabilities().isEmpty()) {
+            throw new IllegalStateException("Shared CORE PRO+ shutdown check failed");
+        }
         Files.writeString(report, String.join("\n", "POSTLAIN_WINDOWS_POC=PASS",
                 "platform=" + runtime.identity().platformKey(),
                 "device_class=" + runtime.identity().deviceClass(),
-                "runtime_state=" + runtime.state(),
+                "runtime_state=" + initialState,
+                "core_proplus=PASS",
+                "core_proplus_final_state=" + runtime.state(),
                 "contract_schema=" + PlatformVersion.CONTRACT_SCHEMA,
                 "experience_schema=" + ExperiencePreferences.SCHEMA,
                 "offline_experience=PASS",
@@ -101,9 +126,10 @@ public final class WindowsPoc {
                 "os_arch=" + System.getProperty("os.arch"), ""), StandardCharsets.UTF_8);
     }
 
-    private static void showWindow(UniversalRuntime runtime, LinguaRuntime lingua,
+    private static void showWindow(CoreProRuntime runtime, LinguaRuntime lingua,
                                    WindowsExperienceStore store, ExperiencePreferences initial) {
         runtime.foreground();
+        runtime.enterView(CoreProSessionState.View.SYSTEM);
         initial.applyLanguage(lingua, Locale.getDefault().toLanguageTag());
         PrismTheme theme = initial.theme();
         JFrame window = new JFrame("POSTLAIN Platform");
@@ -147,13 +173,26 @@ public final class WindowsPoc {
         content.add(settings, BorderLayout.CENTER);
         JLabel runtimeStatus = new JLabel("POSTLAIN · " + runtime.identity().deviceClass());
         runtimeStatus.setForeground(new Color(theme.muted, true));
-        content.add(runtimeStatus, BorderLayout.SOUTH);
+        JButton diagnostics = new JButton();
+        diagnostics.addActionListener(event -> {
+            JTextArea summary = new JTextArea(runtime.diagnosticReport(), 11, 42);
+            summary.setEditable(false);
+            summary.setCaretPosition(0);
+            JOptionPane.showMessageDialog(window, new JScrollPane(summary),
+                    lingua.text("system.diagnostics"), JOptionPane.INFORMATION_MESSAGE);
+        });
+        JPanel footer = new JPanel(new BorderLayout(12, 0));
+        footer.setOpaque(false);
+        footer.add(runtimeStatus, BorderLayout.CENTER);
+        footer.add(diagnostics, BorderLayout.EAST);
+        content.add(footer, BorderLayout.SOUTH);
 
         Runnable refresh = () -> {
             title.setText(lingua.text("language.title"));
             languageLabel.setText(lingua.text("language.interface"));
             themeLabel.setText(lingua.text("system.theme"));
             themeValue.setText(lingua.text("theme.default"));
+            diagnostics.setText(lingua.text("system.diagnostics"));
             language.repaint();
         };
         refresh.run();
@@ -183,6 +222,8 @@ public final class WindowsPoc {
         window.pack();
         window.setLocationRelativeTo(null);
         window.addWindowListener(new WindowAdapter() {
+            @Override public void windowIconified(WindowEvent event) { runtime.background(); }
+            @Override public void windowDeiconified(WindowEvent event) { runtime.foreground(); }
             @Override public void windowClosed(WindowEvent event) { runtime.stop(); }
         });
         window.setVisible(true);

@@ -1,6 +1,6 @@
 package com.postlain.kl7gpusystem.corepro;
 import java.util.Arrays;
-/** Samples Android Window FrameMetrics. Not a GPU benchmark or actual display-present FPS. */
+/** Statistics for host-provided frame timings. */
 public final class CoreProFrameTimeline {
  private static final int WINDOW=180;
  private final long[] durations=new long[WINDOW];

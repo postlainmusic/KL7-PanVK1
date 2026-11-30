@@ -222,20 +222,7 @@ public abstract class ConsoleHost extends Activity {
 
     String coreDiagnosticReport() {
         if(corePro==null)return "CORE PRO+ not initialized";
-        StringBuilder b=new StringBuilder("POSTLAIN CORE PRO+ / Android\n");
-        b.append("Lifecycle: ").append(corePro.state()).append("\n");
-        b.append("Last console tab: ").append(corePro.lastConsoleTab()).append("\n");
-        com.postlain.kl7gpusystem.corepro.CoreProResourcePolicy.Budget budget=corePro.resourceBudget();
-        b.append("Resource pressure: ").append(budget.pressure).append("\n");
-        b.append("Experience: ").append(budget.experience).append("\n");
-        b.append("Optional animations allowed by policy: ").append(budget.optionalAnimationAllowed).append("\n");
-        b.append("Unmetered background sync budget: ").append(budget.backgroundSyncAllowed).append("\n");
-        b.append("Owned parallel IO budget: ").append(budget.maximumOwnedIoJobs).append("\n");
-        com.postlain.kl7gpusystem.corepro.CoreProFrameTimeline.Snapshot f=corePro.frameStatistics();
-        if(f.samples==0)b.append("Frame timing: NO SAMPLES\n");
-        else b.append(String.format(java.util.Locale.ROOT,
-                "Frame timing: %d samples, average %.2f ms, p95 %.2f ms\n",
-                f.samples,f.averageMilliseconds,f.p95Milliseconds));
+        StringBuilder b = new StringBuilder(corePro.diagnosticReport());
         b.append("Frame timing is Window FrameMetrics, not a GPU benchmark.\n\n");
         b.append("ANDROID CAPABILITIES (read-only)\n");
         for(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Entry entry :

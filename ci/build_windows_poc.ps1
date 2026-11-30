@@ -19,7 +19,7 @@ $catalogs = Join-Path $repo 'kl7-gpu-system-app/app/src/main/assets'
 if ($LASTEXITCODE -ne 0) { throw 'POC JAR packaging failed.' }
 $jpackageArgs = @('--type', 'app-image', '--dest', $dist, '--name', 'POSTLAIN-Platform-POC',
   '--input', $jars, '--main-jar', 'postlain-windows-poc.jar',
-  '--main-class', 'com.postlain.windows.WindowsPoc', '--app-version', '0.3.0', '--vendor', 'POSTLAIN')
+  '--main-class', 'com.postlain.windows.WindowsPoc', '--app-version', '0.5.0', '--vendor', 'POSTLAIN')
 & jpackage @jpackageArgs
 if ($LASTEXITCODE -ne 0) { throw 'jpackage app-image creation failed.' }
 $exe = Join-Path $dist 'POSTLAIN-Platform-POC/POSTLAIN-Platform-POC.exe'
@@ -30,7 +30,7 @@ $timer.Stop()
 if ($process.ExitCode -ne 0) { throw "Packaged POC exited with code $($process.ExitCode)." }
 if (-not (Test-Path -LiteralPath $report)) { throw 'Packaged POC did not write its smoke report.' }
 $smoke = Get-Content -Raw -LiteralPath $report
-if ($smoke -notmatch 'POSTLAIN_WINDOWS_POC=PASS' -or $smoke -notmatch 'platform=windows' -or $smoke -notmatch 'runtime_state=STARTED' -or $smoke -notmatch 'offline_experience=PASS') {
+if ($smoke -notmatch 'POSTLAIN_WINDOWS_POC=PASS' -or $smoke -notmatch 'platform=windows' -or $smoke -notmatch 'runtime_state=STARTED' -or $smoke -notmatch 'offline_experience=PASS' -or $smoke -notmatch 'core_proplus=PASS' -or $smoke -notmatch 'core_proplus_final_state=STOPPED') {
   throw "Unexpected smoke report: $smoke"
 }
 $bytes = (Get-ChildItem -LiteralPath (Join-Path $dist 'POSTLAIN-Platform-POC') -File -Recurse | Measure-Object -Property Length -Sum).Sum

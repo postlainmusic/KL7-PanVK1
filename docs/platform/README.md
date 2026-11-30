@@ -48,6 +48,10 @@ Run `python3 ci/verify_universal_platform.py` for the JDK-only core, mock platfo
 
 - [Shared offline language and theme foundation](PHASE_04_STATUS.md)
 
+## GEN01 Phase 05 · Core PRO+ Evolution
+
+- [Shared runtime and diagnostics](PHASE_05_STATUS.md)
+
 ## Repeatable audit / Kiểm thử lặp lại
 
 Run `python3 tools/platform_audit.py --out platform-audit.json` at repository root. This is **read-only** and needs neither Android SDK nor a Mesa build. The permanent GitHub Actions workflow `postlain-platform-audit.yml` produces a 30-day JSON artifact and checks module cycles, source inventory, and important Android baseline contracts.
