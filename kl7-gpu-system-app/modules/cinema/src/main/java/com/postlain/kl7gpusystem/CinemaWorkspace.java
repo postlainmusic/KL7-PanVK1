@@ -169,11 +169,12 @@ final class CinemaWorkspace {
    String[] icons={"◉","⌕","⌂","◆","♫","▣","◉","♪","▸","↺","▤"};
    for(int index=0;index<SECTIONS.length;index++){
     String sectionName=SECTIONS[index],glyph=icons[index];
-    TextView item=type("  "+glyph+"     "+sectionName.toUpperCase(Locale.ROOT),28,false,0xffaebed2);
+    String sectionLabel=host.L("cinema.section."+sectionName.toLowerCase(Locale.ROOT));
+    TextView item=type("  "+glyph+"     "+sectionLabel.toUpperCase(Locale.ROOT),28,false,0xffaebed2);
     item.setGravity(Gravity.CENTER_VERTICAL);
     item.setPadding(host.ux(13),0,host.ux(9),0);
     item.setFocusable(true);item.setClickable(true);
-    item.setContentDescription("CINEMA "+sectionName);
+    item.setContentDescription(host.L("nav.cinema")+" "+sectionLabel);
     item.setBackgroundColor(Color.TRANSPARENT);
     LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(62));
     p.bottomMargin=host.uy(4);
@@ -251,7 +252,7 @@ final class CinemaWorkspace {
    TextView label=type(scope.toUpperCase(Locale.ROOT),20,false,0xffb6d2ef);
    label.setLetterSpacing(.15f);
    copy.addView(label,new LinearLayout.LayoutParams(-1,host.uy(29)));
-   heroTitle=type("DISCOVER",48,true,Color.WHITE);
+   heroTitle=type(host.L("cinema.discover"),48,true,Color.WHITE);
    heroTitle.setMaxLines(2);heroTitle.setSingleLine(false);
    heroTitle.setEllipsize(TextUtils.TruncateAt.END);
    copy.addView(heroTitle,new LinearLayout.LayoutParams(-1,host.uy(76)));
@@ -259,7 +260,7 @@ final class CinemaWorkspace {
    copy.addView(heroMeta,new LinearLayout.LayoutParams(-1,host.uy(31)));
    heroDescription=type("",20,false,0xffaabccf);
    copy.addView(heroDescription,new LinearLayout.LayoutParams(-1,host.uy(31)));
-   heroAction=action("▶ PLAY",true);
+   heroAction=action("▶ "+host.L("home.play"),true);
    LinearLayout.LayoutParams play=new LinearLayout.LayoutParams(host.ux(164),host.uy(49));
    play.topMargin=host.uy(4);copy.addView(heroAction,play);
    heroAction.setVisibility(View.INVISIBLE);
@@ -290,11 +291,11 @@ final class CinemaWorkspace {
    }
   }
   void youtube(String tab){
-   heading("CINEMA / YOUTUBE TV",tab.equals("Home")?"FOR YOU":tab.toUpperCase(Locale.ROOT));
-   createHero("FEATURED / "+tab);
-   heroTitle.setText("CURATED FOR YOUR SCREEN");
-   heroMeta.setText("YouTube videos in the POSTLAIN workspace");
-   heroDescription.setText("Select a video to preview and play");
+   heading("CINEMA / YOUTUBE TV",tab.equals("Home")?host.L("cinema.for_you"):host.L("cinema.section."+tab.toLowerCase(Locale.ROOT)));
+   createHero(host.L("cinema.featured")+" / "+host.L("cinema.section."+tab.toLowerCase(Locale.ROOT)));
+   heroTitle.setText(host.L("cinema.curated"));
+   heroMeta.setText(host.L("cinema.youtube_meta"));
+   heroDescription.setText(host.L("cinema.youtube_guide"));
    createLanes();
    fetchVideo(category,defaultQuery(tab),false);
   }
@@ -308,8 +309,8 @@ final class CinemaWorkspace {
   }
   void fetchVideo(String selectedCategory,String q,boolean searchMode){
    final int request=++serial;
-   if(searchMode)searchStatus("Searching YouTube…");
-   else status("LOADING YOUTUBE DISCOVERY…",false,()->{});
+   if(searchMode)searchStatus(host.L("cinema.searching"));
+   else status(host.L("cinema.loading"),false,()->{});
    new Thread(()->{
     try{
      List<CinemaYouTubeService.Video> data=CinemaYouTubeService.search(host,q,selectedCategory);
@@ -321,8 +322,8 @@ final class CinemaWorkspace {
     }catch(Exception ex){
      host.runOnUiThread(()->{
       if(closed||request!=serial)return;
-      if(searchMode)searchStatus("Search unavailable. Check the connection and try again.");
-      else status("YOUTUBE DATA UNAVAILABLE\nCheck Internet or API quota. No mobile-web fallback.",
+      if(searchMode)searchStatus(host.L("cinema.search_error"));
+      else status(host.L("cinema.youtube_error"),
         true,()->fetchVideo(selectedCategory,q,false));
      });
     }
@@ -332,11 +333,11 @@ final class CinemaWorkspace {
    if(lanes==null)return;
    lanes.removeAllViews();
    currentQueue.clear();currentQueue.addAll(all);
-   if(all.isEmpty()){status("No videos found for this category.",true,()->fetchVideo(category,defaultQuery(section),false));return;}
-   if(all.size()<=9)videoRail("DISCOVER",all);
+   if(all.isEmpty()){status(host.L("cinema.no_category"),true,()->fetchVideo(category,defaultQuery(section),false));return;}
+   if(all.size()<=9)videoRail(host.L("cinema.discover"),all);
    else {
-    videoRail(section.equals("Home")?"RECOMMENDED":"FEATURED",all.subList(0,Math.min(12,all.size())));
-    videoRail("MORE TO EXPLORE",all.subList(Math.min(12,all.size()),all.size()));
+    videoRail(section.equals("Home")?host.L("cinema.recommended"):host.L("cinema.featured"),all.subList(0,Math.min(12,all.size())));
+    videoRail(host.L("cinema.more"),all.subList(Math.min(12,all.size()),all.size()));
    }
    selectVideo(all.get(0));
   }
@@ -449,12 +450,12 @@ final class CinemaWorkspace {
    });
   }
   void history(){
-   heading("CINEMA / YOUTUBE","WATCH HISTORY");
-   createHero("RECENTLY WATCHED");
+   heading("CINEMA / YOUTUBE",host.L("cinema.watch_history"));
+   createHero(host.L("cinema.recently"));
    createLanes();
-   if(recentItems.isEmpty()){status("Nothing watched yet. Choose Home to discover videos.",false,()->{});return;}
+   if(recentItems.isEmpty()){status(host.L("cinema.no_history"),false,()->{});return;}
    currentQueue.clear();currentQueue.addAll(recentItems);
-   videoRail("CONTINUE EXPLORING",recentItems);
+   videoRail(host.L("cinema.continue_explore"),recentItems);
    selectVideo(recentItems.get(0));
   }
   void loadRecent(){
@@ -469,7 +470,7 @@ final class CinemaWorkspace {
    }
   }
   void account(){
-   heading("CINEMA / ACCOUNT","YOUTUBE ACCOUNT");
+   heading("CINEMA / ACCOUNT",host.L("cinema.youtube_account"));
    TextView line=type(host.L("cinema.guest"),36,true,Color.WHITE);
    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(100));
    p.topMargin=host.uy(85);content.addView(line,p);
@@ -501,18 +502,18 @@ final class CinemaWorkspace {
   }
   void local(){
    content.removeAllViews();
-   heading("CINEMA / DEVICE","LOCAL CINEMA");
-   createHero("YOUR MEDIA");
-   heroTitle.setText("YOUR VIDEO LIBRARY");
-   heroMeta.setText("Browse videos on this device");
+   heading("CINEMA / DEVICE",host.L("cinema.local"));
+   createHero(host.L("cinema.your_media"));
+   heroTitle.setText(host.L("cinema.video_library"));
+   heroMeta.setText(host.L("cinema.browse"));
    heroDescription.setText("Media3 · LibVLC decoder fallback");
-   heroAction.setText("＋ FOLDERS");
+   heroAction.setText("＋ "+host.L("cinema.folders"));
    heroAction.setVisibility(View.VISIBLE);
    heroAction.setOnClickListener(v->host.showMediaSources());
    createLanes();
-   if(localLoading){status("SCANNING LOCAL MEDIA…",false,()->{});return;}
+   if(localLoading){status(host.L("cinema.scanning"),false,()->{});return;}
    if(localItems.isEmpty()){
-    status("NO VIDEOS YET\nAdd a media folder to start your local cinema.",false,()->{});
+    status(host.L("cinema.empty_local"),false,()->{});
     TextView add=action(host.L("cinema.add_folder"),true);
     lanes.addView(add,new LinearLayout.LayoutParams(host.ux(360),host.uy(72)));
     add.setOnClickListener(v->host.showMediaSources());
@@ -523,9 +524,9 @@ final class CinemaWorkspace {
     if(CinemaCatalog.resume(host,e.uri)>10000)resume.add(e);
     if(CinemaCatalog.pinned(host,e.uri))watchlist.add(e);
    }
-   if(!resume.isEmpty())localRail("CONTINUE WATCHING",resume);
-   if(!watchlist.isEmpty())localRail("YOUR WATCHLIST",watchlist);
-   localRail("LOCAL LIBRARY",localItems);
+   if(!resume.isEmpty())localRail(host.L("cinema.continue_watching"),resume);
+   if(!watchlist.isEmpty())localRail(host.L("cinema.watchlist"),watchlist);
+   localRail(host.L("cinema.local_library"),localItems);
    selectLocal(localItems.get(0));
   }
   void localRail(String title,List<CinemaCatalog.Entry> items){
@@ -597,8 +598,8 @@ final class CinemaWorkspace {
    heroTitle.setText(entry.displayTitle());
    long progress=CinemaCatalog.resume(host,entry.uri);
    heroMeta.setText(entry.length()+" · "+entry.format+" · "+entry.quality());
-   heroDescription.setText(entry.aspect()+(progress>10000?" · Resume "+CinemaCatalog.time(progress):""));
-   heroAction.setText(progress>10000?"▶ RESUME":"▶ PLAY");
+   heroDescription.setText(entry.aspect()+(progress>10000?" · "+host.L("cinema.resume")+" "+CinemaCatalog.time(progress):""));
+   heroAction.setText("▶ "+host.L(progress>10000?"cinema.resume":"home.play"));
    heroAction.setVisibility(View.VISIBLE);
    heroAction.setOnClickListener(v->CinemaPlayer.start(host,entry,new ArrayList<>(localItems)));
    if(heroPoster!=null){
@@ -607,7 +608,7 @@ final class CinemaWorkspace {
    }
   }
   void search(){
-   heading("CINEMA / SEARCH","SEARCH YOUTUBE");
+   heading("CINEMA / SEARCH",host.L("cinema.search_youtube"));
    LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.HORIZONTAL);
    content.addView(body,new LinearLayout.LayoutParams(-1,0,1));
    LinearLayout keys=new LinearLayout(host);keys.setOrientation(LinearLayout.VERTICAL);
@@ -649,7 +650,7 @@ final class CinemaWorkspace {
    LinearLayout actions=new LinearLayout(host);actions.setGravity(Gravity.CENTER_VERTICAL);
    keys.addView(actions,new LinearLayout.LayoutParams(-1,host.uy(74)));
    for(String command:new String[]{"SPACE","⌫ DELETE","CLEAR","SEARCH"}){
-    TextView button=action(command,command.equals("SEARCH"));
+    TextView button=action(host.L("cinema.command."+command.replace("⌫ ","").toLowerCase(Locale.ROOT)),command.equals("SEARCH"));
     LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,host.uy(62),1);
     ap.rightMargin=host.ux(6);actions.addView(button,ap);
     button.setOnClickListener(v->{
@@ -740,7 +741,7 @@ final class CinemaWorkspace {
   void showSearchResults(List<CinemaYouTubeService.Video> videos){
    if(resultsPanel==null)return;
    resultsPanel.removeAllViews();
-   if(videos.isEmpty()){searchStatus("No videos found. Try a different search.");return;}
+   if(videos.isEmpty()){searchStatus(host.L("cinema.search_no_results"));return;}
    currentQueue.clear();currentQueue.addAll(videos);
    int count=0;
    for(CinemaYouTubeService.Video video:videos){
