@@ -15,6 +15,9 @@ System on Windows keeps offline language preferences and diagnostics. Home, Cine
 - Shared navigation reducer: implemented for next, previous, and back section actions.
 - Android: existing four-section navigation remains; controller shoulder-button section changes use the shared reducer.
 - Windows: shared four-section shell, LINGUA labels, responsive navigation placement, accessible native controls, and keyboard section navigation implemented.
-- CI build/regression result: pending for this revision.
+- [Windows x64 POC](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209724) passed its build and packaged smoke check.
+- [Universal architecture](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209629), [LINGUA](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209648), and [platform audit](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209655) passed.
+- [Android APK build and validation](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363523707) passed on the guard-fix revision.
+- Physical Windows keyboard and Android visual/input acceptance: pending. CI compiles and checks contracts but cannot confirm focus behavior on a real Windows window or compare the Android runtime screen. Phase 06 remains open until that comparison is reviewed.
 - Physical Windows keyboard/controller and Android visual/input acceptance: pending. Phase 06 remains open until Android and desktop regression evidence is reviewed.
 
