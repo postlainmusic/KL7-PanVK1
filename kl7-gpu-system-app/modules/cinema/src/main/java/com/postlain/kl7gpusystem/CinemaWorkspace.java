@@ -93,6 +93,7 @@ final class CinemaWorkspace {
   final ConsoleHost host;
   final FrameLayout root;
   final LinearLayout sidebar,content;
+  boolean sidebarExpanded;
   final Map<String,TextView> navItems=new LinkedHashMap<>();
   final ArrayList<CinemaCatalog.Entry> localItems=new ArrayList<>();
   final ArrayList<CinemaYouTubeService.Video> recentItems=new ArrayList<>();
@@ -116,16 +117,20 @@ final class CinemaWorkspace {
    root.setClipChildren(true);
    LinearLayout shell=new LinearLayout(host);
    shell.setOrientation(LinearLayout.HORIZONTAL);
-   shell.setPadding(host.ux(64),host.uy(118),host.ux(64),host.uy(84));
+   // The shell keeps the global POSTLAIN navigation outside the workspace.
+   // A compact rail gives the cinematic hero the space formerly lost to a 1:2 sidebar.
+   shell.setPadding(host.ux(27),host.uy(109),host.ux(40),host.uy(55));
+   shell.setClipChildren(false);
    root.addView(shell,new FrameLayout.LayoutParams(-1,-1));
    sidebar=new LinearLayout(host);
    sidebar.setOrientation(LinearLayout.VERTICAL);
-   sidebar.setPadding(host.ux(12),0,host.ux(35),0);
-   shell.addView(sidebar,new LinearLayout.LayoutParams(0,-1,1f));
+   sidebar.setPadding(host.ux(4),0,host.ux(10),0);
+   shell.addView(sidebar,new LinearLayout.LayoutParams(host.ux(88),-1));
    content=new LinearLayout(host);
    content.setOrientation(LinearLayout.VERTICAL);
-   content.setPadding(host.ux(9),0,host.ux(3),0);
-   shell.addView(content,new LinearLayout.LayoutParams(0,-1,2f));
+   content.setPadding(host.ux(17),0,host.ux(3),0);
+   content.setClipChildren(false);
+   shell.addView(content,new LinearLayout.LayoutParams(0,-1,1f));
    loadRecent();
    makeSidebar();
   }
@@ -146,23 +151,16 @@ final class CinemaWorkspace {
    choose(previously);
    root.post(()->{
     if(closed||!root.isAttachedToWindow())return;
-    View first=navItems.get(section);
-    if(first!=null)first.requestFocus();
+    // Keep the rail collapsed until the user deliberately navigates into it.
+    root.setFocusableInTouchMode(true);
+    root.requestFocus();
    });
    scanLocal();
   }
   void makeSidebar(){
-   TextView title=type("CINEMA",40,true,Color.WHITE);
-   title.setLetterSpacing(.21f);
-   sidebar.addView(title,new LinearLayout.LayoutParams(-1,host.uy(52)));
-   TextView hint=type(host.L("cinema.space"),18,false,0xffb2c2d7);
-   hint.setLetterSpacing(.13f);
-   LinearLayout.LayoutParams hintParams=new LinearLayout.LayoutParams(-1,host.uy(45));
-   hintParams.bottomMargin=host.uy(9);
-   sidebar.addView(hint,hintParams);
    ScrollView sidebarScroll=new ScrollView(host);
-   sidebarScroll.setFillViewport(false);
    sidebarScroll.setVerticalScrollBarEnabled(false);
+   sidebarScroll.setFillViewport(false);
    sidebar.addView(sidebarScroll,new LinearLayout.LayoutParams(-1,0,1));
    LinearLayout menu=new LinearLayout(host);menu.setOrientation(LinearLayout.VERTICAL);
    sidebarScroll.addView(menu,new ScrollView.LayoutParams(-1,-2));
@@ -170,12 +168,12 @@ final class CinemaWorkspace {
    for(int index=0;index<SECTIONS.length;index++){
     String sectionName=SECTIONS[index],glyph=icons[index];
     String sectionLabel=host.L("cinema.section."+sectionName.toLowerCase(Locale.ROOT));
-    TextView item=type("  "+glyph+"     "+sectionLabel.toUpperCase(Locale.ROOT),28,false,0xffaebed2);
+    TextView item=type(glyph,28,false,0xffb2c5dc);
     item.setGravity(Gravity.CENTER_VERTICAL);
-    item.setPadding(host.ux(13),0,host.ux(9),0);
+    item.setPadding(host.ux(18),0,host.ux(4),0);
+    item.setSingleLine(true);
     item.setFocusable(true);item.setClickable(true);
     item.setContentDescription(host.L("nav.cinema")+" "+sectionLabel);
-    item.setBackgroundColor(Color.TRANSPARENT);
     LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,host.uy(62));
     p.bottomMargin=host.uy(4);
     menu.addView(item,p);
@@ -183,9 +181,24 @@ final class CinemaWorkspace {
     item.setOnClickListener(v->choose(sectionName));
     item.setOnFocusChangeListener((v,focused)->{
      if(focused)host.cue(0);
+     root.post(()->updateSidebarFocus(sidebar.hasFocus()));
      paintMenu();
      if(focused)sidebarScroll.smoothScrollTo(0,Math.max(0,item.getTop()-host.uy(240)));
     });
+   }
+   paintMenu();
+  }
+  void updateSidebarFocus(boolean expanded){
+   if(closed||sidebarExpanded==expanded)return;
+   sidebarExpanded=expanded;
+   ViewGroup.LayoutParams params=sidebar.getLayoutParams();
+   params.width=host.ux(expanded?255:88);
+   sidebar.setLayoutParams(params);
+   for(Map.Entry<String,TextView> entry:navItems.entrySet()){
+    String label=host.L("cinema.section."+entry.getKey().toLowerCase(Locale.ROOT));
+    String glyph=new String[]{"◉","⌕","⌂","◆","♫","▣","◉","♪","▸","↺","▤"}[
+      Arrays.asList(SECTIONS).indexOf(entry.getKey())];
+    entry.getValue().setText(expanded?glyph+"   "+label:glyph);
    }
   }
   void paintMenu(){
@@ -199,7 +212,7 @@ final class CinemaWorkspace {
        0x1223354a,focused?0xffd4e7ff:0x487f9ec5,12));
     else item.setBackgroundColor(Color.TRANSPARENT);
     item.animate().cancel();
-    item.animate().translationX(focused?host.ux(7):0).setDuration(host.v3MotionEnabled()?145:0).start();
+    item.animate().translationX(focused?host.ux(4):0).setDuration(host.v3MotionEnabled()?145:0).start();
    }
   }
   void choose(String selection){
@@ -236,38 +249,54 @@ final class CinemaWorkspace {
   void heading(String breadcrumb,String title){
    TextView badge=type(breadcrumb.toUpperCase(Locale.ROOT),19,true,0xffb7cbe0);
    badge.setLetterSpacing(.15f);
-   content.addView(badge,new LinearLayout.LayoutParams(-1,host.uy(32)));
-   TextView header=type(title,40,true,Color.WHITE);
-   content.addView(header,new LinearLayout.LayoutParams(-1,host.uy(60)));
+   content.addView(badge,new LinearLayout.LayoutParams(-1,host.uy(28)));
+   TextView header=type(title,33,true,Color.WHITE);
+   header.setSingleLine(true);header.setEllipsize(TextUtils.TruncateAt.END);
+   content.addView(header,new LinearLayout.LayoutParams(-1,host.uy(49)));
   }
   void createHero(String scope){
-   LinearLayout hero=new LinearLayout(host);
-   hero.setOrientation(LinearLayout.HORIZONTAL);
-   hero.setGravity(Gravity.CENTER_VERTICAL);
-   content.addView(hero,new LinearLayout.LayoutParams(-1,host.uy(225)));
-   LinearLayout copy=new LinearLayout(host);
-   copy.setOrientation(LinearLayout.VERTICAL);
-   copy.setPadding(host.ux(5),host.uy(7),host.ux(15),host.uy(7));
-   hero.addView(copy,new LinearLayout.LayoutParams(0,-1,1f));
-   TextView label=type(scope.toUpperCase(Locale.ROOT),20,false,0xffb6d2ef);
-   label.setLetterSpacing(.15f);
-   copy.addView(label,new LinearLayout.LayoutParams(-1,host.uy(29)));
-   heroTitle=type(host.L("cinema.discover"),48,true,Color.WHITE);
+   FrameLayout hero=new FrameLayout(host);
+   hero.setBackground(host.v3Glass(0x990b1421,0x51233043,0x273d4f69,17));
+   hero.setClipChildren(true);
+   hero.setClipToPadding(true);
+   LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,host.uy(275));
+   heroParams.bottomMargin=host.uy(9);
+   content.addView(hero,heroParams);
+
+   // Artwork is a real video thumbnail. A gradient protects copy readability;
+   // the artwork retains its aspect ratio rather than stretching to fill.
+   heroPoster=new ImageView(host);
+   heroPoster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+   heroPoster.setVisibility(View.INVISIBLE);
+   FrameLayout.LayoutParams artwork=new FrameLayout.LayoutParams(host.ux(700),-1,Gravity.RIGHT);
+   hero.addView(heroPoster,artwork);
+   View shade=new View(host);
+   shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+     new int[]{0xff09111d,0xf209111d,0xb509111d,0x3309111d}));
+   hero.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+
+   LinearLayout copy=new LinearLayout(host);copy.setOrientation(LinearLayout.VERTICAL);
+   copy.setGravity(Gravity.CENTER_VERTICAL);
+   copy.setPadding(host.ux(30),host.uy(14),host.ux(14),host.uy(13));
+   hero.addView(copy,new FrameLayout.LayoutParams(host.ux(790),-1,Gravity.LEFT));
+   TextView label=type(scope.toUpperCase(Locale.ROOT),19,true,0xffb9cde7);
+   label.setLetterSpacing(.11f);
+   copy.addView(label,new LinearLayout.LayoutParams(-1,host.uy(31)));
+   heroTitle=type(host.L("cinema.discover"),43,true,Color.WHITE);
    heroTitle.setMaxLines(2);heroTitle.setSingleLine(false);
    heroTitle.setEllipsize(TextUtils.TruncateAt.END);
-   copy.addView(heroTitle,new LinearLayout.LayoutParams(-1,host.uy(76)));
-   heroMeta=type("POSTLAIN CINEMA",23,false,0xffc0d1e5);
+   copy.addView(heroTitle,new LinearLayout.LayoutParams(-1,host.uy(93)));
+   heroMeta=type("POSTLAIN CINEMA",21,false,0xffd1dcec);
+   heroMeta.setSingleLine(true);heroMeta.setEllipsize(TextUtils.TruncateAt.END);
    copy.addView(heroMeta,new LinearLayout.LayoutParams(-1,host.uy(31)));
-   heroDescription=type("",20,false,0xffaabccf);
-   copy.addView(heroDescription,new LinearLayout.LayoutParams(-1,host.uy(31)));
+   heroDescription=type("",19,false,0xffafc2d7);
+   heroDescription.setMaxLines(2);
+   heroDescription.setEllipsize(TextUtils.TruncateAt.END);
+   copy.addView(heroDescription,new LinearLayout.LayoutParams(-1,host.uy(49)));
    heroAction=action("▶ "+host.L("home.play"),true);
-   LinearLayout.LayoutParams play=new LinearLayout.LayoutParams(host.ux(164),host.uy(49));
-   play.topMargin=host.uy(4);copy.addView(heroAction,play);
+   LinearLayout.LayoutParams play=new LinearLayout.LayoutParams(host.ux(190),host.uy(47));
+   play.topMargin=host.uy(3);copy.addView(heroAction,play);
    heroAction.setVisibility(View.INVISIBLE);
-   heroPoster=new ImageView(host);heroPoster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-   heroPoster.setVisibility(View.INVISIBLE);
-   LinearLayout.LayoutParams poster=new LinearLayout.LayoutParams(host.ux(307),host.uy(172));
-   poster.leftMargin=host.ux(10);hero.addView(heroPoster,poster);
   }
   void createLanes(){
    laneScroll=new ScrollView(host);
@@ -291,7 +320,6 @@ final class CinemaWorkspace {
    }
   }
   void youtube(String tab){
-   heading("CINEMA / YOUTUBE TV",tab.equals("Home")?host.L("cinema.for_you"):host.L("cinema.section."+tab.toLowerCase(Locale.ROOT)));
    createHero(host.L("cinema.featured")+" / "+host.L("cinema.section."+tab.toLowerCase(Locale.ROOT)));
    heroTitle.setText(host.L("cinema.curated"));
    heroMeta.setText(host.L("cinema.youtube_meta"));
@@ -349,16 +377,17 @@ final class CinemaWorkspace {
    lanes.addView(heading,hp);
    HorizontalScrollView scroll=new HorizontalScrollView(host);
    scroll.setHorizontalScrollBarEnabled(false);
-   scroll.setClipToPadding(true);scroll.setClipChildren(true);
-   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(241)));
+   scroll.setClipToPadding(false);scroll.setClipChildren(false);
+   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(248)));
    LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.TOP);
+   rail.setClipChildren(false);
    rail.setPadding(host.ux(12),host.uy(7),host.ux(42),host.uy(12));
    scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
    int count=0;
    for(CinemaYouTubeService.Video video:videos){
     if(count++>=24)break;
     LinearLayout card=videoCard(video,scroll,videos);
-    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(304),host.uy(214));
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(311),host.uy(226));
     p.rightMargin=host.ux(18);rail.addView(card,p);
    }
   }
@@ -368,7 +397,7 @@ final class CinemaWorkspace {
    card.setFocusable(true);card.setClickable(true);
    card.setPadding(host.ux(5),host.uy(5),host.ux(5),host.uy(5));
    FrameLayout imageBox=new FrameLayout(host);
-   card.addView(imageBox,new LinearLayout.LayoutParams(-1,host.uy(150)));
+   card.addView(imageBox,new LinearLayout.LayoutParams(-1,Math.round(host.ux(301)*9f/16f)));
    ImageView poster=new ImageView(host);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
    imageBox.addView(poster,new FrameLayout.LayoutParams(-1,-1));
    TextView missing=type(host.L("cinema.poster"),20,false,0xffbbd4ec);
@@ -383,9 +412,11 @@ final class CinemaWorkspace {
     FrameLayout.LayoutParams dp=new FrameLayout.LayoutParams(-2,host.uy(27),Gravity.RIGHT|Gravity.BOTTOM);
     dp.bottomMargin=host.uy(8);dp.rightMargin=host.ux(8);imageBox.addView(duration,dp);
    }
-   TextView title=type(video.title,23,true,0xffedf5ff);
+   TextView title=type(video.title,22,true,0xffedf5ff);
+   title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
    card.addView(title,new LinearLayout.LayoutParams(-1,host.uy(29)));
    TextView channel=type(video.channel+(video.views.isEmpty()?"":" · "+video.views),18,false,0xffb2c6dc);
+   channel.setSingleLine(true);channel.setEllipsize(TextUtils.TruncateAt.END);
    card.addView(channel,new LinearLayout.LayoutParams(-1,host.uy(25)));
    Runnable play=()->{savedFocus=card;CinemaYouTube.playVideo(host,video.id,video.title,video.channel,sourceQueue);};
    card.setOnClickListener(v->play.run());
@@ -415,6 +446,7 @@ final class CinemaWorkspace {
    heroMeta.setText(video.channel+(video.views.isEmpty()?"":" · "+video.views)+
      (video.duration.isEmpty()?"":" · "+video.duration));
    heroDescription.setText(video.description==null?"":video.description);
+   heroTitle.setContentDescription(video.title);
    heroAction.setVisibility(View.VISIBLE);
    heroAction.setOnClickListener(v->CinemaYouTube.playVideo(host,video.id,video.title,video.channel,currentQueue));
    heroPoster.setVisibility(View.VISIBLE);
