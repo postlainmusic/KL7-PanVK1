@@ -28,4 +28,19 @@ with tempfile.TemporaryDirectory(prefix="postlain-universal-") as tmp:
                     *map(str,SOURCES),*map(str,EXPERIENCE_SOURCES),str(TEST),str(EXPERIENCE_TEST)],cwd=ROOT,check=True)
     subprocess.run(["java","-cp",tmp,"com.postlain.platform.PlatformContractTest"],cwd=ROOT,check=True)
     subprocess.run(["java","-cp",tmp,"com.postlain.platform.ExperienceBridgeContractTest"],cwd=ROOT,check=True)
+# Compile Android mapping with a minimal test-only Context stub. The real APK
+# compilation is independently validated by POSTLAIN BUILD, not by this stub.
+adapter_sources=[
+    ROOT/"ci/platform/stubs/android/content/Context.java",
+    ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java",
+    ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java",
+    ROOT/"ci/platform/AndroidAdapterContractTest.java",
+]
+assert all(x.is_file() for x in adapter_sources)
+with tempfile.TemporaryDirectory(prefix="postlain-android-adapter-") as tmp:
+    subprocess.run(["javac","--release","17","-encoding","UTF-8","-d",tmp,
+                    *map(str,SOURCES),*map(str,adapter_sources)],check=True,cwd=ROOT)
+    subprocess.run(["java","-cp",tmp,
+                    "com.postlain.kl7gpusystem.corepro.AndroidAdapterContractTest"],check=True,cwd=ROOT)
+
 print("PURE JAVA17 CORE; NO ANDROID SDK: PASS")
