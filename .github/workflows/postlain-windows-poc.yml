@@ -1,0 +1,39 @@
+name: POSTLAIN WINDOWS PLATFORM POC
+on:
+  push:
+    branches: [postlain-console-v4]
+    paths:
+      - 'platform/core/**'
+      - 'platform/windows-poc/**'
+      - 'ci/build_windows_poc.ps1'
+      - '.github/workflows/postlain-windows-poc.yml'
+      - 'docs/platform/PHASE_03_STATUS.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: postlain-windows-poc-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows-x64-poc:
+    name: Build and launch Windows x64 POC
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile shared core and package Windows app image
+        shell: pwsh
+        run: ./ci/build_windows_poc.ps1
+      - name: Publish runnable POC and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: postlain-windows-poc-${{ github.sha }}
+          path: |
+            build/windows-poc/dist/POSTLAIN-Platform-POC/**
+            build/windows-poc/phase03-evidence.txt
+          if-no-files-found: error
+          retention-days: 14
