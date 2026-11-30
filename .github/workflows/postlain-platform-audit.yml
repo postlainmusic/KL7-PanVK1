@@ -30,3 +30,33 @@ jobs:
           name: POSTLAIN-GEN01-Audit
           path: ${{ runner.temp }}/platform-audit.json
           retention-days: 30
+  resolved_dependencies:
+    name: Collect actual Android Gradle dependency graph
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Resolve debug runtime dependencies without APK compilation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/postlain-deps"
+          gradle --no-daemon -p kl7-gpu-system-app :app:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/app-debug-runtime.txt"
+          gradle --no-daemon -p kl7-gpu-system-app :modules:cinema:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/cinema-debug-runtime.txt"
+          gradle --no-daemon -p kl7-gpu-system-app :modules:data:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/data-debug-runtime.txt"
+          grep -E 'androidx.media3|libvlc-all|androidx.room' "$RUNNER_TEMP/postlain-deps/"*.txt | head -35 || true
+      - name: Upload resolved dependency evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-GEN01-Gradle-Dependencies
+          path: ${{ runner.temp }}/postlain-deps/
+          retention-days: 30
