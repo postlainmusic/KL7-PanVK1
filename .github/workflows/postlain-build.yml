@@ -16,6 +16,11 @@ on:
       - '.github/workflows/postlain-build.yml'
       - '.github/workflows/release.yml'
       - 'ci/**'
+      - '!ci/platform/**'
+      - '!ci/verify_universal_platform.py'
+      - '!ci/verify_android_platform_bridge.py'
+      - '!ci/verify_cloud_platform_contracts.py'
+      - 'platform/core/**'
       - 'docs/ota/**'
     tags:
       - 'v*'
@@ -50,6 +55,7 @@ jobs:
       - name: Verify module architecture and Core PRO+ contracts
         run: |
           python3 ci/verify_core_proplus.py
+          python3 ci/verify_universal_platform.py
           python3 ci/lingua_validate.py --locale en
           python3 ci/lingua_validate.py --locale vi
           python3 ci/lingua_source_guard.py

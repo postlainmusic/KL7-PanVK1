@@ -79,10 +79,18 @@ public final class PlatformContractTest {
     ok(initial.bytes()[0]=='a');
     byte[] extracted=initial.bytes();extracted[0]=0;ok(initial.bytes()[0]=='a');
     ok(initial.sha256().length()==64);
+    InMemoryStateStore store=new InMemoryStateStore();
+    ok(store.load("prism")==null);
+    store.save(initial);
+    ok(store.load("prism").samePayload(initial));
     bad(()->new StateEnvelope("prism",1,new byte[StateEnvelope.MAX_BYTES+1]));
     StateMigrations migration=new StateMigrations("prism");
     migration.add(1,e->new StateEnvelope("prism",2,new byte[]{1,2}));
     ok(migration.migrate(initial,2).version()==2);
+    StateEnvelope next=migration.migrate(initial,2);
+    store.save(next);
+    bad(()->store.save(initial));
+    ok(store.load("prism").samePayload(next));
     bad(()->migration.migrate(initial,3));
     bad(()->migration.migrate(initial,0));
     bad(()->migration.add(1,e->e));

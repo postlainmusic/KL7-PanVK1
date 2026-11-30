@@ -8,6 +8,18 @@ on:
       - 'ci/verify_universal_platform.py'
       - '.github/workflows/postlain-universal-architecture.yml'
       - 'docs/platform/adr/**'
+      - 'kl7-gpu-system-app/settings.gradle.kts'
+      - 'kl7-gpu-system-app/modules/core/build.gradle.kts'
+      - 'kl7-gpu-system-app/modules/ui/build.gradle.kts'
+      - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java'
+      - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java'
+      - 'kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/experience/**'
+      - 'cloudflare/lingua/worker.mjs'
+      - 'services/continuum-worker/src/index.js'
+      - 'services/diagnostics-worker/src/index.js'
+      - 'services/youtube-worker/src/index.js'
+      - 'ci/verify_cloud_platform_contracts.py'
+      - 'ci/verify_android_platform_bridge.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,5 +39,19 @@ jobs:
           java-version: '17'
       - name: Compile and test universal contracts without Android SDK
         run: python3 ci/verify_universal_platform.py
+      - name: Verify Android host wiring and permission boundaries
+        run: python3 ci/verify_android_platform_bridge.py
       - name: Preserve existing architecture invariants
         run: python3 tools/platform_audit.py
+  cloud-contract:
+    name: Cloudflare offline protocol compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify service/version boundaries
+        run: python3 ci/verify_cloud_platform_contracts.py
+      - name: Run LINGUA signature-pack contract tests
+        run: node ci/test_lingua_worker.mjs
+      - name: Run Diagnostics gateway contract tests
+        run: node ci/test_diagnostics_worker.mjs
