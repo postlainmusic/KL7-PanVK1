@@ -440,7 +440,9 @@ final class CinemaWorkspace {
    HorizontalScrollView scroll=new HorizontalScrollView(host);
    scroll.setHorizontalScrollBarEnabled(false);
    scroll.setClipToPadding(false);scroll.setClipChildren(false);
-   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(256)));
+   int thumbnailHeight=Math.round(host.ux(301)*9f/16f);
+   int cardHeight=thumbnailHeight+host.uy(29+29)+host.ux(12)+host.uy(12);
+   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,cardHeight+host.uy(26)));
    LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.TOP);
    rail.setClipChildren(false);
    rail.setPadding(host.ux(12),host.uy(7),host.ux(42),host.uy(12));
@@ -449,7 +451,7 @@ final class CinemaWorkspace {
    for(CinemaYouTubeService.Video video:videos){
     if(count++>=24)break;
     LinearLayout card=videoCard(video,scroll,videos);
-    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(311),host.uy(243));
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(host.ux(311),cardHeight);
     p.rightMargin=host.ux(18);rail.addView(card,p);
    }
   }
@@ -643,7 +645,9 @@ final class CinemaWorkspace {
    HorizontalScrollView scroll=new HorizontalScrollView(host);
    scroll.setHorizontalScrollBarEnabled(false);
    scroll.setClipToPadding(false);scroll.setClipChildren(false);
-   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(255)));
+   int thumbnailHeight=Math.round(host.ux(294)*9f/16f);
+   int cardHeight=thumbnailHeight+host.uy(33+28)+host.ux(12)+host.uy(12);
+   lanes.addView(scroll,new LinearLayout.LayoutParams(-1,cardHeight+host.uy(28)));
    LinearLayout rail=new LinearLayout(host);
    rail.setPadding(host.ux(12),host.uy(8),host.ux(40),host.uy(12));
    scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
@@ -652,7 +656,7 @@ final class CinemaWorkspace {
     card.setOrientation(LinearLayout.VERTICAL);
     card.setPadding(host.ux(5),host.uy(5),host.ux(5),host.uy(5));
     card.setFocusable(true);card.setClickable(true);
-    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(host.ux(304),host.uy(236));
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(host.ux(304),cardHeight);
     cp.rightMargin=host.ux(18);rail.addView(card,cp);
     FrameLayout art=new FrameLayout(host);
     card.addView(art,new LinearLayout.LayoutParams(-1,Math.round(host.ux(294)*9f/16f)));
