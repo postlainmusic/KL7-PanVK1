@@ -18,7 +18,7 @@ def require(predicate, message):
 # GOAL 01: immersive, single-native browse layer, real discovery and correct art.
 require("host.ux(88)" in BROWSE and "host.ux(expanded?255:88)" in BROWSE,
         "Sidebar must be a compact, expandable focus rail")
-require("host.uy(275)" in BROWSE and "GradientDrawable.Orientation.LEFT_RIGHT" in BROWSE,
+require("host.uy(305)" in BROWSE and "GradientDrawable.Orientation.LEFT_RIGHT" in BROWSE,
         "Hero must use a wide cinematic artwork and legible gradient")
 require("Math.round(host.ux(301)*9f/16f)" in BROWSE,
         "YouTube video cards must have 16:9 thumbnail")
@@ -30,6 +30,24 @@ require("CinemaCatalog.read" in BROWSE,
         "Local cinema discovery must remain connected")
 require("host.L(" in BROWSE and "host.v3Glass(" in BROWSE,
         "Existing localization/theme adapters must remain connected")
+
+# TV browse regressions from real 1536x681 screenshots.
+require('"Account","Search","Home","Explore","Library","Local"' in BROWSE,
+        "Main rail must contain six high-level sections only")
+require('MAIN_ICONS' in BROWSE and 'DISCOVERY_FILTERS' in BROWSE,
+        "Discovery categories must be moved out of the main rail")
+require('choose("Explore")' in BROWSE and 'clearResults()' in BROWSE,
+        "Explore chips must re-render without stacked workspaces or focus loss")
+require('thumbnailHeight+host.uy(29+29)' in BROWSE and
+        'thumbnailHeight+host.uy(33+28)' in BROWSE,
+        "Card heights must include image, text and padding at actual screen scale")
+require('host.uy(82)' in BROWSE, "Content must clear global controller footer")
+require('cinema.section.explore' in BROWSE and 'cinema.section.library' in BROWSE,
+        "CINEMA top-level labels must be localized")
+require('GradientDrawable.Orientation.TL_BR' in BROWSE,
+        "Cinema and missing local thumbnail need an intentional backdrop")
+require('activeFilterChip.requestFocus()' in BROWSE,
+        "Selected filter must recover controller focus after re-render")
 
 # GOAL 02: no POSTLAIN player chrome over official YouTube UI.
 require("controls:1" in PLAYER, "YouTube must own its official controls")

@@ -219,5 +219,8 @@
   "graphics.stock_vulkan": "Stock Vulkan",
   "graphics.experimental": "Experimental driver test",
   "updates.download_verified": "Download verified builds",
-  "updates.verified_apk": "Use previously verified APK"
+  "updates.verified_apk": "Use previously verified APK",
+  "cinema.section.explore": "Explore",
+  "cinema.section.library": "Library",
+  "cinema.filter.all": "All"
 }
