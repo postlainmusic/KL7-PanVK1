@@ -13,11 +13,16 @@ This is the new platform roadmap, **not** the legacy CORE PRO+ Stage A `PHASE_01
 3. [Repository audit / Kiểm kê](REPOSITORY_AUDIT.md)
 4. [Dependency graph / Phụ thuộc module](DEPENDENCY_GRAPH.md)
 5. [Platform classification / Phân loại đa nền tảng](PLATFORM_DEPENDENCIES.md)
-6. [Android baseline / Mốc Android](ANDROID_BASELINE.md)
-7. [Cloudflare inventory / Dịch vụ cloud](CLOUDFLARE_INVENTORY.md)
-8. [Security & licensing / Bảo mật và bản quyền](SECURITY_LICENSE_AUDIT.md)
-9. [Migration strategy / Phương pháp chuyển đổi](MIGRATION_STRATEGY.md)
-10. [Phase 01 acceptance / Trạng thái nghiệm thu](PHASE_01_STATUS.md)
+6. [Resolved Gradle dependencies / Thư viện thực tế](RESOLVED_DEPENDENCIES.md)
+7. [Android baseline / Mốc Android](ANDROID_BASELINE.md)
+8. [Cloudflare inventory / Dịch vụ cloud](CLOUDFLARE_INVENTORY.md)
+9. [Cloudflare route audit / API cloud](CLOUDFLARE_API_AUDIT.md)
+10. [Security & licensing / Bảo mật và bản quyền](SECURITY_LICENSE_AUDIT.md)
+11. [Privacy & permissions / Quyền và dữ liệu](PRIVACY_PERMISSION_MATRIX.md)
+12. [Migration strategy / Phương pháp chuyển đổi](MIGRATION_STRATEGY.md)
+13. [Phase 01 acceptance / Trạng thái nghiệm thu](PHASE_01_STATUS.md)
+14. [Device acceptance / Test KL7](DEVICE_BASELINE_GUIDE.md)
+15. [Risk register / Theo dõi rủi ro](RISK_REGISTER.md)
 
 ## Repeatable audit / Kiểm thử lặp lại
 
