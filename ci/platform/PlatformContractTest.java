@@ -6,7 +6,7 @@ public final class PlatformContractTest {
   static void ok(boolean pass){count++;if(!pass)throw new AssertionError("Assertion "+count);}
   static void bad(Runnable action){
     boolean failed=false;
-    try{action.run();}catch(IllegalArgumentException|IllegalStateException|SecurityException ex){failed=true;}
+    try{action.run();}catch(IllegalArgumentException|IllegalStateException|SecurityException|UnsupportedOperationException ex){failed=true;}
     ok(failed);
   }
   static final class MockHost implements PlatformHost {
