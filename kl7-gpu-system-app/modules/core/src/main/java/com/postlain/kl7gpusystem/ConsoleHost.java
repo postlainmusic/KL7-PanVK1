@@ -1124,9 +1124,14 @@ public abstract class ConsoleHost extends Activity {
                 }
             }
             if(event.getRepeatCount()==0&&(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)){
-                String[] tabs={"HOME","CINEMA","LIBRARY","SYSTEM"};
-                int i=java.util.Arrays.asList(tabs).indexOf(tab);
-                cue(1);showTab(tabs[(i+(key==KeyEvent.KEYCODE_BUTTON_R1?1:3))%4]);return true;
+                if(corePro!=null){
+                    String next=corePro.navigateInput(
+                        com.postlain.kl7gpusystem.corepro.CoreProInputContract.Source.CONTROLLER,
+                        key==KeyEvent.KEYCODE_BUTTON_R1
+                            ? com.postlain.kl7gpusystem.corepro.CoreProInputContract.Action.NEXT_SECTION
+                            : com.postlain.kl7gpusystem.corepro.CoreProInputContract.Action.PREVIOUS_SECTION);
+                    cue(1);showTab(next);return true;
+                }
             }
         }
         return super.dispatchKeyEvent(event);

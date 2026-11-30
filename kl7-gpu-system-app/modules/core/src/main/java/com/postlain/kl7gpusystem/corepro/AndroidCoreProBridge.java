@@ -54,6 +54,12 @@ public final class AndroidCoreProBridge {
     public CoreProSupervisor.State state() { return CoreProSupervisor.State.valueOf(runtime.state().name()); }
     public String lastConsoleTab() { return runtime.session().consoleTab().name(); }
     public void recordView(String view) { runtime.enterView(CoreProSessionState.safeView(view)); }
+    public String navigateInput(CoreProInputContract.Source source, CoreProInputContract.Action action) {
+        CoreProSessionState.View next = CoreProExperienceNavigator.reduce(runtime.session().consoleTab(),
+                new CoreProInputContract.Command(source, action, true));
+        runtime.enterView(next);
+        return next.name();
+    }
     public CoreProResourcePolicy.Budget resourceBudget() { return runtime.resourceBudget(); }
     public void recordFrame(long durationNanos) { runtime.recordFrame(durationNanos); }
     public CoreProFrameTimeline.Snapshot frameStatistics() { return runtime.frameStatistics(); }
