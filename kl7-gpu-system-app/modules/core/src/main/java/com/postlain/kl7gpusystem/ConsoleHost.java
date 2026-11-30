@@ -710,7 +710,14 @@ public abstract class ConsoleHost extends Activity {
         float factor=Math.min(getResources().getDisplayMetrics().widthPixels/1920f,
             getResources().getDisplayMetrics().heightPixels/1080f);
         v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(1,designSize*factor));
-        v.setTypeface(Typeface.create(medium?prism.snapshot().mediumFontFamily:prism.snapshot().lightFontFamily,Typeface.NORMAL));
+        boolean rtl=lingua!=null&&lingua.runtime().isRtl();
+        // System font fallback handles complex scripts; do not force a Latin-only theme face.
+        String themed=medium?prism.snapshot().mediumFontFamily:prism.snapshot().lightFontFamily;
+        v.setTypeface(Typeface.create(rtl?"sans-serif":themed,Typeface.NORMAL));
+        v.setTextLocale(java.util.Locale.forLanguageTag(linguaLocaleTag()));
+        v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        v.setLayoutDirection(rtl?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
+        v.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY);
         v.setSingleLine(true);v.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return v;
     }
