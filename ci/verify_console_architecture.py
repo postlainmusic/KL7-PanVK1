@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import re
+import subprocess
+import sys
 r=Path("kl7-gpu-system-app")
 a=(r/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
 h=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert "public final class MainActivity extends ConsoleHost" in a
 assert "public abstract class ConsoleHost extends Activity" in h
 assert "shell.addView(mainBackground" in h
-assert 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' in h
+assert "DesignContract.sections()" in h
 android_bridge=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
 windows=(Path("platform/windows-poc/src/main/java/com/postlain/windows/WindowsPoc.java")).read_text()
 navigator=Path("platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProExperienceNavigator.java").read_text()
 assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_bridge
 assert "CoreProExperienceNavigator.reduce" in windows
 assert all(x in navigator for x in ("NEXT_SECTION","PREVIOUS_SECTION","BACK"))
-for behavior in ('"control TAB"', '"control shift TAB"', '"ESCAPE"', 'window.getWidth() < 820',
+for behavior in ('"control TAB"', '"control shift TAB"', '"ESCAPE"', 'masthead.add(nav, BorderLayout.CENTER)',
                  'new GridLayout(1, 4', 'requestFocusInWindow()', 'setAccessibleName'):
     assert behavior in windows, ("Windows responsive/focus input", behavior)
 assert "KEYCODE_BUTTON_L1" in h and "KEYCODE_BUTTON_R1" in h
@@ -45,8 +47,9 @@ home_screen=(home_dir/"HomeScreen.java").read_text()
 assert "HomeCardRenderer.build" in home_screen
 assert "HomeMotionEngine.transition" in home_screen
 assert "HomeArtworkCache.decode" in home_screen
-assert 'new String[]{"HOME","CINEMA","LIBRARY","SYSTEM"}' in h
+assert "DesignContract.sections()" in h
 
+subprocess.run([sys.executable, "ci/verify_ui_sync.py"], check=True)
 print("POSTLAIN MODULE BOUNDARIES: PASS")
 
 # Native non-modal Home Game Hub and separate options drawer.
