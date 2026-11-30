@@ -121,7 +121,7 @@ final class SystemScreen {
         }else if("Appearance".equals(category)){
             host.v3Option(right,host.L("appearance.scale"),Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",host.L("desc.interface"),host::showScaleChoices);
             host.v3Toggle(right,host.L("appearance.motion"),host.L("desc.background"),"background_motion",true);
-            host.v3Option(right,host.L("appearance.artwork"),"SMOOTH",host.L("desc.artwork"),()->host.showInfo("ARTWORK","Artwork crossfade is enabled."));
+            host.v3Option(right,host.L("appearance.artwork"),host.L("state.smooth"),host.L("desc.artwork"),()->host.showInfo(host.L("appearance.artwork"),host.L("appearance.artwork_enabled")));
             host.v3Toggle(right,host.L("appearance.reduce"),host.L("desc.reduce"),"reduce_motion",false);
         }else if("Audio".equals(category)){
             host.v3Toggle(right,host.L("audio.startup"),host.L("desc.startup"),"startup_sound",true);
@@ -135,35 +135,35 @@ final class SystemScreen {
             host.v3Option(right,host.L("games.folders"),host.L("status.manage"),host.L("desc.folder"),()->host.openSystemSection("MEDIA SOURCES"));
         }else if("Storage & updates".equals(category)){
             host.v3Option(right,host.L("updates.version"),PostlainUpdater.version(host),
-                "Build "+PostlainUpdater.code(host)+" · Development",()->
+                host.L("updates.build")+" "+PostlainUpdater.code(host)+" · "+host.L("updates.development"),()->
                     host.showInfo("POSTLAIN VERSION",PostlainUpdater.version(host)+" · build "+PostlainUpdater.code(host)));
-            host.v3Option(right,host.L("updates.storage"),PostlainStorage.ready(host)?"CONNECTED":"SET UP",
+            host.v3Option(right,host.L("updates.storage"),PostlainStorage.ready(host)?host.L("state.connected"):host.L("status.setup"),
                 PostlainStorage.status(host),()->PostlainStorage.request(host));
-            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?"ON":"OFF",
-                "Runs automatically in launcher tabs, pauses games and video",()->{
+            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
+                host.L("updates.auto_description"),()->{
                     PostlainUpdater.toggle(host);host.v3SystemRight(right,category);
                 });
             host.v3Option(right,host.L("updates.status"),PostlainUpdater.state(host),host.L("desc.updater"),
                 ()->host.showInfo("AUTO UPDATE",PostlainUpdater.state(host)));
             host.v3Option(right,host.L("updates.firmware"), "GEN "+host.firmware.generation(),
-                "A/B signed configuration: "+host.firmware.state(),()->host.showInfo("FIRMWARE","Generation "+host.firmware.generation()+" · "+host.firmware.state()));
-            host.v3Option(right,host.L("updates.check"),host.L("status.check"),"Query Cloudflare and GitHub release",()->PostlainUpdater.check(host,true));
-            host.v3Option(right,host.L("updates.retry"),host.L("status.retry"),"Retry verified APK after failed installation",()->PostlainUpdater.retry(host));
+                host.L("updates.signed_configuration")+": "+host.firmware.state(),()->host.showInfo("FIRMWARE","Generation "+host.firmware.generation()+" · "+host.firmware.state()));
+            host.v3Option(right,host.L("updates.check"),host.L("status.check"),host.L("updates.query_sources"),()->PostlainUpdater.check(host,true));
+            host.v3Option(right,host.L("updates.retry"),host.L("status.retry"),host.L("updates.retry_description"),()->PostlainUpdater.retry(host));
         }else if("Diagnostics".equals(category)){
             host.v3Option(right,host.L("diag.cap"),host.L("status.inspect"),
                 host.L("desc.diag"),()->
                     host.openSystemSection("CORE PRO+"));
-            host.v3Option(right,host.L("diag.remote"),host.diagnostics.enabled()?"ON":"OFF",
+            host.v3Option(right,host.L("diag.remote"),host.diagnostics.enabled()?host.L("status.on"):host.L("status.off"),
                 host.L("desc.remote"),()->{
                     host.diagnostics.setEnabled(!host.diagnostics.enabled());
                     host.v3SystemRight(right,category);
                 });
             host.v3Option(right,host.L("diag.connection"),host.diagnostics.status(),
-                "Gateway check status and last confirmed response",()->host.showInfo("DIAGNOSTICS",host.diagnostics.detailStatus()));
+                host.L("diag.gateway_description"),()->host.showInfo("DIAGNOSTICS",host.diagnostics.detailStatus()));
             host.v3Option(right,host.L("diag.upload"),host.L("status.upload"),
                 host.L("desc.report"),()->{
                     host.diagnostics.manualReport();
-                    host.showInfo("DIAGNOSTICS","Report queued for the Cloudflare gateway.");
+                    host.showInfo("DIAGNOSTICS",host.L("diag.report_queued"));
                 });
             host.v3Option(right,host.L("diag.pair"),host.L("status.view"),
                 host.L("desc.pair"),()->host.showInfo("DEVICE ID",host.diagnostics.deviceId()));
@@ -175,17 +175,17 @@ final class SystemScreen {
             host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),()->host.startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
             host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),()->host.openSystemSection("DISPLAY"));
         }else {
-            host.v3Option(right,host.L("graphics.benchmark"),"STOCK VULKAN","Device graphics testing",()->host.benchmark(false));
-            host.v3Option(right,host.L("graphics.panvk"),"EXPERIMENTAL","Attempt driver diagnostic, not guaranteed game support",()->host.benchmark(true));
+            host.v3Option(right,host.L("graphics.benchmark"),"STOCK VULKAN",host.L("graphics.testing"),()->host.benchmark(false));
+            host.v3Option(right,host.L("graphics.panvk"),host.L("state.experimental"),host.L("graphics.experimental_description"),()->host.benchmark(true));
             host.v3Option(right,host.L("graphics.frames"),host.L("status.view"),host.L("desc.frame"),host::showTimings);
-            host.v3Option(right,host.L("graphics.report"),"DETAILS",host.L("desc.gpu"),()->host.openSystemSection("GRAPHICS & ENGINE"));
+            host.v3Option(right,host.L("graphics.report"),host.L("status.details"),host.L("desc.gpu"),()->host.openSystemSection("GRAPHICS & ENGINE"));
         }
     
     }
 
     static void showTimings(ConsoleHost host) {
         int count=Math.min(host.frameCount,host.frames.length);
-        if(count==0){host.showInfo("Performance","No frames captured yet");return;}
+        if(count==0){host.showInfo("Performance",host.L("graphics.no_frames"));return;}
         long[] sorted=Arrays.copyOf(host.frames,count);
         Arrays.sort(sorted);
         host.showInfo("Performance",String.format(Locale.ROOT,
@@ -215,28 +215,28 @@ final class SystemScreen {
         LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(body);
         if("PERSONALIZATION".equals(host.systemSection)){
-            host.settingRow(body,"INTERFACE SIZE","Choose a scale that fits the display",()->host.showScaleChoices());
-            host.settingRow(body,"GAME ARTWORK","Assign title artwork from HOME",()->{host.systemSection="";host.showTab("HOME");});
+            host.settingRow(body,host.L("appearance.scale"),host.L("appearance.scale_description"),()->host.showScaleChoices());
+            host.settingRow(body,host.L("games.artwork"),host.L("games.artwork_description"),()->{host.systemSection="";host.showTab("HOME");});
         }else if("PERMISSIONS".equals(host.systemSection)){
             TextView explanation=host.text(
                 "Permissions are managed by Android. POSTLAIN will only request a permission when you select it. "+
                 "These controls cannot bypass OS restrictions.",12,host.MUTED,false);
             explanation.setPadding(0,host.dp(10),0,host.dp(16));
             body.addView(explanation,new LinearLayout.LayoutParams(-1,-2));
-            host.settingRow(body,"DEFAULT HOME",
+            host.settingRow(body,host.L("device.home"),
                 host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.HOME_ROLE)+
                 " · Needed only to return to POSTLAIN via Home",host::requestCoreHomeRole);
-            host.settingRow(body,"NOTIFICATIONS",
+            host.settingRow(body,host.L("device.notifications"),
                 host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.NOTIFICATION_PERMISSION)+
                 " · Update and recovery notices",host::requestCoreNotifications);
-            host.settingRow(body,"APK INSTALL REQUEST",
+            host.settingRow(body,host.L("device.apk_permission"),
                 host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.PACKAGE_INSTALL_REQUEST)+
                 " · Android still controls every installation",()->
                     host.showInfo("INSTALL PERMISSION","This setting does not grant silent APK installation."));
-            host.settingRow(body,"USAGE ACCESS",
+            host.settingRow(body,host.L("device.usage_access"),
                 host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.USAGE_ACCESS)+
                 " · Not requested in this build",()->
-                    host.showInfo("USAGE ACCESS","POSTLAIN does not currently declare usage statistics access. No permission is requested."));
+                    host.showInfo(host.L("device.usage_access"),"POSTLAIN does not currently declare usage statistics access. No permission is requested."));
         }else if("CORE PRO+".equals(host.systemSection)){
             TextView report=host.text(host.coreDiagnosticReport(),11,host.MUTED,false);
             report.setTextIsSelectable(true);
@@ -247,16 +247,16 @@ final class SystemScreen {
         }else if("DISPLAY".equals(host.systemSection)){
             TextView note=host.text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(host),11,host.MUTED,false);
             note.setPadding(0,host.dp(8),0,host.dp(18));body.addView(note);
-            host.settingRow(body,"INTERFACE SCALE","Current: "+Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",host::showScaleChoices);
-            host.settingRow(body,"FULLSCREEN","Immersive fullscreen is active for the console",()->host.showInfo("FULLSCREEN","Android immersive fullscreen is already enabled for KL7 Console."));
+            host.settingRow(body,host.L("appearance.scale"),"Current: "+Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",host::showScaleChoices);
+            host.settingRow(body,host.L("appearance.fullscreen"),host.L("appearance.fullscreen_description"),()->host.showInfo(host.L("appearance.fullscreen"),"Android immersive fullscreen is already enabled for KL7 Console."));
         }else if("AUDIO".equals(host.systemSection)){
             boolean ui=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getBoolean("ui_sound",true);
-            host.settingRow(body,"Navigation sounds",ui?"On":"Off",()->{
+            host.settingRow(body,host.L("audio.navigation"),ui?"On":"Off",()->{
                 host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putBoolean("ui_sound",!ui).apply();
                 host.showTab("SYSTEM");
             });
             boolean enabled=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getBoolean("startup_sound",true);
-            host.settingRow(body,"STARTUP SOUND",enabled?"ON  •  plays during the welcome sequence":"OFF  •  welcome sequence is silent",()->{
+            host.settingRow(body,host.L("audio.startup"),enabled?"ON  •  plays during the welcome sequence":"OFF  •  welcome sequence is silent",()->{
                 host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply();
                 host.systemSection="AUDIO";host.showTab("SYSTEM");
             });
@@ -265,32 +265,32 @@ final class SystemScreen {
             if(ids.length==0){TextView empty=host.text("No external controller detected. Connect a Bluetooth or USB controller and return here.",12,host.MUTED,false);empty.setPadding(0,host.dp(12),0,host.dp(16));body.addView(empty);}
             for(int id:ids){android.view.InputDevice device=android.view.InputDevice.getDevice(id);if(device!=null){
                 int sources=device.getSources();
-                String type=(sources&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0?"GAME CONTROLLER":"INPUT DEVICE";
+                String type=(sources&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0?host.L("controller.gamepad"):host.L("controller.input_device");
                 host.settingRow(body,device.getName(),type+"  •  "+device.getDescriptor(),()->host.showInfo(device.getName(),"Input sources: "+device.getSources()+"\nKeyboard type: "+device.getKeyboardType()));
             }}
-            host.settingRow(body,"BUTTON MAP","D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",()->host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys."));
+            host.settingRow(body,host.L("controller.mapping"),"D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",()->host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys."));
         }else if("ANDROID GAMES".equals(host.systemSection)){
-            host.settingRow(body,"MANAGE LIBRARY",host.selectedPackages.size()+" selected apps",host::showAndroidAppPicker);
+            host.settingRow(body,host.L("games.installed"),host.selectedPackages.size()+" selected apps",host::showAndroidAppPicker);
         }else if("MEDIA SOURCES".equals(host.systemSection)){
-            host.settingRow(body,"MANAGE FOLDERS",host.getMediaSources().size()+" authorized folders",host::showMediaSources);
-            host.settingRow(body,"ADD VIDEO FOLDER","Grant access to a folder using Android's picker",host::openMediaFolderPicker);
+            host.settingRow(body,host.L("games.folders"),host.getMediaSources().size()+" authorized folders",host::showMediaSources);
+            host.settingRow(body,host.L("cinema.add_folder"),"Grant access to a folder using Android's picker",host::openMediaFolderPicker);
         }else if("GAME BOOSTER".equals(host.systemSection)){
             TextView note=host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12,host.MUTED,false);
             note.setPadding(0,host.dp(10),0,host.dp(16));body.addView(note);
-            host.settingRow(body,"LAUNCHER MODE","Immersive console shell is active",()->host.showInfo("LAUNCHER MODE","KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground."));
+            host.settingRow(body,host.L("device.launcher_mode"),"Immersive console shell is active",()->host.showInfo(host.L("device.launcher_mode"),"KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground."));
         }else if("GRAPHICS & ENGINE".equals(host.systemSection)){
-            host.settingRow(body,"3D Benchmark","Stock Vulkan",()->host.benchmark(false));
-            host.settingRow(body,"Private PanVK","Experimental driver test",()->host.benchmark(true));
+            host.settingRow(body,host.L("graphics.benchmark"),host.L("graphics.stock_vulkan"),()->host.benchmark(false));
+            host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),()->host.benchmark(true));
             TextView report=host.text(host.nativeSystemReport(),10,Color.rgb(190,205,223),false);
             report.setGravity(Gravity.TOP|Gravity.LEFT);report.setTextIsSelectable(true);
             report.setPadding(host.dp(14),host.dp(14),host.dp(14),host.dp(14));
             report.setBackground(host.shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5));body.addView(report,new LinearLayout.LayoutParams(-1,-2));
         }else if("STORAGE & UPDATES".equals(host.systemSection)){
-            host.settingRow(body,"VERSION",PostlainUpdater.version(host)+" · Build "+PostlainUpdater.code(host),()->{});
-            host.settingRow(body,"STORAGE",PostlainStorage.status(host),()->PostlainStorage.request(host));
+            host.settingRow(body,host.L("updates.version"),PostlainUpdater.version(host)+" · Build "+PostlainUpdater.code(host),()->{});
+            host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),()->PostlainStorage.request(host));
             host.settingRow(body,"AUTO UPDATE",PostlainUpdater.enabled(host)?"Enabled":"Disabled",()->{PostlainUpdater.toggle(host);host.showTab("SYSTEM");});
-            host.settingRow(body,"CHECK UPDATES","Download verified builds",()->PostlainUpdater.check(host,true));
-            host.settingRow(body,"RETRY INSTALL","Use previously verified APK",()->PostlainUpdater.retry(host));
+            host.settingRow(body,host.L("updates.check"),host.L("updates.download_verified"),()->PostlainUpdater.check(host,true));
+            host.settingRow(body,host.L("updates.retry"),host.L("updates.verified_apk"),()->PostlainUpdater.retry(host));
         }else if("ABOUT POSTLAIN".equals(host.systemSection)){
             TextView about=host.text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,host.TEXT,false);
             about.setPadding(0,host.dp(14),0,host.dp(14));body.addView(about);
