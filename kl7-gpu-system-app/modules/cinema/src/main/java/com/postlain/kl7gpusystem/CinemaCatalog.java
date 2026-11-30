@@ -95,8 +95,20 @@ final class CinemaCatalog {
     int rotation=(int)number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
     if(rotation==90||rotation==270){int w=width;width=height;height=w;}
     if(bitmap==null){
-     Bitmap frame=retriever.getFrameAtTime(Math.min(1000000L,Math.max(0,duration*300L)),MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-     if(frame!=null){bitmap=scale(frame);if(frame!=bitmap)frame.recycle();}
+     // Some MKV/HEVC files have no decodable keyframe near the 1s mark.
+     // Probe a small, bounded set of timestamps before falling back to the
+     // platform thumbnail provider. Never report success for a null frame.
+     long[] positions={0L,Math.min(2000000L,Math.max(0,duration*500L)),
+       Math.min(5000000L,Math.max(0,duration*1000L))};
+     for(long timeUs:positions){
+      try{
+       Bitmap frame=retriever.getFrameAtTime(timeUs,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+       if(frame==null)continue;
+       bitmap=scale(frame);
+       if(frame!=bitmap)frame.recycle();
+       break;
+      }catch(RuntimeException ignored){}
+     }
     }
    }catch(Exception ignored){}finally{try{retriever.release();}catch(Exception ignored){}}
    if(bitmap==null)try{bitmap=host.getContentResolver().loadThumbnail(uri,new Size(720,405),null);}catch(Exception ignored){}
