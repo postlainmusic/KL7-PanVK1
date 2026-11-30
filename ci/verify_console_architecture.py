@@ -163,7 +163,7 @@ assert "void cinemaPlaybackChrome(boolean visible)" in h
 assert "boolean cinemaBrowseInput(int key)" in h
 assert "void cinemaShellContext(String context)" in h
 assert "PROMPT_YOUTUBE" in h and "PROMPT_PLAYBACK" in h
-assert "setBackgroundColor(Color.TRANSPARENT)" in workspace
+assert "GradientDrawable.Orientation.TL_BR" in workspace
 assert "new WebView(" not in workspace
 assert "m.youtube.com" not in workspace and "m.youtube.com" not in youtube
 assert "API SETTINGS" not in workspace and "API SETTINGS" not in youtube
@@ -173,7 +173,10 @@ assert "playVideo(ConsoleHost host,String id,String title,String channel" in you
 assert "new HorizontalScrollView(host)" in workspace
 assert "HorizontalScrollView(host)" in workspace
 assert 'host.L("cinema.continue_watching")' in workspace and 'host.L("cinema.local_library")' in workspace
-assert '"Account","Search","Home","Trending","Music","Gaming","Live","Chill","Shorts","History","Local"' in workspace
+assert '"Account","Search","Home","Explore","Library","Local"' in workspace
+assert 'DISCOVERY_FILTERS' in workspace and 'addDiscoveryFilters()' in workspace
+assert 'thumbnailHeight+host.uy(29+29)' in workspace
+assert 'thumbnailHeight+host.uy(33+28)' in workspace
 assert "void search()" in workspace and "void submitSearch()" in workspace
 assert "searchInput.addTextChangedListener" in workspace
 # Local media keeps native chrome; YouTube must keep its official controls unobstructed.
