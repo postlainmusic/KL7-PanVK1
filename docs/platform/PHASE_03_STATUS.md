@@ -1,7 +1,7 @@
 # POSTLAIN PLATFORM · GEN01 PHASE 03 · TECHNOLOGY VALIDATION
 
-**Status: Windows x64 proof built and smoke-launched in CI. The user confirmed the window opens on Windows x64. Clean exit and comparative benchmarks remain open.**  
-**Trạng thái: Windows x64 POC đã build và chạy smoke test trên CI. Người dùng đã xác nhận mở được cửa sổ trên Windows x64. Còn bước kiểm tra thoát ứng dụng và benchmark so sánh.**
+**Status: Windows x64 proof built and smoke-launched in CI. The user confirmed that the window opens, closes and reopens on Windows x64. Automated process-exit verification and comparative benchmarks remain open.**  
+**Trạng thái: Windows x64 POC đã build và chạy smoke test trên CI. Người dùng đã xác nhận cửa sổ mở, đóng và mở lại bình thường trên Windows x64. Còn xác minh tiến trình thoát bằng CI và benchmark so sánh.**
 
 ## Goal / Mục tiêu
 
@@ -31,7 +31,7 @@ The run compiled the shared core, built the Windows app image, launched the pack
 
 ## User desktop evidence / Bằng chứng trên máy người dùng
 
-The user supplied a screenshot of the open POC window on Windows x64. It shows `desktop.windows.amd64`, runtime `FOREGROUND`, contract schema `1`, desktop UI capability `AVAILABLE`, JDK `17.0.21.1` and core initialization of `13 ms` for that launch. Clean process exit remains unverified.
+The user supplied a screenshot of the open POC window on Windows x64. It shows `desktop.windows.amd64`, runtime `FOREGROUND`, contract schema `1`, desktop UI capability `AVAILABLE`, JDK `17.0.21.1` and core initialization of `13 ms` for that launch. The user also confirmed that the window closes and reopens normally. Process termination after closing the window remains to be verified in CI.
 
 ## Technology screening / Sàng lọc công nghệ
 
@@ -55,7 +55,7 @@ References: [Kotlin Multiplatform shared code](https://kotlinlang.org/docs/multi
 | P03-03 App-image size and launcher cold-start recorded | PASS (single sample) | Workflow log and artifact |
 | P03-04 Java/Kotlin Multiplatform/Rust performance comparison | OPEN | Requires feature-equivalent workloads; unlike microbenchmarks would be misleading |
 | P03-05 Desktop UI comparison on representative screens | OPEN | Current Swing window is a packaging proof only |
-| P03-06 Human review on a Windows x64 desktop | PARTIAL | Screenshot confirms the window opens. Verify that closing it exits the process cleanly. |
+| P03-06 Human review on a Windows x64 desktop | PASS (user observed) | Window opens, closes and reopens normally. Process termination after close remains open for CI. |
 
 Phase 03 remains **in progress** until the comparative benchmarks and the Windows clean-exit check are complete. This checkpoint does not satisfy GEN01 30% or inherited device, signing, licensing and global milestone gates.
 
