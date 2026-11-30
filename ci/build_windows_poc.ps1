@@ -24,6 +24,12 @@ $jpackageArgs = @('--type', 'app-image', '--dest', $dist, '--name', 'POSTLAIN-Pl
 if ($LASTEXITCODE -ne 0) { throw 'jpackage app-image creation failed.' }
 $exe = Join-Path $dist 'POSTLAIN-Platform-POC/POSTLAIN-Platform-POC.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw 'Packaged Windows launcher was not created.' }
+$native = Join-Path $buildRoot 'xinput'
+& cmake -S (Join-Path $repo 'platform/windows-poc/native') -B $native -A x64
+if ($LASTEXITCODE) { throw 'Controller bridge configuration failed' }
+& cmake --build $native --config Release
+if ($LASTEXITCODE) { throw 'Controller bridge compilation failed' }
+Copy-Item -LiteralPath (Join-Path $native 'Release/postlain_input.dll') -Destination (Join-Path (Split-Path $exe) 'app')
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru -Wait
 $timer.Stop()

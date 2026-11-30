@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(postlain_input LANGUAGES C)
+find_package(JNI REQUIRED)
+add_library(postlain_input SHARED controller.c)
+target_include_directories(postlain_input PRIVATE ${JNI_INCLUDE_DIRS})
+target_link_libraries(postlain_input PRIVATE xinput9_1_0)

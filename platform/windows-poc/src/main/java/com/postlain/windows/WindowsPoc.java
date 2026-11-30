@@ -99,6 +99,7 @@ public final class WindowsPoc {
                 || PlatformVersion.CONTRACT_SCHEMA != 1) {
             throw new IllegalStateException("Windows host smoke check failed");
         }
+        WindowsController.buttons(); // Load the packaged JNI bridge even on runners without a controller.
         UniversalRuntime.State initialState = runtime.state();
         Path sandbox = Files.createTempDirectory("postlain-experience-");
         Path file = sandbox.resolve("experience.cfg");
@@ -322,6 +323,7 @@ public final class WindowsPoc {
             @Override public void windowClosed(WindowEvent event) { runtime.stop(); }
         });
         updateLabels.run();
+        WindowsController.attach(window, next, previous, back);
         window.setVisible(true);
         showSection(runtime, active, pages, navButtons, theme, CoreProSessionState.View.HOME);
     }
