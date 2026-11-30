@@ -131,8 +131,11 @@ public final class WindowsPoc {
                 throw new IllegalStateException("Offline settings did not survive reloading");
             }
         } finally {
-            Files.deleteIfExists(file);
-            Files.deleteIfExists(sandbox);
+            try (java.util.stream.Stream<Path> fixture = Files.walk(sandbox)) {
+                for (Path item : fixture.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(item);
+                }
+            }
         }
         runtime.foreground();
         runtime.enterView(CoreProSessionState.View.SYSTEM);
