@@ -80,6 +80,28 @@ public final class WindowsPoc {
             return;
         }
 
+        if (args.length == 2 && "--window-check".equals(args[0])) {
+            Path report = Path.of(args[1]);
+            SwingUtilities.invokeAndWait(() -> {
+                showWindow(runtime, lingua, new WindowsExperienceStore(report.resolveSibling("fixture.cfg")),
+                        ExperiencePreferences.load(null, "vi"));
+                JFrame frame = java.util.Arrays.stream(java.awt.Window.getWindows())
+                        .filter(x -> x instanceof JFrame && x.isShowing()).map(x -> (JFrame)x)
+                        .findFirst().orElseThrow();
+                try {
+                    frame.getRootPane().getActionMap().get("postlain-next").actionPerformed(null);
+                    if (runtime.session().consoleTab() != CoreProSessionState.View.CINEMA)
+                        throw new IllegalStateException("Section action did not navigate");
+                    java.awt.image.BufferedImage snapshot = new java.awt.image.BufferedImage(
+                            frame.getWidth(), frame.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    java.awt.Graphics2D graphics = snapshot.createGraphics();
+                    try { frame.printAll(graphics); } finally { graphics.dispose(); }
+                    javax.imageio.ImageIO.write(snapshot, "png", report.toFile());
+                } catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+                finally { frame.dispose(); }
+            });
+            return;
+        }
         WindowsExperienceStore store = WindowsExperienceStore.forCurrentUser();
         ExperiencePreferences saved;
         try {

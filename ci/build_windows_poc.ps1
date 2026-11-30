@@ -46,3 +46,11 @@ Write-Host $smoke
 Write-Host "launcher_cold_start_ms=$($timer.ElapsedMilliseconds)"
 Write-Host "app_image_bytes=$bytes"
 Write-Host "windows_exe=$exe"
+
+$screen = Join-Path $buildRoot 'window-check.png'
+$windowCheck = Start-Process -FilePath $exe -ArgumentList @('--window-check', ('"' + $screen + '"')) -PassThru
+if (-not $windowCheck.WaitForExit(30000)) {
+  $windowCheck.Kill()
+  throw 'Closing the preview window did not stop the process in 30 seconds'
+}
+if ($windowCheck.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $screen)) { throw 'Window render or navigation failed' }
