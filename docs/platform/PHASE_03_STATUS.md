@@ -1,19 +1,33 @@
 # POSTLAIN PLATFORM · GEN01 PHASE 03 · TECHNOLOGY VALIDATION
 
-**Status: IMPLEMENTATION STARTED. Windows x64 acceptance awaits GitHub Actions and real-user smoke review.**  
-**Trạng thái: ĐÃ BẮT ĐẦU TRIỂN KHAI. Chờ GitHub Actions và nghiệm thu chạy thực tế trên Windows x64.**
+**Status: Windows x64 proof built and smoke-launched in CI. Comparative benchmarks and human desktop review remain open.**  
+**Trạng thái: Windows x64 POC đã build và chạy smoke test trên CI. Benchmark so sánh và nghiệm thu trực tiếp còn mở.**
 
 ## Goal / Mục tiêu
 
-Build the smallest useful Windows x64 desktop proof from the existing JDK 17 Universal Core, measure packaged startup and app-image size, and record technology tradeoffs without claiming a production launcher or game compatibility.
+Build the smallest useful Windows x64 desktop proof from the existing JDK 17 Universal Core, measure its packaging and startup, and record technology tradeoffs without claiming a production launcher or game compatibility.
 
 ## Implemented slice / Phần đã triển khai
 
 - `platform/windows-poc` provides a minimal Swing window and a read-only `WindowsPlatformHost`.
 - The POC compiles the exact `platform/core` Java sources with JDK 17; it does not copy or fork the core.
-- `ci/build_windows_poc.ps1` packages a self-contained app image with JDK `jpackage`, starts the packaged `.exe`, and writes smoke and size evidence.
+- `ci/build_windows_poc.ps1` packages an app image with JDK `jpackage`, starts the packaged `.exe`, and writes smoke and size evidence.
 - `.github/workflows/postlain-windows-poc.yml` runs on a Windows 2022 x64 runner and retains the runnable app image plus evidence for 14 days.
-- No Android files, Cloudflare Workers, secrets, release tags or production services are changed.
+- No Android files, Cloudflare Workers, secrets, release tags or production services were changed.
+
+## Verified CI evidence / Bằng chứng CI
+
+[Windows POC run 46354006078](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46354006078): **SUCCESS**, code commit `2a75db17a9600cd3a1e3b54619c9ed149aadc7ea`.
+
+| Measurement | CI result | Boundary |
+| --- | ---: | --- |
+| Windows host detected | `windows` / `desktop.windows.amd64` | Hosted Windows Server 2022 x64 |
+| Runtime initialization | 40 ms | One smoke invocation, not a comparative benchmark |
+| Packaged launcher cold start | 207 ms | One GitHub-hosted runner sample; environment-specific |
+| JDK app-image size | 135,427,120 bytes (about 129 MiB) | Uncompressed app image |
+| Downloadable artifact | 49,621,431 bytes (about 47 MiB) | Compressed artifact, expires 2026-12-14 |
+
+The run compiled the shared core, built the Windows app image, launched the packaged EXE, verified the runtime state and uploaded the artifact. A GUI window was not manually inspected by a person.
 
 ## Technology screening / Sàng lọc công nghệ
 
@@ -32,9 +46,9 @@ References: [Kotlin Multiplatform shared code](https://kotlinlang.org/docs/multi
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| P03-01 Existing core compiles into a Windows host | Implemented; CI pending | Windows workflow |
-| P03-02 Runnable x64 Windows EXE reports the real Windows host | Implemented; CI pending | Packaged EXE smoke report |
-| P03-03 App-image size and launcher cold-start recorded | Implemented; CI pending | `phase03-evidence.txt` artifact |
+| P03-01 Existing core compiles into a Windows host | PASS | Windows workflow run above |
+| P03-02 Runnable x64 Windows EXE reports the Windows host | PASS (CI smoke) | Packaged EXE smoke report |
+| P03-03 App-image size and launcher cold-start recorded | PASS (single sample) | Workflow log and artifact |
 | P03-04 Java/Kotlin Multiplatform/Rust performance comparison | OPEN | Requires feature-equivalent workloads; unlike microbenchmarks would be misleading |
 | P03-05 Desktop UI comparison on representative screens | OPEN | Current Swing window is a packaging proof only |
 | P03-06 Human review on a Windows x64 desktop | OPEN | Download CI artifact and confirm it opens and closes cleanly |
