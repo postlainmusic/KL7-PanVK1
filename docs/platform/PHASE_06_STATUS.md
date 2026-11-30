@@ -24,8 +24,10 @@ The Phase 06 automated implementation gate passes. Its shared reducer test cover
 - [Android APK build and validation](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46365156386) passed.
 - [Platform audit](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363843043) passed.
 
+The user later provided a Windows screenshot showing the Home section, all four navigation labels, visible focus and Vietnamese text at a wide desktop size. This confirms that rendered desktop layout for that capture.
+
 ## Physical-device follow-up / Kiểm tra thiết bị thực
 
 GitHub CI does not confirm the rendered window on a physical Windows desktop or compare the launcher on a TECNO KL7. Those device observations remain unverified and should be recorded separately; no device-only claim is made here.
-- Physical Windows keyboard/controller and Android visual/input acceptance: pending. Phase 06 remains open until Android and desktop regression evidence is reviewed.
+- The user-provided Windows screenshot now confirms the wide Home layout and Vietnamese labels. Android physical comparison and controller/focus operation remain device follow-ups.
 

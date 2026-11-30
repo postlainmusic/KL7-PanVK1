@@ -30,7 +30,7 @@ $timer.Stop()
 if ($process.ExitCode -ne 0) { throw "Packaged POC exited with code $($process.ExitCode)." }
 if (-not (Test-Path -LiteralPath $report)) { throw 'Packaged POC did not write its smoke report.' }
 $smoke = Get-Content -Raw -LiteralPath $report
-if ($smoke -notmatch 'POSTLAIN_WINDOWS_POC=PASS' -or $smoke -notmatch 'platform=windows' -or $smoke -notmatch 'runtime_state=STARTED' -or $smoke -notmatch 'offline_experience=PASS' -or $smoke -notmatch 'core_proplus=PASS' -or $smoke -notmatch 'core_proplus_final_state=STOPPED') {
+if ($smoke -notmatch 'POSTLAIN_WINDOWS_POC=PASS' -or $smoke -notmatch 'platform=windows' -or $smoke -notmatch 'runtime_state=STARTED' -or $smoke -notmatch 'offline_experience=PASS' -or $smoke -notmatch 'core_proplus=PASS' -or $smoke -notmatch 'core_proplus_final_state=STOPPED' -or $smoke -notmatch 'windows_discovery=PASS' -or $smoke -notmatch 'local_media_index=PASS') {
   throw "Unexpected smoke report: $smoke"
 }
 $bytes = (Get-ChildItem -LiteralPath (Join-Path $dist 'POSTLAIN-Platform-POC') -File -Recurse | Measure-Object -Property Length -Sum).Sum
