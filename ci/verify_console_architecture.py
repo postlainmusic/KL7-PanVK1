@@ -176,7 +176,11 @@ assert 'host.L("cinema.continue_watching")' in workspace and 'host.L("cinema.loc
 assert '"Account","Search","Home","Trending","Music","Gaming","Live","Chill","Shorts","History","Local"' in workspace
 assert "void search()" in workspace and "void submitSearch()" in workspace
 assert "searchInput.addTextChangedListener" in workspace
-assert "host.cinemaPlaybackChrome(true)" in player and "host.cinemaPlaybackChrome(true)" in youtube
+# Local media keeps native chrome; YouTube must keep its official controls unobstructed.
+assert "host.cinemaPlaybackChrome(true)" in player
+assert 'host.cinemaShellContext("PLAYBACK")' in youtube
+assert "host.cinemaPlaybackChrome(false)" in youtube
+assert "host.cinemaPlaybackChrome(true)" not in youtube
 assert "host.stage.removeAllViews()" not in player and "host.stage.removeAllViews()" not in youtube
 assert "CinemaWorkspace.resume(host)" in player and "CinemaWorkspace.resume(host)" in youtube
 assert "new ExoPlayer.Builder" in player and "new PlayerView" in player
@@ -192,20 +196,20 @@ assert "youtube_cache" not in youtube
 assert "youtube_cache" not in workspace
 assert 'env.YOUTUBE_API_KEY' in worker and 'cache.put' in worker
 assert "AIza" not in worker and "AIza" not in workspace and "AIza" not in service
-# YouTube playback lab: official player-only mode, real controls and no WebView resize.
-assert "controls:0" in youtube and "controls:1" not in youtube
-assert "player.setVolume(" in youtube and "player.mute()" in youtube and "player.unMute()" in youtube
-assert "player.getPlaybackRate()" in youtube and "player.getCurrentTime()" in youtube
-assert "player.loadVideoById(" in youtube and "void loadNextVideo(" in youtube
-assert "youtube_last_startup_ms" in youtube and "onAutoplayBlocked" in youtube
-assert "video surface stays fixed" in youtube.lower()
+# CINEMA GOAL 02: YouTube owns transport, captions, branding, ads and settings.
+assert "controls:1" in youtube and "controls:0" not in youtube
+assert "new SeekBar" not in youtube and "chrome.addView(" not in youtube
+assert "player.getCurrentTime()" in youtube and "player.loadVideoById(" in youtube
+assert "youtube_last_startup_ms" in youtube and "youtube_position_" in youtube
+assert "onShowCustomView" in youtube and "onHideCustomView" in youtube
+assert "setUserAgentString(" not in youtube and "youtube.com/tv" not in youtube
 assert "web.reload()" not in youtube
 manifest=(r/"app/src/main/AndroidManifest.xml").read_text()
 assert 'android:supportsPictureInPicture="true"' in manifest
 assert "smallestScreenSize|screenLayout" in manifest
 assert "if(settingsOverlay!=null){page.removeView(settingsOverlay);settingsOverlay=null;}" in player
 assert "org.videolan.libvlc.Media" in fallback
-print("POSTLAIN CINEMA V3 native workspace, YouTube metadata, Local engine and shell: PASS")
+print("POSTLAIN CINEMA 2.0 browse, official YouTube transport, Local engine and shell: PASS")
 
 # POSTLAIN DIAGNOSTICS V1: app-only remote probes, no embedded GitHub credential.
 diag=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
