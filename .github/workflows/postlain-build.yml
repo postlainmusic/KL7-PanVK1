@@ -29,6 +29,8 @@ on:
 permissions:
   contents: write
   actions: read
+  attestations: write
+  id-token: write
 
 concurrency:
   group: postlain-build-${{ github.ref }}
@@ -504,6 +506,17 @@ jobs:
           sha256sum "$APK" | tee "$APK.sha256"
           echo "APK size: $(du -h "$APK" | cut -f1)"
 
+      - name: Inventory packaged native components
+        run: python3 ci/apk_inventory.py kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+      - name: Attest validated development APK
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify APK build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/postlain-build.yml"
+
       - name: Report native compiler cache statistics
         if: steps.panvk-driver-cache.outputs.cache-hit != 'true' && steps.legacy-driver.outputs.hit != 'true'
         run: ccache --show-stats
@@ -515,6 +528,7 @@ jobs:
           path: |
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk.sha256
+            kl7-gpu-system-app/app/build/outputs/apk/debug/native-inventory.json
           if-no-files-found: error
           retention-days: 30
 
