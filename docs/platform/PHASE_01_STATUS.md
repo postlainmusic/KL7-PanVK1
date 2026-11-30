@@ -15,8 +15,8 @@ This is a **different phase number** from the existing CORE PRO+ foundation phas
 | P01-02 Directed module dependency graph | PASS (source) | [DEPENDENCY_GRAPH.md](DEPENDENCY_GRAPH.md), no cycle checked |
 | P01-03 Android/platform portability classification | PASS (initial) | [PLATFORM_DEPENDENCIES.md](PLATFORM_DEPENDENCIES.md) + source class inventory |
 | P01-04 Subsystems and Cloudflare inventory | PASS (scope-level) | Source subsystem paths + [CLOUDFLARE_INVENTORY.md](CLOUDFLARE_INVENTORY.md) |
-| P01-05 Reproducible static architecture CI | PASS on earlier commit; verify final HEAD | `tools/platform_audit.py`, `.github/workflows/postlain-platform-audit.yml` |
-| P01-06 Resolved Gradle dependency graph | IN PROGRESS | Audit workflow second job added; upload resolved report |
+| P01-05 Reproducible static architecture CI | PASS (code baseline; docs-only commits follow) | `tools/platform_audit.py`, `.github/workflows/postlain-platform-audit.yml` |
+| P01-06 Resolved Gradle dependency graph | PASS | [CI 46347080007](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46347080007), artifact 15344323809; [RESOLVED_DEPENDENCIES.md](RESOLVED_DEPENDENCIES.md) |
 | P01-07 Source security / privacy / licensing risks | PASS (initial risk register), legal review OPEN | [SECURITY_LICENSE_AUDIT.md](SECURITY_LICENSE_AUDIT.md), [RISK_REGISTER.md](RISK_REGISTER.md) |
 | P01-08 Migration plan, owner charter, roadmap | PASS (documented) | [FOUNDING_CHARTER.md](FOUNDING_CHARTER.md), [GEN01_MASTER_ROADMAP.md](GEN01_MASTER_ROADMAP.md), [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md) |
 | P01-09 Android build baseline | PARTIAL | Prior APK `assembleDebug` PASS, 33s cached, overall release FAIL [run 46332255540](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46332255540); latest source docs only, no new full APK build |
@@ -34,7 +34,7 @@ This is a **different phase number** from the existing CORE PRO+ foundation phas
 
 ## Next tasks to close 10% / Việc còn lại
 
-1. Validate final HEAD audit Actions artifact and the resolved Gradle dependency collection.
+1. Both audit jobs passed run 46347080007. Reconfirm docs-only final HEAD run before acceptance; retain attached JSON/Gradle reports.
 2. Complete transitive/native license and privacy classification to the degree needed for Phase 01 gate; legal clearance remains a separate commercial prerequisite.
 3. Capture physical KL7 baseline per device protocol with operator-assisted, sanitized results.
 4. Track APK publication permission failure separately from compilation. Fix release system in its scoped issue, then validate correct release hash/target before declaring OTA ready.
