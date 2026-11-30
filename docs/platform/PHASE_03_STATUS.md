@@ -68,3 +68,7 @@ On Windows x64 with JDK 17 installed, run:
 ```
 
 The app image is under `build/windows-poc/dist/POSTLAIN-Platform-POC/`; launch `POSTLAIN-Platform-POC.exe`.
+
+## Subsequent Windows evidence
+
+The [Phase 07 packaged-window check](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46369835534) opened the normal window, invoked its section action, captured the rendered page and verified process termination within 30 seconds. This closes the outstanding automated clean-exit check. Comparative framework benchmarks remain deferred.

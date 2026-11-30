@@ -12,10 +12,10 @@
 
 ## Acceptance / Nghiệm thu
 
-- Windows x64 app-image and smoke regression: pending for this revision.
-- Android regression build: pending for this revision.
+- Windows x64 app-image and smoke regression: [passed](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46369835534).
+- Android regression build: [passed](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46369835566).
 - User screenshot confirms Phase 06 Windows Home navigation in Vietnamese at a wide desktop size.
-- Native Windows controller discovery/input: OPEN; no controller library or attached device has been validated.
+- Native Windows controller discovery/input: XInput bridge built, packaged and loaded on Windows CI. Physical controller acceptance is pending.
 - Windows local playback on a physical desktop: OPEN.
-- Production Windows installer, signing, update manifest and rollback belong to Phase 09.
+- Verified archive, manifest and manual rollback instructions are available in [release readiness](GEN01_RELEASE_READINESS.md).
 

@@ -35,3 +35,9 @@ if ($m.platform -ne 'windows-x64' -or $m.sha256 -ne (Get-FileHash POSTLAIN-Windo
 The screenshot supplied by the user confirms the wide Windows Home screen in Vietnamese. Actual game launch, controller input and local playback on the target PC still need operator observations. The [KL7 device protocol](DEVICE_BASELINE_GUIDE.md) covers in-place updates, recovery, settings, hardware and offline operation.
 
 The Android pipeline inventories the SHA-256 and size of each native library in the APK for the [license review](SECURITY_LICENSE_AUDIT.md). The Windows archive and Android development APK have build-provenance verification steps. Production signing and migration remain tracked in [issue 6](https://github.com/postlainmusic/KL7-PanVK1/issues/6). Stable release requires owner-controlled key custody, an accepted device migration, distribution notices and privacy review. macOS, iOS, Linux and Web are future targets.
+
+## Verified build evidence
+
+- [Windows](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46369835534) compiled the JNI bridge, indexed fixture games and media, rendered Cinema, closed the process and verified the archive attestation. One runner recorded 76 ms core initialization, 1,321 ms packaged smoke duration and 135,544,478 bytes uncompressed.
+- [Android](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46369835566) validated the APK, inventoried native libraries, verified provenance, uploaded the APK, published the development OTA and verified the gateway.
+- [Shared contract checks](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46369835544) exercise the Android context fixture and Windows adapter. Hardware input, playback, protected release signing, license clearance and physical update recovery remain open.
