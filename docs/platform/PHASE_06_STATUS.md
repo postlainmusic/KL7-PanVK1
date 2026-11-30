@@ -15,9 +15,17 @@ System on Windows keeps offline language preferences and diagnostics. Home, Cine
 - Shared navigation reducer: implemented for next, previous, and back section actions.
 - Android: existing four-section navigation remains; controller shoulder-button section changes use the shared reducer.
 - Windows: shared four-section shell, LINGUA labels, responsive navigation placement, accessible native controls, and keyboard section navigation implemented.
-- [Windows x64 POC](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209724) passed its build and packaged smoke check.
-- [Universal architecture](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209629), [LINGUA](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209648), and [platform audit](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209655) passed.
-- [Android APK build and validation](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363523707) passed on the guard-fix revision.
-- Physical Windows keyboard and Android visual/input acceptance: pending. CI compiles and checks contracts but cannot confirm focus behavior on a real Windows window or compare the Android runtime screen. Phase 06 remains open until that comparison is reviewed.
+## GitHub acceptance / Nghiệm thu GitHub
+
+The Phase 06 automated implementation gate passes. Its shared reducer test covers controller/keyboard next and previous, wraparound, Back, and key-release behavior. The source regression guard checks the Windows responsive breakpoint, visible focus/navigation hooks, and Android shoulder-button mapping.
+
+- [Windows x64 POC](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363209724) passed the packaged build and smoke check.
+- [Universal architecture and shared input contract](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46365156341) passed.
+- [Android APK build and validation](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46365156386) passed.
+- [Platform audit](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46363843043) passed.
+
+## Physical-device follow-up / Kiểm tra thiết bị thực
+
+GitHub CI does not confirm the rendered window on a physical Windows desktop or compare the launcher on a TECNO KL7. Those device observations remain unverified and should be recorded separately; no device-only claim is made here.
 - Physical Windows keyboard/controller and Android visual/input acceptance: pending. Phase 06 remains open until Android and desktop regression evidence is reviewed.
 
