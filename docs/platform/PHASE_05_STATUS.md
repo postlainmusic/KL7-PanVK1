@@ -15,4 +15,6 @@ Code baseline `f78cbff04efc0af8a87574708b40bcf2e911da41`.
 - [Android CI](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46361311554) built the APK, published the development release, and verified the existing Continuum gateway.
 - [Architecture audit](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46361311604) and [LINGUA regression](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46361311625) passed.
 
-Physical Android runtime acceptance and manual review of the new Windows diagnostic dialog remain open.
+The user opened the Windows diagnostic dialog and reported platform `windows`, lifecycle `FOREGROUND`, and console tab `SYSTEM`. This confirms the dialog renders live CORE PRO+ state. `Frame timing: NO SAMPLES` is expected on the current Windows preview. Its resource pressure is based on the shared fallback because Windows resource signals are unsampled.
+
+Physical Android runtime acceptance remains open.
