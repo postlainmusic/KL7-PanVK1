@@ -222,7 +222,7 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
         return fail("vkGetSwapchainImagesKHR(enumerate)", result);
     const uint32_t swapImageCount = static_cast<uint32_t>(images.size());
     out << "Swapchain image enumeration: " << swapImageCount
-        << " images, " << enumerationAttempts << " attempt(s)\\n";
+        << " images, " << enumerationAttempts << " attempt(s)\n";
 
     views.resize(swapImageCount, VK_NULL_HANDLE);
     framebuffers.resize(swapImageCount, VK_NULL_HANDLE);
