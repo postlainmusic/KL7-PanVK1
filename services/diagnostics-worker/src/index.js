@@ -1,5 +1,6 @@
 // POSTLAIN Diagnostics V1. GitHub owns authorization; Worker never executes app code.
 const REPO="postlainmusic/KL7-PanVK1", OWNER="postlainmusic", PROTOCOL="postlain-diag-v1";
+const PAIRING_ISSUE=18;
 const ALLOWED=new Set(["PING","SNAPSHOT","PERFORMANCE","NAVIGATE","FOCUS","KEY","SCENARIO"]);
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
 const err=(v,status=400)=>json({error:v},status);
@@ -9,11 +10,49 @@ const clipped=(v,n)=>typeof v==="string"?v.slice(0,n):"";
 const sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)))).map(n=>n.toString(16).padStart(2,"0")).join("");
 const equal=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let x=0;for(let i=0;i<a.length;i++)x|=a.charCodeAt(i)^b.charCodeAt(i);return x===0};
 async function gh(env,path,options={}){
- if(!env.GITHUB_TOKEN)throw Error("secret_not_configured");
- const res=await fetch("https://api.github.com/repos/"+REPO+path,{...options,headers:{"authorization":"Bearer "+env.GITHUB_TOKEN,"accept":"application/vnd.github+json","x-github-api-version":"2022-11-28","user-agent":"POSTLAIN-Diagnostics/1","content-type":"application/json"}});
- const value=await res.json().catch(()=>({}));
- if(!res.ok)throw Error("github_http_"+res.status);
- return value;
+ const method=options.method||"GET",canRead=method==="GET";
+ if(!env.GITHUB_TOKEN&&!canRead)throw Error("secret_not_configured");
+ async function request(token){
+  const headers={"accept":"application/vnd.github+json","x-github-api-version":"2022-11-28","user-agent":"POSTLAIN-Diagnostics/1","content-type":"application/json"};
+  if(token)headers.authorization="Bearer "+token;
+  const res=await fetch("https://api.github.com/repos/"+REPO+path,{...options,headers});
+  const value=await res.json().catch(()=>({}));
+  return {status:res.status,ok:res.ok,value};
+ }
+ let response=await request(env.GITHUB_TOKEN);
+ // Only public reads can safely fall back. Never retry writes anonymously.
+ if(canRead&&!response.ok&&(response.status===401||response.status===403)&&env.GITHUB_TOKEN)
+  response=await request(null);
+ if(!response.ok)throw Error("github_http_"+response.status);
+ return response.value;
+}
+const githubWriteDenied=error=>["github_http_401","github_http_403","secret_not_configured"].includes(String(error?.message||error));
+async function postOrQueue(env,path,body,key){
+ try{return {value:await gh(env,path,{method:"POST",body:JSON.stringify(body)}),queued:false};}
+ catch(failure){
+  if(!githubWriteDenied(failure))throw failure;
+  // Private KV outbox: preserve reports/results for a later authorized GitHub delivery.
+  await env.STATE.put(key,JSON.stringify({path,body,createdAt:new Date().toISOString()}),{expirationTtl:604800});
+  console.warn(JSON.stringify({service:"postlain-diagnostics",action:"github_write_queued",reason:String(failure.message)}));
+  return {queued:true};
+ }
+}
+async function flushOutbox(env){
+ if(!env.GITHUB_TOKEN||await env.STATE.get("outbox-backoff"))return;
+ const entries=await env.STATE.list({prefix:"outbox:",limit:5});
+ for(const item of entries.keys||[]){
+  const record=await env.STATE.get(item.name,"json");
+  if(!record){await env.STATE.delete(item.name);continue;}
+  if(typeof record.path!=="string"||!record.path.startsWith("/issues")||!record.body){continue;}
+  try{
+   await gh(env,record.path,{method:"POST",body:JSON.stringify(record.body)});
+   await env.STATE.delete(item.name);
+  }catch(e){
+   if(githubWriteDenied(e))await env.STATE.put("outbox-backoff","1",{expirationTtl:300});
+   console.warn(JSON.stringify({service:"postlain-diagnostics",action:"github_outbox_retry",reason:String(e.message||e)}));
+   break;
+  }
+ }
 }
 async function payload(req){if(Number(req.headers.get("content-length")||0)>24000)throw Error("too_large");const s=await req.text();if(s.length>24000)throw Error("too_large");return JSON.parse(s)}
 async function auth(req,env){
@@ -46,7 +85,18 @@ async function enroll(req,env){
  }
  await env.STATE.put(slotKey,b.id);
  try{
-  const issue=await gh(env,"/issues",{method:"POST",body:JSON.stringify({title:"POSTLAIN DIAGNOSTICS | Pair device "+b.id.slice(0,8),body:"Pending device ID: "+b.id+"\nBuild: "+clipped(b.build,80)+"\nApprove with a comment authored by postlainmusic:\n/postlain approve "+b.id+"\nNo device secret should be posted here."})});
+  let issue;
+  try{
+   issue=await gh(env,"/issues",{method:"POST",body:JSON.stringify({title:"POSTLAIN DIAGNOSTICS | Pair device "+b.id.slice(0,8),body:"Pending device ID: "+b.id+"\nBuild: "+clipped(b.build,80)+"\nApprove with a comment authored by postlainmusic:\n/postlain approve "+b.id+"\nNo device secret should be posted here."})});
+  }catch(failure){
+   if(!githubWriteDenied(failure))throw failure;
+   // A pre-existing, owner-authored GitHub issue remains an authenticated
+   // approval channel even when the Worker cannot create GitHub issues.
+   issue=await gh(env,"/issues/"+PAIRING_ISSUE);
+   if(issue.user?.login!==OWNER||issue.state!=="open"||
+      issue.title!=="POSTLAIN DIAGNOSTICS | Secure device pairing approvals")
+    throw Error("pairing_approval_issue_invalid");
+  }
   await env.STATE.put("device:"+b.id,JSON.stringify({hash,approved:false,enrollIssue:issue.number,platform:b.platform==="windows"?"windows":"android"}));
   return json({status:"pending",device:b.id,issue:issue.number},202);
  }catch(failure){
@@ -65,6 +115,7 @@ async function enroll(req,env){
 async function commands(env,d){
  if(!await approved(env,d))return json({status:"pending",issue:d.record.enrollIssue,commands:[]});
  if(d.record.platform==="windows")return json({status:"approved",commands:[]});
+ await flushOutbox(env);
  const items=await gh(env,"/issues?state=open&per_page=50&sort=created&direction=desc");
  const commands=[];
  for(const issue of items){
@@ -92,9 +143,10 @@ async function complete(req,env,d){
  if(cmd.protocol!==PROTOCOL||cmd.action!==b.action||!(cmd.target==="*"||cmd.target===d.id))return err("mismatched_command",403);
  const record={protocol:PROTOCOL,device:d.id,issue:b.issue,action:b.action,status:b.status,date:new Date().toISOString(),summary:clipped(b.summary,500),detail:b.detail&&typeof b.detail==="object"?b.detail:{}};
  const body=JSON.stringify(record,null,2).slice(0,12000).replaceAll("\u0060","'");
- await gh(env,"/issues/"+b.issue+"/comments",{method:"POST",body:JSON.stringify({body:"POSTLAIN DEVICE REPORT\n\n"+body})});
+ const delivered=await postOrQueue(env,"/issues/"+b.issue+"/comments",
+  {body:"POSTLAIN DEVICE REPORT\n\n"+body},"outbox:result:"+d.id+":"+b.issue);
  await env.STATE.put("done:"+b.issue,d.id);
- return json({status:"stored",issue:b.issue});
+ return json({status:"stored",issue:b.issue,delivery:delivered.queued?"queued":"github"});
 }
 async function report(req,env,d){
  if(!await approved(env,d))return err("pending_approval",403);
@@ -103,9 +155,11 @@ async function report(req,env,d){
  const key="rate:"+d.id+":"+b.kind;
  if(await env.STATE.get(key))return json({status:"throttled"});
  const data=JSON.stringify({protocol:PROTOCOL,device:d.id,kind:b.kind,summary:clipped(b.summary,400),detail:b.detail&&typeof b.detail==="object"?b.detail:{}}).slice(0,12000);
- const issue=await gh(env,"/issues",{method:"POST",body:JSON.stringify({title:"POSTLAIN DIAG REPORT | "+b.kind.toUpperCase()+" | "+d.id.slice(0,8),body:data})});
+ const delivered=await postOrQueue(env,"/issues",
+  {title:"POSTLAIN DIAG REPORT | "+b.kind.toUpperCase()+" | "+d.id.slice(0,8),body:data},
+  "outbox:report:"+d.id+":"+b.kind+":"+Date.now());
  await env.STATE.put(key,"1",{expirationTtl:600});
- return json({status:"stored",issue:issue.number});
+ return json({status:"stored",issue:delivered.value?.number||null,delivery:delivered.queued?"queued":"github"});
 }
 async function githubReadiness(env){
  if(!env.GITHUB_TOKEN)return json({service:"postlain-diagnostics",github:"missing_secret",issuesReadStatus:0},503);
