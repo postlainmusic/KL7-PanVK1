@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Fail-closed foundation gate: portable JDK, architecture and evidence truth."""
+from pathlib import Path
+import json
+import re
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = ROOT / "platform/core/src/main/java"
+EXPERIENCE = ROOT / "platform/experience/src/main/java"
+TEST = ROOT / "ci/platform/FoundationContractTest.java"
+sources = sorted(CORE.rglob("*.java")) + sorted(EXPERIENCE.rglob("*.java"))
+assert sources and TEST.is_file(), "Portable contract sources missing"
+for source in sources:
+    code = source.read_text(encoding="utf-8")
+    for forbidden in (
+        "import android.", "import androidx.", "import com.android.",
+        "android.content.", "android.os.", "System.loadLibrary(",
+    ):
+        assert forbidden not in code, (str(source), forbidden)
+with tempfile.TemporaryDirectory(prefix="postlain-foundation-") as out:
+    subprocess.run(["javac", "--release", "17", "-encoding", "UTF-8", "-d", out,
+                    *map(str, sources), str(TEST)], check=True, cwd=ROOT)
+    subprocess.run(["java", "-cp", out, "com.postlain.platform.FoundationContractTest"],
+                   check=True, cwd=ROOT)
+settings = (ROOT / "kl7-gpu-system-app/settings.gradle.kts").read_text()
+assert 'include(":platform-core")' in settings
+assert 'include(":platform-experience")' in settings
+assert 'include(":app")' in settings
+inventory = json.loads((ROOT / "diagnostics/reports/latest.json").read_text())
+assert inventory["device_verified"] is False, "Device acceptance requires physical evidence"
+workflow_files = {p.name for p in (ROOT / ".github/workflows").glob("*.yml")}
+assert workflow_files == {"postlain-build.yml", "postlain-gpu-driver.yml"}
+assert not (ROOT / "platform/windows-poc").exists()
+print("POSTLAIN FOUNDATION SOURCE GATE: PASS (not device acceptance)")

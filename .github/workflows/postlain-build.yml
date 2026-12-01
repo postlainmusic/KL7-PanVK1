@@ -248,6 +248,7 @@ jobs:
           python3 tools/repo_intelligence.py --out "$RUNNER_TEMP/postlain-repo-inventory.json"
           python3 ci/verify_core_proplus.py
           python3 ci/verify_universal_platform.py
+          python3 ci/verify_foundation.py
           python3 ci/verify_android_platform_bridge.py
           python3 ci/verify_cloud_platform_contracts.py
           python3 tools/platform_audit.py --out "$RUNNER_TEMP/platform-audit.json"
