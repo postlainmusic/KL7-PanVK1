@@ -5,6 +5,7 @@ import json
 import os
 import pathlib
 import urllib.request
+import urllib.error
 
 
 BASE = "https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/"
@@ -61,8 +62,17 @@ def main():
     result = send("publish", "PUT", jwt(),
                   json.dumps({"modules": modules}, separators=(",", ":")).encode())
     print("CONTINUUM MODULE PUBLICATION:", result)
-    envelope = urllib.request.urlopen(BASE + "manifest", timeout=30)
-    published = json.load(envelope)
+    request = urllib.request.Request(BASE + "manifest", headers={
+        "User-Agent": "POSTLAIN-Console/Modules",
+        "Accept": "application/json",
+        "Cache-Control": "no-cache",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=30) as envelope:
+            published = json.load(envelope)
+    except urllib.error.HTTPError as error:
+        print("Module manifest HTTP", error.code, error.read(512).decode("utf-8", "replace"))
+        raise
     if published.get("purpose") != "postlain-modules-v1":
         raise RuntimeError("Published manifest not signed")
     print("SIGNED MANIFEST PRESENT")

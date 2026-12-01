@@ -88,6 +88,7 @@ public final class PostlainModuleManager {
         connection.setConnectTimeout(12000);connection.setReadTimeout(25000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Cache-Control","no-cache");
+        connection.setRequestProperty("User-Agent","POSTLAIN-Console/Modules");
         try{
             if(connection.getResponseCode()!=200)throw new IOException("Module catalog HTTP "+connection.getResponseCode());
             try(InputStream in=new BufferedInputStream(connection.getInputStream());
@@ -304,6 +305,25 @@ public final class PostlainModuleManager {
         PostlainUpdateNotice.recordModule(context,id,old,version,module.optString("changelog",""));
         if(!archive.delete())PostlainLogger.warn("modules","STAGING_CLEANUP","Package retained for later cleanup");
         PostlainLogger.info("modules","ACTIVATED",id+" version "+version+" (driver gameplay unverified)");
+    }
+    public static JSONObject dataModule(Context context,String id){
+        if(id==null||!id.matches("[a-z][a-z0-9-]{2,63}"))return null;
+        JSONObject active=installed(context).optJSONObject(id);
+        if(active==null||"driver".equals(active.optString("kind")))return null;
+        File dir=new File(active.optString("path",""));
+        File file=new File(dir,"data.json");
+        if(!file.isFile()||file.length()<1||file.length()>8L*1024*1024)return null;
+        try(FileInputStream in=new FileInputStream(file)){
+            byte[] data=in.readNBytes((int)file.length());
+            return new JSONObject(new String(data,StandardCharsets.UTF_8));
+        }catch(Exception error){
+            PostlainLogger.error("modules","DATA_MODULE_READ_FAILED",error);
+            return null;
+        }
+    }
+    public static String moduleVersion(Context context,String id){
+        JSONObject active=installed(context).optJSONObject(id);
+        return active==null?"bundled":active.optString("version","bundled");
     }
     public static String driverDirectory(Context context){
         JSONObject entry=installed(context).optJSONObject("panvk-kl7");

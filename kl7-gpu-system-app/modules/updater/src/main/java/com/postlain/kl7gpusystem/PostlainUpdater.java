@@ -144,6 +144,11 @@ public final class PostlainUpdater {
  public static void check(Activity a,boolean manual){
   long now=System.currentTimeMillis();
   if(!enabled(a)&&!manual)return;
+  if(!PostlainModuleManager.networkAllowed(a)){
+   stage(a,"WAITING_FOR_NETWORK_POLICY");
+   if(manual)show(a,"Network policy: connect to Wi-Fi before updating");
+   return;
+  }
   if(!manual&&(!foreground||!ready))return;
   if(!manual&&now-pref(a).getLong(KEY_CHECKED_AT,0L)<CHECK_INTERVAL_MS)return;
   if(busy||installRequested||(activeUi!=null&&activeUi.isShowing())){if(manual)show(a,"Update already in progress");return;}busy=true;

@@ -39,8 +39,30 @@ final class PostlainDataAnalyzer {
         Item(DocumentFile node,String path,int depth){this.node=node;this.path=path;this.depth=depth;}
     }
     private PostlainDataAnalyzer() {}
+    private static String signedRecognition(JSONObject rules,String filename,byte[] magic,int read){
+        if(rules==null||rules.optInt("schema")!=1)return null;
+        JSONArray patterns=rules.optJSONArray("signatures");
+        if(patterns==null||patterns.length()>128)return null;
+        for(int i=0;i<patterns.length();i++){
+            JSONObject item=patterns.optJSONObject(i);if(item==null)continue;
+            String extension=item.optString("extension","").toLowerCase(Locale.ROOT);
+            String header=item.optString("header","");
+            if(extension.length()<2||extension.length()>16||header.length()<1||
+               header.length()>4||!filename.toLowerCase(Locale.ROOT).endsWith(extension))continue;
+            byte[] expected=header.getBytes(StandardCharsets.US_ASCII);
+            if(read<expected.length)continue;
+            boolean same=true;
+            for(int j=0;j<expected.length;j++)if(magic[j]!=expected[j])same=false;
+            if(!same)continue;
+            if(".rpf".equals(extension))return "RPF_HEADER_"+(char)magic[3];
+            if(".exe".equals(extension))return "WINDOWS_EXECUTABLE_CANDIDATE";
+            return "MODULE_RECOGNIZED";
+        }
+        return null;
+    }
     static Result scan(Context context,Uri uri,String gameType) throws Exception {
         if(uri==null)throw new IllegalArgumentException("Game folder not selected");
+        JSONObject recognition=PostlainModuleManager.dataModule(context,"analyzer-rules");
         DocumentFile root="file".equalsIgnoreCase(uri.getScheme())?
             DocumentFile.fromFile(new File(uri.getPath())):DocumentFile.fromTreeUri(context,uri);
         if(root==null||!root.isDirectory()||!root.canRead())
@@ -90,7 +112,9 @@ final class PostlainDataAnalyzer {
                         if(n==0)continue;
                         read+=n;
                     }
-                    if(name.toLowerCase(Locale.ROOT).endsWith(".rpf")) {
+                    String recognized=signedRecognition(recognition,name,magic,read);
+                    if(recognized!=null)signature=recognized;
+                    else if(name.toLowerCase(Locale.ROOT).endsWith(".rpf")) {
                         signature=read>=3&&magic[0]=='R'&&magic[1]=='P'&&magic[2]=='F'?
                             "RPF_HEADER_"+(read>=4?(char)magic[3]:'?'):"RPF_UNRECOGNIZED";
                     } else if(name.toLowerCase(Locale.ROOT).endsWith(".dat"))signature="METADATA_CANDIDATE";
@@ -111,6 +135,7 @@ final class PostlainDataAnalyzer {
         report.put("protocol","postlain-analyzer-report-v1");
         report.put("game","gtav").put("gameType",gameType).put("device","kl7");
         report.put("scanMode","headers").put("filesIndexed",files).put("bytesIndexed",bytes);
+        report.put("recognitionRules",PostlainModuleManager.moduleVersion(context,"analyzer-rules"));
         report.put("completed",complete).put("readErrors",errors);
         report.put("signatures",types).put("sampleEntries",entries).put("errors",problems);
         report.put("gameplayVerified",false).put("engineVerified",false);
