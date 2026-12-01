@@ -14,6 +14,14 @@ import android.os.RemoteException;
 
 /** Process-separated runtime preparation. Does not execute GTA V binaries. */
 public final class PostlainRuntimeService extends Service {
+    private static final boolean GPU_PROBE_AVAILABLE;
+    static {
+        boolean loaded=false;
+        try { System.loadLibrary("kl7probe"); loaded=true; }
+        catch(UnsatisfiedLinkError failure) { loaded=false; }
+        GPU_PROBE_AVAILABLE=loaded;
+    }
+    private static native String nativeGpuReport();
     private HandlerThread thread;
     private Messenger messenger;
 
@@ -47,10 +55,29 @@ public final class PostlainRuntimeService extends Service {
                 &&trace.matches("[a-fA-F0-9-]{36}")) {
                 GameDataPreflight.Report check=GameDataPreflight.examine(this,uri,type);
                 status=check.complete?"DATA_READY_EXECUTABLE_MISSING":"GAME_DATA_INCOMPLETE";
+                String gpuStatus="Stock Vulkan in isolated runtime: UNVERIFIED";
+                if(GPU_PROBE_AVAILABLE) {
+                    try {
+                        String nativeReport=nativeGpuReport();
+                        PostlainLogger.captureReport("gpu","RUNTIME_HOST_GPU",nativeReport);
+                        boolean instance=nativeReport!=null&&
+                            nativeReport.contains("vkCreateInstance: 0");
+                        boolean gpu=nativeReport!=null&&nativeReport.contains("GPU: ");
+                        gpuStatus="Stock Vulkan instance: "+(instance?"PASS":"NOT VERIFIED")+
+                            " · GPU enumerated: "+(gpu?"YES":"NO");
+                    }catch(Throwable gpuFailure) {
+                        gpuStatus="Stock Vulkan runtime probe failed: "+
+                            gpuFailure.getClass().getSimpleName();
+                        PostlainLogger.error("gpu","RUNTIME_GPU_PROBE_FAILED",gpuFailure);
+                    }
+                }else{
+                    PostlainLogger.warn("gpu","RUNTIME_GPU_LIBRARY","JNI probe unavailable");
+                }
                 summary="POSTLAIN isolated runtime host is responsive.\n"+
                     "Process: "+Process.myPid()+"\n"+
                     check.summary+"\n"+
                     "GTA V executable backend: NOT INTEGRATED\n"+
+                    gpuStatus+"\n"+
                     "Driver gameplay qualification: NOT VERIFIED";
             }
         }catch(RuntimeException failure){

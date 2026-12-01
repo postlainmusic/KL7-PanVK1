@@ -116,6 +116,12 @@ Java_com_postlain_kl7gpusystem_ConsoleHost_nativeSystemReport(JNIEnv *env, jobje
 
 
 extern "C" JNIEXPORT jstring JNICALL
+Java_com_postlain_kl7gpusystem_PostlainRuntimeService_nativeGpuReport(
+        JNIEnv *env, jclass) {
+    return Java_com_postlain_kl7gpusystem_ConsoleHost_nativeSystemReport(env,nullptr);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7gpusystem_ConsoleHost_nativeStockSurfaceReport(
         JNIEnv *env, jobject, jstring jVertexShaderPath, jstring jFragmentShaderPath, jobject jSurface) {
     std::ostringstream out;

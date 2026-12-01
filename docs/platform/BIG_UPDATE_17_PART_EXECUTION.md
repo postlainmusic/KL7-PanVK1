@@ -99,3 +99,7 @@ The non-exported runtime process supports files located inside the user-approved
 ## Per-game settings identity
 
 GTA V launch hints are now keyed separately by a SHA-256-derived identifier for each selected game folder and data type. A one-time migration retains the previous single-per-format settings without exposing raw SAF document locations in preferences or diagnostics. Different GTA installations can now keep independent resolution, scale, FPS and performance mode preferences.
+
+## Runtime-process native Vulkan probe
+
+The private runtime service now loads POSTLAIN's own NDK probe library and queries stock Vulkan instance creation, physical-device enumeration, GPU identity and texture capabilities **inside the separate runtime process**. Output is captured through existing sanitized Diagnostics logs, including an explicit `NOT VERIFIED` path when JNI is missing. A native driver crash is isolated from the Launcher process, but still needs actual KL7 testing. These checks do not execute GTA V or establish gameplay compatibility.

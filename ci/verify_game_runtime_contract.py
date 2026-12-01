@@ -171,3 +171,12 @@ with tempfile.TemporaryDirectory(prefix="postlain-game-preference-") as temp:
                     "ci/RuntimeSettingsIdentityTest.java"],check=True)
     subprocess.run(["java","-cp",temp,
                     "com.postlain.kl7gpusystem.RuntimeSettingsIdentityTest"],check=True)
+
+# BIG UPDATE: the private runtime process probes real stock Vulkan through app-owned JNI.
+hostService=Path("kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/PostlainRuntimeService.java").read_text()
+native=Path("kl7-gpu-system-app/app/src/main/cpp/native-lib.cpp").read_text()
+assert 'System.loadLibrary("kl7probe")' in hostService
+assert 'nativeGpuReport()' in hostService
+assert 'PostlainLogger.captureReport("gpu","RUNTIME_HOST_GPU",nativeReport)' in hostService
+assert 'Stock Vulkan instance: ' in hostService and 'GPU enumerated: ' in hostService
+assert 'Java_com_postlain_kl7gpusystem_PostlainRuntimeService_nativeGpuReport' in native
