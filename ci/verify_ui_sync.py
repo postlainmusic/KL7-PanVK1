@@ -53,3 +53,14 @@ assert "ExperienceTokens.HOME_SLOT_WIDTH" in (root / "kl7-gpu-system-app/modules
 print("UI_SYNC_CONTRACT=PASS (source-level shell checks, not visual parity)")
 for platform, data in contract["platforms"].items():
     print(platform + ": " + data["status"])
+
+aura = (root / "platform/windows-poc/player/AuraShell.cs").read_text(encoding="utf-8")
+bridge = (root / "platform/windows-poc/src/main/java/com/postlain/windows/WindowsAuraHost.java").read_text(encoding="utf-8")
+assert 'WindowsAuraHost.run(' in windows
+assert 'DesignContract.sections()' in bridge and 'case "SECTIONS"' in aura
+assert 'case "LAYOUT"' in aura and 'FitLayout()' in aura
+for token in ("REFERENCE_WIDTH", "REFERENCE_HEIGHT", "NAV_PADDING", "NAV_GAP", "NAV_TEXT_SIZE", "GALLERY_MIN_WIDTH", "GALLERY_GAP", "GALLERY_MAX_COLUMNS", "GALLERY_ASPECT", "HOME_CARD_WIDTH", "HOME_CARD_HEIGHT"):
+    assert "ExperienceTokens." + token in bridge, token
+assert '--aura-check' in (root / "ci/build_windows_poc.ps1").read_text()
+assert 'PROBE_OK' in aura and 'PROBE_OK' in bridge
+print("AURA_BRIDGE_CONTRACT=PASS")
