@@ -247,7 +247,8 @@ print("POSTLAIN DIAGNOSTICS V1 authenticated two-way app inspection: PASS")
 continuum=(r.parent/"services/continuum-worker/src/index.js").read_text()
 firmware=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/PostlainFirmware.java").read_text()
 ui_update=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").read_text()
-assert "postlain-continuum.postlain-music.workers.dev/v1/release" in updater
+assert "postlain-continuum.postlain-music.workers.dev/v2/android/developer/release" in updater
+assert '/v2/android/developer/release' in continuum and '/v1/release' in continuum
 assert "FALLBACK_API" in updater and "CHECK_INTERVAL_MS=2L*60*1000" in updater
 assert "foreground(Activity a,boolean value)" in updater
 assert "activityState(Activity a,boolean playback,boolean leftLauncher)" in updater
