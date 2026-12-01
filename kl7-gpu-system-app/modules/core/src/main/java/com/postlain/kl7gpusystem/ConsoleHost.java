@@ -396,6 +396,11 @@ public abstract class ConsoleHost extends Activity {
             if(title instanceof TextView)
                 ((TextView)title).setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(candidate.homeHeroTitleSize));
         }
+        if(stage!=null&&!"HOME".equals(tab)&&
+           PostlainUpdater.isSafeForModuleActivation()&&!cinemaPlayerActive()){
+            String activeTab=tab;
+            showTab(activeTab);
+        }
         PostlainLogger.info("modules","EXPERIENCE_APPLIED",payload==null?"bundled":version);
     }
 
