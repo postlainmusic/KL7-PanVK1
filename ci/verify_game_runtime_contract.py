@@ -25,7 +25,8 @@ assert "ENGINE REQUIRED" in signature
 assert "DexClassLoader" not in catalog and "System.load(" not in catalog
 protocolBridge=(prefix/"GameRuntimeBridge.java").read_text()
 manifest=(base/"app/src/main/AndroidManifest.xml").read_text()
-assert 'com.thegwchr.fuzzy' not in protocolBridge and 'com.thegwchr.fuzzy' not in manifest
+assert 'com.thegwchr.fuzzy' not in protocolBridge
+assert 'android:name="com.thegwchr.fuzzy.GTAVNativeActivity"' in manifest
 assert 'GTA_NATIVE_COMPANION' not in protocolBridge
 assert 'GameRuntimeBridge.openCompanion(host)' not in catalog
 assert "GameRuntimeBridge.find(host,game.type,game.folder)" in catalog
