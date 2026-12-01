@@ -33,11 +33,11 @@ class PortableCapabilityTable<T> {
 }
 
 object PortableStateRules {
-    @JvmStatic fun rejectRollback(previousVersion: Int?, newVersion: Int): Boolean =
+    fun rejectRollback(previousVersion: Int?, newVersion: Int): Boolean =
         previousVersion != null && newVersion < previousVersion
-    @JvmStatic fun validMigrationStep(from: Int, to: Int): Boolean =
+    fun validMigrationStep(from: Int, to: Int): Boolean =
         from > 0 && from < Int.MAX_VALUE && to == from + 1
-    @JvmStatic fun validTarget(current: Int, target: Int): Boolean =
+    fun validTarget(current: Int, target: Int): Boolean =
         current >= 1 && target >= current
 }
 

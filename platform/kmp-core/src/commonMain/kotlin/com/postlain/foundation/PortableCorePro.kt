@@ -10,7 +10,7 @@ data class PortableResourceBudget(
 )
 
 object PortableResourcePolicy {
-    @JvmStatic fun evaluate(experience: String, lowMemory: Boolean, thermalStatus: Int,
+    fun evaluate(experience: String, lowMemory: Boolean, thermalStatus: Int,
         powerSave: Boolean, batteryPercent: Int, networkValidated: Boolean,
         networkMetered: Boolean): PortableResourceBudget {
         val lowBattery = batteryPercent in 0..15
@@ -69,13 +69,13 @@ class PortableMediaState {
 }
 
 object PortableSessionPolicy {
-    @JvmStatic fun resourceExperience(view: String): String =
+    fun resourceExperience(view: String): String =
         if (view == "CINEMA") "CINEMA" else "ESSENTIAL"
     private val views = setOf("HOME", "LIBRARY", "CINEMA", "SYSTEM", "PHONE")
-    @JvmStatic fun safeView(raw: String?): String = if (raw != null && raw in views) raw else "HOME"
-    @JvmStatic fun enter(current: String, consoleTab: String, next: String): Pair<String, String> =
+    fun safeView(raw: String?): String = if (raw != null && raw in views) raw else "HOME"
+    fun enter(current: String, consoleTab: String, next: String): Pair<String, String> =
         next to (if (next == "PHONE") consoleTab else next)
-    @JvmStatic fun restore(schema: Int, view: String?, tab: String?): Pair<String, String> {
+    fun restore(schema: Int, view: String?, tab: String?): Pair<String, String> {
         if (schema != 1) return "HOME" to "HOME"
         val t = safeView(tab).let { if (it == "PHONE") "HOME" else it }
         return safeView(view) to t
@@ -83,7 +83,7 @@ object PortableSessionPolicy {
 }
 
 object PortableHandoffPolicy {
-    @JvmStatic fun mayAccept(schema: Int, issuedAt: Long, expiresAt: Long, now: Long,
+    fun mayAccept(schema: Int, issuedAt: Long, expiresAt: Long, now: Long,
                             userConsented: Boolean, authenticatedProof: Boolean): Boolean =
         schema == 1 && now >= issuedAt && expiresAt >= now && expiresAt >= issuedAt &&
             expiresAt - issuedAt <= 600_000L && userConsented && authenticatedProof
@@ -91,7 +91,7 @@ object PortableHandoffPolicy {
 
 object PortableNavigationReducer {
     private val tabs = listOf("HOME", "CINEMA", "LIBRARY", "SYSTEM")
-    @JvmStatic fun reduce(active: String?, action: String?, pressed: Boolean): String? {
+    fun reduce(active: String?, action: String?, pressed: Boolean): String? {
         if (active == null || action == null || !pressed) return active
         val index = tabs.indexOf(active)
         if (index == -1) return "HOME"
