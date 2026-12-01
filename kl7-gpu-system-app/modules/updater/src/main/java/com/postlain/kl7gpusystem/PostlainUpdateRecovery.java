@@ -12,7 +12,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.util.Log;
-import android.widget.Toast;
 
 /**
  * Restores the installed application's state after Android replaces the APK.
@@ -82,12 +81,14 @@ public final class PostlainUpdateRecovery extends BroadcastReceiver {
   boolean replacing=expected>0 && installed>=expected;
   if(!replacing)return;
   if(store.getBoolean("restart_acknowledged",false) && store.getInt("restart_ack_code",0)==installed)return;
+  PostlainUpdateNotice.recordApk(activity,store.getInt("restart_from_code",0),installed,
+   store.getString("pending_version",""),store.getString("pending_changelog",""));
   store.edit().putInt("restart_ack_code",installed).putBoolean("restart_acknowledged",true)
    .putString("restart_state","RELAUNCHED").putString("state","RESTART_CONFIRMED")
    .remove("restart_expected_code").remove("restart_from_code").apply();
   NotificationManager manager=activity.getSystemService(NotificationManager.class);
   if(manager!=null)manager.cancel(NOTIFICATION);
   Log.i(TAG,"stage=RELAUNCHED version="+installed);
-  Toast.makeText(activity,"POSTLAIN updated successfully",Toast.LENGTH_SHORT).show();
+  PostlainUpdateNotice.showPending(activity);
  }
 }

@@ -55,6 +55,7 @@ public final class PostlainUpdater {
   if(value){
    PostlainUpdateRecovery.recoveredInForeground(a);
    outsideLauncher=false;
+   PostlainUpdateNotice.showPending(a);
    MAIN.removeCallbacks(LOOP);MAIN.postDelayed(LOOP,10000);
    if(ready){resumePrepared(a);check(a,false);}
   }else MAIN.removeCallbacks(LOOP);
@@ -62,7 +63,9 @@ public final class PostlainUpdater {
  public static void activityState(Activity a,boolean playback,boolean leftLauncher){
   activeActivity=a;inPlayback=playback;outsideLauncher=leftLauncher;
   if(!playback&&!leftLauncher&&ready&&foreground){
-    MAIN.postDelayed(()->{if(!a.isDestroyed()&&foreground&&ready){resumePrepared(a);check(a,false);}},SAFE_RECHECK_MS);
+    MAIN.postDelayed(()->{if(!a.isDestroyed()&&foreground&&ready){
+       PostlainUpdateNotice.showPending(a);resumePrepared(a);check(a,false);
+      }},SAFE_RECHECK_MS);
   }
  }
  public static void stop(Activity a){if(activeActivity==a){activeActivity=null;foreground=false;MAIN.removeCallbacks(LOOP);activeUi=null;}}
@@ -152,7 +155,8 @@ public final class PostlainUpdater {
    pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()).apply();
    if(latest<=code(a)){stage(a,"UP_TO_DATE");if(manual)show(a,"You have the latest POSTLAIN");return;}
    stage(a,"UPDATE_AVAILABLE");
-   pref(a).edit().putString("pending_version",versionName).apply();
+   pref(a).edit().putString("pending_version",versionName)
+    .putString("pending_changelog",changelog).apply();
    if(pref(a).getInt("pending",0)>=latest){
      MAIN.post(()->{if(manual)manualRequested=true;resumePrepared(a);});return;
    }
