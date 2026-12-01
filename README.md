@@ -2,7 +2,10 @@
 
 > **POSTLAIN development agents and contributors: Read [POSTLAIN_RULES.md](POSTLAIN_RULES.md) before any task.** The repository uses one default development branch and requires cleanup of one-time workflows.
 
-[![Android ARM64 Build](https://github.com/postlainmusic/KL7-PanVK1/actions/workflows/kl7-android-arm64.yml/badge.svg?branch=kl7-panvk-cloud-build-20261128)](https://github.com/postlainmusic/KL7-PanVK1/actions/workflows/kl7-android-arm64.yml)
+[![POSTLAIN PC, Android and GPU builds](https://github.com/postlainmusic/KL7-PanVK1/actions/workflows/postlain-windows-poc.yml/badge.svg?branch=postlain-console-v4)](https://github.com/postlainmusic/KL7-PanVK1/actions/workflows/postlain-windows-poc.yml)
+
+Read [the repository rules](POSTLAIN_RULES.md) before building. In GitHub Actions,
+open **(PC) (ANDROID) (GPU) POSTLAIN** and use **Run workflow** to select a target.
 [![Latest Release](https://img.shields.io/github/v/release/postlainmusic/KL7-PanVK1?include_prereleases&label=latest%20release)](https://github.com/postlainmusic/KL7-PanVK1/releases/latest)
 
 Experimental Mesa PanVK JM build targeting **TECNO KL7 / MediaTek MT6789 / Mali-G57 MC2**.

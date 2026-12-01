@@ -86,7 +86,7 @@ for source in SHARED.glob("CorePro*.java"):
 system = (BASE / "modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
 assert 'host.coreDiagnosticReport()' in system and '"CORE PRO+"'.lower() in system.lower()
 assert 'String coreDiagnosticReport()' in host
-assert "PRODUCTION_SIGNING_BLOCKED" in (ROOT / ".github/workflows/postlain-build.yml").read_text()
+assert "PRODUCTION_SIGNING_BLOCKED" in (ROOT / ".github/workflows/postlain-windows-poc.yml").read_text()
 print(f"CORE PRO+ MODULE DAG, PORTABILITY AND SECURITY GUARDS: PASS ({len(graph)} modules)")
 
 # Source-level guard: inactive tabs must not keep cinematic background redraws alive.

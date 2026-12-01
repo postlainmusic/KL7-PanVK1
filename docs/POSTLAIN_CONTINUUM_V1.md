@@ -2,7 +2,7 @@
 
 ## Real deployed components
 
-- Default GitHub branch: `postlain-console-v4`; build/publish: existing `.github/workflows/postlain-build.yml`, no new branches or permanent temporary workflows.
+- Default GitHub branch: `postlain-console-v4`. Android build and publication jobs run in `.github/workflows/postlain-windows-poc.yml`.
 - Latest release: `console-dev`, assets `POSTLAIN-Console.apk`, SHA-256, and `latest.json`. Version code increases per GitHub workflow run. Stable debug signing material exists in the current repository; **do not confuse the CI-debug signing setup with a protected production signing key**.
 - Cloudflare Worker `postlain-continuum` at `https://postlain-continuum.postlain-music.workers.dev`. Provides GET `/health`, `/v1/signal`, `/v1/release`, and `/v1/firmware`.
 - Cloudflare KV `POSTLAIN_FIRMWARE_V1` bound as `FIRMWARE` to that Worker. The only current config key is `firmware-developer`, with `schema`, monotonically increasing `generation`, `channel=developer`, `animation_enabled` Boolean, and `apply=on_idle`.

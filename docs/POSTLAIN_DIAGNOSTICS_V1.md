@@ -56,7 +56,7 @@ Read GitHub Issues titled `POSTLAIN DIAG COMMAND` for test requests and their re
 - No passwords, typed characters, input field values, YouTube access tokens, media files or screenshots uploaded by default. UI geometry and keycodes are collected; rendering/video pixels are not captured.
 - Do not claim a real device test until the command produces a GitHub result comment from an installed physical KL7.
 - Cloudflare Workers and GitHub API quotas apply; the Worker uses KV, whose consistency is eventually consistent.
-- Keep only the permanent `postlain-build.yml` and `release.yml` workflows. One-time workflow YAML must be deleted after verification under `POSTLAIN_RULES.md`.
+- Run diagnostics checks in the single workflow `.github/workflows/postlain-windows-poc.yml`. Follow the build rules in `POSTLAIN_RULES.md`.
 
 ## Troubleshooting
 

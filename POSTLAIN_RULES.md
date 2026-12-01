@@ -10,13 +10,13 @@
 - GitHub enforcement requires an active branch ruleset restricting creation on all branch refs and a separate ruleset blocking deletion and non-fast-forward updates on `postlain-console-v4`. Normal fast-forward updates to the default branch must remain available.
 
 
-## Workflow lifecycle (mandatory, priority rule)
-- Creating one-time GitHub Actions workflows is explicitly allowed whenever useful. There is no ban on creating temporary workflows.
-- Preserve permanent/reusable workflows, especially the existing APK build and release workflows. Reuse their caching and incremental build behavior; never delete them merely because a run finishes.
-- Every workflow created solely for a one-time task MUST have its YAML file deleted from `.github/workflows/` after use, once execution has ended and required results, logs and artifacts have been verified and retained. This applies to temporary diagnostic, test, migration, maintenance and dispatch workflows, including failed or cancelled runs once no retry is needed.
-- Cleanup is mandatory, not optional. Do not leave one-shot YAML files behind. Verify their removal before closing the task; if still running or needed for a retry, explicitly report the outstanding cleanup.
-- Deleting temporary YAML is not a request to delete run history, logs or artifacts.
-- This rule supersedes any previous interpretation that one-time workflows must not be created.
+## Build and workflow rules (mandatory)
+- Before starting any build, test build, packaging, or publication task, people and AI agents must read `AGENTS.md`, `POSTLAIN_RULES.md`, and the single workflow `.github/workflows/postlain-windows-poc.yml` in full.
+- Keep all GitHub Actions build, audit, and release jobs in that one workflow. Never add separate workflows for a platform, CI check, rollout, or one-time run.
+- Actions labels use `(PC)` for Windows, `(ANDROID)` for the APK and Android checks, and `(GPU)` for standalone PanVK. Shared checks name both platforms.
+- Use **Run workflow** with `PC`, `ANDROID`, `GPU`, or `ALL` for manual artifacts. Push builds route by changed paths. Publication runs on eligible push events. The Android production-tag signing guard still applies.
+- Keep the workflow path because Windows CONTINUUM and installed updaters use it to verify provenance. Preserve caches, signing, artifacts, and release compatibility.
+- The Android build-number offset keeps the consolidated workflow above APK versions created by the former Android workflow. Do not lower it.
 
 ## Change delivery and verification
 - Prefer direct commits to the default branch. Before editing, inspect current code, `feedback/` (if relevant), workflows and recent commits.
@@ -26,6 +26,6 @@
 
 ## Required end-of-task cleanup
 1. Confirm default branch contains the finished commits.
-2. Confirm no temporary one-shot workflow YAML is left behind.
+2. Confirm the repository has only the consolidated workflow YAML.
 3. Review repository branches, PRs and incomplete builds. Delete only confidently redundant branches.
 4. Report any branch or workflow retained because it contains unique work or is still in use.

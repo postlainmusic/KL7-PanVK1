@@ -1,32 +1,124 @@
-name: POSTLAIN WINDOWS PLATFORM POC
+# The existing path is part of Windows CONTINUUM's trusted workflow identity.
+name: (PC) (ANDROID) (GPU) POSTLAIN
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.target != 'ALL' && format('({0}) POSTLAIN', inputs.target) || '(PC) (ANDROID) (GPU) POSTLAIN' }}
+
 on:
   push:
     branches: [postlain-console-v4]
+    tags: ['v*']
     paths:
-      - 'platform/core/**'
-      - 'platform/experience/**'
-      - 'platform/windows-poc/**'
-      - 'design-system/**'
-      - 'appicon/appicon.png'
-      - 'ci/build_windows_poc.ps1'
-      - 'ci/windows_icon.py'
-      - 'ci/verify_ui_sync.py'
-      - 'ci/platform/ExperienceLayoutContractTest.java'
-      - 'kl7-gpu-system-app/app/src/main/res/raw/*.wav'
-      - 'platform/windows-installer/**'
-      - 'kl7-gpu-system-app/app/src/main/assets/lingua/**'
       - '.github/workflows/postlain-windows-poc.yml'
+      - 'appicon/**'
+      - 'appicon/appicon.png'
+      - 'ci/**'
+      - 'ci/LinguaContractTest.java'
+      - 'ci/LinguaPackContractTest.java'
+      - 'ci/build_windows_poc.ps1'
+      - 'ci/gpu/**'
+      - 'ci/lingua_source_guard.py'
+      - 'ci/lingua_validate.py'
+      - 'ci/platform/**'
+      - 'ci/platform/ExperienceLayoutContractTest.java'
+      - 'ci/test_lingua_live.mjs'
+      - 'ci/test_lingua_worker.mjs'
+      - 'ci/verify_android_platform_bridge.py'
+      - 'ci/verify_cloud_platform_contracts.py'
+      - 'ci/verify_ui_sync.py'
+      - 'ci/verify_universal_platform.py'
+      - 'ci/windows_icon.py'
+      - 'ci/workflow_targets.py'
+      - 'cloudflare/lingua/**'
+      - 'cloudflare/lingua/worker.mjs'
+      - 'design-system/**'
+      - 'docs/ota/**'
+      - 'docs/platform/**'
+      - 'docs/platform/adr/**'
+      - 'include/**'
+      - 'kl7-gpu-system-app/**'
+      - 'kl7-gpu-system-app/app/build.gradle.kts'
+      - 'kl7-gpu-system-app/app/src/main/AndroidManifest.xml'
+      - 'kl7-gpu-system-app/app/src/main/assets/lingua/**'
+      - 'kl7-gpu-system-app/app/src/main/res/raw/*.wav'
+      - 'kl7-gpu-system-app/app/src/main/res/xml/locale_config.xml'
+      - 'kl7-gpu-system-app/modules/**/build.gradle.kts'
+      - 'kl7-gpu-system-app/modules/core/**'
+      - 'kl7-gpu-system-app/modules/core/build.gradle.kts'
+      - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java'
+      - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java'
+      - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java'
+      - 'kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/**'
+      - 'kl7-gpu-system-app/modules/home/**'
+      - 'kl7-gpu-system-app/modules/library/**'
+      - 'kl7-gpu-system-app/modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java'
+      - 'kl7-gpu-system-app/modules/ui/build.gradle.kts'
+      - 'kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/experience/**'
+      - 'kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/**'
+      - 'kl7-gpu-system-app/settings.gradle.kts'
+      - 'meson.build'
+      - 'meson.options'
+      - 'platform/core/**'
+      - 'platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/**'
+      - 'platform/experience/**'
+      - 'platform/windows-installer/**'
+      - 'platform/windows-poc/**'
+      - 'services/continuum-worker/src/index.js'
+      - 'services/diagnostics-worker/src/index.js'
+      - 'services/youtube-worker/src/index.js'
+      - 'src/**'
+      - 'subprojects/**'
+      - 'tools/platform_audit.py'
+  pull_request:
+    branches: [postlain-console-v4]
   workflow_dispatch:
+    inputs:
+      target:
+        description: POSTLAIN build target
+        type: choice
+        required: true
+        default: ALL
+        options: [ALL, PC, ANDROID, GPU]
+
 permissions:
-  contents: write
-  attestations: write
-  id-token: write
+  contents: read
+
 concurrency:
-  group: postlain-windows-poc-${{ github.ref }}
-  cancel-in-progress: true
+  group: postlain-${{ github.event_name }}-${{ github.ref }}-${{ inputs.target || 'AUTO' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  route:
+    name: (PC) (ANDROID) (GPU) Select targets
+    runs-on: ubuntu-24.04
+    outputs:
+      pc: ${{ steps.targets.outputs.pc }}
+      lingua: ${{ steps.targets.outputs.lingua }}
+      audit: ${{ steps.targets.outputs.audit }}
+      ui: ${{ steps.targets.outputs.ui }}
+      architecture: ${{ steps.targets.outputs.architecture }}
+      build: ${{ steps.targets.outputs.build }}
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Load repository instructions and choose targets
+        id: targets
+        env:
+          POSTLAIN_TARGET: ${{ inputs.target }}
+        run: |
+          test -s AGENTS.md
+          test -s POSTLAIN_RULES.md
+          cat AGENTS.md POSTLAIN_RULES.md
+          python3 ci/workflow_targets.py
+
   windows-x64-poc:
-    name: Build and launch Windows x64 POC
+    name: (PC) Build, test and package Windows
+    needs: route
+    if: needs.route.outputs.pc == 'true'
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -152,7 +244,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publish verified Windows release to CONTINUUM R2
-        if: github.ref == 'refs/heads/postlain-console-v4'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4'
         shell: pwsh
         run: |
           $base = 'https://postlain-continuum.postlain-music.workers.dev/v2/windows-x64/developer/'
@@ -176,7 +268,7 @@ jobs:
           if ($pointer -notmatch "sequence=$env:GITHUB_RUN_NUMBER" -or $pointer -notmatch "commit=$env:GITHUB_SHA") { throw 'CONTINUUM pointer mismatch' }
       - name: Publish verified developer EXE (legacy GitHub mirror)
         continue-on-error: true
-        if: github.ref == 'refs/heads/postlain-console-v4'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -196,3 +288,677 @@ jobs:
           }
           gh release upload windows-continuum build/windows-poc/windows-update.properties build/windows-poc/windows-update.bundle.jsonl --clobber --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE) { throw 'Update channel upload failed' }
+
+  android-gpu:
+    name: ${{ matrix.name }}
+    needs: route
+    if: needs.route.outputs.build == 'true'
+    permissions:
+      contents: write
+      actions: read
+      attestations: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.route.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+      - name: Block production tags using exposed development signing identity
+        if: ${{ !matrix.driver_only && (startsWith(github.ref, 'refs/tags/v')) }}
+        run: |
+          echo "::error::PRODUCTION_SIGNING_BLOCKED: Public development APK keystore cannot sign stable releases. See issue #6."
+          exit 1
+
+      - name: Verify module architecture and Core PRO+ contracts
+        if: ${{ !matrix.driver_only }}
+        run: |
+          python3 ci/verify_core_proplus.py
+          python3 ci/verify_universal_platform.py
+          python3 ci/lingua_validate.py --locale en
+          python3 ci/lingua_validate.py --locale vi
+          python3 ci/lingua_source_guard.py
+          mkdir -p /tmp/postlain-lingua-build
+          javac -encoding UTF-8 -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
+          java -cp /tmp/postlain-lingua-build LinguaContractTest
+          java -cp /tmp/postlain-lingua-build LinguaPackContractTest
+          node ci/test_lingua_worker.mjs
+          python3 ci/verify_console_architecture.py
+          python3 ci/verify_cinema_goals.py
+          node ci/test_cinema_worker.mjs
+          node ci/test_diagnostics_worker.mjs
+          mkdir -p /tmp/postlain-prism-test
+          javac -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
+          java -cp /tmp/postlain-prism-test PrismContractTest
+      - name: Restore exact PanVK driver build for current Mesa sources
+        id: panvk-driver-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: dist/kl7-panvk-android-arm64
+          key: kl7-panvk-driver-v4-staticdrm-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
+
+      - name: Install shader compiler
+        if: ${{ !matrix.driver_only }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools spirv-tools
+
+
+      - name: Install host build dependencies
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            ccache \
+            pkg-config \
+            python3-pip \
+            python3-venv \
+            python3-mako \
+            python3-yaml \
+            python3-ply \
+            python3-jinja2 \
+            python3-packaging \
+            libdrm-dev \
+            libelf-dev \
+            clang-18 \
+            llvm-18-dev \
+            libclang-18-dev \
+            libllvmspirvlib-18-dev \
+            spirv-tools \
+            spirv-headers \
+            patchelf \
+            libexpat1-dev \
+            libzstd-dev \
+            zlib1g-dev \
+            libwayland-dev
+
+      - name: Set up Python build tools
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Meson and Ninja
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'meson>=1.4,<2' ninja mako pyyaml packaging
+
+      - name: Restore Android compiler cache
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: kl7-panvk-ccache-${{ runner.os }}-${{ hashFiles('meson.build', 'src/panfrost/**', 'src/vulkan/**', 'src/compiler/**', 'src/util/**', 'include/**') }}
+          restore-keys: |
+            kl7-panvk-ccache-${{ runner.os }}-
+
+      - name: Configure ccache
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.cache/ccache"
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=8G" >> "$GITHUB_ENV"
+          ccache -M 8G
+          ccache -z
+
+      - name: Configure preinstalled Android SDK
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -d "$SDK_ROOT/cmdline-tools"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+
+      - name: Install Android SDK for APK packaging
+        if: ${{ !matrix.driver_only }}
+        run: |
+          sdkmanager --install "platforms;android-34" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Android NDK for PanVK build
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Restore host Meson build directory
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: build-host
+          key: kl7-panvk-host-meson-v2-${{ runner.os }}-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
+          restore-keys: |
+            kl7-panvk-host-meson-v2-${{ runner.os }}-
+
+      - name: Build native PanVK precompiled shader tools
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        run: |
+          export LLVM_CONFIG=llvm-config-18
+          export CC="ccache clang-18"
+          export CXX="ccache clang++-18"
+          HOST_ARGS=(
+            --prefix="$RUNNER_TEMP/mesa-host"
+            --buildtype=release
+            --strip
+            -Dplatforms=
+            -Dgallium-drivers=
+            -Dvulkan-drivers=
+            -Dtools=panfrost
+            -Dllvm=enabled
+            -Dmesa-clc=enabled
+            -Dinstall-mesa-clc=true
+            -Dinstall-precomp-compiler=true
+          )
+          if [ -f build-host/meson-private/coredata.dat ]; then
+            echo "Reusing cached host Meson build directory"
+            if ! meson setup build-host --reconfigure "${HOST_ARGS[@]}"; then
+              echo "Cached host configuration incompatible; rebuilding build directory"
+              rm -rf build-host
+              meson setup build-host "${HOST_ARGS[@]}"
+            fi
+          else
+            meson setup build-host "${HOST_ARGS[@]}"
+          fi
+          meson compile -C build-host
+          meson install -C build-host
+          echo "$RUNNER_TEMP/mesa-host/bin" >> "$GITHUB_PATH"
+          find "$RUNNER_TEMP/mesa-host" -maxdepth 4 -type f -print
+
+      - name: Compile KL7 GPU SYSTEM Vulkan shaders
+        if: ${{ !matrix.driver_only }}
+        run: |
+          mkdir -p kl7-gpu-system-app/app/src/main/assets
+          glslangValidator -V --target-env vulkan1.1 -S comp \
+            -o kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv \
+            kl7-gpu-system-app/shaders/panvk_compute.comp
+          glslangValidator -V --target-env vulkan1.1 -S vert \
+            -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv \
+            kl7-gpu-system-app/shaders/kl7_scene.vert
+          glslangValidator -V --target-env vulkan1.1 -S frag \
+            -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv \
+            kl7-gpu-system-app/shaders/kl7_scene.frag
+          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
+          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+
+      - name: Create Android ARM64 Meson cross file
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          NDK="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$TOOLCHAIN/aarch64-linux-android34-clang"
+          CROSS_FILE="$GITHUB_WORKSPACE/.kl7-android-aarch64.ini"
+          cat > "$CROSS_FILE" <<EOF
+          [binaries]
+          ar = '$TOOLCHAIN/llvm-ar'
+          c = ['ccache', '$TOOLCHAIN/aarch64-linux-android34-clang']
+          cpp = ['ccache', '$TOOLCHAIN/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+          strip = '$TOOLCHAIN/llvm-strip'
+          c_ld = 'lld'
+          cpp_ld = 'lld'
+
+          [built-in options]
+          c_link_args = ['-Wl,--hash-style=both']
+          cpp_link_args = ['-Wl,--hash-style=both']
+
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'armv8'
+          endian = 'little'
+          EOF
+          echo "Stable Meson cross file: $CROSS_FILE"
+          cat "$CROSS_FILE"
+
+      - name: Restore Android Meson build directory
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: build-android
+          key: kl7-panvk-android-meson-v3-staticdrm-${{ runner.os }}-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
+          restore-keys: |
+            kl7-panvk-android-meson-v3-staticdrm-${{ runner.os }}-
+
+      - name: Configure PanVK for TECNO KL7 (Mali-G57 JM / KBase)
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          CROSS_FILE="$GITHUB_WORKSPACE/.kl7-android-aarch64.ini"
+          ANDROID_ARGS=(
+            --cross-file "$CROSS_FILE"
+            --prefix=/usr
+            --buildtype=release
+            --strip
+            -Dplatforms=android
+            -Dplatform-sdk-version=34
+            -Dandroid-stub=true
+            -Dandroid-libbacktrace=disabled
+            -Degl=disabled
+            -Dgallium-drivers=
+            -Dvulkan-drivers=panfrost
+            -Dpanfrost-kmds=kbase,panthor
+            -Dprecomp-compiler=system
+            -Dmesa-clc=system
+            -Dallow-fallback-for=libdrm
+            --force-fallback-for=libdrm
+            -Dlibdrm:default_library=static
+          )
+          if [ -f build-android/meson-private/coredata.dat ]; then
+            echo "Reusing cached Android Meson build directory"
+            if ! meson setup build-android --reconfigure "${ANDROID_ARGS[@]}"; then
+              echo "Cached Android configuration incompatible; rebuilding build directory"
+              rm -rf build-android
+              meson setup build-android "${ANDROID_ARGS[@]}"
+            fi
+          else
+            meson setup build-android "${ANDROID_ARGS[@]}"
+          fi
+          # Set linker arguments explicitly through Meson's CLI as well as
+          # the cross file. Then inspect Meson's canonical build-option JSON.
+          meson configure build-android \
+            -Dc_link_args=-Wl,--hash-style=both \
+            -Dcpp_link_args=-Wl,--hash-style=both
+          echo "===== EFFECTIVE MESON LINKER OPTIONS ====="
+          meson introspect --buildoptions build-android > "$RUNNER_TEMP/meson-buildoptions.json"
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          options = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / "meson-buildoptions.json").read_text())
+          values = {item["name"]: item.get("value") for item in options}
+          for key in ("c_link_args", "cpp_link_args"):
+              value = values.get(key)
+              print(f"{key} = {value!r}")
+              if not value or "-Wl,--hash-style=both" not in value:
+                  print(f"ERROR: {key} missing required Android ELF hash flags")
+                  sys.exit(1)
+          print("PASS: Meson linker options contain both SysV and GNU hash flags")
+          PY
+
+      - name: Compile Android ARM64 Vulkan driver
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        run: |
+          meson compile -C build-android -j 2
+          find build-android -type f \( -name 'libvulkan_panfrost.so' -o -name 'panfrost_icd*.json' \) -print
+
+      - name: Stage standalone PanVK driver
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/kl7-panvk-android-arm64/lib64
+          mkdir -p dist/kl7-panvk-android-arm64/share/vulkan/icd.d
+          DRIVER="$(find build-android -type f -name 'libvulkan_panfrost.so' -print -quit)"
+          test -n "$DRIVER"
+          cp "$DRIVER" dist/kl7-panvk-android-arm64/lib64/
+          cat > dist/kl7-panvk-android-arm64/share/vulkan/icd.d/panfrost_icd.armv8.json <<'EOF'
+          {
+            "file_format_version": "1.0.1",
+            "ICD": {
+              "api_version": "1.4.363",
+              "library_arch": "64",
+              "library_path": "../../../lib64/libvulkan_panfrost.so"
+            }
+          }
+          EOF
+          {
+            echo "KL7 PanVK standalone Android ARM64 development build"
+            echo "Target: TECNO KL7 / Mali-G57 MC2 / Android API 34"
+            echo "Driver: lib64/libvulkan_panfrost.so"
+            echo "libdrm: statically linked into the Vulkan driver"
+            echo "This package does not replace system or vendor drivers."
+            echo "Vulkan dynamic rendering and hardware runtime still require device tests."
+          } > dist/kl7-panvk-android-arm64/README.txt
+          readelf -d dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so | grep NEEDED || true
+
+      - name: Save exact PanVK driver build
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dist/kl7-panvk-android-arm64
+          key: kl7-panvk-driver-v4-staticdrm-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
+
+      - name: Verify KL7 Android WSI contract
+        shell: bash
+        run: python3 ci/gpu/test_wsi_contract.py
+
+      - name: Audit and package standalone PanVK
+        shell: bash
+        run: python3 ci/gpu/package_driver.py dist/kl7-panvk-android-arm64 dist
+
+      - name: Upload standalone PanVK driver ZIPs
+        if: matrix.driver_only
+        uses: actions/upload-artifact@v4
+        with:
+          name: KL7-PanVK-Standalone
+          path: |
+            dist/kl7-panvk-launcher.zip
+            dist/kl7-panvk-android-arm64.zip
+            dist/kl7-panvk-launcher.zip.sha256
+            dist/kl7-panvk-android-arm64.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Prepare PanVK libraries inside APK
+        if: ${{ !matrix.driver_only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          JNI=kl7-gpu-system-app/app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$JNI"
+          cp dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so "$JNI/"
+          rm -f "$JNI/libdrm.so"
+          echo "===== APK PRIVATE DRIVER PAYLOAD ====="
+          ls -lh "$JNI"
+          for so in "$JNI"/*.so; do readelf -d "$so" | grep NEEDED || true; done
+
+      - name: Set up Java for Android APK
+        if: ${{ !matrix.driver_only }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        if: ${{ !matrix.driver_only }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare stable APK signing key and monotonic version
+        if: ${{ !matrix.driver_only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode kl7-gpu-system-app/app/ci-debug.keystore.b64 > kl7-gpu-system-app/app/ci-debug.keystore
+          # Preserve monotonic build numbers across the stable console-dev and version-tag channels.
+          ANDROID_BUILD_NUMBER=$((300 + GITHUB_RUN_NUMBER))
+          VERSION_CODE=$((100000 + ANDROID_BUILD_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          VERSION_NAME="0.7.$ANDROID_BUILD_NUMBER"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION_NAME="${GITHUB_REF#refs/tags/v}"
+          fi
+          echo "APP_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "APK versionCode: $VERSION_CODE"
+
+      - name: Restore Android app incremental build outputs
+        if: ${{ !matrix.driver_only }}
+        id: apk-build-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            kl7-gpu-system-app/app/build
+            kl7-gpu-system-app/app/.cxx
+            kl7-gpu-system-app/modules/*/build
+          key: kl7-panvk-apk-build-v3-modular-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'appicon/appicon.png') }}
+          restore-keys: |
+            kl7-panvk-apk-build-v3-modular-${{ runner.os }}-
+
+      - name: Install POSTLAIN master app icon
+        if: ${{ !matrix.driver_only }}
+        run: |
+          mkdir -p kl7-gpu-system-app/app/src/main/res/drawable-nodpi
+          cp appicon/appicon.png kl7-gpu-system-app/app/src/main/res/drawable-nodpi/postlain_master.png
+
+      - name: Report cache decision
+        if: ${{ !matrix.driver_only }}
+        shell: bash
+        run: |
+          echo "PanVK driver cache: ${{ steps.panvk-driver-cache.outputs.cache-hit == 'true' && 'HIT, skip native compilation' || 'MISS, compile native driver' }}"
+          echo "APK build-output cache: ${{ steps.apk-build-cache.outputs.cache-hit == 'true' && 'HIT, incremental Gradle build' || 'MISS, restore fallback or fresh Gradle build' }}"
+
+      - name: Build KL7 GPU SYSTEM APK with bundled PanVK
+        if: ${{ !matrix.driver_only }}
+        working-directory: kl7-gpu-system-app
+        run: gradle --no-daemon --build-cache --parallel -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" assembleDebug
+
+      - name: Validate APK and calculate checksum
+        if: ${{ !matrix.driver_only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" | tee "$APK.sha256"
+          echo "APK size: $(du -h "$APK" | cut -f1)"
+
+      - name: Inventory packaged native components
+        if: ${{ !matrix.driver_only }}
+        run: python3 ci/apk_inventory.py kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+      - name: Attest validated development APK
+        if: ${{ !matrix.driver_only }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify APK build provenance
+        if: ${{ !matrix.driver_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/postlain-windows-poc.yml"
+
+      - name: Report native compiler cache statistics
+        if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
+        run: ccache --show-stats
+
+      - name: Upload KL7 GPU SYSTEM APK
+        if: ${{ !matrix.driver_only }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Console-APK
+          path: |
+            kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+            kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk.sha256
+            kl7-gpu-system-app/app/build/outputs/apk/debug/native-inventory.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Prepare OTA APK and verified release metadata
+        if: ${{ !matrix.driver_only && github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIR=kl7-gpu-system-app/app/build/outputs/apk/debug
+          cp "$DIR/app-debug.apk" "$DIR/POSTLAIN-Console.apk"
+          (cd "$DIR" && sha256sum POSTLAIN-Console.apk > POSTLAIN-Console.apk.sha256)
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          folder=pathlib.Path("kl7-gpu-system-app/app/build/outputs/apk/debug")
+          apk=folder/"POSTLAIN-Console.apk"
+          tag=(os.environ["GITHUB_REF"].removeprefix("refs/tags/") if os.environ["GITHUB_REF"].startswith("refs/tags/v") else "console-dev")
+          assert tag=="console-dev" or tag.startswith("v")
+          digest=hashlib.sha256(apk.read_bytes()).hexdigest()
+          manifest={
+           "versionCode":int(os.environ["APP_VERSION_CODE"]),
+           "versionName":os.environ["APP_VERSION_NAME"],
+           "apkUrl":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/POSTLAIN-Console.apk",
+           "sha256":digest,
+           "changelog":"CONTINUUM: Cloudflare release gateway, safe automatic update, fullscreen progress, signed APK verification and signed A/B firmware flags",
+           "mandatory":False,
+          }
+          (folder/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n")
+          print(f"POSTLAIN OTA manifest: versionCode={manifest['versionCode']} tag={tag} sha256={digest}")
+          PY
+          {
+            echo "POSTLAIN Console Development"
+            echo
+            echo "POSTLAIN_VERSION_CODE=$APP_VERSION_CODE"
+            echo "POSTLAIN_VERSION_NAME=$APP_VERSION_NAME"
+            echo
+            echo "PackageInstaller requires Android approval before installation."
+          } > "$DIR/ota-release-notes.md"
+
+      - name: Publish OTA release from verified APK
+        if: ${{ !matrix.driver_only && github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'console-dev' }}
+          target_commitish: ${{ github.sha }}
+          name: POSTLAIN Console ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Development' }}
+          body_path: kl7-gpu-system-app/app/build/outputs/apk/debug/ota-release-notes.md
+          draft: false
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          files: |
+            kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console.apk
+            kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console.apk.sha256
+            kl7-gpu-system-app/app/build/outputs/apk/debug/latest.json
+
+      - name: Verify Cloudflare Continuum gateway and signed firmware
+        if: ${{ !matrix.driver_only && github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || github.ref == 'refs/heads/main') }}
+        shell: bash
+        run: python3 ci/check_continuum_gateway.py
+
+  lingua-localization:
+    name: (ANDROID) LINGUA translations
+    needs: route
+    if: needs.route.outputs.lingua == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [en, vi, en-XA, ar-XB, de, ja, ar, hi]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate translation and pseudo locale
+        run: python3 ci/lingua_validate.py --locale ${{ matrix.locale }}
+
+  lingua-runtime:
+    name: (ANDROID) LINGUA runtime
+    needs: route
+    if: needs.route.outputs.lingua == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Android presentation integration
+        run: python3 ci/lingua_source_guard.py
+      - name: Compile pure Java engine and run tests
+        run: |
+          mkdir -p /tmp/postlain-lingua
+          javac -encoding UTF-8 -d /tmp/postlain-lingua platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
+          java -cp /tmp/postlain-lingua LinguaContractTest
+          java -cp /tmp/postlain-lingua LinguaPackContractTest
+      - name: Verify Cloudflare signed delivery and catalog parity
+        run: node ci/test_lingua_worker.mjs
+
+  lingua-production:
+    name: (ANDROID) LINGUA live signatures
+    needs: route
+    if: needs.route.outputs.lingua == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployed signed packs against Android trust anchor
+        run: node ci/test_lingua_live.mjs
+
+  audit-inventory:
+    name: (ANDROID) Source and dependency inventory
+    needs: route
+    if: needs.route.outputs.audit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run static source and dependency audit
+        run: python3 tools/platform_audit.py --out "$RUNNER_TEMP/platform-audit.json"
+      - name: Upload reproducible source inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-GEN01-Audit
+          path: ${{ runner.temp }}/platform-audit.json
+          retention-days: 30
+
+  audit-resolved_dependencies:
+    name: (ANDROID) Gradle dependency audit
+    needs: route
+    if: needs.route.outputs.audit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Resolve debug runtime dependencies without APK compilation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/postlain-deps"
+          gradle --no-daemon -p kl7-gpu-system-app :app:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/app-debug-runtime.txt"
+          gradle --no-daemon -p kl7-gpu-system-app :modules:cinema:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/cinema-debug-runtime.txt"
+          gradle --no-daemon -p kl7-gpu-system-app :modules:data:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/data-debug-runtime.txt"
+          grep -E 'androidx.media3|libvlc-all|androidx.room' "$RUNNER_TEMP/postlain-deps/"*.txt | head -35 || true
+      - name: Upload resolved dependency evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-GEN01-Gradle-Dependencies
+          path: ${{ runner.temp }}/postlain-deps/
+          retention-days: 30
+
+  ui-contract:
+    name: (PC) (ANDROID) Shared UI contract
+    needs: route
+    if: needs.route.outputs.ui == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python3 ci/verify_ui_sync.py
+          mkdir -p /tmp/postlain-experience
+          javac --release 17 -d /tmp/postlain-experience platform/experience/src/main/java/com/postlain/experience/*.java ci/platform/ExperienceLayoutContractTest.java
+          java -cp /tmp/postlain-experience ExperienceLayoutContractTest
+
+  architecture-universal-core:
+    name: (PC) (ANDROID) Shared architecture contracts
+    needs: route
+    if: needs.route.outputs.architecture == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile and test universal contracts without Android SDK
+        run: python3 ci/verify_universal_platform.py
+      - name: Verify Android host wiring and permission boundaries
+        run: python3 ci/verify_android_platform_bridge.py
+      - name: Preserve existing architecture invariants
+        run: python3 tools/platform_audit.py
+
+  architecture-cloud-contract:
+    name: (PC) (ANDROID) Cloud protocol contracts
+    needs: route
+    if: needs.route.outputs.architecture == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify service/version boundaries
+        run: python3 ci/verify_cloud_platform_contracts.py
+      - name: Run LINGUA signature-pack contract tests
+        run: node ci/test_lingua_worker.mjs
+      - name: Run Diagnostics gateway contract tests
+        run: node ci/test_diagnostics_worker.mjs

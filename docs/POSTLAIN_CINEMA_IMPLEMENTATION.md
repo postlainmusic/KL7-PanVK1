@@ -35,7 +35,7 @@ No fabricated video results, account login state, metadata, thumbnails or playba
 | modules/cinema/CinemaVlcFallback.java | Native LibVLC fallback for unsupported media tracks/codecs |
 | services/youtube-worker/src/index.js | Cloudflare Worker using official YouTube Data API and quota-aware server cache |
 
-Permanent GitHub workflows, including postlain-build.yml and release.yml, must be kept. One-time diagnostics/workflow YAML must be deleted after use; never delete permanent builders.
+Run Android CINEMA checks in the consolidated workflow `.github/workflows/postlain-windows-poc.yml`. Read `POSTLAIN_RULES.md` before building.
 
 ## YouTube / Cloudflare
 
