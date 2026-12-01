@@ -6,6 +6,7 @@ import tempfile
 base=Path("kl7-gpu-system-app")
 prefix=base/"modules/library/src/main/java/com/postlain/kl7gpusystem"
 catalog=(prefix/"RuntimeGameCatalog.java").read_text()
+hub=(prefix/"RuntimeGameHub.java").read_text()
 signature=(prefix/"GameFolderSignature.java").read_text()
 library=(prefix/"LibraryScreen.java").read_text()
 activity=(base/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
@@ -28,8 +29,8 @@ assert 'com.thegwchr.fuzzy' not in protocolBridge and 'com.thegwchr.fuzzy' not i
 assert 'GTA_NATIVE_COMPANION' not in protocolBridge
 assert 'GameRuntimeBridge.openCompanion(host)' not in catalog
 assert "GameRuntimeBridge.find(host,game.type,game.folder)" in catalog
-assert "GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine)" in catalog
-assert "host.benchmark(false)" in catalog
+assert 'GameRuntimeBridge.launch(host,title,type,folder,engines.get(0))' in hub
+assert 'OPEN SYSTEM DIAGNOSTICS' in hub
 assert "RuntimeGameHub.open(host,game.title,game.type,game.folder,game.status,engines)" in catalog
 assert "System.load(" not in protocolBridge and "DexClassLoader" not in protocolBridge
 assert "FLAG_GRANT_READ_URI_PERMISSION" in protocolBridge
@@ -59,7 +60,7 @@ assert 'RuntimeDriverQualification.select(' in bridge
 assert 'System.load(' not in bridge and 'DexClassLoader' not in bridge
 assert 'FEATURE_VULKAN_HARDWARE_VERSION' in gpu
 assert 'Actual render, driver compatibility and FPS: NOT TESTED.' in gpu
-assert 'host.compactPanel(game.title,body)' in catalog
+assert 'host.compactPanel(' not in catalog
 assert 'GameRuntimeBridge.find(host,game.type,game.folder)' in catalog
 assert 'GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine)' in catalog
 assert 'com.postlain.runtime.action.RUN_GAME_V1' in manifest
@@ -127,8 +128,8 @@ native=Path("kl7-gpu-system-app/app/src/main/cpp/native-lib.cpp").read_text()
 catalog=(prefix/"RuntimeGameCatalog.java").read_text()
 assert 'libvulkan_panfrost.so' in inventory and 'SHA-256' in inventory
 assert 'ZipFile' in inventory and '256L * 1024L * 1024L' in inventory
-assert 'RuntimeDriverInventory.inspect(' in inventory
-assert 'nativeSystemReport()' in native
+assert 'static String inspect(Context context)' in inventory
+assert 'Java_com_postlain_kl7gpusystem_ConsoleHost_nativeSystemReport' in native
 assert 'VkPhysicalDeviceFeatures features{}' in native
 assert 'vkGetPhysicalDeviceFormatProperties' in native
 for fmt in ('VK_FORMAT_BC1_RGBA_UNORM_BLOCK','VK_FORMAT_BC3_UNORM_BLOCK',
