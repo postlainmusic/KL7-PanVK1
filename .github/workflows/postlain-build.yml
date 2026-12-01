@@ -52,17 +52,18 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '7,22,37,52 * * * *'
+    - cron: '13 2 * * 0'
 
 permissions:
   contents: read
 
 concurrency:
-  group: postlain-android-${{ github.event_name }}-${{ github.ref }}
+  group: postlain-android-${{ github.event_name == 'schedule' && (github.event.schedule == '13 2 * * 0' && 'weekly' || 'diagnostics') || github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   detect:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0'
     name: (ANDROID) Detect independent changes
     runs-on: ubuntu-24.04
     outputs:
@@ -94,7 +95,7 @@ jobs:
           if-no-files-found: error
 
   quality:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0'
     name: (ANDROID) Foundation and engineering quality gates
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -119,7 +120,7 @@ jobs:
           retention-days: 30
 
   driver:
-    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.driver == 'true'
+    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.driver == 'true'
     needs: [detect, quality]
     name: (ANDROID) Build GPU driver module
     runs-on: ubuntu-24.04
@@ -150,7 +151,7 @@ jobs:
           retention-days: 14
 
   analyzer:
-    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.analyzer == 'true'
+    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.analyzer == 'true'
     needs: [detect, quality]
     name: (ANDROID) Build data analyzer module
     runs-on: ubuntu-24.04
@@ -159,8 +160,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test analyzer and modular package contract
         run: |
-          python3 -m unittest discover -s tests -p 'test_postlain_analyzer.py' -v
-          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
           node ci/test_continuum_modules.mjs
       - name: Package versioned recognition catalog
         run: |
@@ -177,7 +176,7 @@ jobs:
           retention-days: 14
 
   lingua:
-    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.lingua == 'true'
+    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.lingua == 'true'
     needs: [detect, quality]
     name: (ANDROID) Build Lingua ${{ matrix.locale }} module
     strategy:
@@ -191,7 +190,6 @@ jobs:
       - name: Validate locale and module package
         run: |
           python3 ci/lingua_validate.py --locale "${{ matrix.locale }}"
-          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
       - name: Package exactly one language catalog
         run: |
           mkdir -p build/modular/ready
@@ -209,7 +207,7 @@ jobs:
           retention-days: 14
 
   theme:
-    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.theme == 'true'
+    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.theme == 'true'
     needs: [detect, quality]
     name: (ANDROID) Build POSTLAIN Theme module
     runs-on: ubuntu-24.04
@@ -219,7 +217,6 @@ jobs:
       - name: Validate theme and package builder
         run: |
           python3 -m json.tool ci/modular/theme_postlain.json >/dev/null
-          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
       - name: Package only the changed theme
         run: |
           python3 ci/modular/package_module.py --id theme-postlain --kind data \
@@ -253,13 +250,12 @@ jobs:
       - name: Verify and publish signed module catalog
         shell: bash
         run: |
-          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
           node ci/test_continuum_modules.mjs
           python3 ci/modular/publish_modules.py build/module-artifacts
 
   build:
     needs: [detect, quality]
-    if: github.event_name != 'schedule' && needs.quality.result == 'success' && needs.detect.outputs.apk == 'true'
+    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && needs.quality.result == 'success' && needs.detect.outputs.apk == 'true'
     name: (ANDROID) Build, verify and package APK
     permissions:
       contents: write
@@ -303,11 +299,9 @@ jobs:
           java -cp /tmp/postlain-lingua-build LinguaContractTest
           java -cp /tmp/postlain-lingua-build LinguaPackContractTest
           node ci/test_lingua_worker.mjs
-          python3 -m unittest discover -s tests -p 'test_postlain_analyzer.py' -v
           python3 ci/verify_game_runtime_contract.py
           python3 ci/verify_postlain_logging_contract.py
           python3 ci/verify_postlain_storage.py
-          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
           node ci/test_continuum_modules.mjs
           python3 ci/verify_ota_release_hosts.py
           python3 ci/verify_console_architecture.py
@@ -610,6 +604,30 @@ jobs:
             kl7-gpu-system-app/build/reports/profile/*.html
           if-no-files-found: warn
           retention-days: 30
+
+  observatory:
+    if: ${{ always() && needs.detect.result == 'success' && (needs.detect.outputs.apk == 'true' || needs.detect.outputs.driver == 'true' || needs.detect.outputs.analyzer == 'true' || needs.detect.outputs.lingua == 'true' || needs.detect.outputs.theme == 'true') }}
+    needs: [detect, quality, driver, analyzer, lingua, theme, build, publish-modules]
+    name: (ANDROID) FORGE aggregate engineering measurements
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aggregate GitHub Actions job and step timelines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/forge/aggregate_run.py --output "$RUNNER_TEMP/postlain-forge-run-timings.json"
+      - name: Preserve sanitized FORGE run timeline
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-FORGE-Run-Timings
+          path: ${{ runner.temp }}/postlain-forge-run-timings.json
+          retention-days: 30
+          if-no-files-found: warn
 
   diagnostics-relay:
     if: github.event_name == 'schedule'

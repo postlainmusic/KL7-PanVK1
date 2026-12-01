@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "source": "github_actions_rest_jobs_steps",
+  "repository": "postlainmusic/KL7-PanVK1",
+  "run_id": 46652340020,
+  "source_url": "https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46652340020",
+  "commit": "82a0af8c468be383bad4a72e0566e2f90a54194f",
+  "run_started_at": "2026-12-01T13:03:16Z",
+  "run_updated_at": "2026-12-01T13:05:45Z",
+  "wall_clock_seconds": 149,
+  "build_job_seconds": 122,
+  "quality_job_seconds": 20,
+  "detect_job_seconds": 11,
+  "module_job_seconds": {
+    "driver": 31,
+    "analyzer": 23,
+    "lingua_en": 15,
+    "lingua_vi": 17,
+    "theme": 12,
+    "publish_modules": 25
+  },
+  "build_step_seconds": {
+    "checkout": 5,
+    "verify_platform_contracts": 6,
+    "shader_compiler_when_cache_miss": 8,
+    "setup_gradle": 7,
+    "gradle_assemble_and_dependencies": 44,
+    "publish_r2": 8,
+    "post_setup_gradle": 14
+  },
+  "comparison": {
+    "baseline_run_id": 46649436220,
+    "baseline_workflow_seconds": 198,
+    "baseline_apk_job_seconds": 161,
+    "observed_workflow_delta_seconds": -49,
+    "observed_apk_job_delta_seconds": -39,
+    "cache_workload_equivalence": "UNVERIFIED",
+    "strict_performance_acceptance": "NOT_CLAIMED"
+  },
+  "device_evidence": "NOT_RUN",
+  "notes": "All numbers are observed GitHub timestamps. The new run builds 5 independent module jobs while baseline run skipped them, so workloads are not equivalent. Do not present this as a controlled speedup."
+}

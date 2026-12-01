@@ -139,7 +139,7 @@ def transitive_dependents(graph, initial):
 
 def classify(apk_files, module_files, apk_base, module_base, event="push", ref="",
              per_module_files=None):
-    force = event == "workflow_dispatch" or ref.startswith("refs/tags/v")
+    force = event in ("workflow_dispatch", "schedule") or ref.startswith("refs/tags/v")
     if per_module_files is None:
         per_module_files = {name: module_files for name in MODULE_PATTERNS}
     selected = set()
@@ -192,6 +192,19 @@ def source_fingerprint(module_id, entries=None):
     return digest.hexdigest()
 
 
+def android_impact(paths):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    from repo_intelligence import analyze, impacted_modules
+    topology = analyze()
+    return {
+        "modules": impacted_modules(topology["modules"], paths),
+        "module_count": topology["module_count"],
+        "dependency_order": topology["dependency_order"],
+        "graph_source": "real_gradle_project_edges",
+    }
+
+
 def plan(event, ref):
     apk_base, module_base, module_sources = get_baselines()
     try:
@@ -211,6 +224,7 @@ def plan(event, ref):
         "commit": sh("rev-parse", "HEAD"), "plan": result,
         "baselines": {"apk": apk_base, "modules": module_base, "per_module": module_sources},
         "fingerprints": fingerprints,
+        "android_impact": android_impact(apk_files),
         "changed_paths": {"apk": apk_files[:500], "modules": module_files[:500]},
         "evidence": {"device": "NOT_RUN", "artifact": "NOT_BUILT"},
     }

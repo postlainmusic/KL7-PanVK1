@@ -74,6 +74,20 @@ class ForgePlannerTest(unittest.TestCase):
         self.assertTrue(p["apk"])
         self.assertEqual(set(p["changed_modules"]), set(MODULE_PATTERNS))
 
+    def test_scheduled_full_qualification(self):
+        p = choice(event="schedule")
+        self.assertTrue(p["apk"])
+        self.assertEqual(set(p["changed_modules"]), set(MODULE_PATTERNS))
+
+    def test_android_real_gradle_reverse_impact(self):
+        from detect_changes import android_impact
+        impact = android_impact([
+            "kl7-gpu-system-app/modules/home/src/main/java/HomeScreen.java"
+        ])
+        self.assertIn("home", impact["modules"])
+        self.assertGreater(impact["module_count"], 10)
+        self.assertEqual(impact["graph_source"], "real_gradle_project_edges")
+
     def test_transitive_dependencies_and_unknown_edge(self):
         graph = {"core": (), "runtime": ("core",), "frontend": ("runtime",)}
         self.assertEqual(transitive_dependents(graph, {"core"}),

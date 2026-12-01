@@ -13,15 +13,7 @@ CHECKS = [
     [sys.executable, "ci/verify_foundation.py"],
     [sys.executable, "ci/verify_universal_platform.py"],
     [sys.executable, "-m", "unittest", "discover", "-s", "tests",
-     "-p", "test_engineering_baseline.py", "-v"],
-    [sys.executable, "-m", "unittest", "discover", "-s", "tests",
-     "-p", "test_diagnostics_contract.py", "-v"],
-    [sys.executable, "-m", "unittest", "discover", "-s", "tests",
-     "-p", "test_module_recovery_policy.py", "-v"],
-    [sys.executable, "-m", "unittest", "discover", "-s", "tests",
-     "-p", "test_forge_planner.py", "-v"],
-    [sys.executable, "-m", "unittest", "discover", "-s", "tests",
-     "-p", "test_forge_evidence.py", "-v"],
+     "-p", "test_*.py", "-v"],
 ]
 results = []
 for command in CHECKS:

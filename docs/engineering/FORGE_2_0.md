@@ -41,3 +41,13 @@ Keep existing OIDC authenticated publish and immutable per-run package URL, R2 c
 Baseline is recorded in docs/engineering/reports/forge-baseline-2026-12-01.json from GitHub run 46649436220. No estimated targets should appear as benchmark results. Compare against the next completed run under equivalent inputs/cache state and capture timings per job and Gradle task. Extra validation remains required for remote cache, full native dependency SBOM, rollback health qualification, Cloudflare live publish, and real TECNO KL7 installation.
 
 Current status progresses independently by area: planner IMPLEMENTED once committed; CI build, source tests, published artifact, Cloudflare update, and device acceptance stay unverified until their respective evidence is obtained.
+
+## Full qualification and PROJECT INTELLIGENCE feed
+
+Every Sunday at 02:13 UTC, the existing Android workflow runs a non-publishing full source/APK/module qualification on the single permitted branch. Its concurrency group is separate from the 15-minute diagnostics relay so that a periodic relay cannot cancel a long qualification. Manual workflow dispatch also forces all module jobs. Normal pushes stay selective and release only when the independent deployment baselines qualify.
+
+All Python unit tests in tests/ now run together once in the source quality job. Individual APK/module jobs keep their separate package, ABI, language, cloud and native contract checks; exact duplicate unit-test commands have been removed.
+
+ci/forge/aggregate_run.py reads GitHub Actions job and step timestamps under read-only Actions permissions, saves sanitized per-job duration and a measured-runner-seconds budget in a run artifact. This is not an invoice or device result. Independent app report artifacts include Gradle profiles and cache-state fields; they are not source-controlled to avoid CI loops.
+
+The initial observed follow-up is docs/engineering/reports/forge-observed-2026-12-01.json, run 46652340020. Input and cache state differed from the baseline, so the apparent improvement is **not a controlled benchmark acceptance**. Run identical workloads with cold and warm caches and document runner parity before asserting performance gains.
