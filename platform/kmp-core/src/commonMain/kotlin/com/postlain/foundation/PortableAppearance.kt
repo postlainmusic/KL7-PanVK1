@@ -34,6 +34,19 @@ object PortableLanguagePolicy {
     @JvmStatic fun isRtl(script: String?, language: String?): Boolean =
         if (!script.isNullOrEmpty()) script in rtlScripts else language in rtlLanguages
 
+    @JvmStatic fun bundledLanguages(): List<String> = listOf("en", "vi")
+
+    @JvmStatic fun resolveAvailableLocale(
+        requested: String, fullCatalog: Boolean, primaryCatalog: Boolean
+    ): String = if (fullCatalog || primaryCatalog) requested else "en"
+
+    @JvmStatic fun validatedCatalog(entries: Map<String, String>): Map<String, String> {
+        require(entries.all { (key, value) -> validCatalogEntry(key, value) }) {
+            "Invalid catalog entry"
+        }
+        return entries.toMap()
+    }
+
     @JvmStatic fun validCatalogEntry(key: String?, value: String?): Boolean {
         if (key == null || !key.matches(Regex("[a-z][a-z0-9]*(?:[._][a-z0-9]+)*")))
             return false

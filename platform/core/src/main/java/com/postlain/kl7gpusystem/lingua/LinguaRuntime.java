@@ -45,13 +45,8 @@ public final class LinguaRuntime {
     }
     private static Map<String,String> validatedEntries(Map<String,String> entries){
         if(entries==null)throw new IllegalArgumentException("Missing catalog");
-        Map<String,String> copy=new LinkedHashMap<>();
-        for(Map.Entry<String,String> e:entries.entrySet()){
-            if(!com.postlain.foundation.PortableLanguagePolicy.validCatalogEntry(e.getKey(),e.getValue()))
-                throw new IllegalArgumentException("Invalid catalog entry");
-            copy.put(e.getKey(),e.getValue());
-        }
-        return Collections.unmodifiableMap(copy);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(
+            com.postlain.foundation.PortableLanguagePolicy.validatedCatalog(entries)));
     }
     public synchronized java.util.List<String> catalogTags(){
         return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(catalogs.catalogTags()));

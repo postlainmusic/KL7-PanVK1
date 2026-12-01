@@ -55,7 +55,7 @@ public final class ExperiencePreferences {
             }
         }
         String primary = Locale.forLanguageTag(requested).getLanguage();
-        runtime.select(runtime.hasCatalog(requested) || runtime.hasCatalog(primary)
-                ? requested : LinguaRuntime.DEFAULT);
+        runtime.select(com.postlain.foundation.PortableLanguagePolicy.resolveAvailableLocale(
+                requested, runtime.hasCatalog(requested), runtime.hasCatalog(primary)));
     }
 }

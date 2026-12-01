@@ -14,7 +14,8 @@ import java.util.Map;
 
 /** Java host I/O boundary; strict JSON parsing lives in Kotlin commonMain. */
 public final class BundledCatalogs {
-    public static final List<String> LANGUAGES=Collections.unmodifiableList(Arrays.asList("en","vi"));
+    public static final List<String> LANGUAGES=Collections.unmodifiableList(
+        new java.util.ArrayList<>(com.postlain.foundation.PortableLanguagePolicy.bundledLanguages()));
     private BundledCatalogs(){}
     public static void register(LinguaRuntime runtime,String tag,InputStream input) throws IOException {
         runtime.register(tag,read(tag,input));
