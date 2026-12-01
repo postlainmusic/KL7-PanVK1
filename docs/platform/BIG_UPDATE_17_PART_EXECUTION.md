@@ -65,3 +65,13 @@ A real game executable/runtime integration, verified graphics translation (if re
 
 ## Settings & Cloud Catalog integration (incremental)
 The Game Hub now persists per-game GTA profiles and provides ADAPTIVE, PERFORMANCE, QUALITY and CUSTOM launch hints, including resolution, scale and FPS target. The Android application uses a read-only Cloudflare advisory catalog, never applies unsigned remote driver changes, and continues offline with a local profile. External Runtime V1 recipients may ignore optional extras; these hints must not be displayed as confirmed game settings until a runtime returns actual applied values.
+
+## 2026-12-01 implementation checkpoint
+
+- Verified GitHub build: https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46594326193 (success, source commit 8f2ae4939409f764d9363f71f7b88fb736c0fe4a).
+- Cloudflare advisory catalog deployed under `postlain-runtime-catalog`, first Worker deployment 100% and workers.dev enabled.
+- Existing Diagnostics V1 paired Android device present in Cloudflare KV, but the newly created diagnostic PING request (GitHub issue #20) has no device-result comment at checkpoint time; therefore real two-way BIG UPDATE verification is OPEN.
+- Library implements persisted per-game settings hints; actual GTA V engine application/feedback remains OPEN.
+- Latest CI passed Android contract validation, APK build/signature/provenance and Cloudflare Continuum publishing checks; this does not prove gameplay.
+- Branch/workflow review: only `postlain-console-v4` branch and exactly three workflow files retained. No unrelated code or workflow changes.
+- Release blocker: exposed development signing identity remains unsafe for production (existing issue #6); do not call this a signed production release.
