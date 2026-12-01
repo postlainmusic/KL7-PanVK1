@@ -148,8 +148,8 @@ public final class CoreProRuntime {
         if (frames.samples == 0) {
             report.append("NO SAMPLES");
         } else {
-            report.append(String.format(Locale.ROOT, "%d samples, average %.2f ms, p95 %.2f ms",
-                    frames.samples, frames.averageMilliseconds, frames.p95Milliseconds));
+            report.append(String.format(Locale.ROOT, "%d samples, average %.2f ms, p95 %.2f ms, p99 %.2f ms",
+                    frames.samples, frames.averageMilliseconds, frames.p95Milliseconds, frames.p99Milliseconds));
         }
         for (Map.Entry<String,Capability> module : moduleCapabilities().entrySet()) {
             report.append("\n").append(module.getKey()).append(": ").append(module.getValue().status());

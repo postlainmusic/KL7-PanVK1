@@ -10,8 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "platform/core/src/main/java"
 EXPERIENCE = ROOT / "platform/experience/src/main/java"
 TEST = ROOT / "ci/platform/FoundationContractTest.java"
+PAYLOAD_TEST = ROOT / "ci/platform/VerifiedPayloadContractTest.java"
 sources = sorted(CORE.rglob("*.java")) + sorted(EXPERIENCE.rglob("*.java"))
-assert sources and TEST.is_file(), "Portable contract sources missing"
+assert sources and TEST.is_file() and PAYLOAD_TEST.is_file(), "Portable contract sources missing"
 for source in sources:
     code = source.read_text(encoding="utf-8")
     for forbidden in (
@@ -21,8 +22,10 @@ for source in sources:
         assert forbidden not in code, (str(source), forbidden)
 with tempfile.TemporaryDirectory(prefix="postlain-foundation-") as out:
     subprocess.run(["javac", "--release", "17", "-encoding", "UTF-8", "-d", out,
-                    *map(str, sources), str(TEST)], check=True, cwd=ROOT)
+                    *map(str, sources), str(TEST), str(PAYLOAD_TEST)], check=True, cwd=ROOT)
     subprocess.run(["java", "-cp", out, "com.postlain.platform.FoundationContractTest"],
+                   check=True, cwd=ROOT)
+    subprocess.run(["java", "-cp", out, "com.postlain.platform.VerifiedPayloadContractTest"],
                    check=True, cwd=ROOT)
 settings = (ROOT / "kl7-gpu-system-app/settings.gradle.kts").read_text()
 assert 'include(":platform-core")' in settings

@@ -123,6 +123,8 @@ public final class CoreProContractTest {
                 "Measured mean 20ms");
         check(Math.abs(frames.snapshot().p95Milliseconds-30.0)<0.001,
                 "Measured p95 30ms");
+        check(Math.abs(frames.snapshot().p99Milliseconds-30.0)<0.001,
+                "Measured p99 30ms");
         CoreProMediaSession media = new CoreProMediaSession();
         media.begin(CoreProMediaSession.Channel.CINEMA);
         check(media.active(),"Cinema started");

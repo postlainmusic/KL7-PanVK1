@@ -1,6 +1,7 @@
 package com.postlain.kl7gpusystem;
 
 import android.app.Activity;
+import com.postlain.platform.VerifiedPayload;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
@@ -89,7 +90,7 @@ public final class PostlainModuleManager {
             File path=new File(item.optString("path",""));
             File data=new File(path,"driver".equals(item.optString("kind"))?"libvulkan_panfrost.so":"data.json");
             out.append(id).append(" · ").append(item.optString("version","unknown"))
-                .append(data.isFile()&&data.canRead()?" · INSTALLED":" · REPAIR REQUIRED").append("\n");
+                .append(integrityHealthy(context,id,item)?" · INTEGRITY OK":" · REPAIR REQUIRED").append("\n");
         }
         return out.toString();
     }
@@ -359,12 +360,34 @@ public final class PostlainModuleManager {
             PostlainLogger.error("modules","MODULE_MIRROR_FAILED",failure);
         }
     }
+    /** Only use app-owned, bounded, digest-verified payloads; metadata alone is not trust. */
+    private static boolean integrityHealthy(Context context,String id,JSONObject entry){
+        if(entry==null||id==null||!id.matches("[a-z][a-z0-9-]{2,63}"))return false;
+        String version=entry.optString("version","");
+        String digest=entry.optString("payloadSha256","");
+        if(!version.matches("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?")||
+           !digest.matches("[a-f0-9]{64}"))return false;
+        try{
+            File owned=context.getDir("postlain-module-code",Context.MODE_PRIVATE).getCanonicalFile();
+            File expected=new File(owned,id+"-"+version).getCanonicalFile();
+            File configured=new File(entry.optString("path","")).getCanonicalFile();
+            if(!owned.equals(expected.getParentFile())||!expected.equals(configured))
+                return false;
+            File payload=new File(expected,"driver".equals(entry.optString("kind"))?
+                "libvulkan_panfrost.so":"data.json");
+            return VerifiedPayload.matches(payload,digest,MAX_PAYLOAD);
+        }catch(Exception failure){
+            PostlainLogger.warn("modules","MODULE_INTEGRITY_INVALID",id);
+            return false;
+        }
+    }
+
     private static boolean verifiedActive(Context context,JSONObject module){
         JSONObject current=installed(context).optJSONObject(module.optString("id"));
         if(current==null||!module.optString("sha256").equals(current.optString("sha256")))return false;
         File dir=new File(current.optString("path",""));
         File data=new File(dir,"driver".equals(module.optString("kind"))?"libvulkan_panfrost.so":"data.json");
-        return dir.isDirectory()&&data.isFile()&&data.canRead();
+        return integrityHealthy(context,module.optString("id"),current);
     }
     private static File stagedArchive(Context context,JSONObject module)throws Exception{
         String id=requireId(module),version=module.getString("version");
@@ -397,6 +420,9 @@ public final class PostlainModuleManager {
            !"TARGET_MATCH_NATIVE_GPU_UNVERIFIED".equals(hardwareStatus(module)))
             throw new SecurityException("PanVK target rejected: "+hardwareStatus(module));
         File candidate=preparePayload(archive,modules,module);
+        File candidatePayload=new File(candidate,"driver".equals(module.getString("kind"))?
+            "libvulkan_panfrost.so":"data.json");
+        String payloadDigest=VerifiedPayload.sha256(candidatePayload,MAX_PAYLOAD);
         File active=new File(modules,id+"-"+version);
         JSONObject all=installed(context),previous=all.optJSONObject(id);
         File backup=new File(modules,id+"-"+version+".rollback");
@@ -410,6 +436,7 @@ public final class PostlainModuleManager {
         JSONObject value=new JSONObject();
         value.put("version",version);value.put("sha256",module.getString("sha256"));
         value.put("kind",module.getString("kind"));value.put("path",active.getAbsolutePath());
+        value.put("payloadSha256",payloadDigest);
         value.put("generation",generation);
         all.put(id,value);
         if(!pref(context).edit().putString("installed",all.toString())
@@ -438,6 +465,10 @@ public final class PostlainModuleManager {
         File dir=new File(active.optString("path",""));
         File file=new File(dir,"data.json");
         if(!file.isFile()||file.length()<1||file.length()>8L*1024*1024)return null;
+        if(!integrityHealthy(context,id,active)){
+            PostlainLogger.warn("modules","DATA_MODULE_REPAIR_REQUIRED",id);
+            return null;
+        }
         try(FileInputStream in=new FileInputStream(file)){
             byte[] data=in.readNBytes((int)file.length());
             return new JSONObject(new String(data,StandardCharsets.UTF_8));
@@ -455,7 +486,7 @@ public final class PostlainModuleManager {
         if(entry==null)return null;
         File folder=new File(entry.optString("path",""));
         File library=new File(folder,"libvulkan_panfrost.so");
-        return library.isFile()&&library.canRead()?folder.getAbsolutePath():null;
+        return integrityHealthy(context,"panvk-kl7",entry)?folder.getAbsolutePath():null;
     }
     public static void prefetch(Context context,Runnable completion){
         if(context==null){completion.run();return;}
