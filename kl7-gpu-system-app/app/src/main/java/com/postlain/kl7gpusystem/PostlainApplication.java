@@ -16,10 +16,9 @@ public final class PostlainApplication extends Application {
     @Override public void onCreate(){
         super.onCreate();
         PostlainLogger.initialize(this);
-        if(getPackageName().equals(Application.getProcessName().replace(":postlain_runtime",""))) {
-            if(Application.getProcessName().endsWith(":postlain_runtime"))
-                installPersonalResources();
-        }
+        String currentProcess=Application.getProcessName();
+        if(currentProcess!=null&&currentProcess.equals(getPackageName()+":game"))
+            installPersonalResources();
         previousProcessExits();
         final String processName=Application.getProcessName();
         final boolean isRuntime=processName!=null &&

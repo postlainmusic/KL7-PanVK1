@@ -289,3 +289,8 @@ assert 'runtime-import/artwork/michael.webp' in hub
 # NativeActivity entry; libgtav.so is an internal game engine dependency.
 assert 'android.app.lib_name" android:value="ngtr"' in manifest
 assert 'new File(libs,"libngtr.so").isFile()' in factory
+
+# Original GTA Java/native process is distinct from POSTLAIN diagnostic service.
+assert 'android:process=":game"' in manifest
+assert 'android:configChanges="keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density"' in manifest
+assert 'currentProcess.equals(getPackageName()+":game")' in application

@@ -60,9 +60,10 @@
         </activity>
         <activity
             android:name="com.thegwchr.fuzzy.GTAVNativeActivity"
-            android:process=":postlain_runtime"
+            android:process=":game"
             android:exported="false"
             android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density"
             android:theme="@style/AppTheme">
             <meta-data android:name="android.app.lib_name" android:value="ngtr" />
             <meta-data android:name="android.app.func_name" android:value="ANativeActivity_onCreate" />
