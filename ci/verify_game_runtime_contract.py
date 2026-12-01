@@ -62,7 +62,7 @@ assert 'FEATURE_VULKAN_HARDWARE_VERSION' in gpu
 assert 'Actual render, driver compatibility and FPS: NOT TESTED.' in gpu
 assert 'host.compactPanel(' not in catalog
 assert 'GameRuntimeBridge.find(host,game.type,game.folder)' in catalog
-assert 'GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine)' in catalog
+assert 'GameRuntimeBridge.launch(host,title,type,folder,engines.get(0))' in hub
 assert 'com.postlain.runtime.action.RUN_GAME_V1' in manifest
 with tempfile.TemporaryDirectory(prefix="postlain-runtime-v1-") as temp:
     subprocess.run(["javac","-d",temp,str(prefix/"RuntimeEngineProtocol.java"),
