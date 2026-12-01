@@ -98,7 +98,8 @@ assert "setSceneAnimated(boolean enabled)" in background
 assert 'setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name))' in host
 assert "motion&&active&&isShown()" in glass
 assert "animated&&animationActive&&isShown()" in artwork
-assert "Last successful gateway response" in diagnostics
+assert "Last successful check:" in diagnostics
+assert "recordSuccess()" in diagnostics and "last_success" in diagnostics
 system = (BASE / "modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
 assert 'host.openSystemSection("PERMISSIONS")' in system, "Permission center must be reachable"
 assert "host::requestCoreHomeRole" in system and "host::requestCoreNotifications" in system

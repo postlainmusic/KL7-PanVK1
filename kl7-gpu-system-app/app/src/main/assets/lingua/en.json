@@ -143,7 +143,7 @@
   "boot.console": "C O N S O L E",
   "boot.welcome": "Welcome back",
   "boot.continue": "Press any button or tap to continue",
-  "boot.warning": "Photosensitivity warning\nVisual effects may affect people sensitive to flashing lights.",
+  "boot.warning": "Photosensitivity warning\\nVisual effects may affect people sensitive to flashing lights.",
   "cinema.section.account": "Account",
   "cinema.section.search": "Search",
   "cinema.section.home": "Home",

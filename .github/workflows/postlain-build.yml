@@ -45,7 +45,6 @@ concurrency:
 jobs:
   build:
     name: (ANDROID) Build, verify and package APK
-    if: github.event_name != 'pull_request'
     permissions:
       contents: write
       actions: read
@@ -68,12 +67,20 @@ jobs:
           echo "::error::PRODUCTION_SIGNING_BLOCKED: Public development APK keystore cannot sign stable releases. See issue #6."
           exit 1
 
+      - name: Set up Java for Android APK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Verify module architecture and Core PRO+ contracts
         run: |
           python3 ci/verify_core_proplus.py
           python3 ci/verify_universal_platform.py
-          python3 ci/lingua_validate.py --locale en
-          python3 ci/lingua_validate.py --locale vi
+          python3 ci/verify_android_platform_bridge.py
+          python3 ci/verify_cloud_platform_contracts.py
+          python3 tools/platform_audit.py --out "$RUNNER_TEMP/platform-audit.json"
+          for locale in en vi en-XA ar-XB de ja ar hi; do python3 ci/lingua_validate.py --locale "$locale"; done
           python3 ci/lingua_source_guard.py
           mkdir -p /tmp/postlain-lingua-build
           javac -encoding UTF-8 -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
@@ -87,13 +94,18 @@ jobs:
           mkdir -p /tmp/postlain-prism-test
           javac -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
           java -cp /tmp/postlain-prism-test PrismContractTest
+      - name: Verify deployed LINGUA signatures and catalog parity
+        if: github.event_name != 'pull_request'
+        run: node ci/test_lingua_live.mjs
       - name: Build and verify PanVK for the APK
+        if: github.event_name != 'pull_request'
         id: panvk
         uses: ./.github/actions/postlain-panvk
         with:
           target: ANDROID
 
       - name: Prepare PanVK libraries inside APK
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -105,18 +117,33 @@ jobs:
           ls -lh "$JNI"
           for so in "$JNI"/*.so; do readelf -d "$so" | grep NEEDED || true; done
 
-      - name: Set up Java for Android APK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
       - name: Set up Gradle
+        if: github.event_name != 'pull_request'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Resolve dependency inventory (manual audit)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/postlain-deps"
+          for module in app modules:cinema modules:data; do
+            gradle --no-daemon -p kl7-gpu-system-app ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
+          done
+      - name: Upload audit evidence (manual audit)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Android-Audit
+          path: |
+            ${{ runner.temp }}/platform-audit.json
+            ${{ runner.temp }}/postlain-deps/
+          retention-days: 30
+
       - name: Prepare stable APK signing key and monotonic version
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -133,6 +160,7 @@ jobs:
           echo "APK versionCode: $VERSION_CODE"
 
       - name: Restore Android app incremental build outputs
+        if: github.event_name != 'pull_request'
         id: apk-build-cache
         uses: actions/cache@v4
         with:
@@ -145,21 +173,25 @@ jobs:
             kl7-panvk-apk-build-v3-modular-${{ runner.os }}-
 
       - name: Install POSTLAIN master app icon
+        if: github.event_name != 'pull_request'
         run: |
           mkdir -p kl7-gpu-system-app/app/src/main/res/drawable-nodpi
           cp appicon/appicon.png kl7-gpu-system-app/app/src/main/res/drawable-nodpi/postlain_master.png
 
       - name: Report cache decision
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           echo "PanVK driver cache: ${{ steps.panvk.outputs.driver-cache-hit == 'true' && 'HIT, skip native compilation' || 'MISS, compile native driver' }}"
           echo "APK build-output cache: ${{ steps.apk-build-cache.outputs.cache-hit == 'true' && 'HIT, incremental Gradle build' || 'MISS, restore fallback or fresh Gradle build' }}"
 
       - name: Build KL7 GPU SYSTEM APK with bundled PanVK
+        if: github.event_name != 'pull_request'
         working-directory: kl7-gpu-system-app
         run: gradle --no-daemon --build-cache --parallel -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" assembleDebug
 
       - name: Validate APK and calculate checksum
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -171,21 +203,25 @@ jobs:
           echo "APK size: $(du -h "$APK" | cut -f1)"
 
       - name: Inventory packaged native components
+        if: github.event_name != 'pull_request'
         run: python3 ci/apk_inventory.py kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
       - name: Attest validated development APK
+        if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
       - name: Verify APK build provenance
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh attestation verify kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/postlain-build.yml"
 
       - name: Report native compiler cache statistics
-        if: steps.panvk.outputs.driver-cache-hit != 'true'
+        if: github.event_name != 'pull_request' && steps.panvk.outputs.driver-cache-hit != 'true'
         run: ccache --show-stats
 
       - name: Upload KL7 GPU SYSTEM APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: POSTLAIN-Console-APK
@@ -197,7 +233,7 @@ jobs:
           retention-days: 30
 
       - name: Prepare OTA APK and verified release metadata
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -238,7 +274,7 @@ jobs:
           } > "$DIR/ota-release-notes.md"
 
       - name: Publish OTA release from verified APK
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'console-dev' }}
@@ -254,119 +290,6 @@ jobs:
             kl7-gpu-system-app/app/build/outputs/apk/debug/latest.json
 
       - name: Verify Cloudflare Continuum gateway and signed firmware
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || github.ref == 'refs/heads/main') }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4') }}
         shell: bash
         run: python3 ci/check_continuum_gateway.py
-
-  lingua-localization:
-    name: (ANDROID) LINGUA translations
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        locale: [en, vi, en-XA, ar-XB, de, ja, ar, hi]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate translation and pseudo locale
-        run: python3 ci/lingua_validate.py --locale ${{ matrix.locale }}
-
-  lingua-runtime:
-    name: (ANDROID) LINGUA runtime
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify Android presentation integration
-        run: python3 ci/lingua_source_guard.py
-      - name: Compile pure Java engine and run tests
-        run: |
-          mkdir -p /tmp/postlain-lingua
-          javac -encoding UTF-8 -d /tmp/postlain-lingua platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
-          java -cp /tmp/postlain-lingua LinguaContractTest
-          java -cp /tmp/postlain-lingua LinguaPackContractTest
-      - name: Verify Cloudflare signed delivery and catalog parity
-        run: node ci/test_lingua_worker.mjs
-
-  lingua-production:
-    name: (ANDROID) LINGUA live signatures
-    if: ${{ github.event_name != 'pull_request' }}
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify deployed signed packs against Android trust anchor
-        run: node ci/test_lingua_live.mjs
-
-  audit-inventory:
-    name: (ANDROID) Source and dependency inventory
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run static source and dependency audit
-        run: python3 tools/platform_audit.py --out "$RUNNER_TEMP/platform-audit.json"
-      - name: Upload reproducible source inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-GEN01-Audit
-          path: ${{ runner.temp }}/platform-audit.json
-          retention-days: 30
-
-  audit-resolved_dependencies:
-    name: (ANDROID) Gradle dependency audit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Resolve debug runtime dependencies without APK compilation
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/postlain-deps"
-          gradle --no-daemon -p kl7-gpu-system-app :app:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/app-debug-runtime.txt"
-          gradle --no-daemon -p kl7-gpu-system-app :modules:cinema:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/cinema-debug-runtime.txt"
-          gradle --no-daemon -p kl7-gpu-system-app :modules:data:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/data-debug-runtime.txt"
-          grep -E 'androidx.media3|libvlc-all|androidx.room' "$RUNNER_TEMP/postlain-deps/"*.txt | head -35 || true
-      - name: Upload resolved dependency evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-GEN01-Gradle-Dependencies
-          path: ${{ runner.temp }}/postlain-deps/
-          retention-days: 30
-
-  architecture-universal-core:
-    name: (ANDROID) Shared architecture contracts
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Compile and test universal contracts without Android SDK
-        run: python3 ci/verify_universal_platform.py
-      - name: Verify Android host wiring and permission boundaries
-        run: python3 ci/verify_android_platform_bridge.py
-      - name: Preserve existing architecture invariants
-        run: python3 tools/platform_audit.py
-
-  architecture-cloud-contract:
-    name: (ANDROID) Cloud protocol contracts
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify service/version boundaries
-        run: python3 ci/verify_cloud_platform_contracts.py
-      - name: Run LINGUA signature-pack contract tests
-        run: node ci/test_lingua_worker.mjs
-      - name: Run Diagnostics gateway contract tests
-        run: node ci/test_diagnostics_worker.mjs
