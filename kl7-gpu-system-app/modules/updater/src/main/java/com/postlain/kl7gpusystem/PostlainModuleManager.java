@@ -56,6 +56,7 @@ public final class PostlainModuleManager {
     public static boolean wifiOnly(Context c){return pref(c).getBoolean("wifi_only",false);}
     public static void toggleWifiOnly(Context c){
         pref(c).edit().putBoolean("wifi_only",!wifiOnly(c)).putLong("last_check",0).apply();
+        PostlainModuleBackgroundJob.schedule(c);
     }
     public static String status(Context c){
         SharedPreferences p=pref(c);
@@ -66,7 +67,7 @@ public final class PostlainModuleManager {
         pref(c).edit().putString("state",value).apply();
         PostlainLogger.info("modules","STATE",value);
     }
-    private static boolean networkAllowed(Context context){
+    public static boolean networkAllowed(Context context){
         if(!wifiOnly(context))return true;
         ConnectivityManager manager=context.getSystemService(ConnectivityManager.class);
         if(manager==null)return false;
@@ -310,6 +311,44 @@ public final class PostlainModuleManager {
         File folder=new File(entry.optString("path",""));
         File library=new File(folder,"libvulkan_panfrost.so");
         return library.isFile()&&library.canRead()?folder.getAbsolutePath():null;
+    }
+    public static void prefetch(Context context,Runnable completion){
+        if(context==null){completion.run();return;}
+        if(busy||!PostlainUpdater.enabled(context)||!networkAllowed(context)){
+            completion.run();return;
+        }
+        busy=true;
+        IO.execute(()->{
+            try{
+                JSONObject manifest=authenticatedManifest(readLimited(ENDPOINT));
+                int generation=manifest.getInt("generation");
+                if(generation<pref(context).getInt("generation",0))
+                    throw new SecurityException("Background manifest rollback");
+                JSONArray modules=manifest.getJSONArray("modules");
+                boolean pending=false;
+                for(int i=0;i<modules.length();i++){
+                    JSONObject module=modules.getJSONObject(i);
+                    if(!supported(module))continue;
+                    String id=requireId(module);
+                    JSONObject active=installed(context).optJSONObject(id);
+                    if(active!=null&&module.getString("sha256").equals(active.optString("sha256")))continue;
+                    File directory=context.getDir("postlain-module-staging",Context.MODE_PRIVATE);
+                    File archive=new File(directory,id+"-"+module.getString("version")+".pkg");
+                    PostlainDownloadSession.download(module.getString("url"),archive,
+                        module.getString("sha256"),new PostlainDownloadSession.Listener(){
+                            @Override public void progress(long bytes,long total,double speed){}
+                            @Override public void reconnect(int attempt,long delay){}
+                        });
+                    pending=true;
+                }
+                state(context,pending?"WAITING_FOR_IDLE":"UP_TO_DATE");
+            }catch(Exception error){
+                PostlainLogger.error("modules","BACKGROUND_PREFETCH_FAILED",error);
+                state(context,"BACKGROUND_RETRY");
+            }finally{
+                busy=false;completion.run();
+            }
+        });
     }
     public static void check(Activity activity,boolean manual){
         if(activity==null||activity.isDestroyed()||activity.isFinishing()||busy||

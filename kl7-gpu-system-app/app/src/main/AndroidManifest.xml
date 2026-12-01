@@ -71,6 +71,10 @@
             <meta-data android:name="android.app.func_name" android:value="ANativeActivity_onCreate" />
         </activity>
         <service
+            android:name="com.postlain.kl7gpusystem.PostlainModuleBackgroundJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
+        <service
             android:name=".PostlainRuntimeService"
             android:process=":postlain_runtime"
             android:exported="false" />

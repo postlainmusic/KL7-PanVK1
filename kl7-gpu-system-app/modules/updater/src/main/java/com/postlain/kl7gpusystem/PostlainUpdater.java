@@ -49,7 +49,11 @@ public final class PostlainUpdater {
   if(pending>0&&code(c)>=pending){File folder=c.getExternalFilesDir("updates");if(folder!=null&&!filename.isEmpty())new File(folder,filename).delete();
    pref(c).edit().remove("pending").remove("file").apply();}
  }
- public static void init(Activity a){cleanup(a);ready=true;activeActivity=a;if(enabled(a))check(a,false);}
+ public static void init(Activity a){
+  cleanup(a);ready=true;activeActivity=a;
+  PostlainModuleBackgroundJob.schedule(a);
+  if(enabled(a)){check(a,false);PostlainModuleManager.check(a,false);}
+ }
  public static void foreground(Activity a,boolean value){
   activeActivity=a;foreground=value;
   if(value){
