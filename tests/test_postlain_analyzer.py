@@ -35,7 +35,7 @@ class AnalyzerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/"game"
             root.mkdir()
-            names=b"root\\0test.ytd\\0"
+            names=b"root\0test.ytd\0"
             directory=struct.pack("<IIII",0,0x7fffff00,1,1)
             binary=bytes((5,0,4,0,0,1,0,0)) + struct.pack("<II",4,0)
             header=b"RPF7"+struct.pack("<III",2,len(names),0x4E45504F)
