@@ -68,7 +68,8 @@ class AndroidAarCatalogTests(unittest.TestCase):
         self.assertEqual(MODULE.lifecycle()["cinema"], "SUSPENDED")
         self.assertNotIn("cinema", MODULE.active_modules())
         active = MODULE.active_modules()
-        self.assertEqual(len(active), 13)
+        self.assertEqual(len(active), 14)
+        self.assertIn("android-host", active)
         for module in active.values():
             self.assertNotIn("cinema", module["depends_on"])
 
