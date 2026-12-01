@@ -38,6 +38,8 @@ public interface CoreFeaturePort {
     String updaterVersion();
     int updaterCode();
     String updaterState();
+    void observeModuleActivation(Runnable callback);
+    String driverDirectory();
     void stopModuleObserving();
     void storageFirstRun();
     void storageResume();

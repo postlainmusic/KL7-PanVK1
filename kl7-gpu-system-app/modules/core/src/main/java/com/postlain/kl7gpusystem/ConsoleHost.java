@@ -359,9 +359,9 @@ public abstract class ConsoleHost extends Activity {
     private String lastExperienceVersion = "";
 
     private void applySignedExperience(){
-        String version = PostlainModuleManager.moduleVersion(this,"experience-postlain");
+        String version = com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.moduleVersion(this,"experience-postlain");
         if(version.equals(lastExperienceVersion))return;
-        org.json.JSONObject payload = PostlainModuleManager.dataModule(this,"experience-postlain");
+        org.json.JSONObject payload = com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.dataModule(this,"experience-postlain");
         PostlainExperienceConfig candidate = PostlainExperienceConfig.DEFAULT;
         if(payload!=null){
             try{candidate=PostlainExperienceConfig.from(payload);}
@@ -413,7 +413,7 @@ public abstract class ConsoleHost extends Activity {
     private void applySignedTheme(){
         if(lingua==null||!com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(
             lingua.experiencePreferences().theme().id))return;
-        org.json.JSONObject theme=PostlainModuleManager.dataModule(this,"theme-postlain");
+        org.json.JSONObject theme=com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.dataModule(this,"theme-postlain");
         if(theme==null||theme.optInt("schema")!=1||!"postlain.default".equals(theme.optString("id")))return;
         try{
             com.postlain.kl7gpusystem.prism.PrismTheme updated=
@@ -439,7 +439,7 @@ public abstract class ConsoleHost extends Activity {
         prism.activate(lingua.experiencePreferences().theme());
         applySignedExperience();
         applySignedTheme();
-        PostlainModuleManager.observeActivation(this,()->{
+        features().observeModuleActivation(()->{
             if(lingua!=null)lingua.refreshModuleCatalogs();
             applySignedTheme();
             applySignedExperience();
@@ -1127,7 +1127,7 @@ public abstract class ConsoleHost extends Activity {
                 width[0]=0;
                 probeRunning=true;
                 Surface target=holder.getSurface();
-                String selected=PostlainModuleManager.driverDirectory(ConsoleHost.this);
+                String selected=features().driverDirectory();
                 String dir=selected!=null?selected:getApplicationInfo().nativeLibraryDir;
                 new Thread(()->{
                     String result;

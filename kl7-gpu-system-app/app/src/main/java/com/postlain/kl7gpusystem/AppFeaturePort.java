@@ -71,6 +71,12 @@ final class AppFeaturePort implements CoreFeaturePort {
     @Override public String updaterVersion() { return PostlainUpdater.version(host); }
     @Override public int updaterCode() { return PostlainUpdater.code(host); }
     @Override public String updaterState() { return PostlainUpdater.state(host); }
+    @Override public void observeModuleActivation(Runnable callback) {
+        PostlainModuleManager.observeActivation(host,callback);
+    }
+    @Override public String driverDirectory() {
+        return PostlainModuleManager.driverDirectory(host);
+    }
     @Override public void stopModuleObserving() { PostlainModuleManager.stopObserving(host); }
     @Override public void storageFirstRun() { PostlainStorage.firstRun(host); }
     @Override public void storageResume() { PostlainStorage.onResume(host); }
