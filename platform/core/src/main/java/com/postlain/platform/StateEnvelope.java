@@ -2,7 +2,6 @@ package com.postlain.platform;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Arrays;
 import java.util.Objects;
 /** Immutable bounded state value with explicit version. */
 public final class StateEnvelope {
@@ -19,7 +18,8 @@ public final class StateEnvelope {
   public int version(){return version;}
   public byte[] bytes(){return bytes.clone();}
   public boolean samePayload(StateEnvelope other){
-    return other!=null&&namespace.equals(other.namespace)&&version==other.version&&Arrays.equals(bytes,other.bytes);
+    return other!=null&&com.postlain.foundation.PortableCoreContracts.samePayload(
+        namespace,version,bytes,other.namespace,other.version,other.bytes);
   }
   public String sha256(){
     try {

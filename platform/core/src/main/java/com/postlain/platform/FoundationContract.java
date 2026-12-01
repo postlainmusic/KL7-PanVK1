@@ -9,21 +9,13 @@ import java.util.Set;
 public final class FoundationContract {
   public static final int MAJOR = 1;
   public static final int MINOR = 0;
-  private static final String ID = "[a-z][a-z0-9._-]{0,63}";
   private final int major, minor;
   private final Set<String> features;
 
   public FoundationContract(int major, int minor, Set<String> features) {
-    if (major < 1 || minor < 0 || features == null || features.size() > 128) {
-      throw new IllegalArgumentException("Invalid API version or feature count");
-    }
-    LinkedHashSet<String> validated = new LinkedHashSet<>();
-    for (String feature : features) {
-      if (feature == null || !feature.matches(ID)) {
-        throw new IllegalArgumentException("Invalid feature");
-      }
-      validated.add(feature);
-    }
+    if (!com.postlain.foundation.PortableCoreContracts.validFoundation(major,minor,features))
+      throw new IllegalArgumentException("Invalid API contract");
+    LinkedHashSet<String> validated = new LinkedHashSet<>(features);
     this.major = major;
     this.minor = minor;
     this.features = Collections.unmodifiableSet(validated);

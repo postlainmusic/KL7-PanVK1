@@ -7,15 +7,19 @@ import java.util.*;
 public final class LinguaRuntime {
     public static final String DEFAULT="en";
     private final com.postlain.foundation.PortableCatalogStore catalogs=new com.postlain.foundation.PortableCatalogStore();
-    private String selected=DEFAULT;
-    private long revision;
+    private final com.postlain.foundation.PortableLocaleSession state=
+        new com.postlain.foundation.PortableLocaleSession(DEFAULT);
     private final java.util.Set<Listener> listeners=new java.util.concurrent.CopyOnWriteArraySet<>();
     public interface Listener { void onLocaleChanged(String localeTag,long revision); }
     public void addListener(Listener listener){if(listener!=null)listeners.add(listener);}
     public void removeListener(Listener listener){listeners.remove(listener);}
     private void changed(){
-        long next=++revision;
-        for(Listener listener:listeners)listener.onLocaleChanged(selected,next);
+        state.notifyChanged();
+        notifyListeners();
+    }
+    private void notifyListeners(){
+        long next=state.revision();
+        for(Listener listener:listeners)listener.onLocaleChanged(state.selected(),next);
     }
 
     public static String canonical(String tag){
@@ -55,15 +59,15 @@ public final class LinguaRuntime {
     public synchronized boolean hasCatalog(String tag){return catalogs.hasCatalog(canonical(tag));}
     public synchronized void select(String tag){
         String target=canonical(tag);
-        if(!selected.equals(target)){selected=target;changed();}
+        if(state.select(target))notifyListeners();
     }
     public synchronized void notifyChanged(){changed();}
     public synchronized boolean hasMessage(String id){
-        return catalogs.hasMessage(selected,DEFAULT,id);
+        return catalogs.hasMessage(state.selected(),DEFAULT,id);
     }
-    public synchronized String selected(){return selected;}
-    public synchronized long revision(){return revision;}
-    public synchronized Locale locale(){return Locale.forLanguageTag(selected);}
+    public synchronized String selected(){return state.selected();}
+    public synchronized long revision(){return state.revision();}
+    public synchronized Locale locale(){return Locale.forLanguageTag(state.selected());}
     public synchronized boolean isRtl(){
         String script=locale().getScript();
         return com.postlain.foundation.PortableLanguagePolicy.isRtl(script,locale().getLanguage());
@@ -72,7 +76,7 @@ public final class LinguaRuntime {
     public synchronized String text(String id){
         if(id==null)return "";
         Locale loc=locale();
-        return catalogs.resolve(selected,loc.getLanguage(),loc.getScript(),id,DEFAULT);
+        return catalogs.resolve(state.selected(),loc.getLanguage(),loc.getScript(),id,DEFAULT);
     }
     private String messageFor(String tag,String id){ return catalogs.messageFor(tag,id); }
 

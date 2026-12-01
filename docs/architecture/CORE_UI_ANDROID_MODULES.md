@@ -47,3 +47,14 @@ Kotlin rewrite of those Android views nor proof of iOS/macOS/Windows readiness.
 The Java ABI, initial focused-game preference, stable recent ordering and original
 case-insensitive search semantics remain required. Confirm compilation, JVM/Linux
 KMP tests and Android feature integration before any release or device acceptance.
+
+### Portable policy ownership (additional migration)
+
+The universal lifecycle effect plan, Core contract validation, port result validation,
+state payload equality and Lingua locale selection/revision now belong to Kotlin
+`commonMain`. JVM/Android Java APIs remain binary-compatible adapters and own
+platform-specific MessageFormat/BCP47 parsing, cryptography, filesystem I/O,
+listener dispatch and Android lifecycle. These intentionally platform-bound
+adapters are not evidence that all POSTLAIN code is Kotlin or that non-Android
+application renderers are implemented. Test evidence and device acceptance are
+tracked separately.

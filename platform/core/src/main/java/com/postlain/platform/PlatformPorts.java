@@ -9,7 +9,8 @@ public final class PlatformPorts {
     private Result(Capability.Status status,T value,String reason){this.status=Objects.requireNonNull(status);this.value=value;this.reason=Objects.requireNonNull(reason);}
     public static <T> Result<T> available(T value){return new Result<>(Capability.Status.AVAILABLE,Objects.requireNonNull(value),"Host-verified");}
     public static <T> Result<T> unavailable(Capability.Status status,String reason){
-      if(status==Capability.Status.AVAILABLE||reason==null||reason.trim().isEmpty())throw new IllegalArgumentException("Explain unavailable capability");
+      if(!com.postlain.foundation.PortableCoreContracts.validUnavailable(status==null?null:status.name(),reason))
+        throw new IllegalArgumentException("Explain unavailable capability");
       return new Result<>(status,null,reason);
     }
     public Capability.Status status(){return status;}
