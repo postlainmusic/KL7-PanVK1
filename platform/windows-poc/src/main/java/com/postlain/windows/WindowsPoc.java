@@ -202,6 +202,8 @@ public final class WindowsPoc {
             if (reopenedCollection.entries.size() != 1) throw new IllegalStateException("Collection persistence failed");
             reopenedCollection.remove(reopenedCollection.entries.get(0));
             if (!Files.exists(discovered.get(0).path())) throw new IllegalStateException("Removal deleted source");
+            var parsedVideo=WindowsCinema.parse("{\"items\":[{\"videoId\":\"abcdefghijk\",\"title\":\"A \\\"title\\\"\",\"channel\":\"Channel\"}]}");
+            if(parsedVideo.size()!=1 || !parsedVideo.get(0).title().equals("A \"title\""))throw new IllegalStateException("Cinema data parse failed");
             writer.save(writer.load().withLanguage("system"));
             writer.save(writer.load().withLanguage("vi"));
             ExperiencePreferences reopened = new WindowsExperienceStore(file).load();
@@ -764,23 +766,33 @@ public final class WindowsPoc {
         videos.getActionMap().put("play-selected", new AbstractAction() {
             @Override public void actionPerformed(java.awt.event.ActionEvent event) { playSelected.run(); }
         });
+        java.util.prefs.Preferences localMedia=java.util.prefs.Preferences.userNodeForPackage(WindowsPoc.class);
+        java.util.function.Consumer<Path> refreshMedia=directory->{
+            folder.setEnabled(false);
+            status.setText("Scanning…");
+            new SwingWorker<java.util.List<Path>,Void>(){
+                protected java.util.List<Path> doInBackground() throws Exception{return catalog.videoFiles(directory);}
+                protected void done(){folder.setEnabled(true);try{
+                    java.util.List<Path> found=get();model.clear();for(Path video:found)model.addElement(video);
+                    status.setText(found.isEmpty()?lingua.text("cinema.empty_local"):lingua.format("locale.sample",found.size()));
+                    if(!found.isEmpty())videos.setSelectedIndex(0);
+                }catch(Exception error){status.setText(lingua.text("cinema.empty_local"));}}
+            }.execute();
+        };
         folder.addActionListener(event -> {
             JFileChooser chooser = new JFileChooser();
             chooser.setDialogTitle(lingua.text("cinema.add_folder"));
             chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
             chooser.setAcceptAllFileFilterUsed(false);
             if (chooser.showOpenDialog(window) != JFileChooser.APPROVE_OPTION) return;
-            try {
-                java.util.List<Path> found = catalog.videoFiles(chooser.getSelectedFile().toPath());
-                model.clear();
-                for (Path video : found) model.addElement(video);
-                status.setText(found.isEmpty() ? lingua.text("cinema.empty_local")
-                        : lingua.format("locale.sample", found.size()));
-                if (!found.isEmpty()) videos.setSelectedIndex(0);
-            } catch (IOException failure) {
-                status.setText(lingua.text("cinema.empty_local"));
-            }
+            Path selected=chooser.getSelectedFile().toPath();
+            localMedia.put("cinema.local.folder",selected.toString());
+            refreshMedia.accept(selected);
         });
+        if(!Boolean.getBoolean("postlain.window.fixture")){
+            String previous=localMedia.get("cinema.local.folder","");
+            if(!previous.isBlank())try{Path path=Path.of(previous);if(Files.isDirectory(path))refreshMedia.accept(path);}catch(RuntimeException ignored){}
+        }
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 0));
         actions.setOpaque(false);
         actions.add(folder); actions.add(play);
@@ -795,13 +807,7 @@ public final class WindowsPoc {
         JButton local = actionButton(theme,lingua,"cinema.section.local"); local.setAlignmentX(Component.LEFT_ALIGNMENT); local.setMaximumSize(new Dimension(205,60));
         sourceRail.add(youtube); sourceRail.add(Box.createVerticalStrut(12)); sourceRail.add(local);
         JPanel sources = new JPanel(new java.awt.CardLayout()); sources.setOpaque(false);
-        JPanel youtubePage = new JPanel(new java.awt.GridBagLayout()); youtubePage.setOpaque(false);
-        JPanel youtubeCopy = new JPanel(); youtubeCopy.setOpaque(false); youtubeCopy.setLayout(new BoxLayout(youtubeCopy,BoxLayout.Y_AXIS));
-        JLabel youtubeTitle = new JLabel("YouTube"); youtubeTitle.setFont(youtubeTitle.getFont().deriveFont(Font.PLAIN,54f)); youtubeTitle.setForeground(color(theme.text)); youtubeTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JLabel youtubeDetail = new JLabel(); youtubeDetail.setName("copy:windows.youtube_external"); youtubeDetail.setForeground(color(theme.muted)); youtubeDetail.setFont(youtubeDetail.getFont().deriveFont(18f)); youtubeDetail.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JButton open = actionButton(theme,lingua,"status.open"); open.putClientProperty("postlain-primary",true); open.setAlignmentX(Component.CENTER_ALIGNMENT);
-        open.addActionListener(event -> { try { Desktop.getDesktop().browse(java.net.URI.create("https://www.youtube.com/")); } catch(Exception failure){showLaunchError(window,lingua);} });
-        youtubeCopy.add(youtubeTitle); youtubeCopy.add(Box.createVerticalStrut(20)); youtubeCopy.add(youtubeDetail); youtubeCopy.add(Box.createVerticalStrut(28)); youtubeCopy.add(open); youtubePage.add(youtubeCopy);
+        JPanel youtubePage=WindowsCinema.panel(theme,lingua,window);
         sources.add(youtubePage,"youtube"); sources.add(page,"local");
         Runnable selectYoutube = () -> { ((java.awt.CardLayout)sources.getLayout()).show(sources,"youtube"); youtube.putClientProperty("postlain-active",true); local.putClientProperty("postlain-active",false); youtube.repaint(); local.repaint(); };
         youtube.addActionListener(event -> selectYoutube.run());
@@ -830,7 +836,7 @@ public final class WindowsPoc {
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(0x55718da8, true), 1),
                 BorderFactory.createEmptyBorder(14, 26, 14, 26)));
-        button.getAccessibleContext().setAccessibleName(lingua.text(key));
+        button.getAccessibleContext().setAccessibleName(WindowsExperience.label(lingua,key));
         return button;
     }
 

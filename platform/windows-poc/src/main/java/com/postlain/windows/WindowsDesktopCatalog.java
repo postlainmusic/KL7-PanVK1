@@ -71,8 +71,21 @@ public final class WindowsDesktopCatalog {
     List<Entry> confirmedGames() {
         Map<String, Entry> found = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Path root : steamRoots) scanSteam(root, found);
+        found.values().removeIf(e -> !installedSteam(e));
         for (Entry e : WindowsGameDiscovery.epicGames()) found.putIfAbsent("epic:"+e.steamAppId(),e);
         return found.values().stream().sorted(Comparator.comparing(Entry::name, String.CASE_INSENSITIVE_ORDER)).limit(MAX_ENTRIES).toList();
+    }
+    private static boolean installedSteam(Entry e) {
+        try {
+            String directory="", flags="";
+            for(String line:Files.readAllLines(e.path())){
+                String value=quotedValue(line,"installdir");if(!value.isEmpty())directory=value;
+                value=quotedValue(line,"StateFlags");if(!value.isEmpty())flags=value;
+            }
+            Path common=e.path().getParent().resolve("common").toAbsolutePath().normalize();
+            Path installed=common.resolve(directory).normalize();
+            return !directory.isBlank() && (Integer.parseInt(flags)&4)!=0 && installed.startsWith(common) && !installed.equals(common) && Files.isDirectory(installed);
+        } catch(IOException|RuntimeException error){return false;}
     }
     Path automaticArtwork(Entry entry) {
         if (entry == null || entry.source() != Source.STEAM) return null;

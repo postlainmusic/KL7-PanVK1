@@ -17,16 +17,24 @@ final class WindowsScene {
         g.setPaint(new RadialGradientPaint(x,h*.48f,Math.max(w,h)*.55f,new float[]{0,.48f,1},
                 new Color[]{new Color(cinema?0x634768:0x315c80),new Color(cinema?0x30213f:0x17354e),new Color(0x060b16)}));
         g.fillRect(0,0,w,h);
-        for(int i=0;i<18;i++){
-            double shift=Math.sin(time*.18+i*.17)*.012;
+        // Broad translucent ribbons, not parallel wire lines. The geometry and palette are POSTLAIN's own.
+        for(int i=0;i<5;i++){
+            double drift=Math.sin(time*.19+i*.7)*.016;
+            double y=.74+i*.065+drift;
             Path2D ribbon=new Path2D.Double();
-            double y=.79+i*.009+shift;
-            ribbon.moveTo(-w*.14,h*(y+.13));
-            ribbon.curveTo(w*.24,h*(y+.22),w*.57,h*(y-.62),w*1.12,h*(y-.39));
-            Color edge=cinema?new Color(187,136,238,60-i*2):new Color(142,191,244,64-i*2);
-            g.setPaint(new GradientPaint(w*.08f,h*.85f,new Color(80,130,195,0),w*.90f,h*.38f,edge));
-            g.setStroke(new BasicStroke(Math.max(1f,w/1400f)));g.draw(ribbon);
+            ribbon.moveTo(-w*.15,h*(y+.20));
+            ribbon.curveTo(w*.20,h*(y+.42),w*.58,h*(y-.59),w*1.15,h*(y-.38));
+            ribbon.lineTo(w*1.15,h*(y-.28));
+            ribbon.curveTo(w*.59,h*(y-.43),w*.25,h*(y+.48),-w*.15,h*(y+.32));
+            ribbon.closePath();
+            Color glow=cinema?new Color(160,104,204,38-i*5):new Color(96,181,225,43-i*6);
+            g.setPaint(new GradientPaint(w*.10f,h*.92f,new Color(0,0,0,0),w*.87f,h*.35f,glow));
+            g.fill(ribbon);
         }
+        Path2D edge=new Path2D.Double();
+        edge.moveTo(-w*.15,h*.94);edge.curveTo(w*.20,h*1.06,w*.58,h*.15,w*1.15,h*.36);
+        g.setPaint(new GradientPaint(w*.20f,h*.92f,new Color(0,0,0,0),w*.93f,h*.31f,cinema?new Color(204,159,231,85):new Color(129,211,244,90)));
+        g.setStroke(new BasicStroke(Math.max(1f,w/1900f)));g.draw(edge);
         float auraX=w*.82f,auraY=h*.35f;
         g.setPaint(new RadialGradientPaint(auraX,auraY,Math.max(w,h)*.36f,new float[]{0,.42f,1},new Color[]{new Color(cinema?0x325b387f:0x32557fa9,true),new Color(0x103b6891,true),new Color(0,true)}));
         g.fillRect(0,0,w,h);
@@ -46,7 +54,7 @@ final class WindowsScene {
                     float a=(float)Math.min(1,t/.65);g.setComposite(AlphaComposite.SrcOver.derive(a));
                     int size=(int)(170*u);
                     double slide=Math.max(0,Math.min(1,(t-1.0)/.85));slide=slide*slide*(3-2*slide);
-                    String welcome = "Welcome to POSTLAIN LAUNCHER";
+                    String welcome = "POSTLAIN";
                     Font titleFont = new Font("Segoe UI",Font.PLAIN,Math.max(18,(int)(34*u)));
                     int textWidth=g.getFontMetrics(titleFont).stringWidth(welcome);
                     int gap=(int)(24*u), groupWidth=size+gap+textWidth;
@@ -67,7 +75,7 @@ final class WindowsScene {
         overlay.setOpaque(true);overlay.setFocusable(true);
         final Timer timer=new Timer(25,null);
         Runnable finish=()->{if(!timer.isRunning())return;timer.stop();overlay.setVisible(false);done.run();};
-        timer.addActionListener(e->{if(!frame.isDisplayable() || !frame.isShowing()){timer.stop();return;}if((System.nanoTime()-began)/1e9>3.3)finish.run();else overlay.repaint();});
+        timer.addActionListener(e->{if(!frame.isDisplayable() || !frame.isShowing()){timer.stop();return;}if((System.nanoTime()-began)/1e9>(WindowsExperience.motion()?2.1:.35))finish.run();else overlay.repaint();});
         overlay.addMouseListener(new java.awt.event.MouseAdapter(){public void mousePressed(java.awt.event.MouseEvent e){finish.run();}});
         overlay.addKeyListener(new java.awt.event.KeyAdapter(){public void keyPressed(java.awt.event.KeyEvent e){finish.run();e.consume();}});
         frame.setGlassPane(overlay);overlay.setVisible(true);overlay.requestFocusInWindow();timer.start();WindowsExperience.cue("confirm");
