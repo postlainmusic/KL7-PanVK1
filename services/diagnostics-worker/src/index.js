@@ -7,6 +7,8 @@ const err=(v,status=400)=>json({error:v},status);
 const idOK=v=>typeof v==="string"&&/^[0-9a-f-]{36}$/.test(v);
 const secOK=v=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
 const clipped=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+const safeText=(v,n)=>clipped(v,n).replace(/Bearer\s+[A-Za-z0-9_.-]{12,}/gi,"Bearer [REDACTED]").replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,"[REDACTED_EMAIL]").replace(/\/(?:storage|data)\/[^\s,;]+/g,"[REDACTED_PATH]");
+const safeDetail=v=>{const out={};if(!v||typeof v!=="object"||Array.isArray(v))return out;for(const key of ["component","event","code","phase","version","driver","status","result","module","reason"]){const val=v[key];if(typeof val==="string")out[key]=safeText(val,160);else if(typeof val==="number"&&Number.isFinite(val))out[key]=val;else if(typeof val==="boolean")out[key]=val;}return out;};
 const sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)))).map(n=>n.toString(16).padStart(2,"0")).join("");
 const equal=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let x=0;for(let i=0;i<a.length;i++)x|=a.charCodeAt(i)^b.charCodeAt(i);return x===0};
 async function gh(env,path,options={}){
@@ -140,7 +142,7 @@ async function complete(req,env,d){
  if(issue.user?.login!==OWNER||!issue.title?.startsWith("POSTLAIN DIAG COMMAND"))return err("unauthorized_command",403);
  let cmd;try{cmd=JSON.parse(issue.body||"")}catch{return err("bad_command",403)}
  if(cmd.protocol!==PROTOCOL||cmd.action!==b.action||!(cmd.target==="*"||cmd.target===d.id))return err("mismatched_command",403);
- const record={protocol:PROTOCOL,device:d.id,issue:b.issue,action:b.action,status:b.status,date:new Date().toISOString(),summary:clipped(b.summary,500),detail:b.detail&&typeof b.detail==="object"?b.detail:{}};
+ const record={protocol:PROTOCOL,issue:b.issue,action:b.action,status:b.status,date:new Date().toISOString(),summary:safeText(b.summary,500),detail:safeDetail(b.detail)};
  const body=JSON.stringify(record,null,2).slice(0,12000).replaceAll("\u0060","'");
  const delivered=await postOrQueue(env,"/issues/"+b.issue+"/comments",
   {body:"POSTLAIN DEVICE REPORT\n\n"+body},"outbox:result:"+d.id+":"+b.issue);
@@ -153,9 +155,9 @@ async function report(req,env,d){
  if(!["crash","warning","manual"].includes(b.kind))return err("unsupported_kind");
  const key="rate:"+d.id+":"+b.kind;
  if(await env.STATE.get(key))return json({status:"throttled"});
- const data=JSON.stringify({protocol:PROTOCOL,device:d.id,kind:b.kind,summary:clipped(b.summary,400),detail:b.detail&&typeof b.detail==="object"?b.detail:{}}).slice(0,12000);
+ const data=JSON.stringify({protocol:PROTOCOL,kind:b.kind,summary:safeText(b.summary,400),detail:safeDetail(b.detail)}).slice(0,12000);
  const delivered=await postOrQueue(env,"/issues",
-  {title:"POSTLAIN DIAG REPORT | "+b.kind.toUpperCase()+" | "+d.id.slice(0,8),body:data},
+  {title:"POSTLAIN DIAG REPORT | "+b.kind.toUpperCase()+" | ANDROID",body:data},
   "outbox:report:"+d.id+":"+b.kind+":"+Date.now());
  await env.STATE.put(key,"1",{expirationTtl:600});
  return json({status:"stored",issue:delivered.value?.number||null,delivery:delivered.queued?"queued":"github"});

@@ -73,19 +73,17 @@ async function signedFirmware(env){
 
 const REPO="postlainmusic/KL7-PanVK1";
 const REF="refs/heads/postlain-console-v4";
-const AUD="postlain-continuum-publish-v2";
-const files={"windows-update.properties":8192,"windows-update.bundle.jsonl":2097152,"POSTLAIN.exe":100000000};
 const noStore={"cache-control":"no-store","content-type":"text/plain; charset=utf-8"};
 const reply=(body,status=200)=>new Response(body,{status,headers:noStore});
 const decode64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
 const json64=s=>JSON.parse(new TextDecoder().decode(decode64(s)));
-async function publisher(request,platform="windows"){
+async function publisher(request){
  const token=request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_.-]{1,16000})$/)?.[1];
  if(!token)throw Error("missing_token");
  const bits=token.split(".");if(bits.length!==3)throw Error("bad_token");
  const h=json64(bits[0]),c=json64(bits[1]),now=Math.floor(Date.now()/1000);
- const audience=platform==="android"?"postlain-continuum-android-publish-v1":AUD;
- const workflow=platform==="android"?"postlain-build.yml":"postlain-windows-poc.yml";
+ const audience="postlain-continuum-android-publish-v1";
+ const workflow="postlain-build.yml";
  if(h.alg!=="RS256"||typeof h.kid!=="string"||c.iss!=="https://token.actions.githubusercontent.com"||
  c.aud!==audience||c.repository!==REPO||String(c.repository_id)!=="1475152926"||c.ref!==REF||
  c.workflow_ref!==REPO+"/.github/workflows/"+workflow+"@"+REF||
@@ -100,55 +98,6 @@ async function publisher(request,platform="windows"){
  if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode64(bits[2]),new TextEncoder().encode(bits[0]+"."+bits[1])))throw Error("invalid_signature");
  return c;
 }
-const WINDOWS="windows-x64/developer/";
-const prop=s=>Object.fromEntries(s.trim().split(/\r?\n/).map(line=>{const i=line.indexOf("=");return [line.slice(0,i),line.slice(i+1)];}));
-async function distribution(request,env,u){
- if(!env.RELEASES)return reply("distribution unavailable",503);
- const bucket=env.RELEASES,base="/v2/"+WINDOWS;
- if(request.method==="GET"){
-  const path=u.pathname.slice(base.length);
-  if(path==="latest.properties"){
-   const object=await bucket.get(WINDOWS+"latest.properties");return object?new Response(object.body,{headers:noStore}):reply("not published",404);
-  }
-  const m=path.match(/^(\d{1,20}\/\d{1,10})\/(windows-update\.properties|windows-update\.bundle\.jsonl|POSTLAIN\.exe)$/);
-  if(!m)return reply("not found",404);
-  if(!await bucket.head(WINDOWS+m[1]+"/published"))return reply("not published",404);
-  const object=await bucket.get(WINDOWS+path);if(!object)return reply("not found",404);
-  return new Response(object.body,{headers:{"content-type":m[2]==="POSTLAIN.exe"?"application/octet-stream":"text/plain","content-length":String(object.size),"cache-control":"public,max-age=31536000,immutable"}});
- }
- if(request.method!=="PUT")return reply("method not allowed",405);
- let c;try{c=await publisher(request);}catch(e){console.error(JSON.stringify({component:"continuum-publish",reason:String(e.message||e)}));return reply("unauthorized",401);}
- const prefix=WINDOWS+c.run_id+"/"+c.run_attempt+"/";
- const name=u.pathname.slice(base.length);
- if(name==="publish"){
-  const [manifest,bundle,exe]=await Promise.all(Object.keys(files).map(n=>bucket.head(prefix+n)));
-  if(!manifest||!bundle||!exe)return reply("incomplete release",409);
-  const data=prop(await (await bucket.get(prefix+"windows-update.properties")).text());
-  if(data.schema!=="1"||data.platform!=="windows-x64"||data.sequence!==String(c.run_number)||data.commit!==c.sha||
-   !/^[a-f0-9]{64}$/.test(data.sha256)||data.sha256!==exe.customMetadata?.sha256)return reply("manifest mismatch",409);
-  const pointer="sequence="+c.run_number+"\ncommit="+c.sha+"\nrun="+c.run_id+"\nattempt="+c.run_attempt+"\n";
-  const latest=WINDOWS+"latest.properties";
-  for(let i=0;i<4;i++){
-   const old=await bucket.get(latest);
-   if(old){const previous=prop(await old.text());if(Number(previous.sequence)>Number(c.run_number))return reply("older build",409);
-    if(Number(previous.sequence)===Number(c.run_number)&&Number(previous.attempt)>=Number(c.run_attempt))return previous.run===String(c.run_id)&&previous.attempt===String(c.run_attempt)?reply("already published"):reply("older attempt",409);}
-   await bucket.put(prefix+"published","1",{onlyIf:{etagDoesNotMatch:"*"}});
-   const put=await bucket.put(latest,pointer,{onlyIf:old?{etagMatches:old.etag}:{etagDoesNotMatch:"*"}});
-   if(put)return reply("published");
-  }
-  return reply("publication conflict",409);
- }
- if(!Object.hasOwn(files,name))return reply("unknown upload",404);
- const len=Number(request.headers.get("content-length")),hash=request.headers.get("x-sha256");
- if(!Number.isSafeInteger(len)||len<1||len>files[name]||!hash||!/^[a-f0-9]{64}$/.test(hash)||!request.body)return reply("invalid upload",400);
- if(await bucket.head(prefix+"published"))return reply("already published",409);
- const key=prefix+name;
- const result=await bucket.put(key,request.body,{sha256:hash,customMetadata:{sha256:hash},onlyIf:{etagDoesNotMatch:"*"}});
- if(!result){const existing=await bucket.head(key);if(existing?.size===len&&existing.customMetadata?.sha256===hash)return reply("already uploaded");return reply("immutable conflict",409);}
- return reply("uploaded");
-}
-
-
 const ANDROID="android-arm64/developer/";
 const ANDROID_PUBLIC="https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/";
 const ANDROID_FILES={"POSTLAIN-Console.apk":100000000,"latest.json":8192};
@@ -167,7 +116,7 @@ async function androidDistribution(request,env,u){
  }
  if(request.method!=="PUT")return reply("method not allowed",405);
  let claims;
- try{claims=await publisher(request,"android");}
+ try{claims=await publisher(request);}
  catch(error){console.error(JSON.stringify({component:"android-publish",reason:String(error.message||error)}));return reply("unauthorized",401);}
  const prefix=ANDROID+claims.run_id+"/"+claims.run_attempt+"/";
  if(name==="publish"){
@@ -313,7 +262,7 @@ async function moduleDistribution(request,env,u){
  }
  if(request.method!=="PUT")return moduleReply({error:"method_not_allowed"},405);
  let claims;
- try{claims=await publisher(request,"android")}
+ try{claims=await publisher(request)}
  catch(e){console.error(JSON.stringify({component:"module-publish",reason:String(e.message||e)}));
   return moduleReply({error:"unauthorized"},401)}
  const prefix=MODULE_STORAGE+claims.run_id+"/"+claims.run_attempt+"/";
@@ -382,7 +331,6 @@ export default {
  async fetch(request,env,ctx){
   const u=new URL(request.url);
   if(u.pathname.startsWith(MODULE_BASE))return moduleDistribution(request,env,u);
-  if(u.pathname.startsWith("/v2/"+WINDOWS))return distribution(request,env,u);
   if(u.pathname.startsWith("/v2/android/developer/")&&!["/v2/android/developer/release","/v2/android/developer/signal"].includes(u.pathname))return androidDistribution(request,env,u);
   if(request.method!=="GET")return encode({error:"method_not_allowed"},405);
   if(u.pathname==="/health")return encode({service:"postlain-continuum",status:"ready",protocol:1,releaseSource:"cloudflare-r2-primary-github-fallback",cache:"20s",firmwareConfigured:!!env.FIRMWARE&&!!env.FIRMWARE_SIGNING_PKCS8});

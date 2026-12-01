@@ -13,6 +13,9 @@ for p in ("ci/verify_ui_sync.py","ci/verify_universal_platform.py","ci/verify_co
  text=(ROOT/p).read_text()
  assert "platform/windows-poc" not in text and "WindowsPlatformHost" not in text,p
 assert set(json.loads((ROOT/"design-system/contract.json").read_text())["platforms"])=={"android"}
+continuum=(ROOT/"services/continuum-worker/src/index.js").read_text()
+for legacy in ("windows-x64/developer/", "postlain-windows-poc.yml", "POSTLAIN.exe"):
+ assert legacy not in continuum,legacy
 settings=(ROOT/"kl7-gpu-system-app/settings.gradle.kts").read_text()
 for module in data["modules"]:assert 'include(":modules:'+module+'")' in settings
 for p in ("AGENTS.md","POSTLAIN_RULES.md","docs/architecture/REPOSITORY_MAP.md","diagnostics/reports/latest.json","diagnostics/reports/README.md"):

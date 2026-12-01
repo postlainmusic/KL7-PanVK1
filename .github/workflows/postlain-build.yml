@@ -244,6 +244,8 @@ jobs:
 
       - name: Verify module architecture and Core PRO+ contracts
         run: |
+          python3 ci/verify_repo_structure.py
+          python3 tools/repo_intelligence.py --out "$RUNNER_TEMP/postlain-repo-inventory.json"
           python3 ci/verify_core_proplus.py
           python3 ci/verify_universal_platform.py
           python3 ci/verify_android_platform_bridge.py
@@ -313,6 +315,7 @@ jobs:
           name: POSTLAIN-Android-Audit
           path: |
             ${{ runner.temp }}/platform-audit.json
+            ${{ runner.temp }}/postlain-repo-inventory.json
             ${{ runner.temp }}/postlain-deps/
           retention-days: 30
 

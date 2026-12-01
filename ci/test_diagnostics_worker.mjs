@@ -52,13 +52,12 @@ try {
   assert.equal(conflict.status, 409, "Other device must not take an approved/reserved slot");
   assert.equal(records.get("device_slot"), id);
 
-  const windows = await worker.fetch(new Request("https://postlain-diagnostics.example/v1/enroll", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({id: otherId, secret, build: "test", platform: "windows"})
-  }), env);
-  assert.equal(windows.status, 202);
-  assert.equal(records.get("device_slot"), id);
-  assert.equal(records.get("device_slot:windows"), otherId);
+  const retiredPC = await worker.fetch(new Request("https://postlain-diagnostics.example/v1/enroll", {
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id:otherId,secret,build:"test",platform:"windows"})
+  }),env);
+  assert.equal(retiredPC.status,400,"Retired PC enrollment must fail closed");
+  assert.equal(records.has("device_slot:windows"),false);
 
   // Old unpaired slot from an interrupted enrollment must not be silently reassigned.
   records.set("device_slot", otherId);
