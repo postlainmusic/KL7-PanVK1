@@ -320,7 +320,10 @@ jobs:
     outputs:
       cache_hit: ${{ steps.module-cache.outputs.cache-hit }}
     if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.apk == 'true'
-    name: (ANDROID) Compile independent Android AAR modules
+    name: (ANDROID) Reuse unchanged Android AAR modules
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -337,6 +340,30 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      - name: Fetch last successful verified AAR catalog
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BASELINE="$RUNNER_TEMP/postlain-aar-baseline"
+          mapfile -t RUNS < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=postlain-console-v4&status=success&per_page=30" --jq '.workflow_runs[] | select(.event=="push" or .event=="workflow_dispatch") | .id')
+          FOUND=0
+          for RUN in "${RUNS[@]}"; do
+            rm -rf "$BASELINE"
+            mkdir -p "$BASELINE"
+            if gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name POSTLAIN-Android-AAR-Catalog --dir "$BASELINE" >/dev/null 2>&1; then
+              if python3 ci/forge/android_aar_catalog.py baseline --output "$BASELINE"; then
+                echo "Verified historical AAR catalog from run $RUN"
+                FOUND=1
+                break
+              fi
+            fi
+          done
+          if [[ "$FOUND" != 1 ]]; then
+            echo "::error::CINEMA_LOCKED: no verified historical Cinema AAR. Never rebuild it without owner authorization."
+            exit 1
+          fi
       - name: Restore source-keyed Android module compiler cache
         id: module-cache
         uses: actions/cache@v4
@@ -347,16 +374,23 @@ jobs:
             platform/core/build
             platform/experience/build
             platform/kmp-core/build
-          key: postlain-android-aar-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
+          key: postlain-android-aar-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
           restore-keys: |
-            postlain-android-aar-v1-${{ runner.os }}-
-      - name: Build Android module AARs independently of APK
+            postlain-android-aar-v2-${{ runner.os }}-
+      - name: Skip unchanged modules and compile only affected AARs
         shell: bash
         run: |
           set -euo pipefail
-          python3 ci/forge/android_aar_catalog.py plan
-          gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app :modules:artwork:assembleDebug :modules:audio:assembleDebug :modules:background:assembleDebug :modules:boot:assembleDebug :modules:cinema:assembleDebug :modules:core:assembleDebug :modules:data:assembleDebug :modules:gpu:assembleDebug :modules:home:assembleDebug :modules:library:assembleDebug :modules:storage:assembleDebug :modules:system:assembleDebug :modules:ui:assembleDebug :modules:updater:assembleDebug
-          python3 ci/forge/android_aar_catalog.py pack --output build/forge/android-aar
+          BASELINE="$RUNNER_TEMP/postlain-aar-baseline"
+          python3 ci/forge/android_aar_catalog.py plan --baseline "$BASELINE"
+          TASKS=$(python3 ci/forge/android_aar_catalog.py tasks --baseline "$BASELINE")
+          if [[ -n "$TASKS" ]]; then
+            read -r -a GRADLE_TASKS <<< "$TASKS"
+            gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${GRADLE_TASKS[@]}"
+          else
+            echo "FORGE: all 13 unfrozen Android modules unchanged; skip Gradle."
+          fi
+          python3 ci/forge/android_aar_catalog.py pack --baseline "$BASELINE" --output build/forge/android-aar
       - name: Upload verified independent Android AAR catalog
         uses: actions/upload-artifact@v4
         with:
@@ -533,9 +567,12 @@ jobs:
         with:
           name: POSTLAIN-Android-AAR-Catalog
           path: ${{ runner.temp }}/postlain-android-aars
-      - name: Verify Android AAR dependency closure and checksums
+      - name: Verify AAR integrity and owner-frozen Cinema binary
         shell: bash
-        run: python3 ci/forge/android_aar_catalog.py verify --output "$RUNNER_TEMP/postlain-android-aars"
+        run: |
+          set -euo pipefail
+          python3 ci/forge/android_aar_catalog.py verify --output "$RUNNER_TEMP/postlain-android-aars"
+          echo "POSTLAIN_FROZEN_CINEMA_AAR=$RUNNER_TEMP/postlain-android-aars/aars/cinema.aar" >> "$GITHUB_ENV"
       - name: Download independently prepared APK assembly assets
         if: github.event_name != 'pull_request'
         uses: actions/download-artifact@v4
@@ -568,7 +605,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/postlain-deps"
           for module in app modules:cinema modules:data; do
-            gradle --no-daemon -p kl7-gpu-system-app ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
+            gradle --no-daemon -p kl7-gpu-system-app -PPOSTLAIN_FROZEN_CINEMA_AAR="$POSTLAIN_FROZEN_CINEMA_AAR" ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
           done
       - name: Upload audit evidence (manual audit)
         if: github.event_name == 'workflow_dispatch'
@@ -607,9 +644,9 @@ jobs:
             platform/core/build
             platform/experience/build
             platform/kmp-core/build
-          key: postlain-android-aar-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
+          key: postlain-android-aar-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
           restore-keys: |
-            postlain-android-aar-v1-${{ runner.os }}-
+            postlain-android-aar-v2-${{ runner.os }}-
       - name: Restore Android app incremental build outputs
         if: github.event_name != 'pull_request'
         id: apk-build-cache
@@ -643,9 +680,14 @@ jobs:
           python3 ../ci/forge/measure.py --stage android_compile -- \
             gradle --no-daemon --build-cache --parallel --configuration-cache --profile \
             -PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR" \
+            -PPOSTLAIN_FROZEN_CINEMA_AAR="$POSTLAIN_FROZEN_CINEMA_AAR" \
             -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
             :app:assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
             2>&1 | tee "$RUNNER_TEMP/postlain-gradle-output.log"
+          if grep -E '^> Task :modules:cinema:' "$RUNNER_TEMP/postlain-gradle-output.log"; then
+            echo "::error::CINEMA_LOCKED: a Cinema source task executed during APK assembly"
+            exit 1
+          fi
           python3 ../ci/forge/sbom.py \
             --input "$RUNNER_TEMP/postlain-gradle-output.log" \
             --output "$RUNNER_TEMP/forge-reports/postlain-sbom.spdx.json"

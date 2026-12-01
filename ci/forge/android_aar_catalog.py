@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Package Android Gradle library AARs with source-closure provenance.
+"""Fail-closed, source-keyed incremental Android AAR catalog for POSTLAIN FORGE.
 
-This is a build-cache/assembly input; AARs are not signed dynamic modules.
+Cinema is a pinned binary. Missing/changed Cinema always stops the build.
+AAR packages are CI build inputs, not independent runtime update modules.
 """
 import argparse
 import hashlib
@@ -25,169 +26,251 @@ GLOBAL_INPUTS = (
     "kl7-gpu-system-app/build.gradle.kts",
     "kl7-gpu-system-app/settings.gradle.kts",
     "kl7-gpu-system-app/gradle.properties",
-    "ci/forge/android_aar_catalog.py",
 )
-SHARED_PREFIXES = (
-    "platform/core/",
-    "platform/kmp-core/",
-    "platform/experience/",
-)
+PLATFORM_INPUTS = {
+    "platform-core": "platform/core/",
+    "platform-experience": "platform/experience/",
+    "platform-kmp-core": "platform/kmp-core/",
+}
+FROZEN_CINEMA = {
+    "source_tree": "c4f3b40125136193e7457688eceedc8a51f789ae",
+    "source_fingerprint": "c92453668f2aefd6fde71928c502e55de9a832d40bfcafd5a8a3c2577e4165b3",
+    "sha256": "ce202ef092e69a548a58afe61ba19c1f176cf96286e066c2bba0224388227cdb",
+    "bytes": 85634,
+    "artifact_run": 46704692638,
+}
 
 
 def tracked_git_objects(root=ROOT):
-    output = subprocess.check_output(
-        ["git", "ls-tree", "-r", "-z", "HEAD"], cwd=root
-    )
+    output = subprocess.check_output(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=root)
     entries = []
-    for raw in output.split(b"\0"):
-        if not raw:
+    for item in output.split(b"\0"):
+        if not item:
             continue
-        header, path = raw.split(b"\t", 1)
-        entries.append((path.decode("utf-8", "surrogateescape"),
-                        header.decode("ascii")))
+        header, path = item.split(b"\t", 1)
+        entries.append((path.decode("utf-8", "surrogateescape"), header.decode("ascii")))
     return sorted(entries)
+
+
+def check_frozen_cinema_source(root=ROOT):
+    tree = subprocess.check_output([
+        "git", "rev-parse", "HEAD:kl7-gpu-system-app/modules/cinema"
+    ], cwd=root, text=True).strip()
+    if tree != FROZEN_CINEMA["source_tree"]:
+        raise ValueError("CINEMA_LOCKED: Cinema source changed; owner must explicitly approve unlocking")
+    return tree
 
 
 def source_fingerprints(modules, entries):
     order, _ = dependency_graph(modules)
-    global_entries = sorted([
-        (name, value) for name, value in entries
-        if name in GLOBAL_INPUTS or name.startswith(SHARED_PREFIXES)
-    ])
+    globals_ = sorted((path, value) for path, value in entries if path in GLOBAL_INPUTS)
     fingerprints = {}
-    for module in order:
-        prefix = "kl7-gpu-system-app/modules/" + module + "/"
-        own = sorted((name, value) for name, value in entries if name.startswith(prefix))
+    for name in order:
+        prefix = "kl7-gpu-system-app/modules/" + name + "/"
+        own = sorted((p, v) for p, v in entries if p.startswith(prefix))
         if not own:
-            raise ValueError("Module has no tracked input: " + module)
-        sha = hashlib.sha256(("POSTLAIN_ANDROID_AAR_V1\0" + module).encode())
-        for name, value in global_entries + own:
-            sha.update(name.encode("utf-8", "surrogateescape") + b"\0")
-            sha.update(value.encode("ascii") + b"\0")
-        for dep in sorted(modules[module]["depends_on"]):
-            sha.update(dep.encode() + b"\0" + fingerprints[dep].encode() + b"\0")
-        fingerprints[module] = sha.hexdigest()
+            raise ValueError("module has no committed source: " + name)
+        direct_platforms = set(modules[name].get("platform_deps", []))
+        if "platform-core" in direct_platforms or "platform-experience" in direct_platforms:
+            direct_platforms.add("platform-kmp-core")
+        platform_entries = sorted((p, v) for p, v in entries
+                                  if any(p.startswith(PLATFORM_INPUTS[k])
+                                         for k in direct_platforms))
+        digest = hashlib.sha256(("POSTLAIN_ANDROID_AAR_V2\0" + name + "\0").encode())
+        for path, value in globals_ + platform_entries + own:
+            digest.update(path.encode("utf-8", "surrogateescape") + b"\0")
+            digest.update(value.encode("ascii") + b"\0")
+        for dependency in sorted(modules[name]["depends_on"]):
+            digest.update(dependency.encode() + b"\0" + fingerprints[dependency].encode() + b"\0")
+        fingerprints[name] = digest.hexdigest()
     return fingerprints
 
 
 def validate_aar(path):
     if not path.is_file() or not 0 < path.stat().st_size <= MAX_AAR:
-        raise ValueError("missing/oversized Android AAR: " + str(path))
+        raise ValueError("missing or oversized AAR: " + str(path))
     with zipfile.ZipFile(path) as archive:
         names = set()
-        total_size = 0
+        expanded = 0
         for entry in archive.infolist():
-            name = entry.filename
-            parts = PurePosixPath(name).parts
-            if (not name or name.startswith("/") or "\\" in name
-                    or ".." in parts or name.casefold() in names):
-                raise ValueError("unsafe or duplicate AAR entry: " + name)
-            names.add(name.casefold())
+            path_parts = PurePosixPath(entry.filename).parts
+            if (not entry.filename or entry.filename.startswith("/")
+                    or "\\" in entry.filename or ".." in path_parts
+                    or entry.filename.casefold() in names):
+                raise ValueError("unsafe or duplicate AAR entry")
+            names.add(entry.filename.casefold())
             if (entry.external_attr >> 16) & 0o170000 == 0o120000:
-                raise ValueError("symlink in AAR: " + name)
-            total_size += entry.file_size
-            if len(names) > MAX_ENTRIES or total_size > MAX_EXPANDED:
-                raise ValueError("oversized AAR entries: " + str(path))
-        if "androidmanifest.xml" not in names:
-            raise ValueError("AAR missing AndroidManifest.xml: " + str(path))
-        if archive.testzip() is not None:
-            raise ValueError("corrupt AAR: " + str(path))
+                raise ValueError("symlink inside AAR")
+            expanded += entry.file_size
+            if len(names) > MAX_ENTRIES or expanded > MAX_EXPANDED:
+                raise ValueError("oversized AAR archive")
+        if "androidmanifest.xml" not in names or archive.testzip() is not None:
+            raise ValueError("invalid Android AAR")
+
+
+def digest_file(path):
+    sha = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1048576), b""):
+            sha.update(block)
+    return sha.hexdigest()
+
+
+def check_frozen_cinema_binary(path):
+    validate_aar(path)
+    if (path.stat().st_size != FROZEN_CINEMA["bytes"]
+            or digest_file(path) != FROZEN_CINEMA["sha256"]):
+        raise ValueError("CINEMA_LOCKED: incorrect pinned Cinema AAR")
+    return path
 
 
 def identity():
     modules = analyze()["modules"]
-    if not 0 < len(modules) <= 64:
-        raise ValueError("invalid Android module count")
-    return modules, source_fingerprints(modules, tracked_git_objects())
+    if not 0 < len(modules) <= 64 or "cinema" not in modules:
+        raise ValueError("invalid Android module graph")
+    check_frozen_cinema_source()
+    fingerprints = source_fingerprints(modules, tracked_git_objects())
+    fingerprints["cinema"] = FROZEN_CINEMA["source_fingerprint"]
+    return modules, fingerprints
 
 
-def assemble(output):
+def baseline_rows(directory, required=False):
+    directory = Path(directory) if directory else None
+    if not directory or not (directory / "manifest.json").is_file():
+        if required:
+            raise ValueError("CINEMA_LOCKED: no verified baseline AAR artifact")
+        return {}
+    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    if (manifest.get("schema") not in (1, 2)
+            or manifest.get("kind") != "android_library_aars"
+            or manifest.get("runtime_hot_swap") is not False):
+        raise ValueError("unsupported baseline AAR catalog")
+    rows = manifest.get("modules")
+    if not isinstance(rows, list) or len(rows) > 64:
+        raise ValueError("invalid baseline entries")
+    found = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("invalid baseline AAR row")
+        name = row.get("name")
+        if (not isinstance(name, str) or not re.fullmatch(r"[a-z0-9-]{1,48}", name)
+                or name in found or row.get("path") != f"aars/{name}.aar"):
+            raise ValueError("unsafe baseline AAR path")
+        path = directory / row["path"]
+        validate_aar(path)
+        if (not isinstance(row.get("bytes"), int) or path.stat().st_size != row["bytes"]
+                or not isinstance(row.get("sha256"), str)
+                or not DIGEST.fullmatch(row["sha256"])
+                or digest_file(path) != row["sha256"]):
+            raise ValueError("invalid baseline AAR checksum")
+        found[name] = row
+    frozen = found.get("cinema")
+    if (not frozen or frozen.get("sha256") != FROZEN_CINEMA["sha256"]
+            or frozen.get("bytes") != FROZEN_CINEMA["bytes"]
+            or frozen.get("source_fingerprint") != FROZEN_CINEMA["source_fingerprint"]):
+        raise ValueError("CINEMA_LOCKED: verified historical Cinema artifact missing")
+    check_frozen_cinema_binary(directory / "aars/cinema.aar")
+    return found
+
+
+def changed_modules(modules, fingerprints, baseline):
+    changed = []
+    for name in sorted(modules):
+        if name == "cinema":
+            continue
+        prior = baseline.get(name)
+        if (not prior or prior.get("source_fingerprint") != fingerprints[name]
+                or prior.get("depends_on") != sorted(modules[name]["depends_on"])):
+            changed.append(name)
+    return changed
+
+
+def pack(output, baseline_dir):
     modules, fingerprints = identity()
-    output = Path(output).resolve()
-    output.mkdir(parents=True, exist_ok=True)
-    (output / "aars").mkdir(exist_ok=True)
+    previous = baseline_rows(baseline_dir, required=True)
+    output = Path(output)
+    (output / "aars").mkdir(parents=True, exist_ok=True)
+    dirty = set(changed_modules(modules, fingerprints, previous))
     rows = []
     for name in sorted(modules):
-        src = ROOT / "kl7-gpu-system-app/modules" / name / "build/outputs/aar"
-        found = sorted(p for p in src.glob("*-debug.aar") if p.is_file())
-        if len(found) != 1:
-            raise ValueError(f"Expected exactly one debug AAR for {name}: {found}")
-        validate_aar(found[0])
-        dest = output / "aars" / (name + ".aar")
-        shutil.copyfile(found[0], dest)
+        prior = previous.get(name)
+        if name == "cinema" or name not in dirty:
+            if prior is None:
+                raise ValueError("missing retained AAR: " + name)
+            source = Path(baseline_dir) / f"aars/{name}.aar"
+        else:
+            found = sorted((ROOT / "kl7-gpu-system-app/modules" / name /
+                            "build/outputs/aar").glob("*-debug.aar"))
+            if len(found) != 1:
+                raise ValueError("expected one newly built AAR: " + name)
+            source = found[0]
+        validate_aar(source)
+        target = output / f"aars/{name}.aar"
+        shutil.copyfile(source, target)
+        if name == "cinema":
+            check_frozen_cinema_binary(target)
         rows.append({
-            "name": name, "path": "aars/" + name + ".aar",
-            "bytes": dest.stat().st_size,
-            "sha256": hashlib.sha256(dest.read_bytes()).hexdigest(),
+            "name": name, "path": f"aars/{name}.aar", "bytes": target.stat().st_size,
+            "sha256": digest_file(target),
             "source_fingerprint": fingerprints[name],
             "depends_on": sorted(modules[name]["depends_on"]),
+            "frozen": name == "cinema",
         })
     manifest = {
-        "schema": 1,
-        "kind": "android_library_aars",
+        "schema": 2, "kind": "android_library_aars",
         "purpose": "CI_BUILD_CACHE_AND_ASSEMBLY_PROVENANCE",
         "runtime_hot_swap": False,
-        "dependency_resolution": "GRADLE_PROJECT_SOURCE_UNTIL_BINARY_VARIANTS_VALIDATED",
+        "dependency_resolution": "GRADLE_PROJECT_SOURCE_EXCEPT_FROZEN_CINEMA",
+        "frozen_cinema_sha256": FROZEN_CINEMA["sha256"],
         "modules": rows,
     }
     (output / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     verify(output)
-    print("POSTLAIN FORGE verified Android AAR catalog:", len(rows), "modules")
+    print("POSTLAIN FORGE AAR catalog:", len(rows), "modules,", len(dirty), "built")
 
 
 def verify(output):
-    output = Path(output).resolve()
     modules, fingerprints = identity()
-    manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
-    if (manifest.get("schema") != 1 or manifest.get("kind") != "android_library_aars"
+    rows = baseline_rows(output, required=True)
+    manifest = json.loads((Path(output) / "manifest.json").read_text(encoding="utf-8"))
+    if (manifest.get("schema") != 2
             or manifest.get("purpose") != "CI_BUILD_CACHE_AND_ASSEMBLY_PROVENANCE"
-            or manifest.get("runtime_hot_swap") is not False
             or manifest.get("dependency_resolution")
-            != "GRADLE_PROJECT_SOURCE_UNTIL_BINARY_VARIANTS_VALIDATED"):
-        raise ValueError("AAR catalog contract mismatch")
-    rows = manifest.get("modules")
-    if not isinstance(rows, list) or len(rows) != len(modules):
-        raise ValueError("AAR catalog incomplete")
-    seen = set()
-    for row in rows:
-        if not isinstance(row, dict):
-            raise ValueError("invalid AAR catalog entry")
-        name = row.get("name")
-        if name not in modules or name in seen:
-            raise ValueError("unknown/duplicate Android module: " + str(name))
-        seen.add(name)
-        expected_path = "aars/" + name + ".aar"
-        if (row.get("path") != expected_path
-                or row.get("source_fingerprint") != fingerprints[name]
-                or row.get("depends_on") != sorted(modules[name]["depends_on"])):
-            raise ValueError("stale Android module input or dependency: " + name)
-        file = output / expected_path
-        validate_aar(file)
-        if (not isinstance(row.get("bytes"), int) or row["bytes"] != file.stat().st_size
-                or not isinstance(row.get("sha256"), str)
-                or not DIGEST.fullmatch(row["sha256"])
-                or row["sha256"] != hashlib.sha256(file.read_bytes()).hexdigest()):
-            raise ValueError("AAR hash/size mismatch: " + name)
-    if seen != set(modules):
-        raise ValueError("missing Android modules")
-    print("POSTLAIN FORGE AAR source closure and SHA-256 PASS:", len(rows))
+            != "GRADLE_PROJECT_SOURCE_EXCEPT_FROZEN_CINEMA"
+            or manifest.get("frozen_cinema_sha256") != FROZEN_CINEMA["sha256"]
+            or set(rows) != set(modules)):
+        raise ValueError("current AAR catalog incomplete or invalid")
+    for name, row in rows.items():
+        if (row.get("source_fingerprint") != fingerprints[name]
+                or row.get("depends_on") != sorted(modules[name]["depends_on"])
+                or row.get("frozen") is not (name == "cinema")):
+            raise ValueError("outdated/modified module: " + name)
+    print("POSTLAIN FORGE AAR checksums, source inputs and Cinema lock PASS")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("pack", "verify", "plan"))
+    parser.add_argument("action", choices=("plan", "tasks", "pack", "verify", "baseline"))
+    parser.add_argument("--baseline", default="")
     parser.add_argument("--output", default="build/forge/android-aar")
     args = parser.parse_args()
-    if args.action == "plan":
-        modules, fingerprints = identity()
-        print(json.dumps({
-            "dependency_order": dependency_graph(modules)[0],
-            "fingerprints": fingerprints,
-        }, sort_keys=True))
+    modules, fingerprints = identity()
+    if args.action == "baseline":
+        baseline_rows(args.output, required=True)
+        print("POSTLAIN FORGE historical AAR catalog PASS")
+    elif args.action in ("plan", "tasks"):
+        previous = baseline_rows(args.baseline, required=True)
+        changed = changed_modules(modules, fingerprints, previous)
+        if args.action == "tasks":
+            print(" ".join(f":modules:{n}:assembleDebug" for n in changed))
+        else:
+            print(json.dumps({"changed": changed, "skipped": sorted(set(modules) -
+                              set(changed)), "frozen": ["cinema"],
+                              "fingerprints": fingerprints}, sort_keys=True))
     elif args.action == "pack":
-        assemble(args.output)
+        pack(args.output, args.baseline)
     else:
         verify(args.output)
 

@@ -49,7 +49,19 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation(project(":modules:core"))
     implementation(project(":modules:home"))
-    implementation(project(":modules:cinema"))
+    // CI always assembles against the verified, owner-frozen Cinema AAR.
+    // Local source fallback is only for explicit development outside FORGE.
+    val frozenCinemaAar = providers.gradleProperty("POSTLAIN_FROZEN_CINEMA_AAR").orNull
+        ?.let { file(it).also { aar -> require(aar.isFile) { "Missing frozen Cinema artifact: $aar" } } }
+    if (frozenCinemaAar != null) {
+        implementation(files(frozenCinemaAar))
+        // AAR files do not carry transitive dependency metadata; retain Cinema's runtime deps.
+        implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+        implementation("androidx.media3:media3-exoplayer-dash:1.5.1")
+        implementation("org.videolan.android:libvlc-all:3.6.5")
+    } else {
+        implementation(project(":modules:cinema"))
+    }
     implementation(project(":modules:library"))
     implementation(project(":modules:system"))
     implementation(project(":modules:data"))

@@ -40,6 +40,49 @@ class AndroidAarCatalogTests(unittest.TestCase):
         self.assertEqual(MODULE.source_fingerprints(graph, entries),
                          MODULE.source_fingerprints(graph, list(reversed(entries))))
 
+    def test_selective_rebuild_skips_unchanged_neighbors(self):
+        graph = {
+            "base": {"depends_on": []},
+            "consumer": {"depends_on": ["base"]},
+            "unrelated": {"depends_on": []},
+            "cinema": {"depends_on": ["base"]},
+        }
+        entries = [
+            ("kl7-gpu-system-app/modules/" + name + "/build.gradle.kts", "blob:" + name)
+            for name in graph
+        ]
+        before = MODULE.source_fingerprints(graph, entries)
+        modified = [
+            (p, value + ":changed" if "/base/" in p else value)
+            for p, value in entries
+        ]
+        after = MODULE.source_fingerprints(graph, modified)
+        after["cinema"] = MODULE.FROZEN_CINEMA["source_fingerprint"]
+        baseline = {
+            name: {"source_fingerprint": fingerprint,
+                   "depends_on": sorted(graph[name]["depends_on"])}
+            for name, fingerprint in before.items()
+        }
+        changed = MODULE.changed_modules(graph, after, baseline)
+        self.assertEqual(changed, ["base", "consumer"])
+        self.assertNotIn("cinema", changed)
+        self.assertNotIn("unrelated", changed)
+
+    def test_frozen_cinema_rejects_unpinned_binary(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "cinema.aar"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("AndroidManifest.xml", b"<manifest/>")
+                archive.writestr("classes.jar", b"not-frozen")
+            with self.assertRaisesRegex(ValueError, "CINEMA_LOCKED"):
+                MODULE.check_frozen_cinema_binary(path)
+
+    def test_frozen_cinema_source_tree_guard(self):
+        self.assertEqual(
+            MODULE.check_frozen_cinema_source(),
+            MODULE.FROZEN_CINEMA["source_tree"]
+        )
+
     def test_archive_is_validated_without_unpacking(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "safe.aar"

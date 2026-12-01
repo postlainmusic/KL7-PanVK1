@@ -54,7 +54,9 @@ def analyze():
         name = gradle.parent.name
         deps = sorted(set(re.findall(r'project\(\":modules:([a-z0-9-]+)\"\)',
                                      gradle.read_text(encoding="utf-8"))))
-        modules[name] = {"depends_on": deps,
+        platforms = sorted(set(re.findall(r'project\(\":(platform-(?:core|experience|kmp-core))\"\)',
+                                          gradle.read_text(encoding="utf-8"))))
+        modules[name] = {"depends_on": deps, "platform_deps": platforms,
                          "java_sources": len(list((gradle.parent / "src").rglob("*.java")))}
     order, reverse = dependency_graph(modules)
     return {"schema": 2, "evidence": "static_only", "active_product": "android",

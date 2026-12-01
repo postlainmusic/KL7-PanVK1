@@ -25,4 +25,13 @@ for p in ("AGENTS.md","POSTLAIN_RULES.md","docs/architecture/REPOSITORY_MAP.md",
 latest=json.loads((ROOT/"diagnostics/reports/latest.json").read_text())
 validate_index(latest)
 assert "ci/sync_diagnostic_reports.py" in (ROOT/".github/workflows/postlain-build.yml").read_text()
+# Cinema is owner-frozen. CI must consume the pinned AAR instead of compiling source.
+android_workflow = (ROOT/".github/workflows/postlain-build.yml").read_text()
+app_gradle = (ROOT/"kl7-gpu-system-app/app/build.gradle.kts").read_text()
+catalog_source = (ROOT/"ci/forge/android_aar_catalog.py").read_text()
+assert ':modules:cinema:assembleDebug' not in android_workflow
+assert 'POSTLAIN_FROZEN_CINEMA_AAR' in android_workflow
+assert 'POSTLAIN_FROZEN_CINEMA_AAR' in app_gradle
+assert 'CINEMA_LOCKED' in catalog_source
+assert 'android_aar_catalog.py tasks' in android_workflow
 print("POSTLAIN Android-only monorepo structure PASS (source-level)")
