@@ -8,11 +8,13 @@ import re
 import zipfile
 
 
-def package(module_id, version, kind, source, destination, changelog):
+def package(module_id, version, kind, source, destination, changelog, source_fingerprint=None):
     if not re.fullmatch(r"[a-z][a-z0-9-]{2,63}", module_id):
         raise ValueError("invalid module id")
     if not re.fullmatch(r"[0-9]{1,7}\.[0-9]{1,7}\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?", version):
         raise ValueError("invalid module version")
+    if source_fingerprint is not None and not re.fullmatch(r"[0-9a-f]{64}", source_fingerprint):
+        raise ValueError("invalid source fingerprint")
     if kind not in ("driver", "data", "runtime", "assets"):
         raise ValueError("invalid module kind")
     source = pathlib.Path(source)
@@ -40,6 +42,8 @@ def package(module_id, version, kind, source, destination, changelog):
         "payloadBytes": len(raw), "platform": "android", "abi": "arm64-v8a",
         "minSdk": 34, "activation": "restart" if kind in ("driver", "runtime") else "hot",
     }
+    if source_fingerprint:
+        meta["sourceFingerprint"] = source_fingerprint
     if hardware:
         meta["hardware"] = hardware
     destination = pathlib.Path(destination)
@@ -65,6 +69,8 @@ def package(module_id, version, kind, source, destination, changelog):
         "kind": kind, "abi": "arm64-v8a", "minSdk": 34,
         "changelog": changelog[:500],
     }
+    if source_fingerprint:
+        release["sourceFingerprint"] = source_fingerprint
     if hardware:
         release["hardware"] = hardware
     (destination / f"{module_id}-{version}.json").write_text(
@@ -82,5 +88,7 @@ if __name__ == "__main__":
     parser.add_argument("--file", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--changelog", required=True)
+    parser.add_argument("--source-fingerprint")
     args = parser.parse_args()
-    package(args.id, args.version, args.kind, args.file, args.output, args.changelog)
+    package(args.id, args.version, args.kind, args.file, args.output, args.changelog,
+            args.source_fingerprint)

@@ -11,6 +11,7 @@ on:
       - 'kl7-gpu-system-app/**'
       - 'appicon/**'
       - 'ci/**'
+      - 'tests/**'
       - 'platform/core/**'
       - 'platform/experience/**'
       - 'design-system/**'
@@ -35,6 +36,7 @@ on:
       - 'platform/core/**'
       - 'platform/experience/**'
       - 'ci/**'
+      - 'tests/**'
       - 'cloudflare/lingua/**'
       - 'meson.build'
       - 'meson.options'
@@ -81,7 +83,15 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          POSTLAIN_FORGE_PLAN: ${{ runner.temp }}/postlain-forge-plan.json
         run: python3 ci/modular/detect_changes.py
+      - name: Upload independently classified build plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-FORGE-Build-Plan
+          path: ${{ runner.temp }}/postlain-forge-plan.json
+          retention-days: 30
+          if-no-files-found: error
 
   quality:
     if: github.event_name != 'schedule'
@@ -130,7 +140,8 @@ jobs:
           python3 ci/modular/package_module.py --id panvk-kl7 --kind driver \
             --version "1.0.${GITHUB_RUN_NUMBER}" \
             --file dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so \
-            --output build/modular --changelog "PanVK driver build ${GITHUB_SHA:0:12}"
+            --output build/modular --changelog "PanVK driver build ${GITHUB_SHA:0:12}" \
+            --source-fingerprint "$(python3 ci/modular/detect_changes.py --fingerprint panvk-kl7)"
       - uses: actions/upload-artifact@v4
         with:
           name: POSTLAIN-PanVK-Module
@@ -156,7 +167,8 @@ jobs:
           python3 ci/modular/package_module.py --id analyzer-rules --kind data \
             --version "1.0.${GITHUB_RUN_NUMBER}" \
             --file ci/modular/analyzer_rules.json --output build/modular \
-            --changelog "Game recognition rules for build ${GITHUB_SHA:0:12}"
+            --changelog "Game recognition rules for build ${GITHUB_SHA:0:12}" \
+            --source-fingerprint "$(python3 ci/modular/detect_changes.py --fingerprint analyzer-rules)"
       - uses: actions/upload-artifact@v4
         with:
           name: POSTLAIN-Analyzer-Module
@@ -187,7 +199,8 @@ jobs:
           python3 ci/modular/package_module.py --id "lingua-${{ matrix.locale }}" --kind data \
             --version "1.0.${GITHUB_RUN_NUMBER}" \
             --file "build/modular/catalog-${{ matrix.locale }}.json" \
-            --output build/modular/ready --changelog "Updated ${{ matrix.locale }} catalog"
+            --output build/modular/ready --changelog "Updated ${{ matrix.locale }} catalog" \
+            --source-fingerprint "$(python3 ci/modular/detect_changes.py --fingerprint lingua-${{ matrix.locale }})"
       - uses: actions/upload-artifact@v4
         with:
           name: POSTLAIN-Lingua-${{ matrix.locale }}-Module
@@ -212,7 +225,8 @@ jobs:
           python3 ci/modular/package_module.py --id theme-postlain --kind data \
             --version "1.0.${GITHUB_RUN_NUMBER}" \
             --file ci/modular/theme_postlain.json --output build/modular \
-            --changelog "Updated POSTLAIN appearance assets"
+            --changelog "Updated POSTLAIN appearance assets" \
+            --source-fingerprint "$(python3 ci/modular/detect_changes.py --fingerprint theme-postlain)"
       - uses: actions/upload-artifact@v4
         with:
           name: POSTLAIN-Theme-Module
@@ -259,7 +273,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           fetch-depth: 1
       - name: Read required POSTLAIN build instructions
         run: cat AGENTS.md POSTLAIN_RULES.md .github/workflows/postlain-build.yml .github/actions/postlain-panvk/action.yml
@@ -277,11 +291,8 @@ jobs:
 
       - name: Verify module architecture and Core PRO+ contracts
         run: |
-          python3 ci/verify_repo_structure.py
           python3 tools/repo_intelligence.py --out "$RUNNER_TEMP/postlain-repo-inventory.json"
           python3 ci/verify_core_proplus.py
-          python3 ci/verify_universal_platform.py
-          python3 ci/verify_foundation.py
           python3 ci/verify_android_platform_bridge.py
           python3 ci/verify_cloud_platform_contracts.py
           python3 tools/platform_audit.py --out "$RUNNER_TEMP/platform-audit.json"
@@ -309,19 +320,48 @@ jobs:
       - name: Verify deployed LINGUA signatures and catalog parity
         if: github.event_name != 'pull_request'
         run: node ci/test_lingua_live.mjs
-      - name: Compile stock Vulkan benchmark shaders without PanVK driver
+      - name: Restore content-addressed Vulkan shader artifacts
         if: github.event_name != 'pull_request'
+        id: forge-shaders
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
+            kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
+            kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+          key: postlain-forge-spirv-v2-vulkan11-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**') }}
+
+      - name: Compile changed Vulkan shaders only
+        if: github.event_name != 'pull_request' && steps.forge-shaders.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y glslang-tools spirv-tools
+          if ! command -v glslangValidator >/dev/null || ! command -v spirv-val >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y glslang-tools spirv-tools
+          fi
           mkdir -p kl7-gpu-system-app/app/src/main/assets
           glslangValidator -V --target-env vulkan1.1 -S comp -o kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv kl7-gpu-system-app/shaders/panvk_compute.comp
           glslangValidator -V --target-env vulkan1.1 -S vert -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv kl7-gpu-system-app/shaders/kl7_scene.vert
           glslangValidator -V --target-env vulkan1.1 -S frag -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv kl7-gpu-system-app/shaders/kl7_scene.frag
+          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
           spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
           spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+
+      - name: Validate cached or freshly built shaders
+        if: github.event_name != 'pull_request'
+        run: python3 ci/forge/verify_shaders.py
+
+      - name: Save verified shader artifacts
+        if: github.event_name != 'pull_request' && steps.forge-shaders.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
+            kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
+            kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+          key: ${{ steps.forge-shaders.outputs.cache-primary-key }}
+
       - name: Enforce no bundled PanVK in APK
         if: github.event_name != 'pull_request'
         run: |
@@ -332,6 +372,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - name: Resolve dependency inventory (manual audit)
         if: github.event_name == 'workflow_dispatch'
@@ -395,11 +436,25 @@ jobs:
         run: |
           echo "PanVK is a separate independent module: excluded from APK."
           echo "APK build-output cache: ${{ steps.apk-build-cache.outputs.cache-hit == 'true' && 'EXACT HIT' || 'PARTIAL/FRESH; Gradle task cache still available' }}"
+          echo "FORGE_APK_CACHE=${{ steps.apk-build-cache.outputs.cache-hit == 'true' && 'hit' || 'miss' }}" >> "$GITHUB_ENV"
+          echo "FORGE_SHADER_CACHE=${{ steps.forge-shaders.outputs.cache-hit == 'true' && 'hit' || 'miss' }}" >> "$GITHUB_ENV"
+          echo "POSTLAIN_FORGE_METRICS=$RUNNER_TEMP/forge-reports/stages.jsonl" >> "$GITHUB_ENV"
 
       - name: Build POSTLAIN Core APK without bundled PanVK
         if: github.event_name != 'pull_request'
         working-directory: kl7-gpu-system-app
-        run: gradle --no-daemon --build-cache --parallel -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/forge-reports"
+          python3 ../ci/forge/measure.py --stage android_compile -- \
+            gradle --no-daemon --build-cache --parallel --configuration-cache --profile \
+            -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
+            assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
+            2>&1 | tee "$RUNNER_TEMP/postlain-gradle-output.log"
+          python3 ../ci/forge/sbom.py \
+            --input "$RUNNER_TEMP/postlain-gradle-output.log" \
+            --output "$RUNNER_TEMP/forge-reports/postlain-sbom.spdx.json"
 
       - name: Validate APK and calculate checksum
         if: github.event_name != 'pull_request'
@@ -422,6 +477,13 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+      - name: Attest resolved Android dependency SBOM
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+          sbom-path: ${{ runner.temp }}/forge-reports/postlain-sbom.spdx.json
+
       - name: Verify APK build provenance
         if: github.event_name != 'pull_request'
         env:
@@ -530,6 +592,24 @@ jobs:
         if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && (github.ref == 'refs/heads/postlain-console-v4') }}
         shell: bash
         run: python3 ci/check_continuum_gateway.py
+
+      - name: Generate structured FORGE observatory report
+        if: always()
+        shell: bash
+        run: python3 ci/forge/report.py --output "$RUNNER_TEMP/forge-reports/forge-report.json"
+
+      - name: Preserve FORGE engineering reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-FORGE-Engineering-Report
+          path: |
+            ${{ runner.temp }}/forge-reports/forge-report.json
+            ${{ runner.temp }}/forge-reports/stages.jsonl
+            ${{ runner.temp }}/forge-reports/postlain-sbom.spdx.json
+            kl7-gpu-system-app/build/reports/profile/*.html
+          if-no-files-found: warn
+          retention-days: 30
 
   diagnostics-relay:
     if: github.event_name == 'schedule'

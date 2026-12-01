@@ -1,121 +1,244 @@
 #!/usr/bin/env python3
-"""Plan independent builds from deployed versions; never publish on an unknown baseline."""
+"""Fail-closed POSTLAIN FORGE selective planner using independent release baselines.
+
+A remote build decision is advisory. GitHub CI still verifies every new artifact.
+"""
+import argparse
+import base64
 import fnmatch
+import hashlib
 import json
 import os
+from pathlib import Path
+import re
 import subprocess
 import urllib.request
 
+ROOT = Path(__file__).resolve().parents[2]
+MISSING = "UNPUBLISHED_FIRST_RUN"
+APK_PATTERNS = (
+    "kl7-gpu-system-app/**", "platform/core/**", "platform/experience/**",
+    "design-system/**", "appicon/**", ".github/workflows/postlain-build.yml",
+)
+LOCALE_PREFIX = "kl7-gpu-system-app/app/src/main/assets/lingua/"
+PACKAGE_BUILDER = "ci/modular/package_module.py"
+MODULE_PATTERNS = {
+    "panvk-kl7": (
+        "meson.build", "meson.options", "src/**", "include/**", "subprojects/**",
+        "ci/gpu/**", ".github/actions/postlain-panvk/**", PACKAGE_BUILDER,
+    ),
+    "analyzer-rules": (
+        "tools/postlain_analyzer/**", "ci/modular/analyzer_rules.json",
+        "ci/modular/package_module.py",
+    ),
+    "lingua-en": (
+        LOCALE_PREFIX + "en.json", LOCALE_PREFIX + "system/en.json",
+        "ci/modular/compose_locale.py", PACKAGE_BUILDER,
+    ),
+    "lingua-vi": (
+        LOCALE_PREFIX + "vi.json", LOCALE_PREFIX + "system/vi.json",
+        "ci/modular/compose_locale.py", PACKAGE_BUILDER,
+    ),
+    "theme-postlain": (
+        "ci/modular/theme_postlain.json", PACKAGE_BUILDER,
+    ),
+}
+MODULE_DEPS = {module_id: () for module_id in MODULE_PATTERNS}
+MODULE_ENDPOINT = "https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/manifest"
+APK_ENDPOINT = "https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/release"
+HEX_SHA = re.compile(r"^[0-9a-f]{40}$")
+
 
 def sh(*args):
-    return subprocess.check_output(["git", *args], text=True).strip()
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
 def fetch_json(url):
     request = urllib.request.Request(url, headers={
-        "User-Agent": "POSTLAIN-Build-Intelligence/2", "Accept": "application/vnd.github+json"})
+        "User-Agent": "POSTLAIN-FORGE/2", "Accept": "application/json",
+        "Cache-Control": "no-cache",
+    })
     with urllib.request.urlopen(request, timeout=15) as response:
         return json.load(response)
 
 
-APK = ["kl7-gpu-system-app/**", "platform/core/**", "platform/experience/**",
-       "design-system/**", "appicon/**", ".github/workflows/postlain-build.yml"]
-DRIVER = ["meson.build", "meson.options", "src/**", "include/**", "subprojects/**",
-          "ci/gpu/**", "ci/modular/package_module.py", ".github/actions/postlain-panvk/**",
-          ".github/workflows/postlain-build.yml"]
-ANALYZER = ["tools/postlain_analyzer/**", "tests/test_postlain_analyzer.py",
-            "ci/modular/analyzer_rules.json", "ci/modular/package_module.py",
-            ".github/workflows/postlain-build.yml"]
-LOCALE_PREFIX = "kl7-gpu-system-app/app/src/main/assets/lingua/"
-LINGUA_CORE = ["ci/modular/compose_locale.py", "ci/modular/package_module.py",
-               ".github/workflows/postlain-build.yml"]
-THEME = ["ci/modular/theme_postlain.json", "ci/modular/package_module.py",
-         ".github/workflows/postlain-build.yml"]
-
-
-def matching(paths, patterns):
-    return any(fnmatch.fnmatch(path, pattern) for path in paths for pattern in patterns)
-
-
-def remote_commit(url, module=False):
-    try:
-        record = fetch_json(url)
-        if module:
-            import base64
-            if record.get("purpose") != "postlain-modules-v1":
-                raise ValueError("Unexpected module envelope")
-            record = json.loads(base64.b64decode(record["payload"], validate=True))
-        value = record.get("commit", "")
-        if len(value) != 40 or any(c not in "0123456789abcdef" for c in value):
-            raise ValueError("Invalid commit provenance")
-        sh("merge-base", "--is-ancestor", value, "HEAD")
-        return value
-    except (OSError, ValueError, TypeError, KeyError, subprocess.CalledProcessError) as error:
-        print("Remote baseline unavailable:", type(error).__name__)
+def ancestor_commit(value):
+    if not isinstance(value, str) or not HEX_SHA.fullmatch(value):
         return None
-
-
-def last_apk_commit():
-    return remote_commit("https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/release")
-
-
-def last_module_commit():
-    return remote_commit("https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/manifest", True)
-
-
-def local_parent():
     try:
-        return sh("rev-parse", "HEAD^")
+        sh("merge-base", "--is-ancestor", value, "HEAD")
     except subprocess.CalledProcessError:
         return None
+    return value
+
+
+def get_baselines():
+    apk_base, module_base, sources = None, None, {}
+    try:
+        apk_base = ancestor_commit(fetch_json(APK_ENDPOINT).get("commit"))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        print("FORGE APK baseline unavailable:", type(error).__name__)
+    try:
+        signed = fetch_json(MODULE_ENDPOINT)
+        if signed.get("purpose") != "postlain-modules-v1":
+            raise ValueError("module_envelope_mismatch")
+        if not isinstance(signed.get("payload"), str) or len(signed["payload"]) > 131072:
+            raise ValueError("invalid_manifest_size")
+        raw = base64.b64decode(signed["payload"], validate=True)
+        manifest = json.loads(raw)
+        if manifest.get("purpose") != "postlain-modules-v1":
+            raise ValueError("invalid_manifest_purpose")
+        module_base = ancestor_commit(manifest.get("commit"))
+        if module_base:
+            for entry in manifest.get("modules", []):
+                if isinstance(entry, dict) and entry.get("id") in MODULE_PATTERNS:
+                    sources[entry["id"]] = ancestor_commit(entry.get("sourceCommit"))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        print("FORGE module baseline unavailable:", type(error).__name__)
+    return apk_base, module_base, sources
 
 
 def changed(base):
     if not base:
-        return ["UNPUBLISHED_FIRST_RUN"]
-    return [path for path in sh("diff", "--name-only", base, "HEAD").splitlines() if path]
+        return [MISSING]
+    return [line for line in sh("diff", "--no-renames", "--name-only", base, "HEAD").splitlines() if line]
 
 
-def classify(apk_files, module_files, apk_base, module_base, event="push", ref=""):
+def matching(paths, patterns):
+    return any(fnmatch.fnmatchcase(path, pat) for path in paths for pat in patterns)
+
+
+def affects_apk(files):
+    return MISSING in files or matching(
+        [p for p in files if not p.startswith(LOCALE_PREFIX)], APK_PATTERNS
+    )
+
+
+def affected_module_ids(files, baseline_known=True):
+    if not baseline_known or MISSING in files:
+        return set(MODULE_PATTERNS)
+    return {name for name, patterns in MODULE_PATTERNS.items() if matching(files, patterns)}
+
+
+def transitive_dependents(graph, initial):
+    reverse = {name: set() for name in graph}
+    for name, children in graph.items():
+        for dependency in children:
+            if dependency not in graph:
+                raise ValueError("unknown dependency: " + dependency)
+            reverse[dependency].add(name)
+    affected = set(initial)
+    stack = list(initial)
+    while stack:
+        for dependent in reverse[stack.pop()]:
+            if dependent not in affected:
+                affected.add(dependent)
+                stack.append(dependent)
+    return affected
+
+
+def classify(apk_files, module_files, apk_base, module_base, event="push", ref="",
+             per_module_files=None):
     force = event == "workflow_dispatch" or ref.startswith("refs/tags/v")
-    initial = "UNPUBLISHED_FIRST_RUN"
-    apk_files_without_locale = [p for p in apk_files if not p.startswith(LOCALE_PREFIX)]
-    all_locales = force or initial in module_files or matching(module_files, LINGUA_CORE)
-    locales = (["en", "vi"] if all_locales else
-               [tag for tag in ("en", "vi") if
-                LOCALE_PREFIX + tag + ".json" in module_files or
-                LOCALE_PREFIX + "system/" + tag + ".json" in module_files])
+    if per_module_files is None:
+        per_module_files = {name: module_files for name in MODULE_PATTERNS}
+    selected = set()
+    for name, paths in per_module_files.items():
+        if name not in MODULE_PATTERNS:
+            raise ValueError("unknown module: " + name)
+        if force or MISSING in paths or matching(paths, MODULE_PATTERNS[name]):
+            selected.add(name)
+    selected = transitive_dependents(MODULE_DEPS, selected)
+    locales = [code for code in ("en", "vi") if "lingua-" + code in selected]
     return {
-        "apk": bool(force or event == "pull_request" or initial in apk_files or matching(apk_files_without_locale, APK)),
-        "driver": bool(force or initial in module_files or matching(module_files, DRIVER)),
-        "analyzer": bool(force or initial in module_files or matching(module_files, ANALYZER)),
+        "apk": force or affects_apk(apk_files),
+        "driver": "panvk-kl7" in selected,
+        "analyzer": "analyzer-rules" in selected,
         "lingua": bool(locales),
-        "theme": bool(force or initial in module_files or matching(module_files, THEME)),
+        "theme": "theme-postlain" in selected,
         "locales": locales,
         "apk_publish_ok": bool(apk_base),
         "module_publish_ok": bool(module_base),
+        "changed_modules": sorted(selected),
+    }
+
+
+def fingerprint_entries():
+    raw = subprocess.check_output(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=ROOT)
+    entries = []
+    for item in raw.split(b"\0"):
+        if not item:
+            continue
+        header, path = item.split(b"\t", 1)
+        entries.append((path.decode("utf-8", "surrogateescape"),
+                        header.decode("ascii")))
+    return entries
+
+
+def source_fingerprint(module_id, entries=None):
+    if module_id not in MODULE_PATTERNS:
+        raise ValueError("unknown module")
+    entries = entries if entries is not None else fingerprint_entries()
+    digest = hashlib.sha256(("postlain-forge-source-v1\0" + module_id + "\0").encode())
+    for path, git_object in sorted(entries):
+        if matching([path], MODULE_PATTERNS[module_id]):
+            digest.update(path.encode("utf-8", "surrogateescape"))
+            digest.update(b"\0")
+            digest.update(git_object.encode("ascii"))
+            digest.update(b"\0")
+    for dependency in sorted(MODULE_DEPS[module_id]):
+        digest.update(dependency.encode() + b"\0")
+        digest.update(source_fingerprint(dependency, entries).encode())
+    return digest.hexdigest()
+
+
+def plan(event, ref):
+    apk_base, module_base, module_sources = get_baselines()
+    try:
+        parent = sh("rev-parse", "HEAD^")
+    except subprocess.CalledProcessError:
+        parent = None
+    apk_files = changed(apk_base or parent)
+    module_files = changed(module_base or parent)
+    by_module = {
+        module_id: changed(module_sources.get(module_id) or (parent if not module_base else None))
+        for module_id in MODULE_PATTERNS
+    }
+    result = classify(apk_files, module_files, apk_base, module_base, event, ref, by_module)
+    fingerprints = {name: source_fingerprint(name) for name in MODULE_PATTERNS}
+    return {
+        "schema": 2, "source": "committed_git_tree_and_release_baselines",
+        "commit": sh("rev-parse", "HEAD"), "plan": result,
+        "baselines": {"apk": apk_base, "modules": module_base, "per_module": module_sources},
+        "fingerprints": fingerprints,
+        "changed_paths": {"apk": apk_files[:500], "modules": module_files[:500]},
+        "evidence": {"device": "NOT_RUN", "artifact": "NOT_BUILT"},
     }
 
 
 def main():
-    apk_base, module_base = last_apk_commit(), last_module_commit()
-    parent = local_parent()
-    apk_files = changed(apk_base or parent)
-    module_files = changed(module_base or parent)
-    plan = classify(apk_files, module_files, apk_base, module_base,
-                    os.environ.get("GITHUB_EVENT_NAME", "push"),
-                    os.environ.get("GITHUB_REF", ""))
-    print("APK release baseline:", apk_base, "module baseline:", module_base)
-    print("Build-only Git parent:", parent if not (apk_base and module_base) else "not needed")
-    print("APK changes:", apk_files[:80], "module changes:", module_files[:80], "plan:", plan)
-    if not (apk_base and module_base):
-        print("Absent release baseline means publication is blocked for that channel")
-    output = os.environ.get("GITHUB_OUTPUT")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fingerprint", choices=sorted(MODULE_PATTERNS))
+    args = parser.parse_args()
+    if args.fingerprint:
+        print(source_fingerprint(args.fingerprint))
+        return
+    report = plan(os.getenv("GITHUB_EVENT_NAME", "push"), os.getenv("GITHUB_REF", ""))
+    print("FORGE PLAN:", json.dumps(report["plan"], sort_keys=True))
+    output = os.getenv("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
-            for key, value in plan.items():
-                text = str(value).lower() if isinstance(value, bool) else json.dumps(value, separators=(",", ":"))
-                handle.write(f"{key}={text}\n")
+            for key, value in report["plan"].items():
+                encoded = (str(value).lower() if isinstance(value, bool)
+                           else json.dumps(value, separators=(",", ":")))
+                handle.write(f"{key}={encoded}\n")
+    destination = os.getenv("POSTLAIN_FORGE_PLAN")
+    if destination:
+        path = Path(destination)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if not report["plan"]["apk_publish_ok"] or not report["plan"]["module_publish_ok"]:
+        print("FORGE: unknown release baseline blocks publication, not conservative builds")
 
 
 if __name__ == "__main__":

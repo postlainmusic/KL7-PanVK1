@@ -18,6 +18,10 @@ CHECKS = [
      "-p", "test_diagnostics_contract.py", "-v"],
     [sys.executable, "-m", "unittest", "discover", "-s", "tests",
      "-p", "test_module_recovery_policy.py", "-v"],
+    [sys.executable, "-m", "unittest", "discover", "-s", "tests",
+     "-p", "test_forge_planner.py", "-v"],
+    [sys.executable, "-m", "unittest", "discover", "-s", "tests",
+     "-p", "test_forge_evidence.py", "-v"],
 ]
 results = []
 for command in CHECKS:
