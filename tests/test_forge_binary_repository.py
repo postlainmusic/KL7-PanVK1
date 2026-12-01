@@ -65,6 +65,9 @@ class BinaryMavenTests(unittest.TestCase):
             self.assertNotIn("implementation(files(prebuiltPortableJar))", gradle)
         # The separately-versioned Maven JAR owns these classes at APK runtime.
         self.assertIn("platform-kmp-core", BINARY.JAR_MODULES)
+        host = (ROOT / "kl7-gpu-system-app/modules/android-host/build.gradle.kts").read_text()
+        self.assertIn("compileOnly(files(prebuiltPortableJar))", host)
+        self.assertNotIn("implementation(files(prebuiltPortableJar))", host)
 
     def test_core_dependency_public_api_is_portable_only(self):
         source = (ROOT / "kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
