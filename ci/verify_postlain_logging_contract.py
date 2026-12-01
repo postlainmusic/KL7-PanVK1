@@ -10,6 +10,7 @@ host=(p/"modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java")
 system=(p/"modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
 runtime=(p/"modules/library/src/main/java/com/postlain/kl7gpusystem/GameRuntimeBridge.java").read_text()
 ota=(p/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdater.java").read_text()
+updater_gradle=(p/"modules/updater/build.gradle.kts").read_text()
 assert 'android:name=".PostlainApplication"' in manifest
 assert 'PostlainLogger.initialize(this)' in app
 assert 'Thread.setDefaultUncaughtExceptionHandler' in app
@@ -26,6 +27,7 @@ assert 'PostlainLogger.captureReport("gpu"' in host
 assert 'PostlainLogger.error("gpu","GRAPHICS_REPORT_JNI",failure)' in system
 assert 'PostlainLogger.error("runtime","ENGINE_LAUNCH",failure)' in runtime
 assert 'PostlainLogger.error("updater","APK_VERIFICATION_REJECTED",security)' in ota
+assert 'implementation(project(":modules:storage"))' in updater_gradle
 assert 'uploadQueuedLogs()' in diag and 'PostlainLogger.pendingBatch(16)' in diag
 assert 'PostlainLogger.acknowledge(batch)' in diag
 assert 'if(!"APPROVED".equals(status)||!enabled()||!running)return' in diag
