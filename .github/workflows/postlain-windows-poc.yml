@@ -53,7 +53,8 @@ jobs:
           if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw 'Installed application smoke failed' }
           # Exercise the actual silent OTA installer path and confirm relaunch.
           $otaLog = Join-Path $env:RUNNER_TEMP 'postlain-ota-smoke.log'
-          $p = Start-Process $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/POSTLAINUPDATE=1',('/LOG="' + $otaLog + '"'),('/DIR="' + $testDir + '"')) -Wait -PassThru
+          $p = Start-Process $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/POSTLAINUPDATE=1',('/LOG="' + $otaLog + '"'),('/DIR="' + $testDir + '"')) -PassThru
+          if (!$p.WaitForExit(120000)) { throw 'OTA installer timed out' }
           if ($p.ExitCode -ne 0) { throw "OTA install failed: $($p.ExitCode)" }
           $appPath = Join-Path $testDir 'POSTLAIN-Platform-POC.exe'
           $restarted = $null
