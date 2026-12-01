@@ -11,12 +11,18 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Freeze PanVK driver cache key before builds generate files
+      id: source-cache-key
+      shell: bash
+      run: |
+        echo "key=kl7-panvk-driver-v5-staticdrm-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**', '.github/actions/postlain-panvk/action.yml') }}" >> "$GITHUB_OUTPUT"
+
     - name: Restore exact PanVK driver build for current Mesa sources
       id: panvk-driver-cache
       uses: actions/cache/restore@v4
       with:
         path: dist/kl7-panvk-android-arm64
-        key: kl7-panvk-driver-v4-staticdrm-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
+        key: ${{ steps.source-cache-key.outputs.key }}
 
     - name: Install host build dependencies
       if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
@@ -341,7 +347,7 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: dist/kl7-panvk-android-arm64
-        key: kl7-panvk-driver-v4-staticdrm-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
+        key: ${{ steps.source-cache-key.outputs.key }}
 
     - name: Verify application-side Vulkan swapchain enumeration
       if: inputs.target == 'GPU'
