@@ -76,7 +76,7 @@ public final class PostlainModuleManager {
     /** Read-only inventory of signed, installed modules. */
     public static String inventory(Context context){
         JSONObject entries=installed(context);
-        String[] ids={"panvk-kl7","analyzer-rules","lingua-en","lingua-vi","theme-postlain"};
+        String[] ids={"panvk-kl7","analyzer-rules","lingua-en","lingua-vi","theme-postlain","experience-postlain"};
         StringBuilder out=new StringBuilder(status(context)).append("\n");
         out.append("Device: ").append(deviceDescription()).append("\n");
         out.append("PanVK target: Mali-G57 MC2 / 0x90930010; GPU probe NOT VERIFIED\n\n");
