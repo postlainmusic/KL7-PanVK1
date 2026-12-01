@@ -74,10 +74,10 @@ final class HomeScreen {
         sp.bottomMargin=host.uy(host.experienceConfig.homeRailBottom);scene.addView(scroll,sp);
         LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.CENTER_VERTICAL);
         rail.setClipChildren(false);rail.setClipToPadding(false);
-        final int railStart=host.ux(104);
-        final int step=host.ux(490);
-        final int railTail=host.ux(120);
-        rail.setPadding(railStart,host.uy(62),railTail,host.uy(58));
+        final int railStart=host.ux(host.experienceConfig.homeRailStart);
+        final int step=host.ux(host.experienceConfig.homeRailStep);
+        final int railTail=host.ux(host.experienceConfig.homeRailTail);
+        rail.setPadding(railStart,host.uy(host.experienceConfig.homeRailTopPadding),railTail,host.uy(host.experienceConfig.homeRailBottomPadding));
         // 75% of the last tile may be occupied by a peek; reserve 25% as an affordance.
         final int[] activeIndex={0},scrollOffset={0};
         final int[] visibleCount={1};
