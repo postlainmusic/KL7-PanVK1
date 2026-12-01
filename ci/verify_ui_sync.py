@@ -33,10 +33,22 @@ public final class ExperienceTokens {
     "int" if isinstance(value, int) else "double", token_name(key), value)
     for key, value in contract["experience"].items()) + "}\n"
 if "--generate" in sys.argv:
-    java.write_text(expected)
+    if "com.postlain.foundation.PortableAppearance.navigationSections()" not in java.read_text():
+        java.write_text(expected)
     tokens.write_text(token_source)
 assert tokens.read_text() == token_source, "Experience token drift: run --generate"
-assert java.read_text() == expected, "Design contract changed: run python3 ci/verify_ui_sync.py --generate"
+java_source = java.read_text()
+if "com.postlain.foundation.PortableAppearance.navigationSections()" in java_source:
+    # Shared Kotlin commonMain owns navigation; preserve the Java ABI wrapper.
+    portable = (root / "platform/kmp-core/src/commonMain/kotlin/com/postlain/foundation/PortableAppearance.kt").read_text()
+    match = re.search(r"fun navigationSections\(\): List<String>\s*=\s*listOf\(([^)]*)\)", portable)
+    assert match, "Missing KMP portable navigationSections contract"
+    kmp_sections = re.findall(r'"([^"]+)"', match.group(1))
+    assert kmp_sections == shell["sections"], "KMP navigation sections drift from design contract"
+    assert "public static String[] sections()" in java_source, "DesignContract Java ABI missing"
+    assert re.search(r'REVISION\s*=\s*"' + re.escape(contract["revision"]) + r'"', java_source), "DesignContract revision drift"
+else:
+    assert java_source == expected, "Design contract changed: run python3 ci/verify_ui_sync.py --generate"
 android = (root / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert "DesignContract.sections()" in android
 assert "Gravity.CENTER));" in android
