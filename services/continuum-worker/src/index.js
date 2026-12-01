@@ -256,9 +256,12 @@ function validModule(input){
 }
 const moduleUrl=(run,attempt,id,version)=>MODULE_PUBLIC+run+"/"+attempt+"/"+id+"/"+version+".pkg";
 async function signedModules(env,payload){
- if(!env.MODULE_SIGNING_PKCS8)throw Error("module_signing_unavailable");
+ // Developer-channel transition reuses the existing pinned firmware signing identity.
+ // Production must use a dedicated MODULE_SIGNING_PKCS8 binding and rotated client pin.
+ const source=env.MODULE_SIGNING_PKCS8||env.FIRMWARE_SIGNING_PKCS8;
+ if(!source)throw Error("module_signing_unavailable");
  const bytes=new TextEncoder().encode(JSON.stringify(payload));
- const secret=Uint8Array.from(atob(env.MODULE_SIGNING_PKCS8),c=>c.charCodeAt(0));
+ const secret=Uint8Array.from(atob(source),c=>c.charCodeAt(0));
  const key=await crypto.subtle.importKey("pkcs8",secret,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
  const raw=new Uint8Array(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,bytes));
  return moduleReply({schema:1,algorithm:"ES256",purpose:"postlain-modules-v1",
