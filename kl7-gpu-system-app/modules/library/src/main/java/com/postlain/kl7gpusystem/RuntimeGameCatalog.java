@@ -258,17 +258,69 @@ final class RuntimeGameCatalog {
     }
 
     private static void details(ConsoleHost host,Game game){
+        List<GameRuntimeBridge.Engine> engines=GameRuntimeBridge.find(host,game.type,game.folder);
+        boolean shareable=RuntimeEngineProtocol.shareableScheme(game.folder.getScheme());
         LinearLayout body=new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
-        TextView text=host.cinematicText(
-            game.title+"\n"+game.type+"\n"+game.status+"\n"+
-            host.configText("POSTLAIN recognized these game files, but a compatible "+
-                "game engine is required to run them.",
-                "POSTLAIN đã nhận diện file game nhưng cần engine tương thích "+
-                "để thực thi."),21,false);
-        text.setSingleLine(false);
-        text.setMaxLines(12);
-        body.addView(text,new LinearLayout.LayoutParams(-1,host.uy(240)));
-        host.panel(game.title,body).show();
+        body.setPadding(host.ux(6),host.uy(8),host.ux(6),host.uy(4));
+
+        TextView state=host.cinematicText(game.status,23,true);
+        state.setTextColor(0xffdbeeff);
+        state.setSingleLine(false);
+        body.addView(state,new LinearLayout.LayoutParams(-1,-2));
+
+        String engineState=engines.isEmpty()
+            ? "ENGINE: NO COMPATIBLE RUNTIME DETECTED"
+            : "ENGINE: "+engines.size()+" COMPATIBLE RUNTIME"+(engines.size()==1?"":"S");
+        TextView readiness=host.cinematicText(engineState,21,true);
+        readiness.setTextColor(engines.isEmpty()?0xffffbf8f:0xffa5e9ce);
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
+        rp.topMargin=host.uy(15);
+        body.addView(readiness,rp);
+
+        String guidance=shareable
+            ? "Imported folder: Android SAF read-only access."
+            : "Folder is indexed from storage. Use IMPORT FOLDER to grant a safe "+
+              "Android document-tree URI before launching an external runtime.";
+        TextView access=host.cinematicText(guidance,20,false);
+        access.setSingleLine(false);
+        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);
+        ap.topMargin=host.uy(12);
+        body.addView(access,ap);
+
+        TextView graphics=host.cinematicText(RuntimeGpuProbe.summary(host),19,false);
+        graphics.setSingleLine(false);
+        LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,-2);
+        gp.topMargin=host.uy(14);
+        body.addView(graphics,gp);
+
+        if(engines.isEmpty()){
+            TextView notice=host.cinematicText(
+                "Game archives are not executable. Install a compatible, authorized "+
+                "Android ARM64 engine that implements POSTLAIN Runtime V1. "+
+                "Bundled PanVK cannot replace a missing game engine.",20,false);
+            notice.setSingleLine(false);
+            LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);
+            np.topMargin=host.uy(17);
+            body.addView(notice,np);
+        }else{
+            TextView notice=host.cinematicText(
+                "Select an engine to grant read-only access to this game folder. "+
+                "Launching the engine does not prove that gameplay or rendering works.",19,false);
+            notice.setSingleLine(false);
+            body.addView(notice,new LinearLayout.LayoutParams(-1,-2));
+        }
+        android.app.Dialog dialog=host.compactPanel(game.title,body);
+        for(GameRuntimeBridge.Engine engine:engines){
+            TextView action=host.v3Action("LAUNCH WITH "+engine.label.toUpperCase(Locale.ROOT),true);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,host.uy(62));
+            bp.topMargin=host.uy(14);
+            body.addView(action,bp);
+            action.setOnClickListener(v->{
+                dialog.dismiss();
+                GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine);
+            });
+        }
+        dialog.show();
     }
 }

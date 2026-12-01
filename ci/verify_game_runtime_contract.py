@@ -32,4 +32,30 @@ with tempfile.TemporaryDirectory(prefix="postlain-game-signatures-") as temp:
                     "ci/GameFolderSignatureTest.java"],check=True)
     subprocess.run(["java","-cp",temp,
                     "com.postlain.kl7gpusystem.GameFolderSignatureTest"],check=True)
+
+protocol=(prefix/"RuntimeEngineProtocol.java").read_text()
+bridge=(prefix/"GameRuntimeBridge.java").read_text()
+gpu=(prefix/"RuntimeGpuProbe.java").read_text()
+manifest=(base/"app/src/main/AndroidManifest.xml").read_text()
+assert 'static String mime(String type)' in protocol
+assert 'GTA_V_NATIVE_DATA' in protocol and 'GTA_V_WINDOWS_DATA' in protocol
+assert 'RUN_GAME_V1' in protocol and 'SUPPORTED_GAME_TYPES' in protocol
+assert 'queryIntentActivities' in bridge and 'GET_META_DATA' in bridge
+assert 'META_VERSION' in bridge and 'RuntimeEngineProtocol.supports(' in bridge
+assert 'MATCH_DEFAULT_ONLY' in bridge and 'activity.exported' in bridge
+assert 'FLAG_GRANT_READ_URI_PERMISSION' in bridge and 'ClipData.newUri' in bridge
+assert 'STOCK_ANDROID_VULKAN' in bridge
+assert 'System.load(' not in bridge and 'DexClassLoader' not in bridge
+assert 'FEATURE_VULKAN_HARDWARE_VERSION' in gpu
+assert 'Actual render, driver compatibility and FPS: NOT TESTED.' in gpu
+assert 'host.compactPanel(game.title,body)' in catalog
+assert 'GameRuntimeBridge.find(host,game.type,game.folder)' in catalog
+assert 'GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine)' in catalog
+assert 'com.postlain.runtime.action.RUN_GAME_V1' in manifest
+with tempfile.TemporaryDirectory(prefix="postlain-runtime-v1-") as temp:
+    subprocess.run(["javac","-d",temp,str(prefix/"RuntimeEngineProtocol.java"),
+                    "ci/RuntimeEngineProtocolTest.java"],check=True)
+    subprocess.run(["java","-cp",temp,
+                    "com.postlain.kl7gpusystem.RuntimeEngineProtocolTest"],check=True)
+
 print("POSTLAIN smart folder discovery and unified Library contract: PASS")

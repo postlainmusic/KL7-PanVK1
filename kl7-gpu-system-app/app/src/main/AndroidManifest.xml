@@ -16,6 +16,15 @@
         <package android:name="vieon.phim.tv" />
         <package android:name="com.vieon.tv" />
         <package android:name="com.android.vending" />
+        <!-- Discover only external engines explicitly implementing POSTLAIN Runtime V1. -->
+        <intent>
+            <action android:name="com.postlain.runtime.action.RUN_GAME_V1" />
+            <data android:mimeType="application/vnd.postlain.game.gta-v-native-data" />
+        </intent>
+        <intent>
+            <action android:name="com.postlain.runtime.action.RUN_GAME_V1" />
+            <data android:mimeType="application/vnd.postlain.game.gta-v-windows-data" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
