@@ -21,7 +21,11 @@ include(":modules:storage")
 include(":modules:updater")
 include(":modules:artwork")
 
-// Shared JDK-only platform contracts; not an Android SDK module.
+// Portable Kotlin commonMain foundation. The JVM artifact is consumed only by Android.
+include(":platform-kmp-core")
+project(":platform-kmp-core").projectDir = file("../platform/kmp-core")
+
+// Shared JDK-only legacy platform contracts; not an Android SDK module.
 include(":platform-core")
 project(":platform-core").projectDir = file("../platform/core")
 

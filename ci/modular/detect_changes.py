@@ -17,7 +17,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 MISSING = "UNPUBLISHED_FIRST_RUN"
 APK_PATTERNS = (
-    "kl7-gpu-system-app/**", "platform/core/**", "platform/experience/**",
+    "kl7-gpu-system-app/**", "platform/core/**", "platform/kmp-core/**", "platform/experience/**",
     "design-system/**", "appicon/**", ".github/workflows/postlain-build.yml",
 )
 LOCALE_PREFIX = "kl7-gpu-system-app/app/src/main/assets/lingua/"

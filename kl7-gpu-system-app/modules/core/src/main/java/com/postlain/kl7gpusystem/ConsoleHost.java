@@ -397,7 +397,9 @@ public abstract class ConsoleHost extends Activity {
                 ((TextView)title).setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(candidate.homeHeroTitleSize));
         }
         if(stage!=null&&!"HOME".equals(tab)&&
-           PostlainUpdater.isSafeForModuleActivation()&&!cinemaPlayerActive()){
+           com.postlain.foundation.PortableCorePolicy.activationDecision(
+               true,true,!PostlainUpdater.isSafeForModuleActivation()||cinemaPlayerActive())
+               == com.postlain.foundation.ActivationDecision.HOT_RELOAD){
             String activeTab=tab;
             showTab(activeTab);
         }

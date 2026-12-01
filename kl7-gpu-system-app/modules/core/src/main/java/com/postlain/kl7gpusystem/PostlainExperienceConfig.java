@@ -82,10 +82,10 @@ final class PostlainExperienceConfig {
 
     static PostlainExperienceConfig from(JSONObject source) throws Exception {
         only(source,"schema","id","minEngineApi","navigation","home","library","system","cinema");
-        if(dimension(source,"schema",1,1)!=1||
-           !"postlain.experience.default".equals(source.getString("id"))||
-           dimension(source,"minEngineApi",1,1)!=1)
-            throw new IllegalArgumentException("Experience engine mismatch");
+        if(!"postlain.experience.default".equals(source.getString("id")))
+            throw new IllegalArgumentException("Experience identity mismatch");
+        com.postlain.foundation.PortableCorePolicy.requireExperienceCompatibility(
+            dimension(source,"schema",1,1), dimension(source,"minEngineApi",1,1), 1);
         JSONObject nav=source.getJSONObject("navigation");
         JSONObject home=source.getJSONObject("home");
         JSONObject library=source.getJSONObject("library");

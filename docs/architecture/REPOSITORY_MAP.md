@@ -32,3 +32,8 @@ Removed: POSTLAIN `platform/windows-poc`, `platform/windows-installer`, PowerShe
 **Do not delete Mesa's own Windows-support fragments inside its third-party source tree**: they are not a POSTLAIN desktop app and deleting them without a complete Meson dependency review risks breaking PanVK. Historical docs may mention retired PC experiments and remain as provenance, not an active build plan.
 
 Large source-directory relocation requires a complete Gradle/Meson/import/CI-path migration and real Android/GPU build evidence. Prioritize source ownership maps, module graph gates and navigation over cosmetic renaming of 12k Mesa source files.
+
+
+## Kotlin Multiplatform foundation (2026-12-01)
+
+`platform/kmp-core` is a real KMP `commonMain` module consumed by the Android `:modules:core` Gradle dependency. It defines portable schema compatibility and signed-data activation decisions used by native `ConsoleHost` and `PostlainExperienceConfig`. Kotlin/JVM is the **only compiled target**, serving Android. No Windows, macOS, iOS, Linux or JS implementation / CI exists yet. The existing JDK17 platform Java contracts remain for ABI compatibility while migration proceeds. Changes to KMP Core trigger APK rebuild. CI runs `:platform-kmp-core:jvmTest` in the existing APK build. Cloudflare CONTINUUM OTA is unchanged and cannot distribute new executable Core code without an APK.

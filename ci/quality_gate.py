@@ -10,6 +10,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = [
     [sys.executable, "ci/verify_repo_structure.py"],
+    [sys.executable, "ci/verify_kmp_core.py"],
     [sys.executable, "ci/verify_foundation.py"],
     [sys.executable, "ci/verify_universal_platform.py"],
     [sys.executable, "-m", "unittest", "discover", "-s", "tests",

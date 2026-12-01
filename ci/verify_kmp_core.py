@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Verify an Android-consumed, actual Kotlin Multiplatform commonMain boundary."""
+from pathlib import Path
+import re
+
+ROOT=Path(__file__).resolve().parents[1]
+MODULE=ROOT/"platform/kmp-core"
+BUILD=(MODULE/"build.gradle.kts").read_text()
+SETTINGS=(ROOT/"kl7-gpu-system-app/settings.gradle.kts").read_text()
+ROOT_BUILD=(ROOT/"kl7-gpu-system-app/build.gradle.kts").read_text()
+ANDROID_BUILD=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
+POLICY=MODULE/"src/commonMain/kotlin/com/postlain/foundation/PortableCorePolicy.kt"
+TEST=MODULE/"src/commonTest/kotlin/com/postlain/foundation/PortableCorePolicyTest.kt"
+ANDROID_CONFIG=(ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/PostlainExperienceConfig.java").read_text()
+ANDROID_HOST=(ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+FORGE=(ROOT/"ci/modular/detect_changes.py").read_text()
+WORKFLOW=(ROOT/".github/workflows/postlain-build.yml").read_text()
+
+assert "org.jetbrains.kotlin.multiplatform" in ROOT_BUILD and "org.jetbrains.kotlin.multiplatform" in BUILD
+assert "jvm()" in BUILD and "jvmToolchain(17)" in BUILD
+assert not re.search(r"(?m)^\s*(?:ios\w*|macos\w*|linux\w*|mingw\w*|js|wasmJs|androidTarget)\s*\(", BUILD)
+assert 'include(":platform-kmp-core")' in SETTINGS
+assert 'api(project(":platform-kmp-core"))' in ANDROID_BUILD
+assert POLICY.is_file() and TEST.is_file()
+source=POLICY.read_text()
+for forbidden in ("import android.", "import androidx.", "import java.", "System.loadLibrary", "java.io.", "java.net."):
+    assert forbidden not in source, forbidden
+assert "PortableCorePolicy.requireExperienceCompatibility" in ANDROID_CONFIG
+assert "PortableCorePolicy.activationDecision" in ANDROID_HOST
+assert '"platform/kmp-core/**"' in FORGE
+assert ":platform-kmp-core:jvmTest" in WORKFLOW
+assert "'platform/kmp-core/src/**'" in WORKFLOW
+print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")

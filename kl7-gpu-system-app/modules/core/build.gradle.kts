@@ -9,6 +9,7 @@ android {
     }
 }
 dependencies {
+    api(project(":platform-kmp-core"))
     api(project(":platform-core"))
     api(project(":platform-experience"))
     api(project(":modules:boot"))
