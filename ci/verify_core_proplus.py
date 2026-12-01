@@ -51,14 +51,23 @@ javac = shutil.which("javac")
 java = shutil.which("java")
 if not javac or not java:
     raise SystemExit("A Java JDK is mandatory for Core PRO+ contract tests")
-KMP_JAR=ROOT/"platform/kmp-core/build/libs/kmp-core-jvm.jar"
-if not KMP_JAR.is_file():
-    jars=sorted((ROOT/"platform/kmp-core/build/libs").glob("*.jar"))
-    if len(jars)==1: KMP_JAR=jars[0]
-assert KMP_JAR.is_file(),"Compile :platform-kmp-core:jvmJar before Java tests"
-KMP_RUNTIME=sorted((ROOT/"platform/kmp-core/build/portable-jvm-runtime").glob("*.jar"))
+# Prefer the verified artifact provided by the quality job; local builds use sources.
+import os
+PREBUILT = os.environ.get("POSTLAIN_PREBUILT_CORE_JAR")
+if PREBUILT:
+    KMP_JAR = Path(PREBUILT)
+    assert KMP_JAR.is_file(), "Missing quality-tested Core artifact"
+    KMP_RUNTIME = sorted((KMP_JAR.parent.parent / "runtime").glob("*.jar"))
+else:
+    KMP_JAR = ROOT / "platform/kmp-core/build/libs/kmp-core-jvm.jar"
+    if not KMP_JAR.is_file():
+        jars = sorted((ROOT / "platform/kmp-core/build/libs").glob("*.jar"))
+        if len(jars) == 1:
+            KMP_JAR = jars[0]
+    KMP_RUNTIME = sorted((ROOT / "platform/kmp-core/build/portable-jvm-runtime").glob("*.jar"))
+assert KMP_JAR.is_file(), "Portable Core JVM jar missing"
 assert any("kotlin-stdlib" in p.name for p in KMP_RUNTIME), "Missing Kotlin stdlib runtime"
-KMP_CP=":".join(map(str,[KMP_JAR,*KMP_RUNTIME]))
+KMP_CP = ":".join(map(str, [KMP_JAR, *KMP_RUNTIME]))
 with tempfile.TemporaryDirectory(prefix="postlain-corepro-") as temp:
     subprocess.run([javac, "-encoding", "UTF-8", "-cp", KMP_CP, "-d", temp,
                     *map(str, JAVA), str(TEST)], check=True, cwd=ROOT)
