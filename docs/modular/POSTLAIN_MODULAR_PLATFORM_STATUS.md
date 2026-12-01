@@ -74,3 +74,11 @@ The release format retains **only one activated version per module ID** on the d
 - Confirm GitHub diagnostics and R2 records identify exact module ID, version, run number and device-side failure reason.
 
 The GitHub Actions success states are build/distribution evidence only. Do not mark the on-device rows as passed without signed telemetry and physical test.
+
+## Experience build isolation: 2026-12-01
+
+**Implemented in source:** `experience-postlain` is a signed V3 data module with a dedicated FORGE Android job. Only its validated `ci/modular/experience_postlain.json` input can change without rebuilding Android APK, provided an eligible published baseline exists. Native Android/Core/renderer changes still require APK packaging. The Android `ConsoleHost` reads the verified module through `PostlainModuleManager.dataModule` and applies bounded navigation and HOME geometry, falling back to bundled tokens if data is unavailable or incompatible. No executable UI code is downloaded.
+
+**Cloudflare distribution evidence:** GitHub Actions run [46661369090](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46661369090) reported a successfully verified `experience-postlain 1.0.381` upload and a signed CONTINUUM catalog generation **12** in R2. That same run's APK job failed a now-updated legacy UI contract check; module delivery success does **not** prove new APK or installed-device compatibility.
+
+**Remaining acceptance:** full declarative UI conversion beyond HOME geometry/navigation, proof of APK-skipped UI-only changes in an actual eligible CI run, successful APK compile and distribution of the native consumer, KL7 visual/gamepad hot reload, rollback qualification and repeatable cold/warm build time comparisons. None of these can be marked ACCEPTED from module publication alone.
