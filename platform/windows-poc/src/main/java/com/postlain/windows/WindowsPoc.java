@@ -915,12 +915,32 @@ public final class WindowsPoc {
     // Shared shell surface: update feedback stays visible across all four destinations.
     private static final class UpdateNotice extends JPanel {
         private final LinguaRuntime lingua;
+        private final LinguaRuntime desktopMessages = new LinguaRuntime();
         private final JLabel message = new JLabel();
         private final javax.swing.JProgressBar progress = new javax.swing.JProgressBar(0, 100);
         private final JButton restart;
         UpdateNotice(PrismTheme theme, LinguaRuntime lingua, JFrame window) {
             super(new BorderLayout(16, 0));
             this.lingua = lingua;
+            // Desktop-only messages are built into the Windows app. Do not change the signed Android catalog.
+            desktopMessages.register("en", Map.of(
+                    "updates.windows.checking", "Checking for updates automatically",
+                    "updates.windows.verifying", "Verifying update signature",
+                    "updates.windows.downloading", "Downloading update",
+                    "updates.windows.checking_installer", "Verifying downloaded installer",
+                    "updates.windows.ready", "Update ready · installs when you exit",
+                    "updates.windows.retrying", "Could not check for updates · will retry automatically",
+                    "updates.windows.installing", "Installing update",
+                    "updates.windows.restart", "Restart & update"));
+            desktopMessages.register("vi", Map.of(
+                    "updates.windows.checking", "Đang tự động kiểm tra cập nhật",
+                    "updates.windows.verifying", "Đang xác minh chữ ký cập nhật",
+                    "updates.windows.downloading", "Đang tải bản cập nhật",
+                    "updates.windows.checking_installer", "Đang xác minh bộ cài đã tải",
+                    "updates.windows.ready", "Bản cập nhật sẵn sàng · tự cài khi thoát",
+                    "updates.windows.retrying", "Chưa kiểm tra được cập nhật · sẽ tự thử lại",
+                    "updates.windows.installing", "Đang cài bản cập nhật",
+                    "updates.windows.restart", "Cập nhật ngay"));
             setBackground(new Color(0x182637));
             setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(0, 3, 0, 0, color(theme.accent)),
@@ -944,6 +964,7 @@ public final class WindowsPoc {
             render(WindowsUpdater.notice());
         }
         void render(WindowsUpdater.Notice state) {
+            desktopMessages.select(lingua.selected());
             WindowsUpdater.Phase phase = state.phase();
             boolean show = phase != WindowsUpdater.Phase.INACTIVE && phase != WindowsUpdater.Phase.UP_TO_DATE;
             boolean busy = phase == WindowsUpdater.Phase.CHECKING || phase == WindowsUpdater.Phase.VERIFYING
@@ -951,7 +972,7 @@ public final class WindowsPoc {
             boolean ready = phase == WindowsUpdater.Phase.READY;
             String key = "updates.windows." + phase.name().toLowerCase(Locale.ROOT);
             if (show) {
-                String label = "CONTINUUM  ·  " + lingua.text(key);
+                String label = "CONTINUUM  ·  " + desktopMessages.text(key);
                 if (!label.equals(message.getText())) {
                     message.setText(label);
                     message.getAccessibleContext().setAccessibleName(label);
@@ -963,7 +984,7 @@ public final class WindowsPoc {
             progress.setStringPainted(determinate);
             if (determinate) progress.setValue(state.progress());
             progress.getAccessibleContext().setAccessibleName(lingua.text("updates.status"));
-            restart.setText(lingua.text("updates.windows.restart"));
+            restart.setText(desktopMessages.text("updates.windows.restart"));
             restart.getAccessibleContext().setAccessibleName(restart.getText());
             restart.setVisible(ready);
             if (isVisible() != show) { setVisible(show); revalidate(); repaint(); }
