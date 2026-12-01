@@ -36,39 +36,39 @@ final class GameHub {
     private static final String DRAWER = "postlain-options-drawer";
     private static final PathInterpolator EASE = new PathInterpolator(.22f,1f,.36f,1f);
 
-    static boolean isOpen(ConsoleHost h) {
-        return h.overlayHost != null && h.overlayHost.findViewWithTag(HUB) != null;
+    static boolean isOpen(FeatureHost h) {
+        return h.featureOverlayHost() != null && h.featureOverlayHost().findViewWithTag(HUB) != null;
     }
-    static boolean hasDrawer(ConsoleHost h) {
-        return h.overlayHost != null && h.overlayHost.findViewWithTag(DRAWER) != null;
+    static boolean hasDrawer(FeatureHost h) {
+        return h.featureOverlayHost() != null && h.featureOverlayHost().findViewWithTag(DRAWER) != null;
     }
-    static boolean dismissDrawer(ConsoleHost h) {
+    static boolean dismissDrawer(FeatureHost h) {
         if(!hasDrawer(h))return false;
-        View wrapper=h.overlayHost.findViewWithTag(DRAWER);
+        View wrapper=h.featureOverlayHost().findViewWithTag(DRAWER);
         ((ViewGroup)wrapper.getParent()).removeView(wrapper);
         if(!isOpen(h))h.closeHomeOverlay();
         else {
-            View primary=h.overlayHost.findViewWithTag("postlain-hub-play");
+            View primary=h.featureOverlayHost().findViewWithTag("postlain-hub-play");
             if(primary!=null)primary.requestFocus();
         }
         h.cue(2);
         return true;
     }
 
-    static void showHub(ConsoleHost h, ResolveInfo app) {
+    static void showHub(FeatureHost h, ResolveInfo app) {
         if(app==null)return;
-        if(h.quickOpen)h.closeHomeOverlay();
-        h.selected=app;
+        if(h.featureQuickOpen())h.closeHomeOverlay();
+        h.featureSetSelected(app);
         h.openHomeOverlay();
-        h.overlayHost.removeAllViews(); // Full-width console overlay, never a centered modal.
-        h.overlayHost.setClipChildren(false);h.overlayHost.setClipToPadding(false);
-        glassSnapshot=FrostedGlass.capture(h.mainBackground.view());
+        h.featureOverlayHost().removeAllViews(); // Full-width console overlay, never a centered modal.
+        h.featureOverlayHost().setClipChildren(false);h.featureOverlayHost().setClipToPadding(false);
+        glassSnapshot=FrostedGlass.capture(h.featureBackgroundView());
         int accent=h.iconEdgeColor(app.loadIcon(h.getPackageManager()));
         final boolean motion=h.v3MotionEnabled();
 
-        if("HOME".equals(h.tab)){
-            View hero=h.stage.findViewWithTag("postlain-home-hero");
-            View rail=h.stage.findViewWithTag("postlain-home-rail");
+        if("HOME".equals(h.featureTab())){
+            View hero=h.featureStage().findViewWithTag("postlain-home-hero");
+            View rail=h.featureStage().findViewWithTag("postlain-home-rail");
             if(hero!=null)hero.animate().cancel();
             if(rail!=null)rail.animate().cancel();
             // Hub expands below. Keep the carousel composed instead of cutting cards in half.
@@ -84,7 +84,7 @@ final class GameHub {
             new int[]{0x08060c18,0xe5091425,0xfc070e1d}));
         FrameLayout.LayoutParams hp=new FrameLayout.LayoutParams(-1,h.uy(690),Gravity.BOTTOM);
         hp.leftMargin=0;hp.rightMargin=0;
-        h.overlayHost.addView(hub,hp);
+        h.featureOverlayHost().addView(hub,hp);
         // Full-bleed Hub, never place a downscaled 384x216 blurred rectangle over the whole screen.
         hub.setClipToOutline(false);
 
@@ -146,25 +146,25 @@ final class GameHub {
         options.setNextFocusDownId(cards[3].getId());
 
         // One controller prompt bar only: the persistent shell footer owns it.
-        if(h.homeFooter instanceof TextView){
-            ((TextView)h.homeFooter).setText("◀ ▶  Navigate       ✕  Select / Enter       ↑  Quick actions       ◯  Back       □  Options");
+        if(h.featureHomeFooter() instanceof TextView){
+            ((TextView)h.featureHomeFooter()).setText("◀ ▶  Navigate       ✕  Select / Enter       ↑  Quick actions       ◯  Back       □  Options");
         }
         hub.setTranslationY(h.uy(190));hub.setAlpha(0f);
         hub.animate().alpha(1f).translationY(0).setDuration(motion?470:0)
                 .setInterpolator(EASE).start();
-        if(h.homeFooter!=null){h.homeFooter.animate().cancel();h.homeFooter.setAlpha(1f);h.homeFooter.bringToFront();}
+        if(h.featureHomeFooter()!=null){h.featureHomeFooter().animate().cancel();h.featureHomeFooter().setAlpha(1f);h.featureHomeFooter().bringToFront();}
         cards[0].requestFocus();
     }
 
-    static void showOptions(ConsoleHost h, ResolveInfo app) {
+    static void showOptions(FeatureHost h, ResolveInfo app) {
         if(app==null)return;
-        if(!h.quickOpen){h.selected=app;h.openHomeOverlay();}
+        if(!h.featureQuickOpen()){h.featureSetSelected(app);h.openHomeOverlay();}
         if(hasDrawer(h))return;
-        if(glassSnapshot==null)glassSnapshot=FrostedGlass.capture(h.mainBackground.view());
+        if(glassSnapshot==null)glassSnapshot=FrostedGlass.capture(h.featureBackgroundView());
         int accent=h.iconEdgeColor(app.loadIcon(h.getPackageManager()));
         FrameLayout cover=new FrameLayout(h);cover.setTag(DRAWER);
         cover.setBackgroundColor(0x58050a14);
-        h.overlayHost.addView(cover,new FrameLayout.LayoutParams(-1,-1));
+        h.featureOverlayHost().addView(cover,new FrameLayout.LayoutParams(-1,-1));
         cover.setOnClickListener(v->dismissDrawer(h));
 
         LinearLayout drawer=new LinearLayout(h);drawer.setOrientation(LinearLayout.VERTICAL);
@@ -203,12 +203,12 @@ final class GameHub {
         entries[0].requestFocus();
     }
 
-    private static void confirmRemoval(ConsoleHost h,ResolveInfo app,int accent){
+    private static void confirmRemoval(FeatureHost h,ResolveInfo app,int accent){
         if(hasDrawer(h))dismissDrawer(h);
-        if(!h.quickOpen)h.openHomeOverlay();
+        if(!h.featureQuickOpen())h.openHomeOverlay();
         FrameLayout cover=new FrameLayout(h);
         cover.setTag(DRAWER);cover.setBackgroundColor(0x66030914);
-        h.overlayHost.addView(cover,new FrameLayout.LayoutParams(-1,-1));
+        h.featureOverlayHost().addView(cover,new FrameLayout.LayoutParams(-1,-1));
         cover.setOnClickListener(v->dismissDrawer(h));
         LinearLayout drawer=new LinearLayout(h);drawer.setOrientation(LinearLayout.VERTICAL);
         drawer.setPadding(h.ux(40),h.uy(58),h.ux(40),h.uy(34));
@@ -233,19 +233,19 @@ final class GameHub {
                 dismissDrawer(h));
         View remove=drawerItem(h,drawer,"CONFIRM REMOVE","Remove from POSTLAIN only",3,accent,()->{
             String pkg=app.activityInfo.packageName;
-            h.selectedPackages.remove(pkg);h.persistSelectedApps();
-            if(pkg.equals(h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE)
+            h.featureSelectedPackages().remove(pkg);h.persistSelectedApps();
+            if(pkg.equals(h.getSharedPreferences(h.featurePrefs(),h.MODE_PRIVATE)
                     .getString("focused_game","")))
-                h.getSharedPreferences(h.PREFS,h.MODE_PRIVATE).edit()
+                h.getSharedPreferences(h.featurePrefs(),h.MODE_PRIVATE).edit()
                     .remove("focused_game").apply();
-            h.selected=null;
-            h.closeHomeOverlay();h.showTab(h.tab);
+            h.featureSetSelected(null);
+            h.closeHomeOverlay();h.showTab(h.featureTab());
         });
         cancel.setNextFocusDownId(remove.getId());remove.setNextFocusUpId(cancel.getId());
         cancel.requestFocus();
     }
 
-    private static View drawerItem(ConsoleHost h,LinearLayout parent,String name,String detail,
+    private static View drawerItem(FeatureHost h,LinearLayout parent,String name,String detail,
                                    int glyph,int accent,Runnable action){
         FrameLayout row=cardContent(h,name,detail,glyph,accent,false,true,action);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,h.uy(112));
@@ -253,7 +253,7 @@ final class GameHub {
         return row;
     }
 
-    private static View card(ConsoleHost h,LinearLayout rail,float weight,String title,String subtitle,
+    private static View card(FeatureHost h,LinearLayout rail,float weight,String title,String subtitle,
                              int symbol,int accent,boolean primary,Runnable action){
         FrameLayout item=cardContent(h,title,subtitle,symbol,accent,primary,false,action);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,weight);
@@ -261,7 +261,7 @@ final class GameHub {
         return item;
     }
 
-    private static FrameLayout cardContent(ConsoleHost h,String title,String subtitle,int symbol,
+    private static FrameLayout cardContent(FeatureHost h,String title,String subtitle,int symbol,
                                            int accent,boolean primary,boolean compact,Runnable action){
         FrameLayout tile=new FrameLayout(h);
         tile.setId(View.generateViewId());tile.setFocusable(true);tile.setClickable(true);
@@ -298,7 +298,7 @@ final class GameHub {
         });
         return tile;
     }
-    private static TextView headerButton(ConsoleHost h,String title,boolean primary,int accent){
+    private static TextView headerButton(FeatureHost h,String title,boolean primary,int accent){
         TextView t=txt(h,title,27,true,Color.WHITE);
         t.setId(View.generateViewId());
         t.setGravity(Gravity.CENTER);t.setFocusable(true);t.setClickable(true);
@@ -311,7 +311,7 @@ final class GameHub {
         });
         return t;
     }
-    private static TextView txt(ConsoleHost h,String value,int size,boolean bold,int color){
+    private static TextView txt(FeatureHost h,String value,int size,boolean bold,int color){
         TextView t=h.cinematicText(value,size,bold);t.setTextColor(color);
         t.setGravity(Gravity.CENTER_VERTICAL);
         return t;
@@ -325,7 +325,7 @@ final class GameHub {
     private static final class GlassSurface extends Drawable {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         final int accent;final boolean highlight,danger;
-        GlassSurface(ConsoleHost h,int accent,boolean highlight,boolean danger){
+        GlassSurface(FeatureHost h,int accent,boolean highlight,boolean danger){
             this.accent=accent;this.highlight=highlight;this.danger=danger;
         }
         @Override public void draw(Canvas c){
@@ -355,7 +355,7 @@ final class GameHub {
     private static final class Glyph extends View {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         final int kind,color;
-        Glyph(ConsoleHost h,int kind,int color){super(h);this.kind=kind;this.color=color;}
+        Glyph(FeatureHost h,int kind,int color){super(h);this.kind=kind;this.color=color;}
         @Override protected void onDraw(Canvas c){
             super.onDraw(c);
             float s=Math.min(getWidth(),getHeight()),x=(getWidth()-s)/2f,y=(getHeight()-s)/2f;

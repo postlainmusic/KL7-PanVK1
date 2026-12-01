@@ -35,7 +35,7 @@ final class RuntimeGameCatalog {
 
     private RuntimeGameCatalog(){}
 
-    static void choose(ConsoleHost host){
+    static void choose(FeatureHost host){
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|
             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -45,7 +45,7 @@ final class RuntimeGameCatalog {
                 "Không mở được trình chọn thư mục."));}
     }
 
-    static boolean onFolderResult(ConsoleHost host,int code,int result,Intent data){
+    static boolean onFolderResult(FeatureHost host,int code,int result,Intent data){
         if(code!=REQUEST_FOLDER)return false;
         if(result!=Activity.RESULT_OK||data==null||data.getData()==null)return true;
         Uri uri=data.getData();
@@ -76,19 +76,19 @@ final class RuntimeGameCatalog {
             host.runOnUiThread(()->{
                 if(host.isFinishing()||host.isDestroyed())return;
                 if(problem!=null)host.showInfo("GAME IMPORT",problem);
-                else if("LIBRARY".equals(host.tab))host.showTab("LIBRARY");
+                else if("LIBRARY".equals(host.featureTab()))host.showTab("LIBRARY");
             });
         },"Postlain-Game-Import").start();
         return true;
     }
 
-    private static boolean canReadTree(ConsoleHost host,Uri uri){
+    private static boolean canReadTree(FeatureHost host,Uri uri){
         for(UriPermission permission:host.getContentResolver().getPersistedUriPermissions())
             if(permission.isReadPermission()&&uri.equals(permission.getUri()))return true;
         return false;
     }
 
-    private static List<DocumentFile> roots(ConsoleHost host){
+    private static List<DocumentFile> roots(FeatureHost host){
         ArrayList<DocumentFile> roots=new ArrayList<>();
         if(PostlainStorage.hasAllFilesAccess()){
             java.io.File games=new java.io.File(PostlainStorage.publicPath(),"Games");
@@ -168,7 +168,7 @@ final class RuntimeGameCatalog {
             recognized.title,recognized.type,recognized.status,folder.getUri());
     }
 
-    private static List<Game> discover(ConsoleHost host){
+    private static List<Game> discover(FeatureHost host){
         ArrayList<Game> games=new ArrayList<>();
         Set<String> visited=new HashSet<>();
         ArrayList<Pending> queue=new ArrayList<>();
@@ -211,14 +211,14 @@ final class RuntimeGameCatalog {
         return games;
     }
 
-    static void mount(ConsoleHost host,GridLayout grid,int cellWidth,int cardHeight,int gap){
+    static void mount(FeatureHost host,GridLayout grid,int cellWidth,int cardHeight,int gap){
         new Thread(()->{
             List<Game> games=discover(host);
             host.runOnUiThread(()->{
                 if(host.isDestroyed()||host.isFinishing()||!grid.isAttachedToWindow())return;
                 for(Game game:games){
                     if(!game.title.toLowerCase(Locale.ROOT)
-                        .contains(host.search.toLowerCase(Locale.ROOT)))continue;
+                        .contains(host.featureSearch().toLowerCase(Locale.ROOT)))continue;
                     LinearLayout cell=new LinearLayout(host);
                     cell.setOrientation(LinearLayout.VERTICAL);
                     cell.setFocusable(true);
@@ -258,7 +258,7 @@ final class RuntimeGameCatalog {
     }
 
 
-    private static void details(ConsoleHost host,Game game){
+    private static void details(FeatureHost host,Game game){
         List<GameRuntimeBridge.Engine> engines=
             GameRuntimeBridge.find(host,game.type,game.folder);
         RuntimeGameHub.open(host,game.title,game.type,game.folder,game.status,engines);

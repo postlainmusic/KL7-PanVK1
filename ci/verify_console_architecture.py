@@ -7,9 +7,10 @@ r=Path("kl7-gpu-system-app")
 a=(r/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
 h=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert "public final class MainActivity extends ConsoleHost" in a
-assert "public abstract class ConsoleHost extends Activity" in h
+assert "public abstract class ConsoleHost extends FeatureHost" in h
 assert "shell.addView(mainBackground.view()" in h
 assert "DesignContract.sections()" in h
+assert (r/"modules/ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.java").is_file()
 # Core exposes contracts; the APK adapter owns the feature implementations.
 port=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").read_text()
 adapter=(r/"app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
@@ -47,7 +48,7 @@ for module,classes in m.items():
 for module in ("home","library","system"):
  klass=module.capitalize()+"Screen"
  s=(r/"modules"/module/"src/main/java/com/postlain/kl7gpusystem"/(klass+".java")).read_text()
- assert "static void render(ConsoleHost host)" in s
+ assert "static void render(FeatureHost host)" in s
  assert klass+".render(this)" in a
  assert klass+".render(this)" not in h
  assert re.search(r"abstract void "+module+r"\(\);",h)

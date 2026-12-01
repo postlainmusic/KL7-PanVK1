@@ -1,13 +1,13 @@
 # POSTLAIN CORE → UI | ANDROID → MODULES
 
-Status: **SOURCE IMPLEMENTED; NOT BUILT OR TESTED** (owner-directed, 2026-12-02).
+Status: **FEATURE HOST CONTRACT SOURCE IMPLEMENTED; CI / APK / KL7 DEVICE TESTS PENDING** (2026-12-02).
 
 ## Ownership
 | Layer | Path / Gradle unit | Responsibility |
 |---|---|---|
 | Portable Core | `platform/kmp-core`, `platform/core`, `platform/experience` | Shared contracts, policies, state and portable experience values; no Android Activities |
 | Android contract facade | `:modules:core` | Stable `CoreFeaturePort`, logger and Android-bound platform/lingua bridges; no feature project dependency |
-| UI | `:modules:ui` | Visual transitions, status indicators, signed experience display configuration |
+| UI + Android feature host contract | `:modules:ui` | Visual transitions, status indicators, signed experience display configuration, abstract `FeatureHost` Activity capability contract |
 | Android host | `:modules:android-host` | `ConsoleHost`, Activity lifecycle, permission/diagnostic handling, firmware/store coordination |
 | Feature modules | `:modules:home`, `:modules:library`, `:modules:system`, etc. | Independently compiled feature code and assets |
 | APK composition | `:app` | `MainActivity`, `AppFeaturePort` and dependency wiring |
@@ -24,12 +24,12 @@ Status: **SOURCE IMPLEMENTED; NOT BUILT OR TESTED** (owner-directed, 2026-12-02)
 
 ## Deliberate migration boundary
 
-Home/Library/System still compile against the concrete `ConsoleHost` API. That is an **incomplete layer inversion**, even though source ownership and the Core-to-feature direction are separated. The follow-up architectural milestone is to publish a stable view/runtime host contract and make feature modules depend on contracts instead of `:modules:android-host`. This work must not be represented as complete portability.
+Home/Library/System (including Game Hub, artwork and runtime helpers) now compile against `FeatureHost` in `:modules:ui`, not concrete `ConsoleHost` in `:modules:android-host`. The latter implements the contract using existing state and exposes diagnostics and capability probes through typed façade methods. The feature Gradle modules no longer depend on `android-host`. This is an **Android UI contract boundary**, not platform-neutral rendering: the abstract contract still extends Android `Activity`. Full cross-OS presentation requires separate platform adapters/renderers. CI, APK, and physical KL7 verification remain separate evidence gates.
 
 ## Source migration
 
 - Activity and Android-specific helpers: `modules/core` → `modules/android-host`.
 - UI display helpers and experience layout model: `modules/core` → `modules/ui`.
-- Gradle source dependencies and the binary Maven catalog include `android-host`.
+- Gradle app and binary Maven catalog still include `android-host`; Home/Library/System now depend on `ui` and never directly on `android-host`.
 - Source-path checks, topology documentation and active AAR count were updated together.
-- No builds, automated tests, CI reruns, APK generation, device tests or release were invoked in this migration. A source-only commit intentionally uses `[skip ci]` to avoid triggering the normal push validation.
+- This change requires Android feature module compilation and binary-only APK verification before treating the refactor as built. Do not infer device behavior from static checks.

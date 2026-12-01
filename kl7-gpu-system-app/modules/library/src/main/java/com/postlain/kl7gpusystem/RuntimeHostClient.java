@@ -19,12 +19,12 @@ import java.util.function.Consumer;
 final class RuntimeHostClient {
     private RuntimeHostClient(){}
 
-    static void prepare(ConsoleHost host,Uri folder,String type,Consumer<String> callback) {
+    static void prepare(FeatureHost host,Uri folder,String type,Consumer<String> callback) {
         new Session(host,folder,type,callback).start();
     }
 
     private static final class Session implements ServiceConnection {
-        final ConsoleHost host;
+        final FeatureHost host;
         final Uri folder;
         final String type;
         final Consumer<String> callback;
@@ -33,7 +33,7 @@ final class RuntimeHostClient {
         boolean finished;
         final Runnable timeout=()->finish("POSTLAIN runtime host timed out. See Logs/Runtime.");
 
-        Session(ConsoleHost host,Uri folder,String type,Consumer<String> callback){
+        Session(FeatureHost host,Uri folder,String type,Consumer<String> callback){
             this.host=host;this.folder=folder;this.type=type;this.callback=callback;
         }
 

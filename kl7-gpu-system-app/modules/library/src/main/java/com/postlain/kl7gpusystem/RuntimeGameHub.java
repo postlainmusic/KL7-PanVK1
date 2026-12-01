@@ -23,7 +23,7 @@ import java.util.Locale;
  * never in a cramped game dialog. The Play action is real only with an engine.
  */
 final class RuntimeGameHub {
-    private final ConsoleHost host;
+    private final FeatureHost host;
     private final String title, type, dataStatus;
     private final Uri folder;
     private final List<GameRuntimeBridge.Engine> engines;
@@ -32,7 +32,7 @@ final class RuntimeGameHub {
     private TextView verification;
     private boolean closed;
 
-    private RuntimeGameHub(ConsoleHost host, String title, String type, Uri folder,
+    private RuntimeGameHub(FeatureHost host, String title, String type, Uri folder,
                            String dataStatus, List<GameRuntimeBridge.Engine> engines) {
         this.host=host;
         this.title=title;
@@ -43,7 +43,7 @@ final class RuntimeGameHub {
         canvas=new FrameLayout(host);
     }
 
-    static void open(ConsoleHost host,String title,String type,Uri folder,
+    static void open(FeatureHost host,String title,String type,Uri folder,
                      String status,List<GameRuntimeBridge.Engine> engines) {
         RuntimeGameHub hub=new RuntimeGameHub(host,title,type,folder,status,engines);
         hub.show();
@@ -67,18 +67,18 @@ final class RuntimeGameHub {
     }
 
     private void show() {
-        if(host.overlayHost==null)return;
+        if(host.featureOverlayHost()==null)return;
         previousFocus=host.getCurrentFocus();
-        host.overlayHost.removeAllViews();
-        host.overlayHost.setTag((Runnable)this::close);
-        host.overlayHost.setVisibility(View.VISIBLE);
-        host.overlayHost.setClickable(true);
+        host.featureOverlayHost().removeAllViews();
+        host.featureOverlayHost().setTag((Runnable)this::close);
+        host.featureOverlayHost().setVisibility(View.VISIBLE);
+        host.featureOverlayHost().setClickable(true);
         FrameLayout.LayoutParams contentArea=new FrameLayout.LayoutParams(-1,-1);
         // The console shell owns its header and controller footer. Keep them visible.
         contentArea.topMargin=py(80);
         contentArea.bottomMargin=py(68);
-        host.overlayHost.addView(canvas,contentArea);
-        host.overlayHost.bringToFront();
+        host.featureOverlayHost().addView(canvas,contentArea);
+        host.featureOverlayHost().bringToFront();
         canvas.setFocusable(true);
         canvas.setFocusableInTouchMode(true);
         canvas.setBackground(fill(0xff07101c,0xff13263b,0));
@@ -120,10 +120,10 @@ final class RuntimeGameHub {
     private void close() {
         if(closed)return;
         closed=true;
-        if(host.overlayHost!=null) {
-            host.overlayHost.removeView(canvas);
-            host.overlayHost.setTag(null);
-            if(host.overlayHost.getChildCount()==0)host.overlayHost.setVisibility(View.GONE);
+        if(host.featureOverlayHost()!=null) {
+            host.featureOverlayHost().removeView(canvas);
+            host.featureOverlayHost().setTag(null);
+            if(host.featureOverlayHost().getChildCount()==0)host.featureOverlayHost().setVisibility(View.GONE);
         }
         if(previousFocus!=null&&previousFocus.isAttachedToWindow())previousFocus.requestFocus();
     }

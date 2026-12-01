@@ -15,7 +15,7 @@ final class RuntimeCloudCatalog {
     private static final String BASE="https://postlain-runtime-catalog.postlain-music.workers.dev";
     private RuntimeCloudCatalog() {}
 
-    static void check(ConsoleHost host,Consumer<String> onResult) {
+    static void check(FeatureHost host,Consumer<String> onResult) {
         boolean kl7="TECNO_KL7".equals(RuntimeSettingsStore.forAndroid(GtaRuntimeProfile.Mode.ADAPTIVE).deviceKey);
         new Thread(()->{
             String status="Cloud catalog: unavailable (offline profile retained)";

@@ -13,7 +13,7 @@ final class HomeCardRenderer {
   Tile(FrameLayout card,FrameLayout slot,View ring,View glow,View reflection){
    this.card=card;this.slot=slot;this.ring=ring;this.glow=glow;this.reflection=reflection;
   }
-  void setSelected(ConsoleHost h,boolean focused,boolean motion){
+  void setSelected(FeatureHost h,boolean focused,boolean motion){
    long duration=motion?380:0;
    ring.setVisibility(focused?View.VISIBLE:View.INVISIBLE);
    ring.animate().cancel();
@@ -30,7 +30,7 @@ final class HomeCardRenderer {
  }
  static final class GlassSurface extends View {
   final int edge,accent; final Paint p=new Paint(3);
-  GlassSurface(ConsoleHost h,int e,int a){super(h);edge=e;accent=a;setLayerType(View.LAYER_TYPE_HARDWARE,null);}
+  GlassSurface(FeatureHost h,int e,int a){super(h);edge=e;accent=a;setLayerType(View.LAYER_TYPE_HARDWARE,null);}
   @Override protected void onDraw(Canvas c){
    float w=getWidth(),hh=getHeight(),r=Math.min(w,hh)*.13f;
    if(w<1||hh<1)return;
@@ -54,7 +54,7 @@ final class HomeCardRenderer {
    c.restore();
   }
  }
- static Tile build(ConsoleHost h,ResolveInfo game,Drawable icon,Drawable banner,String art,int width,int height){
+ static Tile build(FeatureHost h,ResolveInfo game,Drawable icon,Drawable banner,String art,int width,int height){
   int edge=HomeColorEngine.edge(icon),accent=HomeColorEngine.accent(edge);
   boolean hasArt=(art!=null&&!art.isEmpty())||banner!=null;
   FrameLayout slot=new FrameLayout(h);slot.setClipChildren(false);slot.setClipToPadding(false);

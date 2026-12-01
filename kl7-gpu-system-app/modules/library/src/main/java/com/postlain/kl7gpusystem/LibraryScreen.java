@@ -20,48 +20,48 @@ import android.media.AudioAttributes;
 import java.util.*;
 import java.io.*;
 
-/** Separate LIBRARY presentation. Navigation and lifecycle remain owned by ConsoleHost. */
+/** Separate LIBRARY presentation. Navigation and lifecycle remain owned by FeatureHost. */
 final class LibraryScreen {
     private LibraryScreen() {}
-    static void render(ConsoleHost host) {
+    static void render(FeatureHost host) {
         FrameLayout scene=new FrameLayout(host);
-        host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
+        host.featureStage().addView(scene,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout page=new LinearLayout(host);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(host.ux(host.experienceConfig.libraryPaddingLeft),host.uy(host.experienceConfig.libraryPaddingTop),host.ux(host.experienceConfig.libraryPaddingRight),host.uy(host.experienceConfig.libraryPaddingBottom));
+        page.setPadding(host.ux(host.featureExperienceConfig().libraryPaddingLeft),host.uy(host.featureExperienceConfig().libraryPaddingTop),host.ux(host.featureExperienceConfig().libraryPaddingRight),host.uy(host.featureExperienceConfig().libraryPaddingBottom));
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout header=new LinearLayout(host);header.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(header,new LinearLayout.LayoutParams(-1,host.uy(host.experienceConfig.libraryHeaderHeight)));
+        page.addView(header,new LinearLayout.LayoutParams(-1,host.uy(host.featureExperienceConfig().libraryHeaderHeight)));
         TextView heading=host.cinematicText(host.L("nav.library"),51,false);
         header.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
         List<ResolveInfo> games=host.selectedApps();
         TextView count=host.cinematicText(host.linguaFormat("library.count",games.size()),24,false);
         count.setTextColor(0xffb6c8db);header.addView(count);
         LinearLayout controls=new LinearLayout(host);controls.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams filters=new LinearLayout.LayoutParams(-1,host.uy(host.experienceConfig.libraryFilterHeight));
-        filters.bottomMargin=host.uy(host.experienceConfig.libraryFilterBottomMargin);page.addView(controls,filters);
-        TextView all=host.consoleTab(host.L("library.all"),"NAME".equals(host.filter));
-        TextView recent=host.consoleTab("RECENT","RECENT".equals(host.filter));
-        TextView searchButton=host.consoleTab(host.L("library.search"),!host.search.isEmpty());
+        LinearLayout.LayoutParams filters=new LinearLayout.LayoutParams(-1,host.uy(host.featureExperienceConfig().libraryFilterHeight));
+        filters.bottomMargin=host.uy(host.featureExperienceConfig().libraryFilterBottomMargin);page.addView(controls,filters);
+        TextView all=host.consoleTab(host.L("library.all"),"NAME".equals(host.featureFilter()));
+        TextView recent=host.consoleTab("RECENT","RECENT".equals(host.featureFilter()));
+        TextView searchButton=host.consoleTab(host.L("library.search"),!host.featureSearch().isEmpty());
         TextView add=host.v3Action(host.L("library.add"),true);
         TextView remove=host.consoleTab(host.L("library.remove"),false);
         TextView[] actions={all,recent,searchButton,add,remove};
         int[] widths={210,190,196,255,220};
-        remove.setOnClickListener(v->{if(host.selected!=null&&host.selectedPackages.contains(host.selected.activityInfo.packageName))host.showGameDetails(host.selected);else host.showInfo(host.L("library.remove"),host.L("library.select_first"));});
+        remove.setOnClickListener(v->{if(host.featureSelected()!=null&&host.featureSelectedPackages().contains(host.featureSelected().activityInfo.packageName))host.showGameDetails(host.featureSelected());else host.showInfo(host.L("library.remove"),host.L("library.select_first"));});
         for(int i=0;i<actions.length;i++){
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(host.ux(widths[i]),host.uy(65));
             lp.rightMargin=host.ux(17);controls.addView(actions[i],lp);
         }
-        all.setOnClickListener(v->{host.filter="NAME";host.search="";host.showTab("LIBRARY");});
-        recent.setOnClickListener(v->{host.filter="RECENT";host.showTab("LIBRARY");});
+        all.setOnClickListener(v->{host.featureSetFilter("NAME");host.featureSetSearch("");host.showTab("LIBRARY");});
+        recent.setOnClickListener(v->{host.featureSetFilter("RECENT");host.showTab("LIBRARY");});
         searchButton.setOnClickListener(v->{
             EditText query=new EditText(host);query.setTextColor(Color.WHITE);
-            query.setSingleLine(true);query.setText(host.search);query.setHint(host.L("library.search_hint"));
+            query.setSingleLine(true);query.setText(host.featureSearch());query.setHint(host.L("library.search_hint"));
             LinearLayout form=new LinearLayout(host);form.setOrientation(LinearLayout.VERTICAL);
             form.addView(query,new LinearLayout.LayoutParams(-1,host.dp(55)));
             android.app.Dialog d=host.panel(host.L("library.search_title"),form);
             TextView submit=host.v3Action(host.L("library.search"),true);
             form.addView(submit,new LinearLayout.LayoutParams(-1,host.dp(52)));
-            submit.setOnClickListener(button->{host.search=query.getText().toString().trim();d.dismiss();host.showTab("LIBRARY");});
+            submit.setOnClickListener(button->{host.featureSetSearch(query.getText().toString().trim());d.dismiss();host.showTab("LIBRARY");});
             d.show();
         });
         add.setOnClickListener(v->host.showAndroidAppPicker());
@@ -69,14 +69,14 @@ final class LibraryScreen {
         LinearLayout.LayoutParams folderButton=new LinearLayout.LayoutParams(host.ux(255),host.uy(65));
         folderButton.leftMargin=host.ux(12);controls.addView(addFolder,folderButton);
         addFolder.setOnClickListener(v->RuntimeGameCatalog.choose(host));
-        if("RECENT".equals(host.filter))games.sort(Comparator.comparingLong(
+        if("RECENT".equals(host.featureFilter()))games.sort(Comparator.comparingLong(
             (ResolveInfo g)->host.getPreferences(host.MODE_PRIVATE).getLong("played_"+g.activityInfo.packageName,0)).reversed());
         games.removeIf(g->!g.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT)
-            .contains(host.search.toLowerCase(Locale.ROOT)));
+            .contains(host.featureSearch().toLowerCase(Locale.ROOT)));
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);scroll.setClipChildren(false);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        int available=Math.max(1,host.getResources().getDisplayMetrics().widthPixels-host.ux(host.experienceConfig.libraryPaddingLeft+host.experienceConfig.libraryPaddingRight));
+        int available=Math.max(1,host.getResources().getDisplayMetrics().widthPixels-host.ux(host.featureExperienceConfig().libraryPaddingLeft+host.featureExperienceConfig().libraryPaddingRight));
         double scale=host.getResources().getDisplayMetrics().heightPixels/(double)com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT;
         com.postlain.experience.ExperienceLayout.Gallery geometry=com.postlain.experience.ExperienceLayout.gallery(available,scale);
         GridLayout grid=new GridLayout(host);grid.setColumnCount(geometry.columns);grid.setClipChildren(false);
@@ -97,7 +97,7 @@ final class LibraryScreen {
             card.setBackground(host.adaptiveCard(appIcon,false));
             card.setClipToOutline(true);
             cell.addView(card,new LinearLayout.LayoutParams(-1,cardH));
-            String art=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("hero_art_"+pkg,"");
+            String art=host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).getString("hero_art_"+pkg,"");
             ImageView image=new ImageView(host);
             // Art is a subtle backdrop. The actual installed application's icon remains visible.
             if(!art.isEmpty()){
@@ -122,10 +122,10 @@ final class LibraryScreen {
             TextView platform=host.cinematicText(host.isGame(game)?host.L("library.game"):host.L("library.app"),17,false);
             platform.setTextColor(0xff9cb5ce);
             cell.addView(platform,new LinearLayout.LayoutParams(-1,host.uy(35)));
-            cell.setOnClickListener(v->{host.selected=game;host.showGameDetails(game);});
-            cell.setOnLongClickListener(v->{host.selected=game;host.showGameDetails(game);return true;});
+            cell.setOnClickListener(v->{host.featureSetSelected(game);host.showGameDetails(game);});
+            cell.setOnLongClickListener(v->{host.featureSetSelected(game);host.showGameDetails(game);return true;});
             cell.setOnFocusChangeListener((v,focus)->{
-                if(focus){host.cue(0);host.selected=game;}
+                if(focus){host.cue(0);host.featureSetSelected(game);}
                 card.setBackground(host.adaptiveCard(appIcon,focus));
                 cell.animate().scaleX(focus?1.055f:1f).scaleY(focus?1.055f:1f)
                     .setDuration(host.v3MotionEnabled()?220:0).start();
@@ -134,15 +134,15 @@ final class LibraryScreen {
     
     }
 
-    static void showAndroidAppPicker(ConsoleHost host) {
+    static void showAndroidAppPicker(FeatureHost host) {
         host.scanApps();host.openHomeOverlay();
         LinearLayout sheet=host.homeSheet(host.L("library.add_title"),1100);
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         sheet.addView(scroll,new LinearLayout.LayoutParams(-1,host.uy(490)));
         LinearLayout list=new LinearLayout(host);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
         int count=0;
-        for(ResolveInfo game:host.apps){
-            String pkg=game.activityInfo.packageName;if(host.selectedPackages.contains(pkg))continue;count++;
+        for(ResolveInfo game:host.featureApps()){
+            String pkg=game.activityInfo.packageName;if(host.featureSelectedPackages().contains(pkg))continue;count++;
             LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(host.ux(18),0,host.ux(18),0);row.setFocusable(true);row.setClickable(true);
             ImageView icon=new ImageView(host);icon.setImageDrawable(game.loadIcon(host.getPackageManager()));
@@ -153,9 +153,9 @@ final class LibraryScreen {
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,host.uy(84));rp.bottomMargin=host.uy(5);list.addView(row,rp);
             row.setBackground(host.v3Glass(0x17324b67,0x10151e30,0,12));
             row.setOnFocusChangeListener((v,f)->{if(f)host.cue(0);row.setBackground(host.v3Glass(f?0x865e7e9c:0x17324b67,0x10151e30,f?0xffd9e8ff:0,12));});
-            row.setOnClickListener(v->{host.cue(1);host.selectedPackages.add(pkg);host.persistSelectedApps();
-                host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
-                if("SYSTEM".equals(host.tab)){
+            row.setOnClickListener(v->{host.cue(1);host.featureSelectedPackages().add(pkg);host.persistSelectedApps();
+                host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
+                if("SYSTEM".equals(host.featureTab())){
                     host.rebuildSystemWithFocus();
                 }else{
                     host.closeHomeOverlay();host.showTab("HOME");

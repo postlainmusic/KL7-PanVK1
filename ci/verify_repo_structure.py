@@ -46,13 +46,19 @@ assert 'CinemaAvailability.message(linguaLocaleTag())' in app_java
 # Host is an Android integration component, not a Core implementation.
 host_file = ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java"
 assert host_file.is_file()
+assert "extends FeatureHost" in host_file.read_text()
+assert (ROOT/"kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.java").is_file()
 assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").exists()
 host_gradle = (ROOT/"kl7-gpu-system-app/modules/android-host/build.gradle.kts").read_text()
 assert 'api(project(":modules:core"))' in host_gradle
 assert 'api(project(":modules:ui"))' in host_gradle
 for dependent in ("home", "library", "system"):
  dep_script=(ROOT/f"kl7-gpu-system-app/modules/{dependent}/build.gradle.kts").read_text()
- assert 'implementation(project(":modules:android-host"))' in dep_script
+ assert 'implementation(project(":modules:android-host"))' not in dep_script
+ assert 'implementation(project(":modules:ui"))' in dep_script
+ screen_sources=list((ROOT/f"kl7-gpu-system-app/modules/{dependent}/src/main/java").rglob("*.java"))
+ assert screen_sources,dependent
+ assert all("ConsoleHost" not in source.read_text(encoding="utf-8") for source in screen_sources),dependent
 assert 'include(":modules:android-host")' in settings
 active = [name for name in data["modules"] if name != "cinema"]
 assert len(active) == 14 and "android-host" in active, active

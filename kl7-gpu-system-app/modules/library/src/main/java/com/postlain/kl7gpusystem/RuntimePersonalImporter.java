@@ -35,7 +35,7 @@ final class RuntimePersonalImporter {
     };
     private RuntimePersonalImporter(){}
 
-    static void pick(ConsoleHost host) {
+    static void pick(FeatureHost host) {
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.setType("application/vnd.android.package-archive");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -46,7 +46,7 @@ final class RuntimePersonalImporter {
         }
     }
 
-    static boolean onResult(ConsoleHost host,int requestCode,int resultCode,Intent data) {
+    static boolean onResult(FeatureHost host,int requestCode,int resultCode,Intent data) {
         if(requestCode!=REQUEST_APK)return false;
         if(resultCode!=Activity.RESULT_OK||data==null||data.getData()==null)return true;
         Uri source=data.getData();
@@ -72,7 +72,7 @@ final class RuntimePersonalImporter {
         return out.toString();
     }
 
-    static String importLocal(ConsoleHost host,Uri source) {
+    static String importLocal(FeatureHost host,Uri source) {
         File folder=new File(host.getNoBackupFilesDir(),"runtime-import");
         File staging=new File(folder,"gtav-personal.apk.staging");
         File target=new File(folder,"gtav-personal.apk");
@@ -201,7 +201,7 @@ final class RuntimePersonalImporter {
         }finally{if(staging.exists())staging.delete();}
     }
 
-    static void launch(ConsoleHost host,Uri gameFolder,String gameType){
+    static void launch(FeatureHost host,Uri gameFolder,String gameType){
         if(!imported(host)){
             host.showInfo("GAME RUNTIME","Import the personal engine APK first.");
             return;

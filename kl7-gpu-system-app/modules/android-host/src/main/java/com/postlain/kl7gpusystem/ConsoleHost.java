@@ -20,7 +20,7 @@ import android.media.AudioAttributes;
 import java.util.*;
 import java.io.*;
 
-public abstract class ConsoleHost extends Activity {
+public abstract class ConsoleHost extends FeatureHost {
     static { System.loadLibrary("kl7probe"); }
     native String nativeSystemReport();
     native String nativeStockSurfaceReport(String vertexShaderPath, String fragmentShaderPath, Surface surface);
@@ -1402,5 +1402,52 @@ public abstract class ConsoleHost extends Activity {
             paint.setShader(shader);c.drawRect(0,0,getWidth(),getHeight(),paint);
             if(motion&&isShown()&&hasWindowFocus())postInvalidateDelayed(33);
         }
+    }
+
+    // Android UI contract implementation; all mutable state stays in the concrete host.
+    @Override FrameLayout featureStage(){return stage;}
+    @Override FrameLayout featureOverlayHost(){return overlayHost;}
+    @Override PostlainExperienceConfig featureExperienceConfig(){return experienceConfig;}
+    @Override ArrayList<View> featureHomeCards(){return homeCards;}
+    @Override ResolveInfo featureSelected(){return selected;}
+    @Override void featureSetSelected(ResolveInfo value){selected=value;}
+    @Override boolean featureQuickOpen(){return quickOpen;}
+    @Override void featureSetQuickOpen(boolean value){quickOpen=value;}
+    @Override View featureQuickReturn(){return quickReturn;}
+    @Override void featureSetQuickReturn(View value){quickReturn=value;}
+    @Override View featureHomeFooter(){return homeFooter;}
+    @Override LinearLayout featureNav(){return nav;}
+    @Override List<ResolveInfo> featureApps(){return apps;}
+    @Override Set<String> featureSelectedPackages(){return selectedPackages;}
+    @Override String featureTab(){return tab;}
+    @Override String featureFilter(){return filter;}
+    @Override void featureSetFilter(String value){filter=value;}
+    @Override String featureSearch(){return search;}
+    @Override void featureSetSearch(String value){search=value;}
+    @Override String featureSystemSection(){return systemSection;}
+    @Override void featureSetSystemSection(String value){systemSection=value;}
+    @Override String featureV3SystemCategory(){return v3SystemCategory;}
+    @Override void featureSetV3SystemCategory(String value){v3SystemCategory=value;}
+    @Override Map<String,Object> featureSystemDetailFocus(){return systemDetailFocus;}
+    @Override int featureFrameCount(){return frameCount;}
+    @Override long[] featureFrames(){return frames;}
+    @Override int featureLateFrames(){return lateFrames;}
+    @Override LruCache<String,Bitmap> featureImages(){return images;}
+    @Override ExecutorService featureArtworkWorker(){return artworkWorker;}
+    @Override String featurePrefs(){return PREFS;}
+    @Override int featureMuted(){return MUTED;}
+    @Override int featureTextColor(){return TEXT;}
+    @Override View featureBackgroundView(){return mainBackground==null?null:mainBackground.view();}
+    @Override boolean featureDiagnosticsEnabled(){return diagnostics.enabled();}
+    @Override void featureSetDiagnosticsEnabled(boolean enabled){diagnostics.setEnabled(enabled);}
+    @Override String featureDiagnosticsStatus(){return diagnostics.status();}
+    @Override String featureDiagnosticsDetail(){return diagnostics.detailStatus();}
+    @Override String featureDiagnosticsDeviceId(){return diagnostics.deviceId();}
+    @Override void featureDiagnosticsCheck(){diagnostics.checkNow();}
+    @Override void featureDiagnosticsManualReport(java.util.function.Consumer<ReportResult> callback){
+        diagnostics.manualReport(result->callback.accept(ReportResult.valueOf(result.name())));
+    }
+    @Override String featureCorePermissionStatus(String capability){
+        return corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.valueOf(capability));
     }
 }

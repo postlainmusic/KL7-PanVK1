@@ -55,7 +55,9 @@ def main():
         active.remove(n);complete.add(n)
     for n in names:visit(n)
     host=MODS/"android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java"
-    assert "extends Activity" in host.read_text()
+    assert "extends FeatureHost" in host.read_text()
+    feature_host=MODS/"ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.java"
+    assert "extends Activity" in feature_host.read_text()
     manifest=ET.parse(APP/"app/src/main/AndroidManifest.xml").getroot()
     ns="{http://schemas.android.com/apk/res/android}"
     perms=sorted({p.get(ns+"name","") for p in manifest.findall("uses-permission")})

@@ -38,7 +38,7 @@ final class GameRuntimeBridge {
 
     private GameRuntimeBridge(){}
 
-    static List<Engine> find(ConsoleHost host,String type,Uri folder){
+    static List<Engine> find(FeatureHost host,String type,Uri folder){
         String mime=RuntimeEngineProtocol.mime(type);
         if(mime==null||folder==null||!RuntimeEngineProtocol.shareableScheme(folder.getScheme()))
             return Collections.emptyList();
@@ -73,7 +73,7 @@ final class GameRuntimeBridge {
         return verified;
     }
 
-    static void launch(ConsoleHost host,String title,String type,Uri folder,Engine engine){
+    static void launch(FeatureHost host,String title,String type,Uri folder,Engine engine){
         if(folder==null||!RuntimeEngineProtocol.shareableScheme(folder.getScheme())){
             host.showInfo("POSTLAIN GAME RUNTIME",
                 "Select the game folder through Android's folder picker first. "+

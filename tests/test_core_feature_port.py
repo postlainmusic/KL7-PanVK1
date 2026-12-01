@@ -42,6 +42,22 @@ class CoreFeaturePortTest(unittest.TestCase):
         storage = (BASE / "modules/storage/build.gradle.kts").read_text()
         self.assertIn('project(":modules:core")', storage)
 
+    def test_feature_modules_depend_on_ui_contract_not_android_host(self):
+        contract = (BASE / "modules/ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.java").read_text()
+        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+        self.assertIn("abstract class FeatureHost extends Activity", contract)
+        self.assertIn("ConsoleHost extends FeatureHost", host)
+        for module in ("home", "library", "system"):
+            gradle = (BASE / f"modules/{module}/build.gradle.kts").read_text()
+            self.assertIn('project(":modules:ui")', gradle)
+            self.assertNotIn('project(":modules:android-host")', gradle)
+            sources = list((BASE / f"modules/{module}/src/main/java").rglob("*.java"))
+            self.assertTrue(sources)
+            for source in sources:
+                self.assertNotIn("ConsoleHost", source.read_text(), str(source))
+        self.assertIn("featureDiagnosticsManualReport", contract)
+        self.assertIn("featureCorePermissionStatus", contract)
+
     def test_cinema_remains_suspended(self):
         settings = (BASE / "settings.gradle.kts").read_text()
         self.assertNotIn('include(":modules:cinema")', settings)
