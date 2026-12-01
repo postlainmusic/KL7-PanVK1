@@ -46,7 +46,7 @@ workflow_files = {p.name for p in (ROOT / ".github/workflows").iterdir()
 permanent = {"postlain-build.yml", "postlain-gpu-driver.yml"}
 assert permanent <= workflow_files
 import re
-assert all(re.fullmatch(r"temp-[a-z0-9][a-z0-9-]*\\.ya?ml", name)
+assert all(re.fullmatch(r"temp-[a-z0-9][a-z0-9-]*\.ya?ml", name)
            for name in workflow_files - permanent), workflow_files
 assert not (ROOT / "platform/windows-poc").exists()
 print("POSTLAIN FOUNDATION SOURCE GATE: PASS (not device acceptance)")
