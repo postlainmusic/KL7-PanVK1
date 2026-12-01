@@ -2,10 +2,6 @@ name: (ANDROID) (APK) Build
 run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
 
 on:
-  push:
-    branches: [postlain-console-v4]
-    paths:
-      - '.github/workflows/postlain-build.yml'
   workflow_dispatch:
 
 permissions:
