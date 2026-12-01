@@ -156,7 +156,7 @@ jobs:
 
   driver:
     if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.driver == 'true'
-    needs: [detect, quality]
+    needs: [detect]
     name: (ANDROID) Build GPU driver module
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -187,7 +187,7 @@ jobs:
 
   analyzer:
     if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.analyzer == 'true'
-    needs: [detect, quality]
+    needs: [detect]
     name: (ANDROID) Build data analyzer module
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -212,7 +212,7 @@ jobs:
 
   lingua:
     if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.lingua == 'true'
-    needs: [detect, quality]
+    needs: [detect]
     name: (ANDROID) Build Lingua ${{ matrix.locale }} module
     strategy:
       fail-fast: false
@@ -243,7 +243,7 @@ jobs:
 
   theme:
     if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.theme == 'true'
-    needs: [detect, quality]
+    needs: [detect]
     name: (ANDROID) Build POSTLAIN Theme module
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -268,7 +268,7 @@ jobs:
 
   experience:
     if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.experience == 'true'
-    needs: [detect, quality]
+    needs: [detect]
     name: (ANDROID) Build independent Experience data
     runs-on: ubuntu-24.04
     timeout-minutes: 15
