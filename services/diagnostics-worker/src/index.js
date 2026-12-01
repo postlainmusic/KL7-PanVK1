@@ -134,5 +134,5 @@ export default {async fetch(request,env){
   if(request.method==="POST"&&url.pathname==="/v1/result")return await complete(request,env,d);
   if(request.method==="POST"&&url.pathname==="/v1/report")return await report(request,env,d);
   return err("not_found",404);
- }catch(ex){console.error(JSON.stringify({service:"postlain-diagnostics",route:url.pathname,error:String(ex.message||ex)}));return err("gateway_unavailable",503)}
+ }catch(ex){console.error(JSON.stringify({service:"postlain-diagnostics",route:url.pathname,error:String(ex.message||ex)}));return err(/^github_http_[0-9]{3}$/.test(String(ex.message||""))?String(ex.message):String(ex.message)==="secret_not_configured"?"github_credentials_missing":"gateway_unavailable",503)}
 }};
