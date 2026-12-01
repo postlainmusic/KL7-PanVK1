@@ -82,17 +82,24 @@ def source_fingerprints(modules, entries):
     order, _ = dependency_graph(modules)
     globals_ = sorted((p, v) for p, v in entries if p in GLOBAL_INPUTS)
     fingerprints = {}
+    platform_dependencies = {}
     for name in order:
         prefix = "kl7-gpu-system-app/modules/" + name + "/"
         own = sorted((p, v) for p, v in entries if p.startswith(prefix))
         if not own:
             raise ValueError("Module missing tracked source: " + name)
-        direct_platforms = set(modules[name].get("platform_deps", []))
-        if "platform-core" in direct_platforms or "platform-experience" in direct_platforms:
-            direct_platforms.add("platform-kmp-core")
+        # Include the whole transitive platform closure, not just this module's
+        # direct Gradle edges. Otherwise a platform change can leave upstream
+        # AAR cache entries stale when reached through Core/UI/Android Host.
+        platform_closure = set(modules[name].get("platform_deps", []))
+        for dep in modules[name]["depends_on"]:
+            platform_closure.update(platform_dependencies[dep])
+        if "platform-core" in platform_closure or "platform-experience" in platform_closure:
+            platform_closure.add("platform-kmp-core")
+        platform_dependencies[name] = platform_closure
         platforms = sorted((p, v) for p, v in entries
                            if any(p.startswith(PLATFORM_INPUTS[k])
-                                  for k in direct_platforms))
+                                  for k in platform_closure))
         digest = hashlib.sha256(("POSTLAIN_ANDROID_AAR_V3\0" + name + "\0").encode())
         for path, git_object in globals_ + platforms + own:
             digest.update(path.encode("utf-8", "surrogateescape") + b"\0")
@@ -136,7 +143,7 @@ def digest_file(path):
 
 def identity():
     modules = active_modules()
-    if not 0 < len(modules) <= 64 or "cinema" in modules:
+    if len(modules) != 14 or "android-host" not in modules or "cinema" in modules:
         raise ValueError("CINEMA_SUSPENDED: unexpected active Cinema module")
     return modules, source_fingerprints(modules, tracked_git_objects())
 

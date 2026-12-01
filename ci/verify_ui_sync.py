@@ -49,7 +49,7 @@ if "com.postlain.foundation.PortableAppearance.navigationSections()" in java_sou
     assert re.search(r'REVISION\s*=\s*"' + re.escape(contract["revision"]) + r'"', java_source), "DesignContract revision drift"
 else:
     assert java_source == expected, "Design contract changed: run python3 ci/verify_ui_sync.py --generate"
-android = (root / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+android = (root / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert "DesignContract.sections()" in android
 assert "Gravity.CENTER));" in android
 assert "ExperienceLayout.px(experienceConfig.navPadding" in android

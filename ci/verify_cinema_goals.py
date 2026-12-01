@@ -14,7 +14,7 @@ if states["modules"].get("cinema") == "SUSPENDED":
 CINEMA=ROOT/"kl7-gpu-system-app/modules/cinema/src/main/java/com/postlain/kl7gpusystem"
 BROWSE=(CINEMA/"CinemaWorkspace.java").read_text(encoding="utf-8")
 PLAYER=(CINEMA/"CinemaYouTube.java").read_text(encoding="utf-8")
-SHELL=(ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text(encoding="utf-8")
+SHELL=(ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text(encoding="utf-8")
 SERVICE=(CINEMA/"CinemaYouTubeService.java").read_text(encoding="utf-8")
 WORKER=(ROOT/"services/youtube-worker/src/index.js").read_text(encoding="utf-8")
 

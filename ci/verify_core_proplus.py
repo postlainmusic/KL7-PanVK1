@@ -38,7 +38,7 @@ roles = [i for i in manifest.iter("category") if i.attrib.get(ns + "name")
          == "android.intent.category.HOME"]
 assert roles, "Native Android HOME intent filter must remain"
 
-host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 for anchor in ("new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this)",
                "corePro.start()", "corePro.foreground()", "corePro.background()",
                "corePro.stop()",
@@ -113,7 +113,7 @@ print(f"CORE PRO+ MODULE DAG, PORTABILITY AND SECURITY GUARDS: PASS ({len(graph)
 background = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/MainBackground.java").read_text()
 glass = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeGlass.java").read_text()
 artwork = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeArtworkView.java").read_text()
-diagnostics = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+diagnostics = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
 assert "setSceneAnimated(boolean enabled)" in background
 assert 'setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name))' in host
 assert "motion&&active&&isShown()" in glass

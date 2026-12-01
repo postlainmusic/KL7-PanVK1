@@ -210,7 +210,7 @@ assert 'RuntimePersonalImporter.onResult(this,requestCode,resultCode,data)' in a
 assert 'RuntimePersonalImporter.pick(host)' in hub
 
 # Controller input must be consumed by the Game Hub instead of global tabs.
-hostCode=Path("kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+hostCode=Path("kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert 'overlayHost.getTag() instanceof Runnable' in hostCode
 assert 'KEYCODE_BUTTON_L1' in hostCode and 'KEYCODE_BUTTON_R1' in hostCode
 assert 'host.overlayHost.setTag((Runnable)this::close)' in hub

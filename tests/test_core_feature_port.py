@@ -14,7 +14,7 @@ class CoreFeaturePortTest(unittest.TestCase):
         self.assertIn('api(project(":platform-core"))', core)
 
     def test_android_shell_uses_port(self):
-        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
         for forbidden in ("PostlainUpdater.", "PostlainStorage.", "WelcomeExperience.",
                           "PostlainModuleManager.", "new HomeAudio(", "new MainBackground(",
                           "GlassMotionView"):

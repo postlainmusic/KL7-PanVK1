@@ -5,11 +5,27 @@ import subprocess
 import sys
 r=Path("kl7-gpu-system-app")
 a=(r/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
-h=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+h=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert "public final class MainActivity extends ConsoleHost" in a
 assert "public abstract class ConsoleHost extends Activity" in h
-assert "shell.addView(mainBackground" in h
+assert "shell.addView(mainBackground.view()" in h
 assert "DesignContract.sections()" in h
+# Core exposes contracts; the APK adapter owns the feature implementations.
+port=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").read_text()
+adapter=(r/"app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
+for declaration, implementation, dispatch in (
+    ("void storageResume();", "PostlainStorage.onResume(host)", "features().storageResume()"),
+    ("void storageFirstRun();", "PostlainStorage.firstRun(host)", "features().storageFirstRun()"),
+    ("boolean storageResult(int requestCode, int resultCode, Intent data);",
+     "PostlainStorage.result(host,request,result,data)", "features().storageResult(requestCode,resultCode,data)"),
+    ("void updaterCheck(boolean manual);", "PostlainUpdater.check(host,manual)", "features().updaterCheck(false)"),
+    ("void updaterForeground(boolean foreground);", "PostlainUpdater.foreground(host,value)", "features().updaterForeground(true)"),
+):
+ assert declaration in port, ("missing core feature contract",declaration)
+ assert implementation in adapter, ("missing APK adapter implementation",implementation)
+ assert dispatch in h, ("missing host delegation",dispatch)
+assert 'implements CoreFeaturePort' in adapter
+assert 'PostlainStorage.' not in h and 'PostlainUpdater.' not in h
 android_bridge=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
 navigator=Path("platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProExperienceNavigator.java").read_text()
 assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_bridge
@@ -22,13 +38,13 @@ assert 'CoreProInputContract.Action.NEXT_SECTION' in h
 assert 'CoreProInputContract.Action.PREVIOUS_SECTION' in h
 
 assert "stage.removeAllViews()" in h
-m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"cinema":["CinemaScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"android-host":["ConsoleHost"]}
+m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"android-host":["ConsoleHost"]}
 m.update({"storage":["PostlainStorage"],"updater":["PostlainUpdater"],
           "artwork":["AdaptiveArtwork"],"ui":["GlassMotionView","FrostedGlass"]})
 for module,classes in m.items():
  for klass in classes:
   assert (r/"modules"/module/"src/main/java/com/postlain/kl7gpusystem"/(klass+".java")).is_file(),(module,klass)
-for module in ("home","cinema","library","system"):
+for module in ("home","library","system"):
  klass=module.capitalize()+"Screen"
  s=(r/"modules"/module/"src/main/java/com/postlain/kl7gpusystem"/(klass+".java")).read_text()
  assert "static void render(ConsoleHost host)" in s
@@ -77,7 +93,7 @@ card=(home_dir/"HomeCardRenderer.java").read_text()
 assert "ring.animate().scaleX" in card and "GlassSurface" in card
 assert "reflection" in card and "HomeColorEngine.edge(icon)" in card
 assert "setArtworkPresent(hasArtwork)" in home_screen
-assert (r/"modules/ui/src/main/java/com/postlain/kl7gpusystem/").is_file()
+assert (r/"modules/ui/src/main/java/com/postlain/kl7gpusystem/ConsoleStatusIcons.java").is_file()
 assert "new ConsoleStatusIcons(this)" in h
 assert (r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").is_file()
 assert "PostlainUpdateDialog.show" in updater
@@ -103,7 +119,7 @@ assert 'versionCode' in workflow and 'sha256' in workflow
 assert 'console-dev/latest.json' in updater
 assert 'CHECK_INTERVAL_MS' in updater
 assert 'PostlainUpdateDialog.show' in updater
-assert 'PostlainUpdater.check(this,false)' in h
+assert 'features().updaterCheck(false)' in h
 assert 'new AlertDialog.Builder' not in updater
 print("POSTLAIN JSON release manifest and OTA cooldown: PASS")
 
@@ -157,7 +173,7 @@ assert "boolean cinemaBrowseInput(int key)" in h
 print("POSTLAIN CINEMA SUSPENDED: launcher placeholder, no engine or AAR")
 
 # POSTLAIN DIAGNOSTICS V1: app-only remote probes, no embedded GitHub credential.
-diag=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+diag=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
 sys=(r/"modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
 gateway=(r.parent/"services/diagnostics-worker/src/index.js").read_text()
 assert "new DiagnosticsAgent(this)" in h and "diagnostics.install()" in h
@@ -184,7 +200,7 @@ print("POSTLAIN DIAGNOSTICS V1 authenticated two-way app inspection: PASS")
 
 # POSTLAIN CONTINUUM: OTA only while app is in control, with signed binary and firmware.
 continuum=(r.parent/"services/continuum-worker/src/index.js").read_text()
-firmware=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+firmware=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/PostlainFirmware.java").read_text()
 ui_update=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").read_text()
 assert "postlain-continuum.postlain-music.workers.dev/v2/android/developer/release" in updater
 assert '/v2/android/developer/release' in continuum and '/v1/release' in continuum
@@ -212,8 +228,8 @@ assert "context.startActivity(" not in recovery
 assert "POST_NOTIFICATIONS" in manifest
 assert "dialog.setCancelable(false)" in ui_update
 assert "MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT" in ui_update
-assert "postlainPlaybackState(boolean active)" in h and "PostlainUpdater.activityState(this,false,true)" in h
-assert "PostlainUpdater.foreground(this,false)" in h and "PostlainUpdater.foreground(this,true)" in h
+assert "postlainPlaybackState(boolean active)" in h and "features().updaterActivityState(false,true)" in h
+assert "features().updaterForeground(false)" in h and "features().updaterForeground(true)" in h
 assert "firmware.boot()" in h and "firmware.start()" in h and "firmware.pause()" in h
 assert "firmware.activateIfIdle()" in h and "firmware.animationsEnabled()" in h
 assert "ECDSA" in firmware and "SHA256withECDSA" in firmware
@@ -222,14 +238,14 @@ assert "public_key" not in continuum.lower() or "FIRMWARE_SIGNING_PKCS8" in cont
 assert "FIRMWARE_SIGNING_PKCS8" in continuum and 'env.FIRMWARE.get("firmware-developer","json")' in continuum
 assert "/v1/release" in continuum and "/v1/firmware" in continuum
 assert "eval(" not in firmware and "DexClassLoader" not in firmware
-assert "firmware_generation" in diag and "PostlainUpdater.state(host)" in diag
+assert "firmware_generation" in diag and "host.features().updaterState()" in diag
 print("POSTLAIN CONTINUUM V1 secure auto-OTA and signed A/B firmware boundaries: PASS")
 
 
 from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[1]
-host = (root / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
+host = (root / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 native = (root / "kl7-gpu-system-app/app/src/main/cpp/native-lib.cpp").read_text()
 for name in re.findall(r"native String (native\w+)\(", host):
     assert f"Java_com_postlain_kl7gpusystem_ConsoleHost_{name}(" in native, name

@@ -91,8 +91,11 @@ def dependency_list(name, modules, coords):
     unique = {}
     for coordinate, conf in deps:
         key = coordinate[:3]
-        scope = "compile" if conf in ("api", "compileOnly") else "runtime"
-        if key not in unique or scope == "compile":
+        # Preserve compileOnly as Maven provided, never as runtime/compile.
+        scope = {"api": "compile", "implementation": "runtime",
+                 "runtimeOnly": "runtime", "compileOnly": "provided"}[conf]
+        priority = {"provided": 0, "runtime": 1, "compile": 2}
+        if key not in unique or priority[scope] > priority[unique[key][1]]:
             unique[key] = (coordinate, scope)
     return [unique[k] for k in sorted(unique)]
 
@@ -134,7 +137,7 @@ def select_jar(module):
 def expected_files(aars, repo):
     modules, coords = coordinates()
     catalog = json.loads((Path(aars) / "manifest.json").read_text(encoding="utf-8"))
-    if set(modules) != {row["name"] for row in catalog["modules"]}:
+    if len(modules) != 14 or "android-host" not in modules or set(modules) != {row["name"] for row in catalog["modules"]}:
         raise ValueError("AAR identity mismatch")
     files = []
     for name in sorted(coords):
@@ -224,6 +227,15 @@ def verify(repo, aars):
         actual[name] = row
     if set(actual) != set(coords) or "cinema" in actual:
         raise ValueError("Missing module or suspended Cinema included")
+    # Reject undeclared files in the supposedly immutable repository. Gradle
+    # must never resolve an unverified extra artifact or module metadata.
+    expected_paths = {"manifest.json", "coordinates.properties"}
+    for row in actual.values():
+        expected_paths.update((row["artifact"], row["pom"]))
+    present_paths = {file.relative_to(repo).as_posix()
+                     for file in repo.rglob("*") if file.is_file()}
+    if present_paths != expected_paths:
+        raise ValueError("Unexpected or missing FORGE Maven repository files")
     props = repo / "coordinates.properties"
     if (not props.is_file()
             or data.get("coordinates_sha256") != digest_file(props)):

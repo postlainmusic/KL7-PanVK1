@@ -49,6 +49,11 @@ for dependent in ("home", "library", "system"):
  dep_script=(ROOT/f"kl7-gpu-system-app/modules/{dependent}/build.gradle.kts").read_text()
  assert 'implementation(project(":modules:android-host"))' in dep_script
 assert 'include(":modules:android-host")' in settings
+active = [name for name in data["modules"] if name != "cinema"]
+assert len(active) == 14 and "android-host" in active, active
+assert all('implementation(project(":modules:' + name + '"))' in app_gradle
+           or '"' + name + '"' in app_gradle for name in active)
+assert 'POSTLAIN_FORGE_COORDINATES' in app_gradle
 # Architectural gate: Core is independent of every Android feature project.
 core_gradle=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
 for feature in ("boot", "background", "audio", "ui", "storage", "updater"):
@@ -62,5 +67,14 @@ assert "POSTLAIN_FORGE_COORDINATES" in workflow
 assert "POSTLAIN_FORGE_MAVEN_REPO" in workflow
 assert "FORGE_BINARY_ONLY" in workflow
 assert "POSTLAIN_FORGE_COORDINATES" in app_gradle
+assert "FORGE binary mode requires both Maven repository and verified coordinates" in app_gradle
+assert "Invalid FORGE binary coordinate for $module" in app_gradle
+binary_source = (ROOT/"ci/forge/binary_repository.py").read_text()
+assert "Unexpected or missing FORGE Maven repository files" in binary_source
+assert '"compileOnly": "provided"' in binary_source
 assert (ROOT/"ci/forge/binary_repository.py").is_file()
+assert "FORGE coordinate inventory must exactly match the active Android modules" in app_gradle
+for contract_path in ("tests/test_core_feature_port.py", "tests/test_forge_binary_repository.py"):
+ contract_source = (ROOT/contract_path).read_text()
+ assert "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java" in contract_source
 print("POSTLAIN Android-only monorepo structure PASS (source-level)")
