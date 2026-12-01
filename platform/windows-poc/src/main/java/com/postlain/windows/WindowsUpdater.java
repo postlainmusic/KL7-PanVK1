@@ -91,12 +91,17 @@ final class WindowsUpdater {
             if (sequence <= installed) { status = "Up to date"; phase(Phase.UP_TO_DATE); return; }
             status = "Downloading update";
             phase(Phase.DOWNLOADING);
-            Path exe = staging.resolve("POSTLAIN.exe");
-            download(BASE + "windows-dev-" + commit.substring(0, 12) + "/POSTLAIN.exe", exe, LIMIT);
+            Path exe = root.resolve("installer-" + hash + ".exe");
+            if (!Files.isRegularFile(exe) || !hash.equals(digest(exe))) {
+                Files.deleteIfExists(exe);
+                Path temporary = staging.resolve("POSTLAIN.exe");
+                download(BASE + "windows-dev-" + commit.substring(0, 12) + "/POSTLAIN.exe", temporary, LIMIT);
+                if (!hash.equals(digest(temporary))) throw new IOException("Installer hash mismatch");
+                Files.move(temporary, exe, StandardCopyOption.REPLACE_EXISTING);
+            }
             phase(Phase.CHECKING_INSTALLER);
             if (!hash.equals(digest(exe))) throw new IOException("Installer hash mismatch");
             ready = new Ready(exe, hash, sequence);
-            staging = null;
             status = "Update ready — installs when you close POSTLAIN";
             phase(Phase.READY);
             WindowsDiagnostics.updateEvent("ready");
@@ -174,7 +179,9 @@ final class WindowsUpdater {
             phase(Phase.INSTALLING);
             new ProcessBuilder(update.installer.toString(), "/VERYSILENT", "/SUPPRESSMSGBOXES",
                     "/NORESTART", "/CLOSEAPPLICATIONS", "/POSTLAINUPDATE=1",
-                    "/DIR=" + app).start();
+                    "/POSTLAINPID=" + ProcessHandle.current().pid(),
+                    "/LOG=" + app.getParent().resolve("updates").resolve("install-" + update.sequence + ".log"),
+                    "/DIR=" + app).directory(app.getParent().toFile()).start();
             WindowsDiagnostics.updateEvent("install_started");
         } catch (Exception e) { WindowsDiagnostics.updateEvent("install_failed"); }
     }

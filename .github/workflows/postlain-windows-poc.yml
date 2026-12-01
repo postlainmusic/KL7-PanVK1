@@ -51,6 +51,19 @@ jobs:
           $report = Join-Path $env:RUNNER_TEMP 'postlain-installed-smoke.txt'
           $p = Start-Process (Join-Path $testDir 'POSTLAIN-Platform-POC.exe') -ArgumentList @('--smoke-test', ('"' + $report + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw 'Installed application smoke failed' }
+          # Exercise the actual silent OTA installer path and confirm relaunch.
+          $otaLog = Join-Path $env:RUNNER_TEMP 'postlain-ota-smoke.log'
+          $p = Start-Process $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/POSTLAINUPDATE=1',('/LOG="' + $otaLog + '"'),('/DIR="' + $testDir + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "OTA install failed: $($p.ExitCode)" }
+          $appPath = Join-Path $testDir 'POSTLAIN-Platform-POC.exe'
+          $restarted = $null
+          for ($i = 0; $i -lt 20 -and !$restarted; $i++) {
+            $restarted = Get-Process -Name 'POSTLAIN-Platform-POC' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $appPath } | Select-Object -First 1
+            if (!$restarted) { Start-Sleep -Seconds 1 }
+          }
+          if (!$restarted) { throw 'OTA installer did not relaunch POSTLAIN' }
+          Stop-Process -Id $restarted.Id -Force
+          $restarted.WaitForExit()
           $p = Start-Process (Join-Path $testDir 'unins000.exe') -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Uninstall smoke failed' }
           (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant() | Set-Content 'build/windows-poc/POSTLAIN.exe.sha256'

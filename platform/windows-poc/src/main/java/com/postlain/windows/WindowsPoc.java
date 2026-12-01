@@ -420,6 +420,7 @@ public final class WindowsPoc {
                 noticeTimer.stop();
                 runtime.stop();
                 WindowsUpdater.onExit();
+                if (WindowsUpdater.available()) System.exit(0);
             }
         });
         updateLabels.run();
