@@ -121,3 +121,18 @@ with tempfile.TemporaryDirectory(prefix="postlain-runtime-lifecycle-") as temp:
                     "ci/RuntimeSessionStateTest.java"],check=True)
     subprocess.run(["java","-cp",temp,
                     "com.postlain.kl7gpusystem.RuntimeSessionStateTest"],check=True)
+
+# BIG UPDATE GPU driver inventory and Vulkan compressed texture capability reporting.
+inventory=(prefix/"RuntimeDriverInventory.java").read_text()
+native=Path("kl7-gpu-system-app/app/src/main/cpp/native-lib.cpp").read_text()
+catalog=(prefix/"RuntimeGameCatalog.java").read_text()
+assert 'libvulkan_panfrost.so' in inventory and 'SHA-256' in inventory
+assert 'ZipFile' in inventory and '256L * 1024L * 1024L' in inventory
+assert 'RuntimeDriverInventory.inspect(host)' in catalog
+assert 'host.nativeSystemReport()' in catalog
+assert 'VkPhysicalDeviceFeatures features{}' in native
+assert 'vkGetPhysicalDeviceFormatProperties' in native
+for fmt in ('VK_FORMAT_BC1_RGBA_UNORM_BLOCK','VK_FORMAT_BC3_UNORM_BLOCK',
+            'VK_FORMAT_BC5_UNORM_BLOCK','VK_FORMAT_BC7_UNORM_BLOCK',
+            'VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK','VK_FORMAT_ASTC_4x4_UNORM_BLOCK'):
+    assert fmt in native

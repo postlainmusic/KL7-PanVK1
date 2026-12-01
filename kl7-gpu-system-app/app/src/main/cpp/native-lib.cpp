@@ -82,6 +82,33 @@ Java_com_postlain_kl7gpusystem_ConsoleHost_nativeSystemReport(JNIEnv *env, jobje
                 vkGetPhysicalDeviceProperties(devices[i], &p);
                 out << "GPU: " << p.deviceName << "\nVendor: 0x" << std::hex
                     << p.vendorID << "  Device: 0x" << p.deviceID << std::dec << "\n";
+                VkPhysicalDeviceFeatures features{};
+                vkGetPhysicalDeviceFeatures(devices[i], &features);
+                out << "GPU API: " << VK_VERSION_MAJOR(p.apiVersion) << "."
+                    << VK_VERSION_MINOR(p.apiVersion) << "." << VK_VERSION_PATCH(p.apiVersion)
+                    << " | driver version raw: " << p.driverVersion << "\\n";
+                out << "Texture compression features: BC=" << (features.textureCompressionBC ? "YES" : "NO")
+                    << " ASTC_LDR=" << (features.textureCompressionASTC_LDR ? "YES" : "NO")
+                    << " ETC2=" << (features.textureCompressionETC2 ? "YES" : "NO") << "\\n";
+                const struct {
+                    VkFormat format;
+                    const char *name;
+                } formats[] = {
+                    {VK_FORMAT_BC1_RGBA_UNORM_BLOCK,"BC1_RGBA"},
+                    {VK_FORMAT_BC3_UNORM_BLOCK,"BC3"},
+                    {VK_FORMAT_BC5_UNORM_BLOCK,"BC5"},
+                    {VK_FORMAT_BC7_UNORM_BLOCK,"BC7"},
+                    {VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK,"ETC2_RGBA"},
+                    {VK_FORMAT_ASTC_4x4_UNORM_BLOCK,"ASTC_4x4"}
+                };
+                out << "Sampled texture format support (advertised, not rendered):\\n";
+                for (const auto &format : formats) {
+                    VkFormatProperties properties{};
+                    vkGetPhysicalDeviceFormatProperties(devices[i],format.format,&properties);
+                    const bool sampled=(properties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) != 0;
+                    out << format.name << ": " << (sampled ? "YES" : "NO") << "\\n";
+                }
+
             }
         }
         vkDestroyInstance(instance, nullptr);

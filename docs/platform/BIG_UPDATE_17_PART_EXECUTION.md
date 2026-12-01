@@ -83,3 +83,7 @@ A data check button now verifies selected known GTA V archive entries by reading
 External runtime handoffs now have a trace ID and a persisted fail-closed state machine. Handoff state is **DISPATCHED**, never automatically **RUNNING** without recipient acknowledgement. This prevents diagnostics from treating an external activity opening as proof of gameplay.
 
 Critical remains: POSTLAIN does not yet contain a legally distributable GTA V execution backend; the native driver and renderer remain unqualified for real GTA gameplay. Master Plan #19 stays open.
+
+## GPU capability scanner and packaged-driver inventory
+
+Game Hub can now scan the system Vulkan device's BC1/BC3/BC5/BC7, ETC2, ASTC sampled-format feature flags and report GPU driver/API versions through the app's real NDK Vulkan implementation. This is capability advertisement, not an execution pass and not a PanVK gameplay benchmark. It can also stream-hash the packaged PanVK driver from the APK or extracted private JNI library without executing it. Results log to Diagnostics, and driver qualification remains UNVERIFIED until actual G0–G7 tests pass on the KL7.

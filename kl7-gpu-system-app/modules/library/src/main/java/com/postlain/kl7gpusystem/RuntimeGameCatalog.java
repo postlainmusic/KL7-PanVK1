@@ -385,6 +385,40 @@ final class RuntimeGameCatalog {
             },"Postlain-GTAV-Preflight").start();
         });
 
+        TextView driverInventory=host.v3Action("CHECK PACKAGED PANVK DRIVER",true);
+        addAction(host,body,driverInventory);
+        driverInventory.setOnClickListener(v->{
+            dialog.dismiss();
+            new Thread(()->{
+                String report=RuntimeDriverInventory.inspect(host);
+                host.runOnUiThread(()->{
+                    if(!host.isFinishing()&&!host.isDestroyed())
+                        host.showInfo("POSTLAIN DRIVER INVENTORY",report);
+                });
+            },"Postlain-Driver-Inventory").start();
+        });
+
+        TextView textureProbe=host.v3Action("SCAN STOCK VULKAN TEXTURE FORMATS",true);
+        addAction(host,body,textureProbe);
+        textureProbe.setOnClickListener(v->{
+            dialog.dismiss();
+            new Thread(()->{
+                String report;
+                try{
+                    report=host.nativeSystemReport();
+                    PostlainLogger.captureReport("gpu","STOCK_FORMAT_PROBE",report);
+                }catch(Throwable failure){
+                    PostlainLogger.error("gpu","STOCK_FORMAT_PROBE_FAILED",failure);
+                    report="Vulkan feature scan failed: "+failure.getClass().getSimpleName();
+                }
+                final String message=report;
+                host.runOnUiThread(()->{
+                    if(!host.isFinishing()&&!host.isDestroyed())
+                        host.showInfo("STOCK VULKAN CAPABILITIES",message);
+                });
+            },"Postlain-Texture-Scan").start();
+        });
+
         TextView benchmark=host.v3Action("TEST STOCK VULKAN · 3D",false);
         addAction(host,body,benchmark);
         benchmark.setOnClickListener(v->{dialog.dismiss();host.benchmark(false);});
