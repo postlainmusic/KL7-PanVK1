@@ -99,3 +99,9 @@ assert (MODULE / "src/commonMain/kotlin/com/postlain/foundation/PortableCoreOrch
 assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableCoreOrchestrationTest.kt").is_file()
 assert "PortableCoreOrchestration" in runtime
 assert ":platform-kmp-core:linuxX64Test" in WORKFLOW
+
+# Java facade must delegate diagnostic presentation, preserving host-only probes.
+assert "PortableCoreOrchestration.Diagnostic" in runtime
+assert "PortableCoreOrchestration.diagnosticLines" in runtime
+assert "String.format(" not in runtime
+assert "java.util.Locale" not in runtime

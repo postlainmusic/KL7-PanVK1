@@ -30,3 +30,7 @@ The `PortableModuleGraph`, `PortableServiceSupervisor`, `PortableContentCache`, 
 The KMP core declares `linuxX64()` in addition to the JVM artifact consumed by Android. The quality job runs `:platform-kmp-core:linuxX64Test` against `commonTest`, independently of Android SDK or APK packaging. The Java `CoreProRuntime` ABI remains in place as a host coordinator; its portable lifecycle, refresh, view and playback policy decisions delegate to `PortableCoreOrchestration` in `commonMain`. `StateMigrations` remains a Java API adapter delegating schema migration steps to `PortableMigrations`.
 
 This does not certify every legacy Java orchestration side effect as fully migrated, nor does it replace device qualification. Native Linux compilation must pass in CI before a successful multi-target claim.
+
+### CorePro diagnostic domain presentation
+
+CorePro diagnostic rendering and snapshot layout now run in Kotlin commonMain via `PortableCoreOrchestration.Diagnostic` and `diagnosticLines`. The Java host facade performs only snapshot collection and capability projection. Persistent storage, platform probes, and lifecycle effects remain host adapters. Both common test targets validate the portable diagnostic rules.

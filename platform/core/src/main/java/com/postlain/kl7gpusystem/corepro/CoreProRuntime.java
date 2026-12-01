@@ -5,7 +5,6 @@ import com.postlain.platform.PlatformHost;
 import com.postlain.platform.PlatformIdentity;
 import com.postlain.platform.RuntimeEvents;
 import com.postlain.platform.UniversalRuntime;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -42,7 +41,7 @@ public final class CoreProRuntime {
     }
 
     public synchronized void foreground() {
-        if (state() == UniversalRuntime.State.NEW) start();
+        if (com.postlain.foundation.PortableCoreOrchestration.mayStart(state().name())) start();
         if (!com.postlain.foundation.PortableCoreOrchestration.mayForeground(state().name())) return;
         refreshResources();
         lifecycle.foreground();
@@ -80,7 +79,8 @@ public final class CoreProRuntime {
         Objects.requireNonNull(view);
         if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
         CoreProSessionState next = session.enter(view);
-        boolean changed = next != session;
+        boolean changed = com.postlain.foundation.PortableCoreOrchestration.mayChangeView(
+                state().name(), session.view().name(), next.view().name());
         if (changed) saveSession.accept(next);
         session = next;
         updateExperience();
@@ -91,7 +91,8 @@ public final class CoreProRuntime {
         if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
         if (playing) {
             media.begin(CoreProMediaSession.Channel.CINEMA);
-            resources.setExperience(CoreProResourcePolicy.Experience.CINEMA);
+            resources.setExperience(CoreProResourcePolicy.Experience.valueOf(
+                com.postlain.foundation.PortableCoreOrchestration.playbackExperience(true, session.view().name())));
         } else {
             media.pause();
         }
@@ -126,25 +127,19 @@ public final class CoreProRuntime {
     public synchronized String diagnosticReport() {
         CoreProResourcePolicy.Budget budget = resourceBudget();
         CoreProFrameTimeline.Snapshot frames = frameStatistics();
-        StringBuilder report = new StringBuilder("POSTLAIN CORE PRO+ / ").append(identity().platformKey());
-        report.append("\nLifecycle: ").append(state());
-        report.append("\nLast console tab: ").append(session.consoleTab());
-        report.append("\nResource pressure: ").append(budget.pressure);
-        report.append("\nExperience: ").append(budget.experience);
-        report.append("\nOptional animations allowed by policy: ").append(budget.optionalAnimationAllowed);
-        report.append("\nUnmetered background sync budget: ").append(budget.backgroundSyncAllowed);
-        report.append("\nOwned parallel IO budget: ").append(budget.maximumOwnedIoJobs);
-        report.append("\nRecent runtime events: ").append(events().snapshot().size());
-        report.append("\nFrame timing: ");
-        if (frames.samples == 0) {
-            report.append("NO SAMPLES");
-        } else {
-            report.append(String.format(Locale.ROOT, "%d samples, average %.2f ms, p95 %.2f ms, p99 %.2f ms",
-                    frames.samples, frames.averageMilliseconds, frames.p95Milliseconds, frames.p99Milliseconds));
-        }
+        Map<String,String> projected = new java.util.LinkedHashMap<>();
         for (Map.Entry<String,Capability> module : moduleCapabilities().entrySet()) {
-            report.append("\n").append(module.getKey()).append(": ").append(module.getValue().status());
+            projected.put(module.getKey(), module.getValue().status().name());
         }
-        return report.append('\n').toString();
+        com.postlain.foundation.PortableCoreOrchestration.Diagnostic data =
+            new com.postlain.foundation.PortableCoreOrchestration.Diagnostic(
+                identity().platformKey(), state().name(), session.consoleTab().name(),
+                budget.pressure.name(), budget.experience.name(),
+                budget.optionalAnimationAllowed, budget.backgroundSyncAllowed,
+                budget.maximumOwnedIoJobs, events().snapshot().size(),
+                frames.samples, frames.averageMilliseconds, frames.p95Milliseconds,
+                frames.p99Milliseconds, projected);
+        return String.join("\n",
+            com.postlain.foundation.PortableCoreOrchestration.diagnosticLines(data)) + "\n";
     }
 }

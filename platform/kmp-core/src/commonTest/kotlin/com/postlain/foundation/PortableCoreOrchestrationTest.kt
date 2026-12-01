@@ -23,4 +23,16 @@ class PortableCoreOrchestrationTest {
         assertEquals("CINEMA", PortableCoreOrchestration.playbackExperience(true, "HOME"))
         assertEquals("ESSENTIAL", PortableCoreOrchestration.playbackExperience(false, "HOME"))
     }
+    @Test fun diagnosticsContainHostSnapshotWithoutHostApis() {
+        val d = PortableCoreOrchestration.Diagnostic(
+            "android.phone", "BACKGROUND", "CINEMA", "CONSTRAINED",
+            "CINEMA", false, false, 1, 4, 1, 12.0, 12.0, 12.0,
+            linkedMapOf("Cinema.chooseFolder" to "AVAILABLE")
+        )
+        val lines = PortableCoreOrchestration.diagnosticLines(d)
+        assertEquals("POSTLAIN CORE PRO+ / android.phone", lines.first())
+        assertTrue("Frame timing: 1 samples, average 12.00 ms, p95 12.00 ms, p99 12.00 ms" in lines)
+        assertTrue("Cinema.chooseFolder: AVAILABLE" in lines)
+    }
 }
+
