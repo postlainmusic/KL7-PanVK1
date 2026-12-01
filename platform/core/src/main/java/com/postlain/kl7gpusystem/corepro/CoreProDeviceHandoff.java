@@ -1,8 +1,5 @@
 package com.postlain.kl7gpusystem.corepro;
-/**
- * Opt-in handoff schema contract. Authenticated device proof is external.
- * This class does NOT perform pairing, key exchange or encryption.
- */
+/** Authenticated proof stays in the host; acceptance policy is Kotlin commonMain. */
 public final class CoreProDeviceHandoff {
  public static final int SCHEMA=1;
  public static final long MAX_LIFETIME_MS=600_000L;
@@ -13,11 +10,8 @@ public final class CoreProDeviceHandoff {
   }
  }
  private CoreProDeviceHandoff(){}
- public static boolean mayAccept(Offer offer,long now,boolean userConsented,
-                                 boolean authenticatedDeviceProof){
-  return offer!=null&&offer.schema==SCHEMA&&now>=offer.issuedAt
-    &&offer.expiresAt>=now&&offer.expiresAt>=offer.issuedAt
-    &&offer.expiresAt-offer.issuedAt<=MAX_LIFETIME_MS
-    &&userConsented&&authenticatedDeviceProof;
+ public static boolean mayAccept(Offer offer,long now,boolean userConsented,boolean authenticatedDeviceProof){
+  return offer!=null&&com.postlain.foundation.PortableHandoffPolicy.mayAccept(
+      offer.schema,offer.issuedAt,offer.expiresAt,now,userConsented,authenticatedDeviceProof);
  }
 }

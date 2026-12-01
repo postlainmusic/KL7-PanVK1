@@ -319,6 +319,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      - name: Prepare Kotlin runtime for Java and Android Core checks
+        run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:stagePortableJvmRuntime
+
       - name: Verify module architecture and Core PRO+ contracts
         run: |
           python3 tools/repo_intelligence.py --out "$RUNNER_TEMP/postlain-repo-inventory.json"
@@ -395,12 +403,6 @@ jobs:
         run: |
           test ! -e kl7-gpu-system-app/app/src/main/jniLibs/arm64-v8a/libvulkan_panfrost.so
 
-      - name: Set up Gradle
-        if: github.event_name != 'pull_request'
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - name: Resolve dependency inventory (manual audit)
         if: github.event_name == 'workflow_dispatch'

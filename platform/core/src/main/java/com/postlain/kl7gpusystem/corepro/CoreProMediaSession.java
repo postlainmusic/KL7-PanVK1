@@ -1,17 +1,17 @@
 package com.postlain.kl7gpusystem.corepro;
-/** In-app media state only. Does not control or suspend other apps' audio. */
+/** In-app media only; portable state machine is Kotlin commonMain. */
 public final class CoreProMediaSession {
  public enum Channel { NONE,CINEMA,SONIC,VOICE }
  public enum Playback { IDLE,PLAYING,PAUSED }
- private Channel channel=Channel.NONE;private Playback playback=Playback.IDLE;
+ private final com.postlain.foundation.PortableMediaState state=new com.postlain.foundation.PortableMediaState();
  public synchronized void begin(Channel next) {
   if(next==null||next==Channel.NONE)throw new IllegalArgumentException("channel");
-  channel=next;playback=Playback.PLAYING;
+  state.begin(next.name());
  }
- public synchronized void pause(){if(playback==Playback.PLAYING)playback=Playback.PAUSED;}
- public synchronized void resume(){if(playback==Playback.PAUSED)playback=Playback.PLAYING;}
- public synchronized void stop(){playback=Playback.IDLE;channel=Channel.NONE;}
- public synchronized Channel channel(){return channel;}
- public synchronized Playback playback(){return playback;}
- public synchronized boolean active(){return playback==Playback.PLAYING;}
+ public synchronized void pause(){state.pause();}
+ public synchronized void resume(){state.resume();}
+ public synchronized void stop(){state.stop();}
+ public synchronized Channel channel(){return Channel.valueOf(state.channel());}
+ public synchronized Playback playback(){return Playback.valueOf(state.playback());}
+ public synchronized boolean active(){return state.active();}
 }

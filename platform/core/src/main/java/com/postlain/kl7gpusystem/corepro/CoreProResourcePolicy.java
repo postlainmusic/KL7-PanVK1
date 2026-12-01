@@ -1,12 +1,12 @@
 package com.postlain.kl7gpusystem.corepro;
 import java.util.Objects;
-/** Advisory budgets for POSTLAIN-owned tasks, not control of other applications. */
+/** ABI-compatible Java adapter; portable decisions live in Kotlin commonMain. */
 public final class CoreProResourcePolicy {
- public enum Experience { ESSENTIAL, CINEMA, MUSIC, GAMING, CONNECTED }
- public enum Pressure { NORMAL, CONSTRAINED, CRITICAL }
+ public enum Experience { ESSENTIAL,CINEMA,MUSIC,GAMING,CONNECTED }
+ public enum Pressure { NORMAL,CONSTRAINED,CRITICAL }
  public static final class Signals {
-  public final boolean lowMemory, powerSave, networkValidated, networkMetered;
-  public final int thermalStatus, batteryPercent;
+  public final boolean lowMemory,powerSave,networkValidated,networkMetered;
+  public final int thermalStatus,batteryPercent;
   public Signals(boolean lowMemory,int thermalStatus,boolean powerSave,int batteryPercent,
                  boolean networkValidated,boolean networkMetered){
    this.lowMemory=lowMemory;this.thermalStatus=thermalStatus;this.powerSave=powerSave;
@@ -35,12 +35,11 @@ public final class CoreProResourcePolicy {
  public synchronized Budget snapshot(){return budget;}
  public static Budget evaluate(Experience x,Signals s){
   Objects.requireNonNull(x);Objects.requireNonNull(s);
-  boolean batteryLow=s.batteryPercent>=0&&s.batteryPercent<=15;
-  Pressure p=s.thermalStatus>=4||(s.lowMemory&&s.powerSave)?Pressure.CRITICAL:
-   (s.lowMemory||s.thermalStatus>=2||s.powerSave||batteryLow)?Pressure.CONSTRAINED:Pressure.NORMAL;
-  boolean effects=p==Pressure.NORMAL&&x!=Experience.GAMING;
-  boolean sync=s.networkValidated&&!s.networkMetered&&p!=Pressure.CRITICAL&&x!=Experience.GAMING;
-  boolean assets=sync&&p==Pressure.NORMAL&&x!=Experience.CINEMA;
-  return new Budget(x,p,effects,sync,assets,p==Pressure.NORMAL&&x!=Experience.GAMING?2:1);
+  com.postlain.foundation.PortableResourceBudget result =
+      com.postlain.foundation.PortableResourcePolicy.evaluate(x.name(),s.lowMemory,
+         s.thermalStatus,s.powerSave,s.batteryPercent,s.networkValidated,s.networkMetered);
+  return new Budget(x,Pressure.valueOf(result.getPressure()),
+      result.getOptionalAnimationAllowed(),result.getBackgroundSyncAllowed(),
+      result.getAutoAssetDownloadAllowed(),result.getMaximumOwnedIoJobs());
  }
 }
