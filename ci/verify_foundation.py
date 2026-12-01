@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix="postlain-foundation-") as out:
                     *map(str, sources), str(TEST), str(PAYLOAD_TEST)], check=True, cwd=ROOT)
     subprocess.run(["java", "-cp", out+":"+KMP_CP, "com.postlain.platform.FoundationContractTest"],
                    check=True, cwd=ROOT)
-    subprocess.run(["java", "-cp", out, "com.postlain.platform.VerifiedPayloadContractTest"],
+    subprocess.run(["java", "-cp", out+":"+KMP_CP, "com.postlain.platform.VerifiedPayloadContractTest"],
                    check=True, cwd=ROOT)
 settings = (ROOT / "kl7-gpu-system-app/settings.gradle.kts").read_text()
 assert 'include(":platform-core")' in settings
