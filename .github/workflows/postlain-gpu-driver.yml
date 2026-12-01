@@ -12,6 +12,7 @@ on:
       - 'subprojects/**'
       - 'ci/gpu/**'
       - '.github/workflows/postlain-gpu-driver.yml'
+      - '.github/workflows/postlain-build.yml'
   workflow_dispatch:
 
 permissions:
