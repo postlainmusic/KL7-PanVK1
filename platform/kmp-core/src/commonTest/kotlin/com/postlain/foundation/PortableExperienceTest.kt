@@ -2,6 +2,7 @@ package com.postlain.foundation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
 
 /** Portable navigation/geometry proof independent of Android views. */
@@ -10,8 +11,8 @@ class PortableExperienceTest {
         for (width in listOf(1,320,640,860,1280,1920,3840)) {
             for (scale in listOf(.4,.55,1.0,1.5)) {
                 val g=PortableExperience.gallery(width,scale,390,24,6,0.47)
-                assert(g.columns in 1..6 && g.cellWidth >= 1 && g.artworkHeight >= 1)
-                assert(g.columns * (g.cellWidth+g.gap) <= width)
+                assertTrue(g.columns in 1..6 && g.cellWidth >= 1 && g.artworkHeight >= 1)
+                assertTrue(g.columns * (g.cellWidth+g.gap) <= width)
             }
         }
         assertEquals(4,PortableExperience.gallery(1736,1.0,390,24,6,.47).columns)

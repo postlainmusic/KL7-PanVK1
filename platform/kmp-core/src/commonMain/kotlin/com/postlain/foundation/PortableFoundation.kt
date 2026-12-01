@@ -9,32 +9,32 @@ object PortableFoundation {
     const val CLOUD_MAX_VERSION = 1
     const val MAX_STATE_BYTES = 512 * 1024
 
-    fun requirePlatformSchema(schema: Int) {
+    @JvmStatic fun requirePlatformSchema(schema: Int) {
         require(schema == CONTRACT_SCHEMA) { "Unsupported platform schema" }
     }
 
-    fun validId(id: String?, minLength: Int = 1, maxLength: Int = 64): Boolean =
+    @JvmStatic fun validId(id: String?, minLength: Int = 1, maxLength: Int = 64): Boolean =
         id != null && id.length in minLength..maxLength && id.firstOrNull() in 'a'..'z' &&
             id.all { it in 'a'..'z' || it in '0'..'9' || it == '.' || it == '_' || it == '-' }
 
-    fun supportsContract(major: Int, minor: Int, features: Set<String>,
+    @JvmStatic fun supportsContract(major: Int, minor: Int, features: Set<String>,
                                     requestedMajor: Int, requestedMinor: Int,
                                     requiredFeatures: Set<String>): Boolean =
         major == requestedMajor && major > 0 && minor >= requestedMinor &&
             requiredFeatures.all { it in features }
 
-    fun validCapability(id: String?, status: String, source: String,
+    @JvmStatic fun validCapability(id: String?, status: String, source: String,
                                    reason: String?): Boolean =
         validId(id, 2, 96) && !reason.isNullOrBlank() && reason.length <= 512 &&
             !(status == "AVAILABLE" && source == "POLICY")
 
-    fun requireStateBounds(namespace: String?, version: Int, count: Int) {
+    @JvmStatic fun requireStateBounds(namespace: String?, version: Int, count: Int) {
         require(validId(namespace) && version > 0 && count in 0..MAX_STATE_BYTES) {
             "Invalid state envelope"
         }
     }
 
-    fun requireDigestHex(expected: String?) {
+    @JvmStatic fun requireDigestHex(expected: String?) {
         require(expected != null && expected.length == 64 &&
             expected.all { it in '0'..'9' || it in 'a'..'f' }) { "Invalid payload digest" }
     }
@@ -43,21 +43,21 @@ object PortableFoundation {
 enum class CloudNegotiation { COMPATIBLE, CLIENT_UPGRADE_REQUIRED, SERVER_UPGRADE_REQUIRED, INVALID }
 
 object PortableCloudPolicy {
-    fun negotiate(remoteMin: Int, remoteMax: Int): CloudNegotiation = when {
+    @JvmStatic fun negotiate(remoteMin: Int, remoteMax: Int): CloudNegotiation = when {
         remoteMin < 1 || remoteMax < remoteMin -> CloudNegotiation.INVALID
         remoteMin > PortableFoundation.CLOUD_MAX_VERSION -> CloudNegotiation.CLIENT_UPGRADE_REQUIRED
         remoteMax < PortableFoundation.CLOUD_MIN_VERSION -> CloudNegotiation.SERVER_UPGRADE_REQUIRED
         else -> CloudNegotiation.COMPATIBLE
     }
 
-    fun requireSignedData(dataOnly: Boolean, cryptoVerified: Boolean) {
+    @JvmStatic fun requireSignedData(dataOnly: Boolean, cryptoVerified: Boolean) {
         if (!dataOnly || !cryptoVerified) throw IllegalStateException("Not verified declarative data")
     }
 
-    fun requiresInstaller(dataOnly: Boolean): Boolean = !dataOnly
+    @JvmStatic fun requiresInstaller(dataOnly: Boolean): Boolean = !dataOnly
 
     /** Host parses the URI; portable policy enforces trust invariants. */
-    fun trustedOrigin(scheme: String?, hostname: String?, userInfoPresent: Boolean,
+    @JvmStatic fun trustedOrigin(scheme: String?, hostname: String?, userInfoPresent: Boolean,
         fragmentPresent: Boolean, allowedHosts: Set<String>): Boolean =
         scheme?.equals("https", ignoreCase = true) == true && hostname != null &&
             !userInfoPresent && !fragmentPresent && hostname.lowercase() in allowedHosts
@@ -66,7 +66,7 @@ object PortableCloudPolicy {
 enum class UpdateDisposition { PROCEED, DEFER_ACTIVE_MEDIA, DEFER_PRESSURE, DEFER_NETWORK, DEFER_BACKGROUND }
 
 object PortableUpdatePolicy {
-    fun evaluate(foreground: Boolean, playing: Boolean, gaming: Boolean,
+    @JvmStatic fun evaluate(foreground: Boolean, playing: Boolean, gaming: Boolean,
                             largeAsset: Boolean, criticalPressure: Boolean,
                             autoDownloadAllowed: Boolean, validated: Boolean): UpdateDisposition = when {
         !foreground -> UpdateDisposition.DEFER_BACKGROUND

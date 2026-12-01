@@ -14,6 +14,7 @@ enum class ActivationDecision {
 object PortableCorePolicy {
     const val CONTRACT_SCHEMA: Int = 1
 
+    @JvmStatic
     fun requireExperienceCompatibility(schema: Int, minimumEngineApi: Int, hostEngineApi: Int) {
         require(schema == CONTRACT_SCHEMA) { "Unsupported Experience schema" }
         require(minimumEngineApi >= 1 && hostEngineApi >= minimumEngineApi) {
@@ -21,6 +22,7 @@ object PortableCorePolicy {
         }
     }
 
+    @JvmStatic
     fun activationDecision(verified: Boolean, dataOnly: Boolean, busy: Boolean): ActivationDecision {
         if (!verified) return ActivationDecision.REJECT_UNVERIFIED
         if (!dataOnly) return ActivationDecision.REQUIRE_APK
@@ -28,6 +30,7 @@ object PortableCorePolicy {
         return ActivationDecision.HOT_RELOAD
     }
 
+    @JvmStatic
     fun compatibleContract(
         providerMajor: Int, providerMinor: Int, consumerMajor: Int, consumerMinor: Int
     ): Boolean = providerMajor >= 1 && consumerMajor >= 1 &&

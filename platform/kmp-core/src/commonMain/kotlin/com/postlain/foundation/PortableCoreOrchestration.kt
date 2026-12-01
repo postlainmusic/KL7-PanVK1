@@ -2,17 +2,17 @@ package com.postlain.foundation
 
 /** Portable decisions and diagnostic presentation; all host I/O belongs to adapters. */
 object PortableCoreOrchestration {
-    fun mayStart(state: String): Boolean = state == "NEW"
-    fun mayForeground(state: String): Boolean =
+    @JvmStatic fun mayStart(state: String): Boolean = state == "NEW"
+    @JvmStatic fun mayForeground(state: String): Boolean =
         state == "NEW" || state == "STARTED" || state == "BACKGROUND"
-    fun mayRefresh(state: String): Boolean = state != "STOPPED"
-    fun mayChangeView(state: String, current: String, next: String): Boolean =
+    @JvmStatic fun mayRefresh(state: String): Boolean = state != "STOPPED"
+    @JvmStatic fun mayChangeView(state: String, current: String, next: String): Boolean =
         state != "STOPPED" && current != next
-    fun experienceFor(view: String): String =
+    @JvmStatic fun experienceFor(view: String): String =
         PortableSessionPolicy.resourceExperience(view)
-    fun playbackExperience(playing: Boolean, view: String): String =
+    @JvmStatic fun playbackExperience(playing: Boolean, view: String): String =
         if (playing) "CINEMA" else experienceFor(view)
-    fun mayStop(state: String): Boolean = state != "STOPPED"
+    @JvmStatic fun mayStop(state: String): Boolean = state != "STOPPED"
 
     /**
      * Immutable host-provided diagnostic snapshot. This model contains no Android,
@@ -35,7 +35,7 @@ object PortableCoreOrchestration {
         val modules: Map<String, String>
     )
 
-    fun diagnosticLines(value: Diagnostic): List<String> {
+    @JvmStatic fun diagnosticLines(value: Diagnostic): List<String> {
         val lines = mutableListOf(
             "POSTLAIN CORE PRO+ / " + value.platform,
             "Lifecycle: " + value.lifecycle,

@@ -2,7 +2,7 @@ package com.postlain.foundation
 
 /** Strict bounded-object JSON parser for signed local language catalogs. I/O is a host concern. */
 object PortableCatalogParser {
-    fun parse(json: String): Map<String, String> = Cursor(json).parse()
+    @JvmStatic fun parse(json: String): Map<String, String> = Cursor(json).parse()
 
     private class Cursor(private val json: String) {
         private var offset = 0

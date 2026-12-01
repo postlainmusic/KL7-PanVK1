@@ -4,12 +4,12 @@ package com.postlain.foundation
 data class PortableGallery(val columns: Int, val cellWidth: Int, val artworkHeight: Int, val gap: Int)
 
 object PortableExperience {
-    fun px(reference: Double, scale: Double): Int {
+    @JvmStatic fun px(reference: Double, scale: Double): Int {
         require(scale.isFinite() && scale > 0.0) { "Invalid scale" }
         return (reference * scale).roundToIntCompat().coerceAtLeast(1)
     }
 
-    fun gallery(viewportWidth: Int, scale: Double,
+    @JvmStatic fun gallery(viewportWidth: Int, scale: Double,
         minWidth: Int, gapReference: Int, maxColumns: Int, aspect: Double): PortableGallery {
         require(viewportWidth > 0) { "Invalid viewport" }
         val gap = px(gapReference.toDouble(), scale).coerceAtMost((viewportWidth - 1).coerceAtLeast(0))
@@ -19,10 +19,10 @@ object PortableExperience {
         return PortableGallery(columns, width, (width * aspect).roundToIntCompat().coerceAtLeast(1), gap)
     }
 
-    fun visibleCount(viewport: Int, step: Int): Int =
+    @JvmStatic fun visibleCount(viewport: Int, step: Int): Int =
         ((viewport.coerceAtLeast(0)) / step.coerceAtLeast(1)).coerceAtLeast(1)
 
-    fun edgeFirst(count: Int, visibleInput: Int, firstInput: Int, selectedInput: Int): Int {
+    @JvmStatic fun edgeFirst(count: Int, visibleInput: Int, firstInput: Int, selectedInput: Int): Int {
         if (count <= 0) return 0
         val visible = visibleInput.coerceAtLeast(1)
         val selected = selectedInput.coerceIn(0, count - 1)
@@ -33,7 +33,7 @@ object PortableExperience {
         return first.coerceIn(0, lastFirst)
     }
 
-    fun move(count: Int, columnsInput: Int, selectedInput: Int, direction: String): Int {
+    @JvmStatic fun move(count: Int, columnsInput: Int, selectedInput: Int, direction: String): Int {
         if (count <= 0) return -1
         if (selectedInput < 0) return 0
         val selected = selectedInput.coerceAtMost(count - 1)
