@@ -98,8 +98,8 @@ public final class CoreProRuntime {
     }
 
     private void updateExperience() {
-        resources.setExperience(session.view() == CoreProSessionState.View.CINEMA
-                ? CoreProResourcePolicy.Experience.CINEMA : CoreProResourcePolicy.Experience.ESSENTIAL);
+        resources.setExperience(CoreProResourcePolicy.Experience.valueOf(
+                com.postlain.foundation.PortableSessionPolicy.resourceExperience(session.view().name())));
     }
 
     public PlatformIdentity identity() { return lifecycle.identity(); }

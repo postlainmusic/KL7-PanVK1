@@ -55,6 +55,12 @@ object PortableCloudPolicy {
     }
 
     @JvmStatic fun requiresInstaller(dataOnly: Boolean): Boolean = !dataOnly
+
+    /** Host parses the URI; portable policy enforces trust invariants. */
+    @JvmStatic fun trustedOrigin(scheme: String?, hostname: String?, userInfoPresent: Boolean,
+        fragmentPresent: Boolean, allowedHosts: Set<String>): Boolean =
+        scheme?.equals("https", ignoreCase = true) == true && hostname != null &&
+            !userInfoPresent && !fragmentPresent && hostname.lowercase() in allowedHosts
 }
 
 enum class UpdateDisposition { PROCEED, DEFER_ACTIVE_MEDIA, DEFER_PRESSURE, DEFER_NETWORK, DEFER_BACKGROUND }
@@ -75,15 +81,15 @@ object PortableUpdatePolicy {
 class PortablePresenceState {
     private var current = "OFF"
     private var consent = false
-    @Synchronized fun configure(next: String, explicitConsent: Boolean, signedIn: Boolean): Boolean {
+    fun configure(next: String, explicitConsent: Boolean, signedIn: Boolean): Boolean {
         require(next == "OFF" || next == "FRIENDS" || next == "PUBLIC") { "visibility" }
         if (next != "OFF" && (!explicitConsent || !signedIn)) return false
         current = next
         consent = next != "OFF" && explicitConsent
         return true
     }
-    @Synchronized fun visibility(): String = current
-    @Synchronized fun publishAllowed(signedIn: Boolean): Boolean =
+    fun visibility(): String = current
+    fun publishAllowed(signedIn: Boolean): Boolean =
         signedIn && consent && current != "OFF"
-    @Synchronized fun revoke() { current = "OFF"; consent = false }
+    fun revoke() { current = "OFF"; consent = false }
 }

@@ -12,8 +12,9 @@ public final class CloudBoundary {
     Objects.requireNonNull(hosts);
     URI uri=URI.create(Objects.requireNonNull(endpoint));
     String hostname=uri.getHost();
-    if(!"https".equalsIgnoreCase(uri.getScheme())||hostname==null||uri.getUserInfo()!=null||uri.getFragment()!=null||
-        !hosts.contains(hostname.toLowerCase(Locale.ROOT)))throw new SecurityException("Untrusted origin");
+    if(!com.postlain.foundation.PortableCloudPolicy.trustedOrigin(
+        uri.getScheme(),hostname,uri.getUserInfo()!=null,uri.getFragment()!=null,hosts))
+        throw new SecurityException("Untrusted origin");
     return uri;
   }
   public static boolean requiresPlatformInstaller(Payload payload){return com.postlain.foundation.PortableCloudPolicy.requiresInstaller(Objects.requireNonNull(payload)==Payload.SIGNED_DATA);}

@@ -62,7 +62,8 @@ for portable_source in common_sources:
                       "import javax.", "import sun.", "System.loadLibrary",
                       "java.io.", "java.net.", "android.content.", "android.os."):
         assert forbidden not in code, (portable_source, forbidden)
-    assert not re.search(r"(?m)^\s*(?:expect|actual)\s+", code), (portable_source, "Unexpected platform-specific declaration")
+    assert not re.search(r"(?m)^\\s*(?:expect|actual)\\s+", code), (portable_source, "Unexpected platform-specific declaration")
+    assert "@Synchronized" not in code, (portable_source, "JVM monitor leaked into commonMain")
 assert "implementation(project(\":platform-kmp-core\"))" in (ROOT/"platform/core/build.gradle.kts").read_text(), "Portable core dependency missing"
 
 # A green JVM build alone must never be counted as 100% multi-target validation.
@@ -88,4 +89,7 @@ for name in ("PortableMigrationTest.kt", "PortableCatalogStoreTest.kt","Portable
 # Android capability identifiers are Android host details, not portable core declarations.
 assert not (ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java").exists()
 assert (ROOT / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java").is_file()
+assert "PortableCatalogParser.parse" in (ROOT / "platform/core/src/main/java/com/postlain/platform/BundledCatalogs.java").read_text()
+assert "PortableCloudPolicy.trustedOrigin" in (ROOT / "platform/core/src/main/java/com/postlain/platform/CloudBoundary.java").read_text()
+assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableCatalogParserTest.kt").is_file()
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")

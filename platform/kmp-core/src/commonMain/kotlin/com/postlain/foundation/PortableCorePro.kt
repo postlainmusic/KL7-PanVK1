@@ -69,6 +69,8 @@ class PortableMediaState {
 }
 
 object PortableSessionPolicy {
+    @JvmStatic fun resourceExperience(view: String): String =
+        if (view == "CINEMA") "CINEMA" else "ESSENTIAL"
     private val views = setOf("HOME", "LIBRARY", "CINEMA", "SYSTEM", "PHONE")
     @JvmStatic fun safeView(raw: String?): String = if (raw != null && raw in views) raw else "HOME"
     @JvmStatic fun enter(current: String, consoleTab: String, next: String): Pair<String, String> =
