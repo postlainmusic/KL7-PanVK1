@@ -53,7 +53,8 @@ jobs:
       - name: Validate shared UI contract
         shell: pwsh
         run: |
-          python ci/verify_ui_sync.py
+          python -X utf8 ci/verify_ui_sync.py
+          if ($LASTEXITCODE -ne 0) { throw 'Shared UI contract failed' }
           New-Item -ItemType Directory -Force -Path build/experience-contract | Out-Null
           $sources = Get-ChildItem platform/experience/src/main/java/com/postlain/experience -Filter '*.java'
           javac --release 17 -d build/experience-contract @($sources.FullName) ci/platform/ExperienceLayoutContractTest.java
