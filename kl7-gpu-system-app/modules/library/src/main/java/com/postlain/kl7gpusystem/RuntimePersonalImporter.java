@@ -168,8 +168,9 @@ final class RuntimePersonalImporter {
                 .put("apkSha256",hex.toString())
                 .put("size",size)
                 .put("nativeLibraries",libraries)
+                .put("nativeActivityBootstrap",true)
                 .put("executableReady",false)
-                .put("reason","Original native Activity and JNI lifecycle bridge not integrated");
+                .put("reason","NativeActivity bootstrap integrated; GTA gameplay on KL7 not yet verified");
             File tmp=new File(folder,"manifest.json.staging");
             try(OutputStream out=new FileOutputStream(tmp)){
                 out.write(manifest.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -177,9 +178,9 @@ final class RuntimePersonalImporter {
             if(!tmp.renameTo(new File(folder,"manifest.json")))
                 throw new IllegalStateException("Could not write runtime manifest");
             PostlainLogger.info("runtime","PERSONAL_IMPORT","source APK inventoried in private storage; execution not enabled");
-            return "Personal APK inspected and stored locally. Seven native libraries verified.\n"+
-                "Engine execution is still blocked until the original Android/JNI entry bridge works. "+
-                "No APK data has been sent to GitHub or Cloudflare.";
+            return "Personal APK imported, all seven native libraries verified.\n"+
+                "POSTLAIN NativeActivity bridge is ready for experimental Play. "+
+                "Actual GTA V gameplay on KL7 remains unverified. No game binary was uploaded.";
         }catch(Exception failure){
             PostlainLogger.error("runtime","PERSONAL_IMPORT_FAILED",failure);
             return "Local APK import failed: "+failure.getMessage();
@@ -218,7 +219,7 @@ final class RuntimePersonalImporter {
         }
     }
 
-    static boolean imported(ConsoleHost host) {
+    static boolean imported(android.content.Context host) {
         File base=new File(host.getNoBackupFilesDir(),"runtime-import");
         if(!new File(base,"gtav-personal.apk").isFile()||
            !new File(base,"manifest.json").isFile())return false;

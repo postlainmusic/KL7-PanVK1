@@ -148,7 +148,7 @@ assert "android:process=\":postlain_runtime\"" in manifest
 assert 'android:exported="false"' in manifest
 assert "new HandlerThread(" in hostService and "RuntimeHostProtocol.PREPARE" in hostService
 assert 'DATA_READY_EXECUTABLE_MISSING' in hostService
-assert "GTA V executable backend: NOT INTEGRATED" in hostService
+assert 'PERSONAL IMPORT READY (UNVERIFIED)' in hostService
 assert "Context.BIND_AUTO_CREATE" in hostClient and "postDelayed(timeout,12000)" in hostClient
 assert 'RuntimeHostClient' in hostClient
 
@@ -204,7 +204,7 @@ activity=(base/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").
 assert "ACTION_OPEN_DOCUMENT" in importer
 assert "ZipFile" in importer and "MAX_APK" in importer and "MAX_ENTRY" in importer
 assert 'new File(host.getNoBackupFilesDir(),"runtime-import")' in importer
-assert '"executableReady",false' in importer
+assert '"executableReady",false' in importer and '"nativeActivityBootstrap",true' in importer
 assert 'System.load(' not in importer and 'DexClassLoader' not in importer
 assert 'RuntimePersonalImporter.onResult(this,requestCode,resultCode,data)' in activity
 assert 'RuntimePersonalImporter.pick(host)' in hub

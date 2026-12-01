@@ -54,7 +54,9 @@ public final class PostlainRuntimeService extends Service {
                 &&RuntimeHostFolderAccess.allowed(uri)
                 &&trace.matches("[a-fA-F0-9-]{36}")) {
                 GameDataPreflight.Report check=GameDataPreflight.examine(this,uri,type);
-                status=check.complete?"DATA_READY_EXECUTABLE_MISSING":"GAME_DATA_INCOMPLETE";
+                boolean personalReady=RuntimePersonalImporter.imported(this);
+                status=!check.complete?"GAME_DATA_INCOMPLETE":
+                    personalReady?"PERSONAL_NATIVE_BOOTSTRAP_READY":"DATA_READY_EXECUTABLE_MISSING";
                 String gpuStatus="Stock Vulkan in isolated runtime: UNVERIFIED";
                 if(GPU_PROBE_AVAILABLE) {
                     try {
@@ -76,7 +78,9 @@ public final class PostlainRuntimeService extends Service {
                 summary="POSTLAIN isolated runtime host is responsive.\n"+
                     "Process: "+Process.myPid()+"\n"+
                     check.summary+"\n"+
-                    "GTA V executable backend: NOT INTEGRATED\n"+
+                    (personalReady?
+                        "GTA V native backend: PERSONAL IMPORT READY (UNVERIFIED)\n":
+                        "GTA V native backend: NOT IMPORTED\n")+
                     gpuStatus+"\n"+
                     "Driver gameplay qualification: NOT VERIFIED";
             }
