@@ -8,9 +8,9 @@ POSTLAIN task, including read-only review. `postlain-console-v4` is the only
 permitted branch. Never create or recreate any branch, locally or on GitHub.
 Run authorized updates directly on that branch and preserve its history.
 
-Before a build, read the single [GitHub Actions workflow](.github/workflows/postlain-windows-poc.yml)
-and its build rules in `POSTLAIN_RULES.md`. Keep all workflow jobs in that file,
-with `(PC)`, `(ANDROID)`, or `(GPU)` in each job's display name.
+Before a build, read the build rules in `POSTLAIN_RULES.md` and the relevant
+workflow file in full. Keep exactly three workflows and prefix each workflow,
+run, and job with its own platform label, `(PC)`, `(ANDROID)`, or `(GPU)`.
 
 ## Upstream Mesa contribution rules
 

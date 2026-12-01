@@ -11,12 +11,13 @@
 
 
 ## Build and workflow rules (mandatory)
-- Before starting any build, test build, packaging, or publication task, people and AI agents must read `AGENTS.md`, `POSTLAIN_RULES.md`, and the single workflow `.github/workflows/postlain-windows-poc.yml` in full.
-- Keep all GitHub Actions build, audit, and release jobs in that one workflow. Never add separate workflows for a platform, CI check, rollout, or one-time run.
-- Actions labels use `(PC)` for Windows, `(ANDROID)` for the APK and Android checks, and `(GPU)` for standalone PanVK. Shared checks name both platforms.
-- Use **Run workflow** with `PC`, `ANDROID`, `GPU`, or `ALL` for manual artifacts. Push builds route by changed paths. Publication runs on eligible push events. The Android production-tag signing guard still applies.
-- Keep the workflow path because Windows CONTINUUM and installed updaters use it to verify provenance. Preserve caches, signing, artifacts, and release compatibility.
-- The Android build-number offset keeps the consolidated workflow above APK versions created by the former Android workflow. Do not lower it.
+- Before any build, test build, packaging, or publication task, people and AI agents must read `AGENTS.md`, `POSTLAIN_RULES.md`, and the relevant workflow file below in full. For Android or GPU builds, also read `.github/actions/postlain-panvk/action.yml`.
+- Keep exactly three active workflow files. Put platform checks, build jobs, and release jobs in the matching file. Do not add workflows for individual checks, rollouts, or temporary jobs.
+  - `(PC) POSTLAIN`: `.github/workflows/postlain-windows-poc.yml`
+  - `(ANDROID) POSTLAIN`: `.github/workflows/postlain-build.yml`
+  - `(GPU) POSTLAIN`: `.github/workflows/postlain-gpu-driver.yml`
+- Prefix every workflow, run, and job display name with its own platform label. For manual builds use **Run workflow** on the matching Actions entry. Publication runs only on eligible pushes. The Android production-tag signing guard still applies.
+- Preserve the Windows workflow path used by CONTINUUM to verify provenance. Preserve caches, signing, artifacts, and release compatibility. Do not lower the Android build-number offset.
 
 ## Change delivery and verification
 - Prefer direct commits to the default branch. Before editing, inspect current code, `feedback/` (if relevant), workflows and recent commits.
@@ -26,6 +27,6 @@
 
 ## Required end-of-task cleanup
 1. Confirm default branch contains the finished commits.
-2. Confirm the repository has only the consolidated workflow YAML.
+2. Confirm the repository has exactly the PC, Android, and GPU workflow files.
 3. Review repository branches, PRs and incomplete builds. Delete only confidently redundant branches.
 4. Report any branch or workflow retained because it contains unique work or is still in use.

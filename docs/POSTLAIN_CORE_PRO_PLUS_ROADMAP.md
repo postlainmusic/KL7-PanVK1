@@ -97,7 +97,7 @@ Architecture: **experience shell → domain engines → platform-neutral contrac
 
 ## Architecture invariants
 
-1. **One branch, one workflow:** use the Android jobs in `.github/workflows/postlain-windows-poc.yml` on `postlain-console-v4`. Preserve CI logs and artifacts.
+1. **One branch, one APK pipeline:** use `.github/workflows/postlain-build.yml` on `postlain-console-v4`. Preserve CI logs and artifacts.
 2. **Core-first, no rewrite theater:** keep functioning Java/C++ and Gradle modules. Consider Rust only after a measured migration decision.
 3. **Platform truth:** distinguish hardware support, manifest declaration, permission grant, runtime readiness and physical behavior. Root/system signatures are not assumed.
 4. **Safety:** cryptographically verify update artifacts; remote firmware is declarative **data only**, never downloaded DEX/SO/scripts. Protect user files and secrets, respect OS installer UX.

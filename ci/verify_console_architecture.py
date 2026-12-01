@@ -61,7 +61,7 @@ assert 'postlain-gamehub' in hub and 'postlain-options-drawer' in hub
 assert 'GameHub.showHub(host,game)' in (Path("kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text(encoding="utf-8"))
 
 # In-app update must stay bound to the single APK build workflow.
-workflow=Path(".github/workflows/postlain-windows-poc.yml").read_text()
+workflow=Path(".github/workflows/postlain-build.yml").read_text()
 assert "POSTLAIN-Console.apk.sha256" in workflow
 assert "tag_name:" in workflow and "console-dev" in workflow
 assert "APP_VERSION_NAME" in workflow
