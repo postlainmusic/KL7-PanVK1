@@ -45,6 +45,7 @@ jobs:
         run: |
           gradle --no-daemon --build-cache --parallel \
             -p kl7-gpu-system-app \
+            :modules:android-host:compileDebugJavaWithJavac \
             :modules:home:assembleDebug \
             :modules:library:assembleDebug \
             :modules:system:assembleDebug \
