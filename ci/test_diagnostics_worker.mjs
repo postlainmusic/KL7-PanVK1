@@ -10,7 +10,8 @@ const STATE = {
     return value === undefined ? null : kind === "json" ? JSON.parse(value) : value;
   },
   async put(key, value) { records.set(key, value); },
-  async delete(key) { records.delete(key); }
+  async delete(key) { records.delete(key); },
+  async list(options) { return { keys: [...records.keys()].filter(k=>k.startsWith(options.prefix)).slice(0,options.limit||100).map(name=>({name})) }; }
 };
 const env = { STATE, GITHUB_TOKEN: "test-only-placeholder" };
 let githubFailure = true;
@@ -71,6 +72,43 @@ try {
   assert.equal((await orphan.json()).error, "orphaned_slot_requires_recovery");
   assert.equal(records.get("device_slot"), otherId);
   console.log("DIAGNOSTICS WORKER: enrollment rollback, retry and single-device guards PASS");
+
+  // GitHub Issues writes blocked (403): retain secure owner approval and outbox.
+  records.clear();
+  globalThis.fetch=async (url,opts={})=>{
+    const path=String(url),method=opts.method||"GET";
+    if(method==="POST")return Response.json({message:"Resource not accessible by integration"},{status:403});
+    if(path.endsWith("/issues/18")){
+      if(opts.headers?.authorization)return Response.json({message:"Forbidden"},{status:403});
+      return Response.json({number:18,title:"POSTLAIN DIAGNOSTICS | Secure device pairing approvals",state:"open",user:{login:"postlainmusic"}});
+    }
+    if(path.includes("/issues/18/comments")){
+      if(opts.headers?.authorization)return Response.json({message:"Forbidden"},{status:403});
+      return Response.json([{user:{login:"postlainmusic"},body:"/postlain approve "+id}]);
+    }
+    if(path.includes("/issues?state=open")){
+      if(opts.headers?.authorization)return Response.json({message:"Forbidden"},{status:403});
+      return Response.json([]);
+    }
+    throw new Error("Unexpected GitHub call: "+path);
+  };
+  const pending=await worker.fetch(request(),env);
+  assert.equal(pending.status,202);
+  assert.equal((await pending.json()).issue,18);
+  const headers={"x-postlain-device":id,"authorization":"Bearer "+secret};
+  const command=await worker.fetch(new Request("https://postlain-diagnostics.example/v1/commands",{headers}),env);
+  assert.equal(command.status,200);
+  assert.equal((await command.json()).status,"approved");
+  const report=await worker.fetch(new Request("https://postlain-diagnostics.example/v1/report",{
+    method:"POST",headers,body:JSON.stringify({kind:"manual",summary:"safe test"})
+  }),env);
+  assert.equal(report.status,200);
+  assert.equal((await report.json()).delivery,"queued");
+  assert.ok([...records.keys()].some(x=>x.startsWith("outbox:report:")));
+  const denied=await worker.fetch(new Request("https://postlain-diagnostics.example/v1/admin/outbox"),env);
+  assert.equal(denied.status,401);
+  console.log("DIAGNOSTICS: GitHub 403 fallback, owner approval, durable outbox, OIDC auth PASS");
+
 } finally {
   globalThis.fetch = originalFetch;
 }

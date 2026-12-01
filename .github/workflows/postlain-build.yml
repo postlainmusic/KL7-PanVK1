@@ -34,6 +34,8 @@ on:
       - 'cloudflare/lingua/**'
       - '.github/workflows/postlain-build.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
 
 permissions:
   contents: read
@@ -44,6 +46,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'schedule'
     name: (ANDROID) Build, verify and package APK
     permissions:
       contents: write
@@ -323,3 +326,19 @@ jobs:
         if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4') }}
         shell: bash
         run: python3 ci/check_continuum_gateway.py
+
+  diagnostics-relay:
+    if: github.event_name == 'schedule'
+    name: (ANDROID) Diagnostics GitHub relay
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send queued diagnostics to GitHub with short-lived Actions identity
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: python3 ci/sync_diagnostics_outbox.py

@@ -175,10 +175,70 @@ async function githubReadiness(env){
   return json({service:"postlain-diagnostics",github:"network_failed",issuesReadStatus:0},503);
  }
 }
+
+const RELAY_AUDIENCE="postlain-diagnostics-relay-v1";
+const tokenBytes=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
+async function verifyRelay(request){
+ const token=request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_.-]{1,16000})$/)?.[1];
+ if(!token)throw Error("token_required");
+ const parts=token.split(".");
+ if(parts.length!==3)throw Error("invalid_token");
+ let h,c;
+ try{h=JSON.parse(new TextDecoder().decode(tokenBytes(parts[0])));c=JSON.parse(new TextDecoder().decode(tokenBytes(parts[1])));}
+ catch{throw Error("invalid_token");}
+ const now=Math.floor(Date.now()/1000);
+ if(h.alg!=="RS256"||typeof h.kid!=="string"||
+    c.iss!=="https://token.actions.githubusercontent.com"||c.aud!==RELAY_AUDIENCE||
+    c.repository!==REPO||String(c.repository_id)!=="1475152926"||
+    c.ref!=="refs/heads/postlain-console-v4"||
+    c.workflow_ref!==REPO+"/.github/workflows/postlain-build.yml@refs/heads/postlain-console-v4"||
+    c.runner_environment!=="github-hosted"||c.event_name!=="schedule"||
+    !Number.isSafeInteger(c.exp)||c.exp<=now||c.exp>now+900||
+    !Number.isSafeInteger(c.nbf)||c.nbf>now+30||
+    !/^[a-f0-9]{40}$/.test(c.sha))
+   throw Error("invalid_claims");
+ const response=await fetch("https://token.actions.githubusercontent.com/.well-known/jwks",
+   {cf:{cacheTtl:300,cacheEverything:true}});
+ if(!response.ok)throw Error("jwks_unavailable");
+ const jwk=(await response.json()).keys?.find(x=>x.kid===h.kid&&x.kty==="RSA");
+ if(!jwk)throw Error("unknown_key");
+ const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+ if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,tokenBytes(parts[2]),
+    new TextEncoder().encode(parts[0]+"."+parts[1])))throw Error("invalid_signature");
+ return c;
+}
+async function diagnosticsRelay(req,env,u){
+ try{await verifyRelay(req);}
+ catch(e){console.warn(JSON.stringify({service:"postlain-diagnostics",action:"relay_auth",reason:String(e.message||e)}));return err("unauthorized",401);}
+ if(!env.STATE)return err("storage_unavailable",503);
+ if(req.method==="GET"&&u.pathname==="/v1/admin/outbox"){
+  const keys=await env.STATE.list({prefix:"outbox:",limit:20});
+  const items=[];
+  for(const k of keys.keys||[]){
+   const record=await env.STATE.get(k.name,"json");
+   if(record&&typeof record.path==="string"&&
+      (record.path==="/issues"||/^\/issues\/[1-9][0-9]*\/comments$/.test(record.path))&&
+      record.body&&typeof record.body==="object")
+    items.push({key:k.name,path:record.path,body:record.body});
+  }
+  return json({items});
+ }
+ if(req.method==="POST"&&u.pathname==="/v1/admin/outbox/ack"){
+  const body=await payload(req);
+  if(!Array.isArray(body.keys)||body.keys.length>20||
+     !body.keys.every(x=>typeof x==="string"&&/^outbox:(report|result):[a-zA-Z0-9:-]{1,150}$/.test(x)))
+   return err("invalid_ack");
+  for(const key of body.keys)await env.STATE.delete(key);
+  return json({status:"acknowledged",count:body.keys.length});
+ }
+ return err("not_found",404);
+}
+
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(request.method==="GET"&&url.pathname==="/health")return json({service:"postlain-diagnostics",protocol:PROTOCOL,githubConfigured:!!env.GITHUB_TOKEN,storageConfigured:!!env.STATE});
  if(request.method==="GET"&&url.pathname==="/health/github")return await githubReadiness(env);
+ if(url.pathname.startsWith("/v1/admin/outbox"))return await diagnosticsRelay(request,env,url);
  try{
   if(!env.STATE)return err("storage_unavailable",503);
   if(request.method==="POST"&&url.pathname==="/v1/enroll")return await enroll(request,env);
