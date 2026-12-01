@@ -319,6 +319,7 @@ public final class WindowsPoc {
         AtomicReference<Runnable> openLibrary = new AtomicReference<>(() -> {});
         WindowsCollection savedCollection = new WindowsCollection(store.collectionPath());
         savedCollection.load();
+        window.getRootPane().putClientProperty("postlain-collection",savedCollection);
         DefaultListModel<WindowsDesktopCatalog.Entry> collection = savedCollection.entries;
         WindowsArtwork artwork = new WindowsArtwork();
         pageMap.put(CoreProSessionState.View.HOME, homePage(theme, lingua, openLibrary, collection, desktopCatalog, window, savedCollection, artwork));
@@ -435,9 +436,14 @@ public final class WindowsPoc {
         window.setVisible(true);
         showSection(runtime, active, pages, navButtons, theme, CoreProSessionState.View.HOME);
         if (!Boolean.getBoolean("postlain.window.fixture")) {
+            Runnable refreshGames=()->WindowsDiscoverySession.refresh(window,desktopCatalog,savedCollection);
+            window.getRootPane().putClientProperty("postlain-discover",refreshGames);
+            refreshGames.run();
+            javax.swing.Timer discoveryTimer=new javax.swing.Timer(90000,ev->{if(window.isActive())refreshGames.run();}); discoveryTimer.start();
+            window.addWindowListener(new WindowAdapter(){ @Override public void windowClosed(WindowEvent ev){if(!window.isDisplayable())discoveryTimer.stop();}});
             WindowsScene.boot(window, lingua, () -> navButtons.get(CoreProSessionState.View.HOME).requestFocusInWindow());
             WindowsExperience.attachAudio(window);
-            javax.swing.Timer ambient = new javax.swing.Timer(70, e -> { if (window.isShowing() && !window.getGlassPane().isVisible()) shell.repaint(); });
+            javax.swing.Timer ambient = new javax.swing.Timer(33, e -> { if (window.isShowing() && !window.getGlassPane().isVisible() && WindowsExperience.motion()) shell.repaint(); });
             ambient.start();
             window.addWindowListener(new WindowAdapter(){ @Override public void windowClosed(WindowEvent e){ if(!window.isDisplayable()) ambient.stop(); } });
         }
@@ -498,7 +504,7 @@ public final class WindowsPoc {
         });
         launch.addActionListener(event -> {
             if (rail.getSelectedValue() == null) return;
-            try { catalog.launch(rail.getSelectedValue()); }
+            try { catalog.launch(rail.getSelectedValue()); saved.markPlayed(rail.getSelectedValue()); }
             catch (IOException failure) { showLaunchError(window, lingua); }
         });
         JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 12, 0));
@@ -570,13 +576,17 @@ public final class WindowsPoc {
         JButton clear=new ConsoleButton(theme,false); clear.setText("×"); clear.getAccessibleContext().setAccessibleName(lingua.text("library.search")); clear.addActionListener(e->{search.setText("");search.requestFocusInWindow();});
         searchBox.add(searchLabel,BorderLayout.WEST);searchBox.add(search,BorderLayout.CENTER);searchBox.add(clear,BorderLayout.EAST); filterHeader.add(searchBox,BorderLayout.EAST);
         search.setPreferredSize(new java.awt.Dimension(260,36)); page.add(filterHeader,BorderLayout.NORTH);
+        JComboBox<String> mode=new JComboBox<>(new String[]{"All","Recently played","Favorites"}); searchBox.add(mode,BorderLayout.NORTH);
         Runnable filter = () -> {
             var selected = games.getSelectedValue();
             String query = search.getText().strip().toLowerCase(Locale.ROOT);
             filtered.clear();
-            for(int i=0;i<model.size();i++) if(model.get(i).name().toLowerCase(Locale.ROOT).contains(query)) filtered.addElement(model.get(i));
+            java.util.List<WindowsDesktopCatalog.Entry> visible=new java.util.ArrayList<>();
+            for(int i=0;i<model.size();i++){var item=model.get(i);if(item.name().toLowerCase(Locale.ROOT).contains(query)&&(mode.getSelectedIndex()==0||mode.getSelectedIndex()==1&&saved.played(item)>0||mode.getSelectedIndex()==2&&saved.favorite(item)))visible.add(item);}
+            if(mode.getSelectedIndex()==1)visible.sort(java.util.Comparator.comparingLong(saved::played).reversed()); for(var item:visible)filtered.addElement(item);
             if(selected!=null) games.setSelectedValue(selected,true);
         };
+        mode.addActionListener(ev->filter.run());
         search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
             public void insertUpdate(javax.swing.event.DocumentEvent e){filter.run();}
             public void removeUpdate(javax.swing.event.DocumentEvent e){filter.run();}
@@ -617,8 +627,8 @@ public final class WindowsPoc {
             public void intervalRemoved(javax.swing.event.ListDataEvent e){update();}
             public void contentsChanged(javax.swing.event.ListDataEvent e){update();}
         });
-        JButton scan = actionButton(theme, lingua, "status.check");
-        JButton add = actionButton(theme, lingua, "library.add");
+        JButton scan = actionButton(theme, lingua, "status.check"); scan.setName("button:windows.scan"); scan.setText("Scan games");
+        JButton add = actionButton(theme, lingua, "library.add"); filterHeader.add(add,BorderLayout.WEST);
         ((JButton)empty.getClientProperty("action")).addActionListener(e->add.doClick());
         JButton launch = actionButton(theme, lingua, "home.play");
         launch.setEnabled(false);
@@ -626,7 +636,7 @@ public final class WindowsPoc {
         Runnable launchSelected = () -> {
             WindowsDesktopCatalog.Entry entry = games.getSelectedValue();
             if (entry == null) return;
-            try { catalog.launch(entry); }
+            try { catalog.launch(entry); saved.markPlayed(entry); }
             catch (IOException failure) { showLaunchError(window, lingua); }
         };
         launch.addActionListener(event -> launchSelected.run());
@@ -639,37 +649,9 @@ public final class WindowsPoc {
         games.getActionMap().put("launch-selected", new AbstractAction() {
             @Override public void actionPerformed(java.awt.event.ActionEvent event) { launchSelected.run(); }
         });
-        scan.addActionListener(event -> {
-            scan.setEnabled(false);
-            status.setText("…");
-            new SwingWorker<java.util.List<WindowsDesktopCatalog.Entry>, Void>() {
-                @Override protected java.util.List<WindowsDesktopCatalog.Entry> doInBackground() {
-                    return catalog.discover();
-                }
-                @Override protected void done() {
-                    try {
-                        java.util.List<WindowsDesktopCatalog.Entry> entries = get();
-                        JList<WindowsDesktopCatalog.Entry> picker = new JList<>(entries.toArray(new WindowsDesktopCatalog.Entry[0]));
-                        picker.setVisibleRowCount(12);
-                        if (!entries.isEmpty() && JOptionPane.showConfirmDialog(window, new JScrollPane(picker),
-                                lingua.text("library.add_title"), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-                            for (WindowsDesktopCatalog.Entry entry : picker.getSelectedValuesList()) {
-                                boolean duplicate = false;
-                                for (int i = 0; i < model.size(); i++) if (model.get(i).path().equals(entry.path())) duplicate = true;
-                                if (!duplicate) saved.add(entry);
-                            }
-                        }
-                        status.setText(model.isEmpty() ? lingua.text("library.empty")
-                                : lingua.format("library.count", model.size()));
-                        if (!entries.isEmpty()) games.setSelectedIndex(0);
-                    } catch (Exception failure) {
-                        status.setText(lingua.text("library.empty"));
-                    } finally {
-                        scan.setEnabled(true);
-                    }
-                }
-            }.execute();
-        });
+        scan.addActionListener(event -> WindowsDiscoverySession.refresh(window,catalog,saved));
+        window.getRootPane().putClientProperty("postlain-discovery-status",status);
+        window.getRootPane().putClientProperty("postlain-discovery-button",scan);
         add.addActionListener(event -> {
             JFileChooser chooser = new JFileChooser();
             chooser.setDialogTitle(lingua.text("library.add_title"));
@@ -715,7 +697,10 @@ public final class WindowsPoc {
         });
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 0));
         actions.setOpaque(false);
-        actions.add(scan); actions.add(add); actions.add(cover); actions.add(remove); actions.add(launch);
+        actions.add(scan); actions.add(launch); actions.add(cover); actions.add(remove);
+        JButton favorite = actionButton(theme,lingua,"windows.favorite"); favorite.setText("☆ "+WindowsExperience.label(lingua,"windows.favorite")); actions.add(favorite);
+        favorite.addActionListener(ev->{var entry=games.getSelectedValue();if(entry!=null)try{saved.toggleFavorite(entry);if(mode.getSelectedIndex()==2)filter.run();favorite.setText(saved.favorite(entry)?"★ "+WindowsExperience.label(lingua,"windows.favorite"):"☆ "+WindowsExperience.label(lingua,"windows.favorite"));}catch(IOException ex){showLaunchError(window,lingua);}});
+        Runnable selection=()->{var entry=games.getSelectedValue();cover.setVisible(entry!=null);remove.setVisible(entry!=null);launch.setVisible(entry!=null);favorite.setVisible(entry!=null);favorite.setText(saved.favorite(entry)?"★ "+WindowsExperience.label(lingua,"windows.favorite"):"☆ "+WindowsExperience.label(lingua,"windows.favorite"));}; games.addListSelectionListener(ev->selection.run());selection.run();
         JPanel footer = new JPanel(new BorderLayout(0, 8));
         footer.setOpaque(false);
         footer.add(status, BorderLayout.NORTH);
@@ -828,7 +813,7 @@ public final class WindowsPoc {
     private static JPanel emptyGallery(PrismTheme theme,LinguaRuntime lingua,String key,String action,Runnable run) {
         JPanel page=new JPanel(new java.awt.GridBagLayout());page.setOpaque(false);
         JPanel content=new JPanel();content.setOpaque(false);content.setLayout(new BoxLayout(content,BoxLayout.Y_AXIS));
-        JLabel mark=new JLabel(key.startsWith("cinema")?"▣":"▦");mark.setFont(mark.getFont().deriveFont(Font.PLAIN,60f));mark.setForeground(color(theme.accent));mark.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel mark=new JLabel(new WindowsAuraIcon(key.startsWith("cinema")?"play":"library",64));mark.setFont(mark.getFont().deriveFont(Font.PLAIN,60f));mark.setForeground(color(theme.accent));mark.setAlignmentX(Component.CENTER_ALIGNMENT);
         JLabel title=new JLabel();title.setName("message:"+key);title.setFont(title.getFont().deriveFont(Font.PLAIN,19f));title.setForeground(color(theme.text));title.setAlignmentX(Component.CENTER_ALIGNMENT);updateLabel(title,lingua);
         JButton button=actionButton(theme,lingua,action);button.putClientProperty("postlain-primary",true);button.setAlignmentX(Component.CENTER_ALIGNMENT);button.addActionListener(e->run.run());
         content.add(mark);content.add(Box.createVerticalStrut(12));content.add(title);content.add(Box.createVerticalStrut(24));content.add(button);page.add(content);page.putClientProperty("action",button);page.putClientProperty("message",title);return page;
@@ -837,7 +822,7 @@ public final class WindowsPoc {
     private static JButton actionButton(PrismTheme theme, LinguaRuntime lingua, String key) {
         JButton button = new ConsoleButton(theme, false);
         button.setName("button:" + key);
-        button.setText(lingua.text(key));
+        button.setText(WindowsExperience.label(lingua,key));
         button.setForeground(color(theme.text));
         button.setBackground(new Color(0xff142235, true));
         button.setOpaque(false);
@@ -947,7 +932,9 @@ public final class WindowsPoc {
         JButton fullscreen = new ConsoleButton(theme, false);
         fullscreen.setName("button:appearance.fullscreen");
         fullscreen.addActionListener(event -> toggleFullscreen(window));
-        settings.add(systemGroup(theme, "system.group.appearance", fullscreen));
+        javax.swing.JCheckBox motion=new javax.swing.JCheckBox(lingua.text("appearance.motion"),WindowsExperience.motion()); motion.setOpaque(false);motion.setForeground(color(theme.text));motion.addActionListener(ev->WindowsExperience.setMotion(motion.isSelected()));
+        javax.swing.JCheckBox audio=new javax.swing.JCheckBox(lingua.text("audio.navigation"),WindowsExperience.audio());audio.setOpaque(false);audio.setForeground(color(theme.text));audio.addActionListener(ev->WindowsExperience.setAudio(audio.isSelected()));
+        settings.add(systemGroup(theme, "system.group.appearance", fullscreen,motion,audio));
         JPanel languageRow = new JPanel(new BorderLayout(16, 0));
         languageRow.setOpaque(false);
         languageRow.add(languageLabel, BorderLayout.WEST);
@@ -1005,11 +992,15 @@ public final class WindowsPoc {
         updateActions.setOpaque(false);
         updateActions.add(updates);
         updateActions.add(diagnostics);
+        JButton controllerInfo=actionButton(theme,lingua,"system.controllers"); controllerInfo.addActionListener(ev->JOptionPane.showMessageDialog(window,"XInput · D-pad / A / B / LB / RB","POSTLAIN",JOptionPane.INFORMATION_MESSAGE));
+        settings.add(systemGroup(theme,"system.group.device",controllerInfo));
+        JButton scanNow=actionButton(theme,lingua,"windows.scan");scanNow.setText("Scan games");scanNow.addActionListener(ev->{Object action=window.getRootPane().getClientProperty("postlain-discover");if(action instanceof Runnable r)r.run();});
+        settings.add(systemGroup(theme,"system.group.library",scanNow));
         settings.add(systemGroup(theme, "system.group.support", build, updateStatus, updateActions));
         JPanel groupRail=new JPanel();groupRail.setOpaque(false);groupRail.setLayout(new BoxLayout(groupRail,BoxLayout.Y_AXIS));
         groupRail.setPreferredSize(new Dimension(320,100));
         JPanel groupCards=new JPanel(new java.awt.CardLayout());groupCards.setOpaque(false);
-        String[] groupKeys={"system.group.appearance","language.title","system.group.support"};
+        String[] groupKeys={"system.group.appearance","language.title","system.group.device","system.group.library","system.group.support"};
         Component[] sections=settings.getComponents(); settings.removeAll();
         for(int i=0;i<sections.length;i++){ final String id=groupKeys[i]; JPanel section=(JPanel)sections[i];
             JPanel surface=new JPanel(new BorderLayout());surface.setOpaque(false);surface.setBorder(BorderFactory.createEmptyBorder(24,32,24,32));surface.add(section,BorderLayout.NORTH); groupCards.add(surface,id);
@@ -1077,7 +1068,7 @@ public final class WindowsPoc {
                 JButton button = (JButton) child;
                 if (button.getName() != null && button.getName().startsWith("button:")) {
                     String key = button.getName().substring("button:".length());
-                    button.setText(lingua.text(key));
+                    button.setText(WindowsExperience.label(lingua,key));
                     button.getAccessibleContext().setAccessibleName(lingua.text(key));
                 }
             }
@@ -1093,7 +1084,7 @@ public final class WindowsPoc {
                 JButton button = (JButton) child;
                 if (button.getName() != null && button.getName().startsWith("button:")) {
                     String key = button.getName().substring("button:".length());
-                    button.setText(lingua.text(key));
+                    button.setText(WindowsExperience.label(lingua,key));
                 }
             }
         }
@@ -1327,8 +1318,8 @@ public final class WindowsPoc {
                 g.setColor(primary ? (getModel().isPressed() ? new Color(0xb6d8fb) : new Color(0xe4edf9)) : getModel().isPressed() ? new Color(0x55718da8, true)
                         : focused || getModel().isRollover() ? new Color(0x34718da8, true)
                         : primary ? new Color(0xe4edf9) : navigation ? new Color(0, true) : new Color(0x465c7896, true));
-                g.fillRoundRect(2, 2, w - 4, h - 4, 16, 16);
-                if (focused) {
+                if(!navigation || focused || active) g.fillRoundRect(2, 2, w - 4, h - 4, 16, 16);
+                if (focused && !navigation) {
                     g.setColor(color(theme.accent));
                     g.setStroke(new java.awt.BasicStroke(2));
                     g.drawRoundRect(2, 2, w - 5, h - 5, 16, 16);
@@ -1397,13 +1388,13 @@ public final class WindowsPoc {
                     BorderFactory.createCompoundBorder(
                             BorderFactory.createLineBorder(focus ? color(theme.accent) : selected ? new Color(0x6686a9) : new Color(0x00000000,true), focus ? 3 : 1,true),
                             BorderFactory.createEmptyBorder(14, 14, 14, 14))));
-            JLabel kind = new JLabel(value instanceof Path ? "VIDEO" : "PC");
+            JLabel kind = new JLabel(value instanceof Path ? "VIDEO" : value instanceof WindowsDesktopCatalog.Entry game ? game.source().name().replace("_"," ") : "PC");
             kind.setForeground(color(theme.accent));
             kind.setFont(kind.getFont().deriveFont(Font.BOLD, 11f));
             JLabel title = new JLabel(value instanceof Path ? ((Path) value).getFileName().toString() : value instanceof WindowsDesktopCatalog.Entry entry ? entry.name() : String.valueOf(value));
             title.setForeground(color(theme.text));
             title.setFont(title.getFont().deriveFont(Font.PLAIN, 19f));
-            if (image == null) { tile.add(kind, BorderLayout.NORTH); JLabel icon = new JLabel(value instanceof Path ? "▶" : "▦", SwingConstants.CENTER); icon.setFont(icon.getFont().deriveFont(40f)); icon.setForeground(color(theme.muted)); tile.add(icon,BorderLayout.CENTER); }
+            if (image == null) { tile.add(kind, BorderLayout.NORTH); JLabel icon = new JLabel(new WindowsAuraIcon(value instanceof Path ? "play" : "library",48), SwingConstants.CENTER); icon.setFont(icon.getFont().deriveFont(40f)); icon.setForeground(color(theme.muted)); tile.add(icon,BorderLayout.CENTER); }
             tile.add(title, BorderLayout.SOUTH);
             return tile;
         });

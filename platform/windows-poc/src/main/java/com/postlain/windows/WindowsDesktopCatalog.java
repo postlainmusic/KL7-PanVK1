@@ -24,7 +24,7 @@ public final class WindowsDesktopCatalog {
         Collections.addAll(VIDEO_EXTENSIONS, ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".m4v", ".webm");
     }
 
-    public enum Source { START_MENU, STEAM, USER_SELECTED }
+    public enum Source { START_MENU, STEAM, USER_SELECTED, EPIC }
 
     public static final class Entry {
         private final String name;
@@ -32,7 +32,7 @@ public final class WindowsDesktopCatalog {
         private final String steamAppId;
         private final Source source;
 
-        private Entry(String name, Path path, String steamAppId, Source source) {
+        Entry(String name, Path path, String steamAppId, Source source) {
             this.name = name;
             this.path = path;
             this.steamAppId = steamAppId;
@@ -68,6 +68,23 @@ public final class WindowsDesktopCatalog {
         return Collections.unmodifiableList(result);
     }
 
+    List<Entry> confirmedGames() {
+        Map<String, Entry> found = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Path root : steamRoots) scanSteam(root, found);
+        for (Entry e : WindowsGameDiscovery.epicGames()) found.putIfAbsent("epic:"+e.steamAppId(),e);
+        return found.values().stream().sorted(Comparator.comparing(Entry::name, String.CASE_INSENSITIVE_ORDER)).limit(MAX_ENTRIES).toList();
+    }
+    Path automaticArtwork(Entry entry) {
+        if (entry == null || entry.source() != Source.STEAM) return null;
+        ArrayList<Path> roots = new ArrayList<>(steamRoots);
+        Path parent=entry.path().getParent(); if(parent!=null && parent.getParent()!=null) roots.add(parent.getParent());
+        for(Path root:roots) for(String name:List.of(entry.steamAppId()+"_library_hero.jpg",entry.steamAppId()+"_header.jpg",entry.steamAppId()+"/library_hero.jpg",entry.steamAppId()+"/header.jpg")) {
+            Path candidate=root.resolve("appcache").resolve("librarycache").resolve(name);
+            if(Files.isRegularFile(candidate)) return candidate;
+        }
+        return null;
+    }
+
     public Entry userSelected(Path path) throws IOException {
         if (path == null || !Files.isRegularFile(path)) throw new IOException("Selected file is unavailable");
         String extension = extension(path);
@@ -83,7 +100,9 @@ public final class WindowsDesktopCatalog {
     static Entry restore(String name, Path path, String steamId, Source source) throws IOException {
         if (name == null || name.isBlank() || name.length() > 512 || path == null || !Files.isRegularFile(path))
             throw new IOException("Unavailable saved entry");
-        if (source == Source.STEAM) {
+        if (source == Source.EPIC) {
+            if (steamId == null || !steamId.matches("[A-Za-z0-9_-]{1,200}") || !".item".equals(extension(path))) throw new IOException("Invalid Epic entry");
+        } else if (source == Source.STEAM) {
             if (steamId == null || !steamId.matches("[0-9]{1,12}")) throw new IOException("Invalid Steam ID");
         } else if (!java.util.Set.of(".lnk", ".url", ".exe").contains(extension(path)))
             throw new IOException("Invalid shortcut");
@@ -94,8 +113,12 @@ public final class WindowsDesktopCatalog {
         if (entry == null) throw new IOException("No application selected");
         if (!Desktop.isDesktopSupported()) throw new IOException("Windows desktop launching is unavailable");
         Desktop desktop = Desktop.getDesktop();
+        if (entry.source == Source.EPIC) {
+            if (!Files.isRegularFile(entry.path) || entry.steamAppId == null || !entry.steamAppId.matches("[A-Za-z0-9_-]{1,200}") || !desktop.isSupported(Desktop.Action.BROWSE)) throw new IOException("Epic launch unavailable");
+            desktop.browse(URI.create("com.epicgames.launcher://apps/" + entry.steamAppId + "?action=launch&silent=true")); return;
+        }
         if (entry.source == Source.STEAM) {
-            if (entry.steamAppId == null || !entry.steamAppId.matches("[0-9]{1,12}")
+            if (!Files.isRegularFile(entry.path) || entry.steamAppId == null || !entry.steamAppId.matches("[0-9]{1,12}")
                     || !desktop.isSupported(Desktop.Action.BROWSE)) {
                 throw new IOException("Steam launch is unavailable");
             }

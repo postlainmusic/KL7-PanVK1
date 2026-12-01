@@ -13,6 +13,12 @@ final class WindowsExperience {
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "postlain-audio"); t.setDaemon(true); return t;
     });
+    private static final java.util.prefs.Preferences PREFS=java.util.prefs.Preferences.userNodeForPackage(WindowsExperience.class);
+    static boolean motion(){return PREFS.getBoolean("motion",true);}
+    static void setMotion(boolean value){PREFS.putBoolean("motion",value);}
+    static boolean audio(){return PREFS.getBoolean("audio",true);}
+    static void setAudio(boolean value){PREFS.putBoolean("audio",value);}
+    static String label(com.postlain.kl7gpusystem.lingua.LinguaRuntime lingua,String key){boolean vi="vi".equals(lingua.locale().getLanguage());return switch(key){case "windows.scan"->vi?"Quét game":"Scan games";case "windows.favorite"->vi?"Yêu thích":"Favorite";default->lingua.text(key);};}
     private WindowsExperience() {}
     static void installLook() {
         try { UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName()); } catch(Exception ignored) {}
@@ -26,6 +32,7 @@ final class WindowsExperience {
         for(Object key : UIManager.getDefaults().keySet().toArray()) if(key.toString().endsWith(".font")) UIManager.put(key,new javax.swing.plaf.FontUIResource(font));
     }
     static void cue(String name) {
+        if(!audio())return;
         AUDIO.execute(() -> {
             try (var resource = WindowsExperience.class.getResourceAsStream("/postlain-audio/"+name+".wav")) {
                 if(resource==null)return;
