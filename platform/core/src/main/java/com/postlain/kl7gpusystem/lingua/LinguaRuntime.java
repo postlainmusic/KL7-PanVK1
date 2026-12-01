@@ -6,8 +6,7 @@ import java.util.*;
 /** Portable Unicode/BCP47 message lookup. UI must resolve stable IDs, never reverse-map user content. */
 public final class LinguaRuntime {
     public static final String DEFAULT="en";
-    private final Map<String,Map<String,String>> catalogs=new LinkedHashMap<>();
-    private final Map<String,Map<String,String>> bundledMessages=new LinkedHashMap<>();
+    private final com.postlain.foundation.PortableCatalogStore catalogs=new com.postlain.foundation.PortableCatalogStore();
     private String selected=DEFAULT;
     private long revision;
     private final java.util.Set<Listener> listeners=new java.util.concurrent.CopyOnWriteArraySet<>();
@@ -33,11 +32,11 @@ public final class LinguaRuntime {
     }
 
     public synchronized void register(String tag,Map<String,String> entries){
-        catalogs.put(canonical(tag),validatedEntries(entries));
+        catalogs.register(canonical(tag),validatedEntries(entries),false);
         changed();
     }
     public synchronized void registerBundledMessages(String tag,Map<String,String> entries){
-        bundledMessages.put(canonical(tag),validatedEntries(entries));
+        catalogs.register(canonical(tag),validatedEntries(entries),true);
         changed();
     }
     private static Map<String,String> validatedEntries(Map<String,String> entries){
@@ -51,18 +50,16 @@ public final class LinguaRuntime {
         return Collections.unmodifiableMap(copy);
     }
     public synchronized java.util.List<String> catalogTags(){
-        java.util.ArrayList<String> tags=new java.util.ArrayList<>(catalogs.keySet());
-        java.util.Collections.sort(tags);
-        return java.util.Collections.unmodifiableList(tags);
+        return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(catalogs.catalogTags()));
     }
-    public synchronized boolean hasCatalog(String tag){return catalogs.containsKey(canonical(tag));}
+    public synchronized boolean hasCatalog(String tag){return catalogs.hasCatalog(canonical(tag));}
     public synchronized void select(String tag){
         String target=canonical(tag);
         if(!selected.equals(target)){selected=target;changed();}
     }
     public synchronized void notifyChanged(){changed();}
     public synchronized boolean hasMessage(String id){
-        return messageFor(selected,id)!=null||messageFor(DEFAULT,id)!=null;
+        return catalogs.hasMessage(selected,DEFAULT,id);
     }
     public synchronized String selected(){return selected;}
     public synchronized long revision(){return revision;}
@@ -74,26 +71,10 @@ public final class LinguaRuntime {
 
     public synchronized String text(String id){
         if(id==null)return "";
-        String message=messageFor(selected,id);
-        if(message!=null)return message;
         Locale loc=locale();
-        String script=loc.getScript();
-        if(!script.isEmpty()){
-            message=messageFor(loc.getLanguage()+"-"+script,id);
-            if(message!=null)return message;
-        }
-        message=messageFor(loc.getLanguage(),id);
-        if(message!=null)return message;
-        message=messageFor(DEFAULT,id);
-        return message==null?id:message;
+        return catalogs.resolve(selected,loc.getLanguage(),loc.getScript(),id,DEFAULT);
     }
-    private String messageFor(String tag,String id){
-        Map<String,String> catalog=catalogs.get(tag);
-        String message=catalog==null?null:catalog.get(id);
-        if(message!=null)return message;
-        Map<String,String> bundled=bundledMessages.get(tag);
-        return bundled==null?null:bundled.get(id);
-    }
+    private String messageFor(String tag,String id){ return catalogs.messageFor(tag,id); }
 
     /** Deliberately no automatic English-string translation: it corrupts user/game content. */
     @Deprecated public String visible(String literal){return literal==null?"":literal;}
