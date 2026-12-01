@@ -340,5 +340,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Send queued diagnostics to GitHub with short-lived Actions identity
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: python3 ci/sync_diagnostics_outbox.py
