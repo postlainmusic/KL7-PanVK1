@@ -91,6 +91,7 @@ jobs:
           node ci/test_lingua_worker.mjs
           python3 ci/verify_game_runtime_contract.py
           python3 ci/verify_postlain_storage.py
+          python3 ci/verify_ota_release_hosts.py
           python3 ci/verify_console_architecture.py
           python3 ci/verify_cinema_goals.py
           node ci/test_cinema_worker.mjs

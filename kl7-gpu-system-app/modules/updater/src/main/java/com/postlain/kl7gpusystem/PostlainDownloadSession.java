@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Resumable GitHub release transfer. Never treats transport completion as verification. */
+/** Resumable POSTLAIN release transfer. Never treats transport completion as verification. */
 final class PostlainDownloadSession {
  interface Listener {
   void progress(long bytes,long total,double bytesPerSecond);
@@ -17,11 +17,18 @@ final class PostlainDownloadSession {
  private static final int MAX_ATTEMPTS=6;
  private static final long MAX_APK=180L*1024*1024;
  private static final Pattern RANGE=Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)");
+ private static final String CLOUDFLARE_HOST="postlain-continuum.postlain-music.workers.dev";
+ private static final Pattern CLOUDFLARE_PATH=Pattern.compile(
+  "^/v2/android/developer/[0-9]{1,20}/[0-9]{1,10}/POSTLAIN-Console[.]apk$");
  private static boolean trusted(URL url){
+  if(!"https".equalsIgnoreCase(url.getProtocol())||url.getUserInfo()!=null||
+     (url.getPort()!=-1&&url.getPort()!=443))return false;
   String host=url.getHost().toLowerCase(Locale.ROOT);
-  return "https".equalsIgnoreCase(url.getProtocol()) &&
-   (host.equals("github.com")||host.equals("release-assets.githubusercontent.com")
-    ||host.equals("objects.githubusercontent.com")||host.equals("github-releases.githubusercontent.com"));
+  if(host.equals(CLOUDFLARE_HOST))
+   return CLOUDFLARE_PATH.matcher(url.getPath()).matches()&&
+      url.getQuery()==null&&url.getRef()==null;
+  return host.equals("github.com")||host.equals("release-assets.githubusercontent.com")
+    ||host.equals("objects.githubusercontent.com")||host.equals("github-releases.githubusercontent.com");
  }
  private static final class DownloadResponse implements Closeable {
   final HttpURLConnection conn;
@@ -69,7 +76,7 @@ final class PostlainDownloadSession {
    }
    return new DownloadResponse(c,partial,total);
   }
-  throw new IOException("Too many GitHub redirects");
+  throw new IOException("Too many release redirects");
  }
  private static String checksum(File f)throws Exception{
   MessageDigest md=MessageDigest.getInstance("SHA-256");
