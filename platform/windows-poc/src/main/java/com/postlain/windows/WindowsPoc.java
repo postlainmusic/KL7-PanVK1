@@ -429,6 +429,12 @@ public final class WindowsPoc {
         WindowsController.attach(window, next, previous, back);
         window.setVisible(true);
         showSection(runtime, active, pages, navButtons, theme, CoreProSessionState.View.HOME);
+        if (!Boolean.getBoolean("postlain.window.fixture")) {
+            WindowsScene.boot(window, lingua, () -> navButtons.get(CoreProSessionState.View.HOME).requestFocusInWindow());
+            javax.swing.Timer ambient = new javax.swing.Timer(70, e -> { if (window.isShowing() && !window.getGlassPane().isVisible()) shell.repaint(); });
+            ambient.start();
+            window.addWindowListener(new WindowAdapter(){ @Override public void windowClosed(WindowEvent e){ if(!window.isDisplayable()) ambient.stop(); } });
+        }
     }
 
     private static JPanel homePage(PrismTheme theme, LinguaRuntime lingua,
@@ -443,7 +449,7 @@ public final class WindowsPoc {
         copy.setOpaque(false);
         copy.setLayout(new BoxLayout(copy, BoxLayout.Y_AXIS));
         JLabel eyebrow = new JLabel();
-        eyebrow.setName("eyebrow:home.collection");
+        eyebrow.setText("POSTLAIN");
         eyebrow.setForeground(color(theme.accent));
         eyebrow.setFont(eyebrow.getFont().deriveFont(Font.BOLD, 14f));
         JLabel heading = new JLabel();
@@ -468,9 +474,9 @@ public final class WindowsPoc {
         rail.setFixedCellHeight(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_CARD_HEIGHT, .8));
         Runnable sync = () -> {
             WindowsDesktopCatalog.Entry selected = rail.getSelectedValue();
-            heading.setName(selected == null ? "heading:home.collection" : null);
+            heading.setName(selected == null ? "heading:nav.library" : null);
             detail.setName(selected == null ? "copy:home.empty" : null);
-            heading.setText(selected == null ? lingua.text("home.collection") : selected.name());
+            heading.setText(selected == null ? lingua.text("nav.library") : selected.name());
             Atmosphere scene = (Atmosphere) window.getRootPane().getClientProperty("postlain-atmosphere");
             scene.setArtwork(saved.artwork(selected), artwork);
             detail.setText(selected == null ? lingua.text("home.empty") : selected.source().name().replace('_', ' '));
@@ -543,10 +549,14 @@ public final class WindowsPoc {
         javax.swing.JTextField search = new javax.swing.JTextField();
         search.setToolTipText(lingua.text("library.search_hint"));
         search.getAccessibleContext().setAccessibleName(lingua.text("library.search"));
-        search.setBackground(color(theme.background)); search.setForeground(color(theme.text)); search.setCaretColor(color(theme.text));
+        search.setBackground(new Color(0x20364b)); search.setForeground(color(theme.text)); search.setCaretColor(color(theme.text)); search.setFont(search.getFont().deriveFont(17f));
         search.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(color(theme.muted)),BorderFactory.createEmptyBorder(8,12,8,12)));
         JPanel filterHeader = new JPanel(new BorderLayout(18,0)); filterHeader.setOpaque(false);
-        filterHeader.add(title,BorderLayout.CENTER); filterHeader.add(search,BorderLayout.EAST);
+        filterHeader.add(title,BorderLayout.CENTER);
+        JPanel searchBox=new JPanel(new BorderLayout(8,0)); searchBox.setOpaque(false);
+        JLabel searchLabel=new JLabel(lingua.text("library.search")); searchLabel.setName("label:library.search"); searchLabel.setForeground(color(theme.muted)); searchLabel.setLabelFor(search);
+        JButton clear=new ConsoleButton(theme,false); clear.setText("×"); clear.getAccessibleContext().setAccessibleName(lingua.text("library.search")); clear.addActionListener(e->{search.setText("");search.requestFocusInWindow();});
+        searchBox.add(searchLabel,BorderLayout.WEST);searchBox.add(search,BorderLayout.CENTER);searchBox.add(clear,BorderLayout.EAST); filterHeader.add(searchBox,BorderLayout.EAST);
         search.setPreferredSize(new java.awt.Dimension(260,36)); page.add(filterHeader,BorderLayout.NORTH);
         Runnable filter = () -> {
             var selected = games.getSelectedValue();
@@ -580,7 +590,10 @@ public final class WindowsPoc {
         JScrollPane scroll = new JScrollPane(games);
         adaptiveGallery(games, scroll);
         styleScroll(scroll, theme);
-        page.add(scroll, BorderLayout.CENTER);
+        JPanel gallery=new JPanel(new java.awt.CardLayout());gallery.setOpaque(false);gallery.add(scroll,"content");
+        JPanel empty=emptyGallery(theme,lingua,"library.empty","library.add",()->{});gallery.add(empty,"empty");page.add(gallery,BorderLayout.CENTER);
+        Runnable showGallery=()->((java.awt.CardLayout)gallery.getLayout()).show(gallery,filtered.isEmpty()?"empty":"content");
+        filtered.addListDataListener(new javax.swing.event.ListDataListener(){public void intervalAdded(javax.swing.event.ListDataEvent e){showGallery.run();}public void intervalRemoved(javax.swing.event.ListDataEvent e){showGallery.run();}public void contentsChanged(javax.swing.event.ListDataEvent e){showGallery.run();}});showGallery.run();
 
         JLabel status = new JLabel();
         status.setName(model.isEmpty()?"message:library.empty":"count:library.count");
@@ -594,6 +607,7 @@ public final class WindowsPoc {
         });
         JButton scan = actionButton(theme, lingua, "status.check");
         JButton add = actionButton(theme, lingua, "library.add");
+        ((JButton)empty.getClientProperty("action")).addActionListener(e->add.doClick());
         JButton launch = actionButton(theme, lingua, "home.play");
         launch.setEnabled(false);
         games.addListSelectionListener(event -> launch.setEnabled(games.getSelectedValue() != null));
@@ -687,7 +701,7 @@ public final class WindowsPoc {
                     JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
             try { saved.remove(selected); } catch (IOException failure) { showLaunchError(window, lingua); }
         });
-        JPanel actions = new JPanel(new GridLayout(1, 5, 10, 0));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 0));
         actions.setOpaque(false);
         actions.add(scan); actions.add(add); actions.add(cover); actions.add(remove); actions.add(launch);
         JPanel footer = new JPanel(new BorderLayout(0, 8));
@@ -724,12 +738,16 @@ public final class WindowsPoc {
         JScrollPane scroll = new JScrollPane(videos);
         adaptiveGallery(videos, scroll);
         styleScroll(scroll, theme);
-        page.add(scroll, BorderLayout.CENTER);
+        JPanel gallery=new JPanel(new java.awt.CardLayout());gallery.setOpaque(false);gallery.add(scroll,"content");
+        JPanel empty=emptyGallery(theme,lingua,"cinema.empty_local","cinema.add_folder",()->{});gallery.add(empty,"empty");page.add(gallery,BorderLayout.CENTER);
+        Runnable showGallery=()->((java.awt.CardLayout)gallery.getLayout()).show(gallery,model.isEmpty()?"empty":"content");
+        model.addListDataListener(new javax.swing.event.ListDataListener(){public void intervalAdded(javax.swing.event.ListDataEvent e){showGallery.run();}public void intervalRemoved(javax.swing.event.ListDataEvent e){showGallery.run();}public void contentsChanged(javax.swing.event.ListDataEvent e){showGallery.run();}});showGallery.run();
 
         JLabel status = new JLabel();
         status.setName("message:cinema.empty_local");
         status.setForeground(color(theme.muted));
         JButton folder = actionButton(theme, lingua, "cinema.add_folder");
+        ((JButton)empty.getClientProperty("action")).addActionListener(e->folder.doClick());
         JButton play = actionButton(theme, lingua, "home.play");
         play.setEnabled(false);
         videos.addListSelectionListener(event -> play.setEnabled(videos.getSelectedValue() != null));
@@ -766,7 +784,7 @@ public final class WindowsPoc {
                 status.setText(lingua.text("cinema.empty_local"));
             }
         });
-        JPanel actions = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 0));
         actions.setOpaque(false);
         actions.add(folder); actions.add(play);
         JPanel footer = new JPanel(new BorderLayout(0, 8));
@@ -775,6 +793,15 @@ public final class WindowsPoc {
         footer.add(actions, BorderLayout.SOUTH);
         page.add(footer, BorderLayout.SOUTH);
         return page;
+    }
+
+    private static JPanel emptyGallery(PrismTheme theme,LinguaRuntime lingua,String key,String action,Runnable run) {
+        JPanel page=new JPanel(new java.awt.GridBagLayout());page.setOpaque(false);
+        JPanel content=new JPanel();content.setOpaque(false);content.setLayout(new BoxLayout(content,BoxLayout.Y_AXIS));
+        JLabel mark=new JLabel("＋");mark.setFont(mark.getFont().deriveFont(Font.PLAIN,60f));mark.setForeground(color(theme.accent));mark.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel title=new JLabel();title.setName("message:"+key);title.setFont(title.getFont().deriveFont(Font.PLAIN,19f));title.setForeground(color(theme.text));title.setAlignmentX(Component.CENTER_ALIGNMENT);updateLabel(title,lingua);
+        JButton button=actionButton(theme,lingua,action);button.setAlignmentX(Component.CENTER_ALIGNMENT);button.addActionListener(e->run.run());
+        content.add(mark);content.add(Box.createVerticalStrut(12));content.add(title);content.add(Box.createVerticalStrut(24));content.add(button);page.add(content);page.putClientProperty("action",button);return page;
     }
 
     private static JButton actionButton(PrismTheme theme, LinguaRuntime lingua, String key) {
@@ -873,12 +900,14 @@ public final class WindowsPoc {
         choices.add(ExperiencePreferences.SYSTEM);
         choices.addAll(BundledCatalogs.LANGUAGES);
         JComboBox<String> language = new JComboBox<>(choices.toArray(new String[0]));
+        language.setBackground(new Color(0x24394e)); language.setForeground(color(theme.text)); language.setFont(language.getFont().deriveFont(17f));
         language.setRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                     boolean selected, boolean focused) {
                 String label = value == null ? "" : lingua.text("language." + value);
-                return super.getListCellRendererComponent(list, label, index, selected, focused);
+                Component c = super.getListCellRendererComponent(list, label, index, selected, focused);
+                c.setBackground(selected?new Color(0x395b78):new Color(0x203449));c.setForeground(color(theme.text));return c;
             }
         });
         languageLabel.setLabelFor(language);
@@ -947,6 +976,18 @@ public final class WindowsPoc {
         updateActions.add(updates);
         updateActions.add(diagnostics);
         settings.add(systemGroup(theme, "system.group.support", build, updateStatus, updateActions));
+        JPanel groupRail=new JPanel();groupRail.setOpaque(false);groupRail.setLayout(new BoxLayout(groupRail,BoxLayout.Y_AXIS));
+        groupRail.setPreferredSize(new Dimension(285,100));
+        JPanel groupCards=new JPanel(new java.awt.CardLayout());groupCards.setOpaque(false);
+        String[] groupKeys={"system.group.appearance","language.title","system.group.support"};
+        Component[] sections=settings.getComponents(); settings.removeAll();
+        for(int i=0;i<sections.length;i++){ final String id=groupKeys[i]; JPanel section=(JPanel)sections[i];
+            JPanel surface=new JPanel(new BorderLayout());surface.setOpaque(false);surface.setBorder(BorderFactory.createEmptyBorder(24,32,24,32));surface.add(section,BorderLayout.NORTH); groupCards.add(surface,id);
+            JButton choice=actionButton(theme,lingua,id);choice.setHorizontalAlignment(SwingConstants.LEADING);choice.setMaximumSize(new Dimension(Integer.MAX_VALUE,60));choice.setPreferredSize(new Dimension(285,60));
+            choice.addActionListener(e->{((java.awt.CardLayout)groupCards.getLayout()).show(groupCards,id);for(Component c:groupRail.getComponents())if(c instanceof JButton b){b.putClientProperty("postlain-active",b==choice);b.repaint();}});
+            groupRail.add(choice);groupRail.add(Box.createVerticalStrut(8));if(i==0)choice.putClientProperty("postlain-active",true);
+        }
+        JPanel systemBody=new JPanel(new BorderLayout(36,0));systemBody.setOpaque(false);systemBody.add(groupRail,BorderLayout.WEST);systemBody.add(groupCards,BorderLayout.CENTER);scroll.setViewportView(systemBody);
         AtomicReference<ExperiencePreferences> current = new AtomicReference<>(initial);
         language.addActionListener(event -> {
             String choice = (String) language.getSelectedItem();
@@ -1001,6 +1042,7 @@ public final class WindowsPoc {
             }
             if (child instanceof JLabel) updateLabel((JLabel) child, lingua);
             if (child instanceof JPanel) updatePanelLabels((JPanel) child, lingua);
+            if (child instanceof JScrollPane sc && sc.getViewport().getView() instanceof JPanel contents) updatePanelLabels(contents, lingua);
             if (child instanceof JButton) {
                 JButton button = (JButton) child;
                 if (button.getName() != null && button.getName().startsWith("button:")) {
@@ -1036,7 +1078,7 @@ public final class WindowsPoc {
             Object count = label.getClientProperty("postlain-count");
             label.setText(lingua.format(key, count instanceof Number ? count : 0));
         } else {
-            label.setText(lingua.text(key));
+            label.setText(lingua.text(key).replace("\\n", " · ").replace("\n", " · "));
         }
     }
 
@@ -1046,7 +1088,7 @@ public final class WindowsPoc {
         if (destination == null || destination == CoreProSessionState.View.PHONE) return;
         active.set(destination);
         java.awt.Window parent = SwingUtilities.getWindowAncestor(pages);
-        if (parent instanceof JFrame frame && frame.getRootPane().getClientProperty("postlain-atmosphere") instanceof Atmosphere scene) scene.home = destination == CoreProSessionState.View.HOME;
+        if (parent instanceof JFrame frame && frame.getRootPane().getClientProperty("postlain-atmosphere") instanceof Atmosphere scene) { scene.home = destination == CoreProSessionState.View.HOME; scene.cinema = destination == CoreProSessionState.View.CINEMA; }
         if (parent != null) parent.repaint();
         runtime.enterView(destination);
         WindowsDiagnostics.section(destination.name());
@@ -1185,7 +1227,8 @@ public final class WindowsPoc {
         private final PrismTheme theme;
         private Path selected;
         private WindowsArtwork artwork;
-        boolean home = true;
+        boolean home = true, cinema = false;
+        private final long began = System.nanoTime();
         Atmosphere(PrismTheme theme) { this.theme = theme; }
         void setArtwork(Path path, WindowsArtwork cache) { selected = path; artwork = cache; repaint(); }
         @Override protected void paintComponent(java.awt.Graphics graphics) {
@@ -1193,6 +1236,7 @@ public final class WindowsPoc {
             try {
                 int w = getWidth(), h = getHeight();
                 if (w <= 0 || h <= 0) return;
+                if (!home || selected == null) { WindowsScene.silk(g,w,h,(System.nanoTime()-began)/1e9,cinema); return; }
                 g.setPaint(new java.awt.GradientPaint(0, 0, color(theme.background), w, h, new Color(0x172536)));
                 g.fillRect(0, 0, w, h);
                 g.setPaint(new java.awt.RadialGradientPaint(w * .74f, h * .28f, Math.max(w, h) * .65f,
@@ -1255,7 +1299,7 @@ public final class WindowsPoc {
                     g.setStroke(new java.awt.BasicStroke(2));
                     g.drawRoundRect(2, 2, w - 5, h - 5, 16, 16);
                 }
-                if (navigation && active) {
+                if (active) {
                     g.setColor(color(theme.accent));
                     int line = com.postlain.experience.ExperienceLayout.navUnderline(.75);
                     int thickness = com.postlain.experience.ExperienceLayout.navUnderlineHeight(.85);
