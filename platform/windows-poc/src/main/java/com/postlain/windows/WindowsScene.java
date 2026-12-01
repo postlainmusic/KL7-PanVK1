@@ -60,7 +60,7 @@ final class WindowsScene {
                     }
                     g.setComposite(AlphaComposite.SrcOver);g.setColor(new Color(0xa9d3f4));
                     int r=(int)(17*u);g.setStroke(new BasicStroke(Math.max(2f,(float)(2.4*u)),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
-                    for(int i=0;i<12;i++){ int a=(int)(-t*240)+i*30; g.setColor(new Color(169,211,244,35+i*18)); g.drawArc(w/2-r,(int)(h*.70)-r,r*2,r*2,a,16); }
+                    for(int i=0;i<12;i++){ int angle=(int)(-t*240)+i*30; g.setColor(new Color(169,211,244,35+i*18)); g.drawArc(w/2-r,(int)(h*.70)-r,r*2,r*2,angle,16); }
                 }finally{g.dispose();}
             }
         };
