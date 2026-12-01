@@ -12,7 +12,7 @@ BASE = ROOT / "kl7-gpu-system-app"
 CORE = BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/corepro"
 SHARED = ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro"
 JAVA = [SHARED / name for name in (
-    "CoreProEventBus.java", "CoreProSupervisor.java", "CoreProCapabilities.java",
+    "CoreProEventBus.java", "CoreProSupervisor.java",
     "CoreProResourcePolicy.java", "CoreProSessionState.java", "CoreProUpdatePolicy.java",
     "CoreProFrameTimeline.java", "CoreProMediaSession.java",
     "CoreProContentIndex.java", "CoreProInputContract.java",
@@ -20,6 +20,7 @@ JAVA = [SHARED / name for name in (
     "CoreProPresencePolicy.java", "CoreProDeviceHandoff.java",
     "CoreProRealtimeState.java"
 )]
+JAVA.append(CORE / "CoreProCapabilities.java")
 TEST = ROOT / "ci/corepro/CoreProContractTest.java"
 for required in JAVA + [TEST, CORE / "AndroidCapabilityProbe.java",
                         CORE / "AndroidCoreProBridge.java",

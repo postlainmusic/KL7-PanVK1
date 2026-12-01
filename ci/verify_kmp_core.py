@@ -85,4 +85,7 @@ assert "projectModuleCapabilities" in runtime and "projectModuleCapabilities" in
 assert "android.home_role" not in runtime and "android.home_role" in adapter
 for name in ("PortableMigrationTest.kt", "PortableCatalogStoreTest.kt","PortableDomainValidationTest.kt"):
     assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation" / name).is_file(), name
+# Android capability identifiers are Android host details, not portable core declarations.
+assert not (ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java").exists()
+assert (ROOT / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java").is_file()
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")
