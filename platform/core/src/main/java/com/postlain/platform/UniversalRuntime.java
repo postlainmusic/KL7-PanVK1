@@ -17,29 +17,31 @@ public final class UniversalRuntime {
  public ModuleRegistry modules(){return modules;}
  public synchronized State state(){return State.valueOf(lifecycle.state());}
  public synchronized void refreshCapabilities(){
-  if(lifecycle.stopped())return;
+  com.postlain.foundation.PortableRuntimeOperations.Plan plan =
+      com.postlain.foundation.PortableRuntimeOperations.refresh(lifecycle.state());
+  if(!plan.getRefreshCapabilities())return;
   try{capabilities.replace(host.inspectCapabilities());}
   catch(RuntimeException failed){capabilities.replace(Collections.emptyMap());}
   events.publish(RuntimeEvents.Type.CAPABILITIES_CHANGED,identity().platformKey());
  }
  public synchronized void start(){
-  if(!lifecycle.canStart())return;
+  if(!com.postlain.foundation.PortableRuntimeOperations.start(lifecycle.state()).getStartModules())return;
   modules.start();lifecycle.start();refreshCapabilities();
   events.publish(RuntimeEvents.Type.STARTED,"");
  }
  public synchronized void foreground(){
-  if(lifecycle.canStart())start();
-  if(!lifecycle.canForeground())return;
+  if(com.postlain.foundation.PortableRuntimeOperations.start(lifecycle.state()).getStartModules())start();
+  if(!com.postlain.foundation.PortableRuntimeOperations.foreground(lifecycle.state()).getForegroundModules())return;
   refreshCapabilities();modules.foreground();lifecycle.foreground();
   events.publish(RuntimeEvents.Type.FOREGROUND,"");
  }
  public synchronized void background(){
-  if(!lifecycle.canBackground())return;
+  if(!com.postlain.foundation.PortableRuntimeOperations.background(lifecycle.state()).getBackgroundModules())return;
   modules.background();lifecycle.background();
   events.publish(RuntimeEvents.Type.BACKGROUND,"");
  }
  public synchronized void stop(){
-  if(lifecycle.stopped())return;
+  if(!com.postlain.foundation.PortableRuntimeOperations.stop(lifecycle.state()).getStopModules())return;
   modules.stop();capabilities.invalidate();lifecycle.stop();
   events.publish(RuntimeEvents.Type.STOPPED,"");
  }
