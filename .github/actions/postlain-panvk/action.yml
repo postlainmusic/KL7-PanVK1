@@ -18,13 +18,6 @@ runs:
         path: dist/kl7-panvk-android-arm64
         key: kl7-panvk-driver-v4-staticdrm-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
 
-    - name: Install shader compiler
-      if: ${{ inputs.target == 'ANDROID' }}
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y glslang-tools spirv-tools
-
     - name: Install host build dependencies
       if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
       shell: bash
@@ -55,6 +48,18 @@ runs:
           zlib1g-dev \
           libwayland-dev
 
+    - name: Ensure shader compiler and verifier
+      if: ${{ inputs.target == 'ANDROID' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v glslangValidator >/dev/null && command -v spirv-val >/dev/null; then
+          echo "Shader tools already installed"
+        else
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools spirv-tools
+        fi
+
     - name: Set up Python build tools
       if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
       uses: actions/setup-python@v5
@@ -65,7 +70,6 @@ runs:
       if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        python -m pip install --upgrade pip
         python -m pip install 'meson>=1.4,<2' ninja mako pyyaml packaging
 
     - name: Restore Android compiler cache
@@ -99,17 +103,26 @@ runs:
         echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
         yes | "$SDKMANAGER" --licenses >/dev/null || true
 
-    - name: Install Android SDK for APK packaging
-      if: ${{ inputs.target == 'ANDROID' }}
+    - name: Ensure SDK and NDK packages
       shell: bash
       run: |
-        sdkmanager --install "platforms;android-34" "platforms;android-35" "build-tools;35.0.0"
-
-    - name: Install Android NDK for PanVK build
-      if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
-      shell: bash
-      run: |
-        sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
+        set -euo pipefail
+        SDK="$ANDROID_SDK_ROOT"
+        packages=()
+        if [[ "${{ inputs.target }}" == "ANDROID" ]]; then
+          [[ -d "$SDK/platforms/android-34" ]] || packages+=("platforms;android-34")
+          [[ -d "$SDK/platforms/android-35" ]] || packages+=("platforms;android-35")
+          [[ -x "$SDK/build-tools/35.0.0/apksigner" ]] || packages+=("build-tools;35.0.0")
+        fi
+        if [[ "${{ steps.panvk-driver-cache.outputs.cache-hit }}" != "true" ]]; then
+          [[ -x "$SDK/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]] || packages+=("ndk;27.2.12479018")
+          [[ -d "$SDK/cmake/3.22.1" ]] || packages+=("cmake;3.22.1")
+        fi
+        if ((${#packages[@]})); then
+          sdkmanager --install "${packages[@]}"
+        else
+          echo "SDK/NDK packages already present; no download"
+        fi
 
     - name: Restore host Meson build directory
       if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
@@ -155,8 +168,19 @@ runs:
         echo "$RUNNER_TEMP/mesa-host/bin" >> "$GITHUB_PATH"
         find "$RUNNER_TEMP/mesa-host" -maxdepth 4 -type f -print
 
-    - name: Compile KL7 GPU SYSTEM Vulkan shaders
+    - name: Restore precompiled Vulkan shaders
       if: ${{ inputs.target == 'ANDROID' }}
+      id: shader-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
+          kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
+          kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+        key: postlain-spirv-v1-vulkan11-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/*.comp', 'kl7-gpu-system-app/shaders/*.vert', 'kl7-gpu-system-app/shaders/*.frag') }}
+
+    - name: Compile KL7 GPU SYSTEM Vulkan shaders
+      if: ${{ inputs.target == 'ANDROID' && steps.shader-cache.outputs.cache-hit != 'true' }}
       shell: bash
       run: |
         mkdir -p kl7-gpu-system-app/app/src/main/assets
@@ -171,6 +195,16 @@ runs:
           kl7-gpu-system-app/shaders/kl7_scene.frag
         spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
         spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+
+    - name: Save precompiled Vulkan shaders
+      if: ${{ inputs.target == 'ANDROID' && steps.shader-cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
+          kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
+          kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+        key: postlain-spirv-v1-vulkan11-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/*.comp', 'kl7-gpu-system-app/shaders/*.vert', 'kl7-gpu-system-app/shaders/*.frag') }}
 
     - name: Create Android ARM64 Meson cross file
       if: steps.panvk-driver-cache.outputs.cache-hit != 'true'
