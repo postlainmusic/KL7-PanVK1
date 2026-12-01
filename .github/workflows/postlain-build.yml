@@ -471,7 +471,7 @@ jobs:
           python3 ../ci/forge/measure.py --stage android_compile -- \
             gradle --no-daemon --build-cache --parallel --configuration-cache --profile \
             -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
-            assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
+            :app:assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
             2>&1 | tee "$RUNNER_TEMP/postlain-gradle-output.log"
           python3 ../ci/forge/sbom.py \
             --input "$RUNNER_TEMP/postlain-gradle-output.log" \
