@@ -20,10 +20,13 @@ for source in sources:
         "android.content.", "android.os.", "System.loadLibrary(",
     ):
         assert forbidden not in code, (str(source), forbidden)
+KMP_JAR=ROOT/"platform/kmp-core/build/libs/kmp-core-jvm.jar"
+assert KMP_JAR.is_file(),"Compile :platform-kmp-core:jvmJar before Java tests"
+KMP_CP=str(KMP_JAR)
 with tempfile.TemporaryDirectory(prefix="postlain-foundation-") as out:
-    subprocess.run(["javac", "--release", "17", "-encoding", "UTF-8", "-d", out,
+    subprocess.run(["javac", "--release", "17", "-encoding", "UTF-8", "-cp", KMP_CP, "-d", out,
                     *map(str, sources), str(TEST), str(PAYLOAD_TEST)], check=True, cwd=ROOT)
-    subprocess.run(["java", "-cp", out, "com.postlain.platform.FoundationContractTest"],
+    subprocess.run(["java", "-cp", out+":"+KMP_CP, "com.postlain.platform.FoundationContractTest"],
                    check=True, cwd=ROOT)
     subprocess.run(["java", "-cp", out, "com.postlain.platform.VerifiedPayloadContractTest"],
                    check=True, cwd=ROOT)

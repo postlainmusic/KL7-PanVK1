@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed source quality suite that does not require Android SDK or APK packaging."""
+"""Fail-closed quality suite with compiled Kotlin core and Java ABI regression tests."""
 from pathlib import Path
 import subprocess
 import sys

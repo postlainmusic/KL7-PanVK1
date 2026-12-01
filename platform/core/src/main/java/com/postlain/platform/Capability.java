@@ -9,11 +9,11 @@ public final class Capability {
   private final Source source;
   private final String reason;
   public Capability(String id, Status status, Source source, String reason) {
-    if(id==null||!id.matches("[a-z][a-z0-9._-]{1,95}"))throw new IllegalArgumentException("id");
+    if(!com.postlain.foundation.PortableFoundation.validId(id,2,96))throw new IllegalArgumentException("id");
     this.id=id;this.status=Objects.requireNonNull(status);this.source=Objects.requireNonNull(source);
-    if(reason==null||reason.trim().isEmpty()||reason.length()>512)throw new IllegalArgumentException("evidence");
+    if(!com.postlain.foundation.PortableFoundation.validCapability(id,status.name(),source.name(),reason))throw new IllegalArgumentException("evidence");
     this.reason=reason;
-    if(status==Status.AVAILABLE&&source==Source.POLICY)throw new IllegalArgumentException("Policy is not runtime evidence");
+    // PortableFoundation enforces the AVAILABLE/POLICY safety invariant.
   }
   public static Capability unknown(String id){return new Capability(id,Status.UNKNOWN,Source.POLICY,"Not probed by this host");}
   public String id(){return id;}

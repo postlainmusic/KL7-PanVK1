@@ -50,10 +50,13 @@ javac = shutil.which("javac")
 java = shutil.which("java")
 if not javac or not java:
     raise SystemExit("A Java JDK is mandatory for Core PRO+ contract tests")
+KMP_JAR=ROOT/"platform/kmp-core/build/libs/kmp-core-jvm.jar"
+assert KMP_JAR.is_file(),"Compile :platform-kmp-core:jvmJar before Java tests"
+KMP_CP=str(KMP_JAR)
 with tempfile.TemporaryDirectory(prefix="postlain-corepro-") as temp:
-    subprocess.run([javac, "-encoding", "UTF-8", "-d", temp,
+    subprocess.run([javac, "-encoding", "UTF-8", "-cp", KMP_CP, "-d", temp,
                     *map(str, JAVA), str(TEST)], check=True, cwd=ROOT)
-    subprocess.run([java, "-cp", temp, "CoreProContractTest"], check=True, cwd=ROOT)
+    subprocess.run([java, "-cp", temp+":"+KMP_CP, "CoreProContractTest"], check=True, cwd=ROOT)
 
 # Existing compromised *development* signing material is deliberately retained
 # for OTA compatibility until the separate production migration is validated.

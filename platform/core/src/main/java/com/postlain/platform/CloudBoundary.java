@@ -16,8 +16,8 @@ public final class CloudBoundary {
         !hosts.contains(hostname.toLowerCase(Locale.ROOT)))throw new SecurityException("Untrusted origin");
     return uri;
   }
-  public static boolean requiresPlatformInstaller(Payload payload){return Objects.requireNonNull(payload)!=Payload.SIGNED_DATA;}
+  public static boolean requiresPlatformInstaller(Payload payload){return com.postlain.foundation.PortableCloudPolicy.requiresInstaller(Objects.requireNonNull(payload)==Payload.SIGNED_DATA);}
   public static void requireSignedData(Payload payload,boolean cryptoVerified){
-    if(payload!=Payload.SIGNED_DATA||!cryptoVerified)throw new SecurityException("Not verified declarative data");
+    com.postlain.foundation.PortableCloudPolicy.requireSignedData(payload==Payload.SIGNED_DATA,cryptoVerified);
   }
 }

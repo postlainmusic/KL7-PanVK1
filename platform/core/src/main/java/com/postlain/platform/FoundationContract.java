@@ -40,9 +40,8 @@ public final class FoundationContract {
   /** A consumer can only use features actually advertised by the provider. */
   public boolean supports(FoundationContract required) {
     Objects.requireNonNull(required);
-    return major == required.major
-        && minor >= required.minor
-        && features.containsAll(required.features);
+    return com.postlain.foundation.PortableFoundation.supportsContract(
+        major,minor,features,required.major,required.minor,required.features);
   }
 
   public void require(FoundationContract required) {

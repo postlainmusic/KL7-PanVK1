@@ -24,10 +24,13 @@ for source in SOURCES:
     for blocked in ("import android.","import androidx.","import com.android.","import com.google.android.","android.content.","android.app.","android.os."):
         assert blocked not in content, (source,blocked)
     assert "System.loadLibrary" not in content
+KMP_JAR=ROOT/"platform/kmp-core/build/libs/kmp-core-jvm.jar"
+assert KMP_JAR.is_file(),"Compile :platform-kmp-core:jvmJar before Java tests"
+KMP_CP=str(KMP_JAR)
 with tempfile.TemporaryDirectory(prefix="postlain-universal-") as tmp:
-    subprocess.run(["javac","--release","17","-encoding","UTF-8","-d",tmp,
+    subprocess.run(["javac","--release","17","-encoding","UTF-8","-cp",KMP_CP,"-d",tmp,
                     *map(str,SOURCES),*map(str,EXPERIENCE_SOURCES),str(TEST),str(EXPERIENCE_TEST),str(STABILITY_TEST)],cwd=ROOT,check=True)
-    subprocess.run(["java","-cp",tmp,"com.postlain.platform.PlatformContractTest"],cwd=ROOT,check=True)
+    subprocess.run(["java","-cp",tmp+":"+KMP_CP,"com.postlain.platform.PlatformContractTest"],cwd=ROOT,check=True)
     subprocess.run(["java","-cp",tmp,"com.postlain.platform.ExperienceBridgeContractTest"],cwd=ROOT,check=True)
     subprocess.run(["java","-cp",tmp,"com.postlain.platform.StabilityContractTest"],cwd=ROOT,check=True)
 # Compile Android mapping with a minimal test-only Context stub. The real APK

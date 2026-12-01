@@ -39,8 +39,7 @@ public final class VerifiedPayload {
     }
 
     public static boolean matches(File file, String expected, long maximumBytes) throws IOException {
-        if (expected == null || !expected.matches("[a-f0-9]{64}"))
-            throw new IllegalArgumentException("Invalid payload digest");
+        com.postlain.foundation.PortableFoundation.requireDigestHex(expected);
         byte[] actual = sha256(file, maximumBytes).getBytes(StandardCharsets.US_ASCII);
         return MessageDigest.isEqual(actual, expected.getBytes(StandardCharsets.US_ASCII));
     }

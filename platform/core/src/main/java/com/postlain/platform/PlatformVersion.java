@@ -5,6 +5,6 @@ public final class PlatformVersion {
   public static final int CONTRACT_SCHEMA=1;
   public static final String GENERATION="GEN01";
   public static void requireCompatible(int schema){
-    if(schema!=CONTRACT_SCHEMA)throw new IllegalArgumentException("Unsupported platform schema");
+    com.postlain.foundation.PortableFoundation.requirePlatformSchema(schema);
   }
 }

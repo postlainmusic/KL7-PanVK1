@@ -2,16 +2,14 @@ package com.postlain.kl7gpusystem.corepro;
 /** Privacy-first presence; default OFF, no autonomous broadcasting. */
 public final class CoreProPresencePolicy {
  public enum Visibility { OFF,FRIENDS,PUBLIC }
- private Visibility visibility=Visibility.OFF;
- private boolean consent;
+ private final com.postlain.foundation.PortablePresenceState state=new com.postlain.foundation.PortablePresenceState();
  public synchronized boolean configure(Visibility next,boolean explicitConsent,boolean signedIn){
   if(next==null)throw new IllegalArgumentException("visibility");
-  if(next!=Visibility.OFF&&(!explicitConsent||!signedIn))return false;
-  visibility=next;consent=next!=Visibility.OFF&&explicitConsent;return true;
+  return state.configure(next.name(),explicitConsent,signedIn);
  }
- public synchronized Visibility visibility(){return visibility;}
+ public synchronized Visibility visibility(){return Visibility.valueOf(state.visibility());}
  public synchronized boolean publishAllowed(boolean signedIn){
-  return signedIn&&consent&&visibility!=Visibility.OFF;
+  return state.publishAllowed(signedIn);
  }
- public synchronized void revoke(){visibility=Visibility.OFF;consent=false;}
+ public synchronized void revoke(){state.revoke();}
 }

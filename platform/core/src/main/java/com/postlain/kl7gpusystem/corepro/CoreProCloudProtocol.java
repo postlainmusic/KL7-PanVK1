@@ -5,9 +5,6 @@ public final class CoreProCloudProtocol {
  public enum Negotiation { COMPATIBLE,CLIENT_UPGRADE_REQUIRED,SERVER_UPGRADE_REQUIRED,INVALID }
  private CoreProCloudProtocol(){}
  public static Negotiation negotiate(int remoteMin,int remoteMax){
-  if(remoteMin<1||remoteMax<remoteMin)return Negotiation.INVALID;
-  if(remoteMin>MAX_VERSION)return Negotiation.CLIENT_UPGRADE_REQUIRED;
-  if(remoteMax<MIN_VERSION)return Negotiation.SERVER_UPGRADE_REQUIRED;
-  return Negotiation.COMPATIBLE;
+  return Negotiation.valueOf(com.postlain.foundation.PortableCloudPolicy.negotiate(remoteMin,remoteMax).name());
  }
 }

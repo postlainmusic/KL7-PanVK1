@@ -11,10 +11,8 @@ public final class StateEnvelope {
   private final int version;
   private final byte[] bytes;
   public StateEnvelope(String namespace,int version,byte[] bytes){
-    if(namespace==null||!namespace.matches("[a-z][a-z0-9._-]{0,63}"))throw new IllegalArgumentException("Namespace");
-    if(version<1)throw new IllegalArgumentException("Version");
     Objects.requireNonNull(bytes);
-    if(bytes.length>MAX_BYTES)throw new IllegalArgumentException("Size");
+    com.postlain.foundation.PortableFoundation.requireStateBounds(namespace,version,bytes.length);
     this.namespace=namespace;this.version=version;this.bytes=bytes.clone();
   }
   public String namespace(){return namespace;}
