@@ -78,7 +78,7 @@ assert 'TECNO_KL7' in profiles.read_text()
 assert 'PANVK_UNQUALIFIED_NO_DEVICE_EVIDENCE' in qualification.read_text()
 assert 'EXTRA_SESSION_ID' in protocol
 assert 'EXTRA_PROFILE_MODE' in protocol and 'EXTRA_RENDER_SCALE' in protocol
-assert 'RuntimeSettingsStore.current(host,type)' in bridge
+assert 'RuntimeSettingsStore.current(host,type,folder)' in bridge
 assert 'RuntimeDriverQualification.select(' in bridge
 assert 'postlain-runtime-catalog-v1' in Path("services/runtime-catalog-worker/src/index.mjs").read_text()
 with tempfile.TemporaryDirectory(prefix="postlain-bigupdate-runtime-") as temp:
@@ -94,9 +94,9 @@ cloud=(prefix/"RuntimeCloudCatalog.java").read_text()
 catalog=(prefix/"RuntimeGameCatalog.java").read_text()
 bridge=(prefix/"GameRuntimeBridge.java").read_text()
 assert "postlain_runtime_hints_v1" in settings
-assert 'RuntimeSettingsStore.current(host,type)' in bridge
-assert 'RuntimeSettingsStore.nextMode(host,game.type)' in catalog
-assert 'RuntimeSettingsStore.nextScale(host,game.type)' in catalog
+assert 'RuntimeSettingsStore.current(host,type,folder)' in bridge
+assert 'RuntimeSettingsStore.nextMode(host,game.type,game.folder)' in catalog
+assert 'RuntimeSettingsStore.nextScale(host,game.type,game.folder)' in catalog
 assert 'RuntimeCloudCatalog.check(host,cloudStatus::setText)' in catalog
 assert 'postlain-runtime-catalog.postlain-music.workers.dev' in cloud
 assert '"gameplayVerified"' in cloud and '"executableUpdatesAllowed"' in cloud
@@ -157,3 +157,17 @@ assert 'games.getPath()+File.separator' in internalFolder
 assert "RuntimeHostFolderAccess.allowed(folder)" in hostClient
 assert "RuntimeHostFolderAccess.allowed(uri)" in hostService
 assert 'RuntimeEngineProtocol.shareableScheme' in bridge
+
+# BIG UPDATE: per-folder, path-private and backward-compatible GTA profile identities.
+identity=(prefix/"RuntimeSettingsIdentity.java").read_text()
+settings=(prefix/"RuntimeSettingsStore.java").read_text()
+assert "MessageDigest.getInstance(\"SHA-256\")" in identity
+assert 'RuntimeSettingsIdentity.key(type,folder.toString())' in settings
+assert 'RuntimeSettingsIdentity.legacyPrefix(type)' in settings
+assert 'RuntimeSettingsStore.current(host,game.type,game.folder)' in catalog
+assert 'RuntimeSettingsStore.current(host,type,folder)' in bridge
+with tempfile.TemporaryDirectory(prefix="postlain-game-preference-") as temp:
+    subprocess.run(["javac","-d",temp,str(prefix/"RuntimeSettingsIdentity.java"),
+                    "ci/RuntimeSettingsIdentityTest.java"],check=True)
+    subprocess.run(["java","-cp",temp,
+                    "com.postlain.kl7gpusystem.RuntimeSettingsIdentityTest"],check=True)

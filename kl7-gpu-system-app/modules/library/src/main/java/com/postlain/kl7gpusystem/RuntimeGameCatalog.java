@@ -286,7 +286,7 @@ final class RuntimeGameCatalog {
         gp.topMargin=host.uy(12);
         body.addView(gpu,gp);
 
-        GtaRuntimeProfile proposed=RuntimeSettingsStore.current(host,game.type);
+        GtaRuntimeProfile proposed=RuntimeSettingsStore.current(host,game.type,game.folder);
         TextView profileHint=host.cinematicText(
             "POSTLAIN launch profile (advisory): "+proposed.summary()+
             "\\nEngine support and applied settings: NOT VERIFIED.",17,false);
@@ -309,11 +309,11 @@ final class RuntimeGameCatalog {
         addAction(host,body,scaleButton);
         addAction(host,body,fpsButton);
         Runnable refreshProfile=()->{
-            GtaRuntimeProfile value=RuntimeSettingsStore.current(host,game.type);
-            boolean custom=RuntimeSettingsStore.mode(host,game.type)==GtaRuntimeProfile.Mode.CUSTOM;
+            GtaRuntimeProfile value=RuntimeSettingsStore.current(host,game.type,game.folder);
+            boolean custom=RuntimeSettingsStore.mode(host,game.type,game.folder)==GtaRuntimeProfile.Mode.CUSTOM;
             profileHint.setText("POSTLAIN launch profile (advisory): "+value.summary()+
                 "\\nEngine support and applied settings: NOT VERIFIED.");
-            modeButton.setText("PROFILE: "+RuntimeSettingsStore.mode(host,game.type)+" · CHANGE");
+            modeButton.setText("PROFILE: "+RuntimeSettingsStore.mode(host,game.type,game.folder)+" · CHANGE");
             resolutionButton.setText("CUSTOM RESOLUTION: "+value.width+" x "+value.height);
             scaleButton.setText("CUSTOM RENDER SCALE: "+value.renderScalePercent+"%");
             fpsButton.setText("CUSTOM FPS TARGET: "+value.targetFps);
@@ -322,10 +322,10 @@ final class RuntimeGameCatalog {
                 item.setAlpha(custom?1f:.42f);
             }
         };
-        modeButton.setOnClickListener(v->{RuntimeSettingsStore.nextMode(host,game.type);refreshProfile.run();});
-        resolutionButton.setOnClickListener(v->{RuntimeSettingsStore.nextResolution(host,game.type);refreshProfile.run();});
-        scaleButton.setOnClickListener(v->{RuntimeSettingsStore.nextScale(host,game.type);refreshProfile.run();});
-        fpsButton.setOnClickListener(v->{RuntimeSettingsStore.nextFps(host,game.type);refreshProfile.run();});
+        modeButton.setOnClickListener(v->{RuntimeSettingsStore.nextMode(host,game.type,game.folder);refreshProfile.run();});
+        resolutionButton.setOnClickListener(v->{RuntimeSettingsStore.nextResolution(host,game.type,game.folder);refreshProfile.run();});
+        scaleButton.setOnClickListener(v->{RuntimeSettingsStore.nextScale(host,game.type,game.folder);refreshProfile.run();});
+        fpsButton.setOnClickListener(v->{RuntimeSettingsStore.nextFps(host,game.type,game.folder);refreshProfile.run();});
         refreshProfile.run();
 
 

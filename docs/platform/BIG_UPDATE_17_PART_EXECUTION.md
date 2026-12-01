@@ -95,3 +95,7 @@ A non-exported Android service now runs in the app's `:postlain_runtime` process
 ## In-app file-backed game detection
 
 The non-exported runtime process supports files located inside the user-approved `/storage/emulated/0/POSTLAIN_LAUNCHER/Games` tree, only when Android All Files Access is active and canonical-path containment has been verified. SAF content URIs remain valid. **External** engine handoff still requires SAF content URI grants; no arbitrary `file://` data is exported to another package.
+
+## Per-game settings identity
+
+GTA V launch hints are now keyed separately by a SHA-256-derived identifier for each selected game folder and data type. A one-time migration retains the previous single-per-format settings without exposing raw SAF document locations in preferences or diagnostics. Different GTA installations can now keep independent resolution, scale, FPS and performance mode preferences.

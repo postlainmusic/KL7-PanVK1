@@ -102,7 +102,7 @@ final class GameRuntimeBridge {
             request.putExtra(RuntimeEngineProtocol.EXTRA_VERSION,RuntimeEngineProtocol.VERSION);
             request.putExtra(RuntimeEngineProtocol.EXTRA_TYPE,type);
             request.putExtra(RuntimeEngineProtocol.EXTRA_TITLE,title);
-            GtaRuntimeProfile profile=RuntimeSettingsStore.current(host,type);
+            GtaRuntimeProfile profile=RuntimeSettingsStore.current(host,type,folder);
             String session=RuntimeSessionJournal.create(host,type,engine.packageName);
             RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.PREFLIGHT);
             RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.PREPARED);
