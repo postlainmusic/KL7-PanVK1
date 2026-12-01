@@ -48,6 +48,19 @@ class ForgePlannerTest(unittest.TestCase):
         p = choice(per_module=per)
         self.assertEqual(p["changed_modules"], ["lingua-en", "theme-postlain"])
 
+    def test_experience_data_skips_apk(self):
+        path = "ci/modular/experience_postlain.json"
+        p = choice([path], [path])
+        self.assertFalse(p["apk"])
+        self.assertTrue(p["experience"])
+        self.assertEqual(p["changed_modules"], ["experience-postlain"])
+
+    def test_experience_native_code_requires_apk(self):
+        path = "kl7-gpu-system-app/modules/core/src/main/java/ExperienceConfig.java"
+        p = choice([path], [path])
+        self.assertTrue(p["apk"])
+        self.assertFalse(p["experience"])
+
     def test_driver_changes_are_not_apk_changes(self):
         p = choice(["src/panfrost/vulkan/demo.c"], ["src/panfrost/vulkan/demo.c"])
         self.assertTrue(p["driver"])
