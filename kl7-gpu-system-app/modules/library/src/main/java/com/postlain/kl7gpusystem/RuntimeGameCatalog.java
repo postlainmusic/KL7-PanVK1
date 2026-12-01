@@ -290,6 +290,16 @@ final class RuntimeGameCatalog {
         gp.topMargin=host.uy(12);
         body.addView(gpu,gp);
 
+        GtaRuntimeProfile proposed=GtaRuntimeProfile.forDevice(
+            android.os.Build.MANUFACTURER,android.os.Build.MODEL,GtaRuntimeProfile.Mode.ADAPTIVE);
+        TextView profileHint=host.cinematicText(
+            "POSTLAIN launch profile (advisory): "+proposed.summary()+
+            "\\nEngine support and applied settings: NOT VERIFIED.",17,false);
+        profileHint.setSingleLine(false);
+        LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);
+        pp.topMargin=host.uy(10);
+        body.addView(profileHint,pp);
+
         TextView hint=host.cinematicText(shareable
             ?"SAF folder access is available to compatible Runtime V1 engines."
             :"Storage folder is indexed, but direct engine handoff needs a "+

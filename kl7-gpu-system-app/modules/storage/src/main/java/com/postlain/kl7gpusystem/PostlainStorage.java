@@ -24,7 +24,7 @@ public final class PostlainStorage {
     private static final String TAG="PostlainStorage";
     private static final String[] CHILDREN={
         "Artwork","Games","Cinema","Music","Themes","Drivers","Cache",
-        "Config","Updates","Backups","Logs","Runtime","Profiles",
+        "Config","Updates","Backups","Logs","Runtime","Runtimes","Profiles",
         "Saves","Mods","Languages","Media","Screenshots"
     };
     private static final ExecutorService WORKER=Executors.newSingleThreadExecutor(r->{

@@ -102,11 +102,24 @@ final class GameRuntimeBridge {
             request.putExtra(RuntimeEngineProtocol.EXTRA_VERSION,RuntimeEngineProtocol.VERSION);
             request.putExtra(RuntimeEngineProtocol.EXTRA_TYPE,type);
             request.putExtra(RuntimeEngineProtocol.EXTRA_TITLE,title);
-            request.putExtra(RuntimeEngineProtocol.EXTRA_DRIVER,"STOCK_ANDROID_VULKAN");
+            GtaRuntimeProfile profile=GtaRuntimeProfile.forDevice(
+                android.os.Build.MANUFACTURER,android.os.Build.MODEL,GtaRuntimeProfile.Mode.ADAPTIVE);
+            String session=java.util.UUID.randomUUID().toString();
+            RuntimeDriverQualification.Driver driver=RuntimeDriverQualification.select(
+                null,null,null,System.currentTimeMillis());
+            request.putExtra(RuntimeEngineProtocol.EXTRA_DRIVER,driver.name());
+            request.putExtra(RuntimeEngineProtocol.EXTRA_SESSION_ID,session);
+            request.putExtra(RuntimeEngineProtocol.EXTRA_PROFILE_MODE,profile.mode.name());
+            request.putExtra(RuntimeEngineProtocol.EXTRA_PROFILE_REVISION,GtaRuntimeProfile.REVISION);
+            request.putExtra(RuntimeEngineProtocol.EXTRA_RENDER_WIDTH,profile.width);
+            request.putExtra(RuntimeEngineProtocol.EXTRA_RENDER_HEIGHT,profile.height);
+            request.putExtra(RuntimeEngineProtocol.EXTRA_RENDER_SCALE,profile.renderScalePercent);
+            request.putExtra(RuntimeEngineProtocol.EXTRA_TARGET_FPS,profile.targetFps);
+            request.putExtra(RuntimeEngineProtocol.EXTRA_QUALITY,profile.quality);
             host.startActivity(request);
-            PostlainLogger.info("runtime","ENGINE_HANDOFF",type);
+            PostlainLogger.info("runtime","ENGINE_HANDOFF",type+" session="+session+" profile="+profile.mode+" driver="+driver);
             Log.i("POSTLAIN_RUNTIME","External engine handoff requested; game="+type+
-                " engine="+engine.packageName+" driver=STOCK_ANDROID_VULKAN");
+                " engine="+engine.packageName+" driver="+driver+" session="+session);
         }catch(RuntimeException failure){
             Log.e("POSTLAIN_RUNTIME","Engine launch failed",failure);
             PostlainLogger.error("runtime","ENGINE_LAUNCH",failure);

@@ -71,3 +71,20 @@ with tempfile.TemporaryDirectory(prefix="postlain-runtime-v1-") as temp:
                     "com.postlain.kl7gpusystem.RuntimeEngineProtocolTest"],check=True)
 
 print("POSTLAIN smart folder discovery and unified Library contract: PASS")
+
+# BIG UPDATE: fail-closed driver selection, KL7 performance hints and cloud catalog.
+profiles=prefix/"GtaRuntimeProfile.java"
+qualification=prefix/"RuntimeDriverQualification.java"
+assert 'TECNO_KL7' in profiles.read_text()
+assert 'PANVK_UNQUALIFIED_NO_DEVICE_EVIDENCE' in qualification.read_text()
+assert 'EXTRA_SESSION_ID' in protocol
+assert 'EXTRA_PROFILE_MODE' in protocol and 'EXTRA_RENDER_SCALE' in protocol
+assert 'GtaRuntimeProfile.forDevice(' in bridge
+assert 'RuntimeDriverQualification.select(' in bridge
+assert 'postlain-runtime-catalog-v1' in Path("services/runtime-catalog-worker/src/index.mjs").read_text()
+with tempfile.TemporaryDirectory(prefix="postlain-bigupdate-runtime-") as temp:
+    subprocess.run(["javac","-d",temp,str(profiles),str(qualification),
+                    "ci/BigUpdateRuntimeTest.java"],check=True)
+    subprocess.run(["java","-cp",temp,
+                    "com.postlain.kl7gpusystem.BigUpdateRuntimeTest"],check=True)
+subprocess.run(["node","ci/test_runtime_catalog_worker.mjs"],check=True)

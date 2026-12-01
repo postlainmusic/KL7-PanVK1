@@ -11,6 +11,14 @@ final class RuntimeEngineProtocol {
     static final String EXTRA_TYPE="com.postlain.runtime.extra.GAME_TYPE";
     static final String EXTRA_TITLE="com.postlain.runtime.extra.GAME_TITLE";
     static final String EXTRA_DRIVER="com.postlain.runtime.extra.PREFERRED_VULKAN_DRIVER";
+    static final String EXTRA_SESSION_ID="com.postlain.runtime.extra.SESSION_ID";
+    static final String EXTRA_PROFILE_MODE="com.postlain.runtime.extra.PROFILE_MODE";
+    static final String EXTRA_PROFILE_REVISION="com.postlain.runtime.extra.PROFILE_REVISION";
+    static final String EXTRA_RENDER_WIDTH="com.postlain.runtime.extra.RENDER_WIDTH";
+    static final String EXTRA_RENDER_HEIGHT="com.postlain.runtime.extra.RENDER_HEIGHT";
+    static final String EXTRA_RENDER_SCALE="com.postlain.runtime.extra.RENDER_SCALE";
+    static final String EXTRA_TARGET_FPS="com.postlain.runtime.extra.TARGET_FPS";
+    static final String EXTRA_QUALITY="com.postlain.runtime.extra.QUALITY";
     static final int VERSION=1;
 
     private RuntimeEngineProtocol(){}
