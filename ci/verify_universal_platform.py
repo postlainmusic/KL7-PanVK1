@@ -29,7 +29,9 @@ if not KMP_JAR.is_file():
     jars=sorted((ROOT/"platform/kmp-core/build/libs").glob("*.jar"))
     if len(jars)==1: KMP_JAR=jars[0]
 assert KMP_JAR.is_file(),"Compile :platform-kmp-core:jvmJar before Java tests"
-KMP_CP=str(KMP_JAR)
+KMP_RUNTIME=sorted((ROOT/"platform/kmp-core/build/portable-jvm-runtime").glob("*.jar"))
+assert any("kotlin-stdlib" in p.name for p in KMP_RUNTIME), "Missing Kotlin stdlib runtime"
+KMP_CP=":".join(map(str,[KMP_JAR,*KMP_RUNTIME]))
 with tempfile.TemporaryDirectory(prefix="postlain-universal-") as tmp:
     subprocess.run(["javac","--release","17","-encoding","UTF-8","-cp",KMP_CP,"-d",tmp,
                     *map(str,SOURCES),*map(str,EXPERIENCE_SOURCES),str(TEST),str(EXPERIENCE_TEST),str(STABILITY_TEST)],cwd=ROOT,check=True)
