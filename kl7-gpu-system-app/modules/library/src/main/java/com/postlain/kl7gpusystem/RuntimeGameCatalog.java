@@ -259,55 +259,90 @@ final class RuntimeGameCatalog {
 
 
     private static void details(ConsoleHost host,Game game){
-        boolean engine=RuntimeEngineBridge.available(host);
-        boolean gpu=RuntimeEngineBridge.vulkanAvailable(host);
-        boolean supported="GTA_V_NATIVE_DATA".equals(game.type);
+        List<GameRuntimeBridge.Engine> engines=
+            GameRuntimeBridge.find(host,game.type,game.folder);
+        boolean companion=GameRuntimeBridge.companionAvailable(host);
+        boolean shareable=RuntimeEngineProtocol.shareableScheme(game.folder.getScheme());
+        boolean nativeData="GTA_V_NATIVE_DATA".equals(game.type);
         LinearLayout body=new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(host.ux(6),host.uy(6),host.ux(6),host.uy(5));
-        String state;
-        if("GTA_V_INCOMPLETE".equals(game.type))state="Missing required game archives";
-        else if("GTA_V_WINDOWS_DATA".equals(game.type))state="Windows engine required; no native Android runner";
-        else if(!supported)state="No compatible native runtime adapter";
-        else if(!engine)state="Compatible native engine not installed";
-        else if(!gpu)state="Android Vulkan hardware not reported";
-        else state="Companion engine available; actual gameplay not verified";
-        TextView status=host.cinematicText(game.type+"  ·  "+game.status+"\n"+
-            "Runtime: "+(engine?"NGLauncher installed":"Not installed")+"\n"+
-            "GPU: "+RuntimeEngineBridge.vulkanDescription(host)+"\n"+
-            state,20,false);
-        status.setTextColor(0xffd8e6f5);
-        status.setPadding(host.ux(8),0,host.ux(8),host.uy(15));
-        body.addView(status,new LinearLayout.LayoutParams(-1,-2));
+        body.setPadding(host.ux(6),host.uy(8),host.ux(6),host.uy(5));
+
+        TextView state=host.cinematicText(game.status,23,true);
+        state.setTextColor(0xffdbeeff);
+        body.addView(state,new LinearLayout.LayoutParams(-1,-2));
+
+        String engineStatus=engines.isEmpty()
+            ?"POSTLAIN Runtime V1 engine: not detected"
+            :"POSTLAIN Runtime V1 engine: "+engines.size()+" available";
+        String companionStatus=nativeData
+            ?"NGLauncher companion: "+(companion?"installed":"not installed")
+            :"Native GTA V companion: not compatible with this file format";
+        TextView status=host.cinematicText(engineStatus+"\n"+companionStatus,20,false);
+        status.setTextColor(0xffc0d5ea);
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);
+        sp.topMargin=host.uy(12);
+        body.addView(status,sp);
+
+        TextView gpu=host.cinematicText(RuntimeGpuProbe.summary(host),18,false);
+        gpu.setSingleLine(false);
+        LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,-2);
+        gp.topMargin=host.uy(12);
+        body.addView(gpu,gp);
+
+        TextView hint=host.cinematicText(shareable
+            ?"SAF folder access is available to compatible Runtime V1 engines."
+            :"Storage folder is indexed, but direct engine handoff needs a "+
+             "SAF folder permission. Use IMPORT FOLDER to grant access.",18,false);
+        hint.setSingleLine(false);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);
+        hp.topMargin=host.uy(10);
+        body.addView(hint,hp);
+
         android.app.Dialog dialog=host.compactPanel(game.title,body);
-        TextView play=host.v3Action("OPEN NATIVE GAME ENGINE",true);
-        addAction(host,body,play);
-        play.setOnClickListener(v->{
-            if(!supported||!engine||!gpu){host.showInfo("GAME RUNTIME",state);return;}
-            dialog.dismiss();
-            RuntimeEngineBridge.launch(host);
-        });
-        TextView stock=host.v3Action("TEST STOCK VULKAN GPU",false);
-        addAction(host,body,stock);
-        stock.setOnClickListener(v->{dialog.dismiss();host.benchmark(false);});
-        TextView setup=host.v3Action("RUNTIME SETUP",false);
-        addAction(host,body,setup);
-        setup.setOnClickListener(v->host.showInfo("RUNTIME SETUP",
-            "The native companion must be installed separately and granted its "+
-            "own game-folder permissions. POSTLAIN cannot inject another app's "+
-            "native engine or replace its Vulkan driver on Android without root."));
+        for(GameRuntimeBridge.Engine engine:engines){
+            TextView button=host.v3Action(
+                "PLAY WITH "+engine.label.toUpperCase(Locale.ROOT),true);
+            addAction(host,body,button);
+            button.setOnClickListener(v->{
+                dialog.dismiss();
+                GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine);
+            });
+        }
+        if(nativeData){
+            TextView companionButton=host.v3Action(
+                companion?"OPEN NG LAUNCHER · ENGINE SETUP":"NG LAUNCHER NOT INSTALLED",
+                companion);
+            addAction(host,body,companionButton);
+            companionButton.setOnClickListener(v->{
+                if(!companion){
+                    host.showInfo("NATIVE GAME ENGINE",
+                        "A compatible Android engine must be installed separately. "+
+                        "The supplied APK is not automatically installed or embedded.");
+                    return;
+                }
+                dialog.dismiss();
+                GameRuntimeBridge.openCompanion(host);
+            });
+        }
+        TextView benchmark=host.v3Action("TEST STOCK VULKAN · 3D",false);
+        addAction(host,body,benchmark);
+        benchmark.setOnClickListener(v->{dialog.dismiss();host.benchmark(false);});
+
         TextView note=host.cinematicText(
-            "GPU test checks POSTLAIN's Vulkan surface, not GTA V FPS. "+
-            "Opening a companion is not proof that the game starts.",17,false);
-        note.setTextColor(0xffaabdd1);
-        note.setPadding(host.ux(8),host.uy(10),host.ux(8),host.uy(7));
+            "The Vulkan test renders in POSTLAIN only. Opening an external "+
+            "engine does not verify GTA gameplay or FPS. No private PanVK "+
+            "driver is injected into other Android applications.",17,false);
+        note.setTextColor(0xff9fb6ce);
+        note.setSingleLine(false);
+        note.setPadding(host.ux(6),host.uy(10),host.ux(6),host.uy(6));
         body.addView(note,new LinearLayout.LayoutParams(-1,-2));
         dialog.show();
     }
 
     private static void addAction(ConsoleHost host,LinearLayout body,TextView button){
-        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,host.uy(56));
-        layout.bottomMargin=host.uy(10);
-        body.addView(button,layout);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,host.uy(58));
+        params.topMargin=host.uy(12);
+        body.addView(button,params);
     }
 }

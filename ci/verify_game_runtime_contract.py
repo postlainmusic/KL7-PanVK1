@@ -22,17 +22,18 @@ assert 'new Thread(' in catalog and "runOnUiThread" in catalog
 assert "WINDOWS RUNTIME REQUIRED" in signature
 assert "ENGINE REQUIRED" in signature
 assert "DexClassLoader" not in catalog and "System.load(" not in catalog
-bridge=(prefix/"RuntimeEngineBridge.java").read_text()
+protocolBridge=(prefix/"GameRuntimeBridge.java").read_text()
 manifest=(base/"app/src/main/AndroidManifest.xml").read_text()
-assert 'com.thegwchr.fuzzy' in bridge and 'com.thegwchr.fuzzy' in manifest
-assert "getLaunchIntentForPackage(PACKAGE)" in bridge
-assert "host.startActivity(intent)" in bridge
+assert 'com.thegwchr.fuzzy' in protocolBridge and 'com.thegwchr.fuzzy' in manifest
+assert "getLaunchIntentForPackage(GTA_NATIVE_COMPANION)" in protocolBridge
+assert "host.startActivity(launch)" in protocolBridge
+assert "GameRuntimeBridge.openCompanion(host)" in catalog
+assert "GameRuntimeBridge.find(host,game.type,game.folder)" in catalog
+assert "GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine)" in catalog
 assert "host.benchmark(false)" in catalog
 assert "host.compactPanel(game.title,body)" in catalog
-assert "RuntimeEngineBridge.launch(host)" in catalog
-assert "System.load(" not in bridge and "DexClassLoader" not in bridge
-assert "FLAG_GRANT_READ_URI_PERMISSION" not in bridge
-assert "gameplay is not verified" in bridge
+assert "System.load(" not in protocolBridge and "DexClassLoader" not in protocolBridge
+assert "FLAG_GRANT_READ_URI_PERMISSION" in protocolBridge
 assert "RuntimeGameCatalog.choose(host)" in library
 assert "RuntimeGameCatalog.mount(host,grid,cellW,cardH,geometry.gap)" in library
 assert "RuntimeGameCatalog.mount(host,page)" not in library

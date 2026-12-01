@@ -112,4 +112,43 @@ final class GameRuntimeBridge {
                 ". No game files were modified.");
         }
     }
+
+    // This known companion does NOT implement Runtime V1. Opening its
+    // launcher is a separate, explicit user action, not a game-data handoff.
+    private static final String GTA_NATIVE_COMPANION="com.thegwchr.fuzzy";
+
+    static boolean companionAvailable(ConsoleHost host){
+        try{
+            android.content.pm.ApplicationInfo info=host.getPackageManager()
+                .getApplicationInfo(GTA_NATIVE_COMPANION,0);
+            return info.enabled&&host.getPackageManager()
+                .getLaunchIntentForPackage(GTA_NATIVE_COMPANION)!=null;
+        }catch(PackageManager.NameNotFoundException|SecurityException missing){
+            return false;
+        }
+    }
+
+    static void openCompanion(ConsoleHost host){
+        if(!companionAvailable(host)){
+            host.showInfo("GAME ENGINE","No compatible native companion is installed.");
+            return;
+        }
+        Intent launch=host.getPackageManager()
+            .getLaunchIntentForPackage(GTA_NATIVE_COMPANION);
+        if(launch==null){
+            host.showInfo("GAME ENGINE","The companion has no launcher activity.");
+            return;
+        }
+        try{
+            // No undocumented extras or arbitrary SAF URI leakage.
+            host.startActivity(launch);
+            Log.i("POSTLAIN_RUNTIME","Native companion launched; gameplay unverified");
+        }catch(RuntimeException failure){
+            Log.w("POSTLAIN_RUNTIME","Companion launch failed",failure);
+            host.showInfo("GAME ENGINE",
+                "Android could not open the companion: "+
+                failure.getClass().getSimpleName());
+        }
+    }
+
 }
