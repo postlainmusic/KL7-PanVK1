@@ -28,7 +28,7 @@ public final class FoundationContractTest {
     rejects(() -> new FoundationContract(1, -1, Set.of()));
     rejects(() -> new FoundationContract(1, 0, Set.of("../invalid")));
     rejects(() -> new FoundationContract(1, 0, null));
-    var denied = FoundationOperations.<String>Outcome.failure(
+    var denied = FoundationOperations.Outcome.<String>failure(
         FoundationOperations.ErrorCode.REQUIRES_CONSENT, "Permission not granted");
     check(!denied.successful());
     check(denied.error() == FoundationOperations.ErrorCode.REQUIRES_CONSENT);
