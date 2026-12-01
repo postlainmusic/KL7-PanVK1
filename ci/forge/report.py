@@ -53,6 +53,7 @@ def main():
         raw = metrics.read_text(encoding="utf-8").splitlines() if metrics.is_file() else []
     cache = {
         "android_build_outputs": os.getenv("FORGE_APK_CACHE", "unavailable"),
+        "android_module_aar_cache": os.getenv("FORGE_ANDROID_AAR_CACHE", "unavailable"),
         "shader_artifacts": os.getenv("FORGE_SHADER_CACHE", "unavailable"),
         "gradle_dependency_cache": "unavailable",
         "gradle_configuration_cache": "unavailable",
