@@ -75,3 +75,11 @@ The Game Hub now persists per-game GTA profiles and provides ADAPTIVE, PERFORMAN
 - Latest CI passed Android contract validation, APK build/signature/provenance and Cloudflare Continuum publishing checks; this does not prove gameplay.
 - Branch/workflow review: only `postlain-console-v4` branch and exactly three workflow files retained. No unrelated code or workflow changes.
 - Release blocker: exposed development signing identity remains unsafe for production (existing issue #6); do not call this a signed production release.
+
+## Implementation: bounded GTA data preflight and runtime session journal
+
+A data check button now verifies selected known GTA V archive entries by reading only four bytes from each selected document provider URI. No game assets are copied, modified, or redistributed. A readable header is NOT proof of a supported game version. Checks run off the UI thread, report missing and inaccessible assets, and log sanitized outcomes.
+
+External runtime handoffs now have a trace ID and a persisted fail-closed state machine. Handoff state is **DISPATCHED**, never automatically **RUNNING** without recipient acknowledgement. This prevents diagnostics from treating an external activity opening as proof of gameplay.
+
+Critical remains: POSTLAIN does not yet contain a legally distributable GTA V execution backend; the native driver and renderer remain unqualified for real GTA gameplay. Master Plan #19 stays open.

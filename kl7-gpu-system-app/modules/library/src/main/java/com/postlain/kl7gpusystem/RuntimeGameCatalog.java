@@ -342,6 +342,10 @@ final class RuntimeGameCatalog {
         hp.topMargin=host.uy(10);
         body.addView(hint,hp);
 
+        TextView sessionSummary=host.cinematicText(RuntimeSessionJournal.summary(host),16,false);
+        sessionSummary.setTextColor(0xff9fb6ce);
+        body.addView(sessionSummary,new LinearLayout.LayoutParams(-1,-2));
+
         android.app.Dialog dialog=host.compactPanel(game.title,body);
         for(GameRuntimeBridge.Engine engine:engines){
             TextView button=host.v3Action(
@@ -368,6 +372,19 @@ final class RuntimeGameCatalog {
                 GameRuntimeBridge.openCompanion(host);
             });
         }
+        TextView preflight=host.v3Action("VERIFY GTA V GAME DATA",true);
+        addAction(host,body,preflight);
+        preflight.setOnClickListener(v->{
+            dialog.dismiss();
+            new Thread(()->{
+                GameDataPreflight.Report report=GameDataPreflight.examine(host,game.folder,game.type);
+                host.runOnUiThread(()->{
+                    if(!host.isFinishing()&&!host.isDestroyed())
+                        host.showInfo("GTA V DATA PREFLIGHT",report.summary);
+                });
+            },"Postlain-GTAV-Preflight").start();
+        });
+
         TextView benchmark=host.v3Action("TEST STOCK VULKAN · 3D",false);
         addAction(host,body,benchmark);
         benchmark.setOnClickListener(v->{dialog.dismiss();host.benchmark(false);});

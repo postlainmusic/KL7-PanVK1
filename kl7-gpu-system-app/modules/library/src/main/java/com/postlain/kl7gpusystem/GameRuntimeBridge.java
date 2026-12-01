@@ -103,7 +103,9 @@ final class GameRuntimeBridge {
             request.putExtra(RuntimeEngineProtocol.EXTRA_TYPE,type);
             request.putExtra(RuntimeEngineProtocol.EXTRA_TITLE,title);
             GtaRuntimeProfile profile=RuntimeSettingsStore.current(host,type);
-            String session=java.util.UUID.randomUUID().toString();
+            String session=RuntimeSessionJournal.create(host,type,engine.packageName);
+            RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.PREFLIGHT);
+            RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.PREPARED);
             RuntimeDriverQualification.Driver driver=RuntimeDriverQualification.select(
                 null,null,null,System.currentTimeMillis());
             request.putExtra(RuntimeEngineProtocol.EXTRA_DRIVER,driver.name());
@@ -116,10 +118,13 @@ final class GameRuntimeBridge {
             request.putExtra(RuntimeEngineProtocol.EXTRA_TARGET_FPS,profile.targetFps);
             request.putExtra(RuntimeEngineProtocol.EXTRA_QUALITY,profile.quality);
             host.startActivity(request);
+            RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.DISPATCHED);
             PostlainLogger.info("runtime","ENGINE_HANDOFF",type+" session="+session+" profile="+profile.mode+" driver="+driver);
             Log.i("POSTLAIN_RUNTIME","External engine handoff requested; game="+type+
                 " engine="+engine.packageName+" driver="+driver+" session="+session);
         }catch(RuntimeException failure){
+            // Session IDs are scoped to the current handoff; do not label gameplay confirmed.
+            RuntimeSessionJournal.failCurrent(host);
             Log.e("POSTLAIN_RUNTIME","Engine launch failed",failure);
             PostlainLogger.error("runtime","ENGINE_LAUNCH",failure);
             host.showInfo("POSTLAIN GAME RUNTIME",

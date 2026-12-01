@@ -102,3 +102,22 @@ assert 'RuntimeCloudCatalog.check(host,cloudStatus::setText)' in catalog
 assert 'postlain-runtime-catalog.postlain-music.workers.dev' in cloud
 assert '"gameplayVerified"' in cloud and '"executableUpdatesAllowed"' in cloud
 assert "System.load(" not in cloud and "DexClassLoader" not in cloud
+
+# BIG UPDATE: bounded internal game data preflight and evidence-first session lifecycle.
+preflight=(prefix/"GameDataPreflight.java").read_text()
+journal=(prefix/"RuntimeSessionJournal.java").read_text()
+lifecycle=(prefix/"RuntimeSessionState.java").read_text()
+catalog=(prefix/"RuntimeGameCatalog.java").read_text()
+bridge=(prefix/"GameRuntimeBridge.java").read_text()
+assert 'openInputStream(f.getUri())' in preflight and 'new byte[4]' in preflight
+assert 'NOT VERIFIED' in preflight and 'NOT TESTED BY THIS CHECK' in preflight
+assert 'GameDataPreflight.examine(host,game.folder,game.type)' in catalog
+assert 'RuntimeSessionJournal.create(host,type,engine.packageName)' in bridge
+assert 'RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.DISPATCHED)' in bridge
+assert 'RuntimeSessionJournal.failCurrent(host)' in bridge
+assert 'RUNNING' in lifecycle and 'DISPATCHED' in lifecycle
+with tempfile.TemporaryDirectory(prefix="postlain-runtime-lifecycle-") as temp:
+    subprocess.run(["javac","-d",temp,str(prefix/"RuntimeSessionState.java"),
+                    "ci/RuntimeSessionStateTest.java"],check=True)
+    subprocess.run(["java","-cp",temp,
+                    "com.postlain.kl7gpusystem.RuntimeSessionStateTest"],check=True)
