@@ -72,6 +72,7 @@ jobs:
       analyzer: ${{ steps.plan.outputs.analyzer }}
       lingua: ${{ steps.plan.outputs.lingua }}
       theme: ${{ steps.plan.outputs.theme }}
+      experience: ${{ steps.plan.outputs.experience }}
       locales: ${{ steps.plan.outputs.locales }}
       apk_publish_ok: ${{ steps.plan.outputs.apk_publish_ok }}
       module_publish_ok: ${{ steps.plan.outputs.module_publish_ok }}
@@ -231,9 +232,35 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  experience:
+    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.experience == 'true'
+    needs: [detect, quality]
+    name: (ANDROID) Build independent Experience data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate Experience payload
+        run: python3 ci/modular/validate_experience.py
+      - name: Package Experience module
+        run: |
+          python3 ci/modular/package_module.py --id experience-postlain --kind data \
+            --version "1.0.${GITHUB_RUN_NUMBER}" \
+            --file ci/modular/experience_postlain.json --output build/modular \
+            --changelog "Updated POSTLAIN Experience layout" \
+            --source-fingerprint "$(python3 ci/modular/detect_changes.py --fingerprint experience-postlain)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Experience-Module
+          path: build/modular/
+          if-no-files-found: error
+          retention-days: 14
+
   publish-modules:
-    if: ${{ always() && github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && needs.quality.result == 'success' && needs.detect.outputs.module_publish_ok == 'true' && (needs.driver.result == 'success' || needs.analyzer.result == 'success' || needs.lingua.result == 'success' || needs.theme.result == 'success') && !contains(needs.*.result, 'failure') }}
-    needs: [detect, quality, driver, analyzer, lingua, theme]
+    if: ${{ always() && github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && needs.quality.result == 'success' && needs.detect.outputs.module_publish_ok == 'true' && (needs.driver.result == 'success' || needs.analyzer.result == 'success' || needs.lingua.result == 'success' || needs.theme.result == 'success' || needs.experience.result == 'success') && !contains(needs.*.result, 'failure') }}
+    needs: [detect, quality, driver, analyzer, lingua, theme, experience]
     name: (ANDROID) Verify and publish updated modules
     permissions:
       contents: read
@@ -606,8 +633,8 @@ jobs:
           retention-days: 30
 
   observatory:
-    if: ${{ always() && needs.detect.result == 'success' && (needs.detect.outputs.apk == 'true' || needs.detect.outputs.driver == 'true' || needs.detect.outputs.analyzer == 'true' || needs.detect.outputs.lingua == 'true' || needs.detect.outputs.theme == 'true') }}
-    needs: [detect, quality, driver, analyzer, lingua, theme, build, publish-modules]
+    if: ${{ always() && needs.detect.result == 'success' && (needs.detect.outputs.apk == 'true' || needs.detect.outputs.driver == 'true' || needs.detect.outputs.analyzer == 'true' || needs.detect.outputs.lingua == 'true' || needs.detect.outputs.theme == 'true' || needs.detect.outputs.experience == 'true') }}
+    needs: [detect, quality, driver, analyzer, lingua, theme, experience, build, publish-modules]
     name: (ANDROID) FORGE aggregate engineering measurements
     permissions:
       contents: read
