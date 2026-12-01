@@ -72,10 +72,11 @@ async function approved(env,d){
 async function enroll(req,env){
  const b=await payload(req);
  if(!idOK(b.id)||!secOK(b.secret))return err("invalid_identity");
+ if(b.platform&&b.platform!=="android")return err("unsupported_platform");
  const hash=await sha(b.secret);
  const existing=await env.STATE.get("device:"+b.id,"json");
  if(existing){if(!equal(hash,existing.hash))return err("invalid_identity",403);return json({status:existing.approved?"approved":"pending",device:b.id,issue:existing.enrollIssue})}
- const slotKey=b.platform==="windows"?"device_slot:windows":"device_slot";
+ const slotKey="device_slot";
  const slot=await env.STATE.get(slotKey);
  if(slot&&slot!==b.id){
   // A reserved slot without a device record is an incomplete registration.
@@ -97,7 +98,7 @@ async function enroll(req,env){
       issue.title!=="POSTLAIN DIAGNOSTICS | Secure device pairing approvals")
     throw Error("pairing_approval_issue_invalid");
   }
-  await env.STATE.put("device:"+b.id,JSON.stringify({hash,approved:false,enrollIssue:issue.number,platform:b.platform==="windows"?"windows":"android"}));
+  await env.STATE.put("device:"+b.id,JSON.stringify({hash,approved:false,enrollIssue:issue.number,platform:"android"}));
   return json({status:"pending",device:b.id,issue:issue.number},202);
  }catch(failure){
   // GitHub create-issue and KV writes are not atomic. A failed registration
@@ -114,7 +115,6 @@ async function enroll(req,env){
 }
 async function commands(env,d){
  if(!await approved(env,d))return json({status:"pending",issue:d.record.enrollIssue,commands:[]});
- if(d.record.platform==="windows")return json({status:"approved",commands:[]});
  await flushOutbox(env);
  const items=await gh(env,"/issues?state=open&per_page=50&sort=created&direction=desc");
  const commands=[];
@@ -132,7 +132,6 @@ async function commands(env,d){
  return json({status:"approved",commands});
 }
 async function complete(req,env,d){
- if(d.record.platform==="windows")return err("report_only_client",403);
  if(!await approved(env,d))return err("pending_approval",403);
  const b=await payload(req);
  if(!Number.isInteger(b.issue)||b.issue<1||!ALLOWED.has(b.action)||!["passed","failed","partial"].includes(b.status))return err("bad_result");

@@ -1,4 +1,0 @@
-# Windows developer distribution
-POSTLAIN.exe installs per user under LocalAppData/POSTLAIN/app and preserves user data. The canonical PNG drives the multi-size ICO, native launcher, installer, shortcuts and window icon. The installer remains an unsigned developer preview.
-
-Continuum checks a dedicated Windows release channel every two minutes, verifies the manifest offline using bundled GitHub CLI and trusted Sigstore roots, rejects older build sequences, verifies the downloaded installer SHA-256 against the attested manifest, and installs/restarts on normal window closure. Portable builds do not update. A full installer is used; delta patches, automatic rollback after application boot failure and Authenticode signing are not implemented. The initial installer must be manually installed once. Gateway diagnostics remain opt-in.

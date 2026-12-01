@@ -11,8 +11,6 @@ on:
       - 'kl7-gpu-system-app/**'
       - 'appicon/**'
       - 'ci/**'
-      - '!ci/build_windows_poc.ps1'
-      - '!ci/windows_icon.py'
       - 'platform/core/**'
       - 'platform/experience/**'
       - 'design-system/**'
@@ -500,7 +498,7 @@ jobs:
     if: github.event_name == 'schedule'
     name: (ANDROID) Diagnostics GitHub relay
     permissions:
-      contents: read
+      contents: write
       issues: write
       id-token: write
     runs-on: ubuntu-24.04
@@ -511,3 +509,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 ci/sync_diagnostics_outbox.py
+      - name: Refresh sanitized diagnostics index (only if changed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/sync_diagnostic_reports.py

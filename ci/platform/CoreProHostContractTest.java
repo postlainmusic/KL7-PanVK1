@@ -4,7 +4,6 @@ import android.content.Context;
 import com.postlain.platform.PlatformHost;
 import com.postlain.platform.RuntimeEvents;
 import com.postlain.platform.UniversalRuntime;
-import com.postlain.windows.WindowsPlatformHost;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -13,15 +12,15 @@ public final class CoreProHostContractTest {
     public static void main(String[] args) {
         List<RuntimeEvents.Type> android = exercise(
                 new AndroidUniversalPlatformHost(new Context(), new CoreProCapabilities()));
-        List<RuntimeEvents.Type> windows = exercise(new WindowsPlatformHost());
+        List<RuntimeEvents.Type> neutral = exercise(new SimulatedPlatformHost());
         List<RuntimeEvents.Type> expected = List.of(
                 RuntimeEvents.Type.STARTED, RuntimeEvents.Type.FOREGROUND,
                 RuntimeEvents.Type.SESSION_CHANGED, RuntimeEvents.Type.SESSION_CHANGED,
                 RuntimeEvents.Type.BACKGROUND, RuntimeEvents.Type.STOPPED);
-        if (!android.equals(windows) || !expected.equals(android)) {
+        if (!android.equals(neutral) || !expected.equals(android)) {
             throw new AssertionError("Expected the same lifecycle and session events on both hosts");
         }
-        System.out.println("SHARED CORE PRO+ ANDROID AND WINDOWS HOST CONTRACT: PASS");
+        System.out.println("SHARED CORE PRO+ ANDROID AND NEUTRAL TEST HOST CONTRACT: PASS");
     }
 
     private static List<RuntimeEvents.Type> exercise(PlatformHost host) {
@@ -34,8 +33,9 @@ public final class CoreProHostContractTest {
             if (event.type() != RuntimeEvents.Type.CAPABILITIES_CHANGED) events.add(event.type());
         });
         runtime.start();
-        if (runtime.moduleCapabilities().size() != 5 ||
-                runtime.moduleCapabilities().values().stream().anyMatch(java.util.Objects::isNull))
+        if (runtime.identity().os() == com.postlain.platform.PlatformIdentity.OS.ANDROID &&
+                (runtime.moduleCapabilities().size() != 5 ||
+                 runtime.moduleCapabilities().values().stream().anyMatch(java.util.Objects::isNull)))
             throw new AssertionError("Missing module observations");
         runtime.foreground();
         runtime.foreground();

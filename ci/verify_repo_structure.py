@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Enforce active first-party source boundaries; vendor Mesa is intentionally excluded."""
+import sys,json
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"tools"))
+from repo_intelligence import analyze
+data=analyze()
+assert set(data["workflow_files"])=={"postlain-build.yml","postlain-gpu-driver.yml"},data["workflow_files"]
+for p in ("platform/windows-poc","platform/windows-installer","ci/build_windows_poc.ps1","ci/windows_icon.py",".github/workflows/postlain-windows-poc.yml"):
+ assert not (ROOT/p).exists(),p
+for p in ("ci/verify_ui_sync.py","ci/verify_universal_platform.py","ci/verify_console_architecture.py","ci/platform/CoreProHostContractTest.java"):
+ text=(ROOT/p).read_text()
+ assert "platform/windows-poc" not in text and "WindowsPlatformHost" not in text,p
+assert set(json.loads((ROOT/"design-system/contract.json").read_text())["platforms"])=={"android"}
+settings=(ROOT/"kl7-gpu-system-app/settings.gradle.kts").read_text()
+for module in data["modules"]:assert 'include(":modules:'+module+'")' in settings
+for p in ("AGENTS.md","POSTLAIN_RULES.md","docs/architecture/REPOSITORY_MAP.md","diagnostics/reports/latest.json","diagnostics/reports/README.md"):
+ assert (ROOT/p).is_file(),p
+latest=json.loads((ROOT/"diagnostics/reports/latest.json").read_text())
+assert latest["schema"]==1 and latest["device_verified"] is False
+assert "ci/sync_diagnostic_reports.py" in (ROOT/".github/workflows/postlain-build.yml").read_text()
+print("POSTLAIN Android-only monorepo structure PASS (source-level)")

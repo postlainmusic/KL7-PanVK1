@@ -10,9 +10,13 @@ all six domain rule files. Keep current status separate from planned features. `
 permitted branch. Never create or recreate any branch, locally or on GitHub.
 Run authorized updates directly on that branch and preserve its history.
 
+Before any task, read `diagnostics/reports/latest.json`, its README and recent
+relevant GitHub diagnostic Issues. No report does not mean device PASS.
+Consult `docs/architecture/REPOSITORY_MAP.md` before structural edits.
+
 Before a build, read the build rules in `POSTLAIN_RULES.md` and the relevant
-workflow file in full. Keep exactly three workflows and prefix each workflow,
-run, and job with its own platform label, `(PC)`, `(ANDROID)`, or `(GPU)`.
+workflow file in full. Keep exactly two active workflows, labelled `(ANDROID)` and `(GPU)`.
+PC-specific product code/CI is retired. Keep the JDK 17 core portable.
 
 ## Upstream Mesa contribution rules
 

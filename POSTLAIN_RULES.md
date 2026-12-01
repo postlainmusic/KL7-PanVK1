@@ -12,12 +12,11 @@
 
 ## Build and workflow rules (mandatory)
 - Before any build, test build, packaging, or publication task, people and AI agents must read `AGENTS.md`, `POSTLAIN_RULES.md`, and the relevant workflow file below in full. For Android or GPU builds, also read `.github/actions/postlain-panvk/action.yml`.
-- Keep exactly three active workflow files. Put platform checks, build jobs, and release jobs in the matching file. Do not add workflows for individual checks, rollouts, or temporary jobs.
-  - `(PC) POSTLAIN`: `.github/workflows/postlain-windows-poc.yml`
+- Keep exactly two active workflow files. Put platform checks, build jobs, and release jobs in the matching file. Do not add workflows for individual checks, rollouts, or temporary jobs.
   - `(ANDROID) POSTLAIN`: `.github/workflows/postlain-build.yml`
   - `(GPU) POSTLAIN`: `.github/workflows/postlain-gpu-driver.yml`
 - Prefix every workflow, run, and job display name with its own platform label. For manual builds use **Run workflow** on the matching Actions entry. Publication runs only on eligible pushes. The Android production-tag signing guard still applies.
-- Preserve the Windows workflow path used by CONTINUUM to verify provenance. Preserve caches, signing, artifacts, and release compatibility. Do not lower the Android build-number offset.
+- The owner retired PC-specific code and CI on 2026-12-01. Retain platform-neutral JDK contracts and Android/GPU provenance. Preserve caches, signing, artifacts and the Android build-number offset.
 
 ## Change delivery and verification
 - Prefer direct commits to the default branch. Before editing, inspect current code, `feedback/` (if relevant), workflows and recent commits.
@@ -27,9 +26,14 @@
 
 ## Required end-of-task cleanup
 1. Confirm default branch contains the finished commits.
-2. Confirm the repository has exactly the PC, Android, and GPU workflow files.
+2. Confirm the repository has exactly the Android and GPU workflow files.
 3. Review repository branches, PRs and incomplete builds. Delete only confidently redundant branches.
 4. Report any branch or workflow retained because it contains unique work or is still in use.
+
+## Diagnostics-first and source ownership (mandatory)
+- Before every task read [report index](diagnostics/reports/latest.json), [diagnostic guide](diagnostics/reports/README.md), relevant latest GitHub Issues and [repository map](docs/architecture/REPOSITORY_MAP.md).
+- The reports index is sanitized metadata, **not** raw user logs or proof of device health. The scheduled Android relay refreshes it when data changes.
+- Validate changes with `python3 ci/verify_repo_structure.py` and keep first-party PC code retired.
 
 ## POSTLAIN master-rule index (mandatory)
 This file and `AGENTS.md` are the top-level repository operating rules. The following domain documents govern all work in their areas. Read every document relevant to the task before editing, and all of them when changing shared core, infrastructure, security, or platform architecture. These files are **requirements and acceptance criteria**, not claims that features are already implemented.
@@ -50,7 +54,7 @@ This file and `AGENTS.md` are the top-level repository operating rules. The foll
 6. POSTLAIN must own its GAME RUNTIME implementation; NGLauncher is a reference, not a substituting external launcher. Do not copy unlicensed third-party code.
 7. Maintain one unified cinematic POSTLAIN console identity, approved metallic P, accessible controller navigation, theme awareness, English-default language architecture and truthful device screenshots.
 8. Every feature integrates protected diagnostics and clear error reports. Real TECNO KL7 end-to-end evidence is required before marking device features VERIFIED/ACCEPTED.
-9. CI stays scoped to the three workflows above; the Windows workflow stays manual-only and is not a request to resume PC releases.
+9. CI stays scoped to the Android and GPU workflows only. No new PC code or workflows until separately authorized.
 10. No dev credentials as production trust, no exfiltration or unsafe remote commands, no removal of unfinished issues/feedback.
 
 ### Status and source of truth

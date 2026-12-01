@@ -30,24 +30,6 @@
         "Android launcher",
         "Mali/PanVK"
       ]
-    },
-    "windows": {
-      "status": "preview",
-      "ui": "native desktop renderer consuming shared Experience layout",
-      "extensions": [
-        "Steam discovery",
-        "desktop input"
-      ]
-    },
-    "ios": {
-      "status": "planned",
-      "ui": "independent",
-      "extensions": []
-    },
-    "macos": {
-      "status": "planned",
-      "ui": "independent",
-      "extensions": []
     }
   },
   "experience": {

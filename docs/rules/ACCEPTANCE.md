@@ -27,6 +27,9 @@ Never collapse BUILT into VERIFIED or ACCEPTED. No fake data, fake previews, fak
 - [ ] Check theme/lingua, accessibility, screen resizing and actual screenshot consistency.
 - [ ] Record diagnostics evidence, changelog and user-facing remaining risks; do not close unresolved issues.
 
+## Diagnostic index as first read
+Read `diagnostics/reports/latest.json` and recent relevant GitHub diagnostic Issues before code changes. Only sanitized metadata is version-controlled. Lack of reports is not physical-device acceptance.
+
 ## Two-way diagnostics
 - Structured logs for crashes (Java/native), lifecycle, input/focus, updater, module state, storage/migration, GPU/driver, game engine, analyzer and media player.
 - All events need timestamp, module ID, version, attempt ID, phase, severity, machine-readable reason and anonymized device class; use redaction.

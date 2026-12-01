@@ -11,14 +11,9 @@ assert "public abstract class ConsoleHost extends Activity" in h
 assert "shell.addView(mainBackground" in h
 assert "DesignContract.sections()" in h
 android_bridge=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
-windows=(Path("platform/windows-poc/src/main/java/com/postlain/windows/WindowsPoc.java")).read_text()
 navigator=Path("platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProExperienceNavigator.java").read_text()
 assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_bridge
-assert "CoreProExperienceNavigator.reduce" in windows
 assert all(x in navigator for x in ("NEXT_SECTION","PREVIOUS_SECTION","BACK"))
-for behavior in ('"control TAB"', '"control shift TAB"', '"ESCAPE"', 'masthead.add(nav, BorderLayout.CENTER)',
-                 'ExperienceLayout.navGap', 'requestFocusInWindow()', 'setAccessibleName'):
-    assert behavior in windows, ("Windows responsive/focus input", behavior)
 assert "KEYCODE_BUTTON_L1" in h and "KEYCODE_BUTTON_R1" in h
 assert 'CoreProInputContract.Source.CONTROLLER' in h
 assert 'CoreProInputContract.Action.NEXT_SECTION' in h
@@ -92,7 +87,7 @@ print("POSTLAIN HOME REBORN design-lock checks: PASS")
 # PS5 edge-push: focus moves within visible range without center-locking the rail.
 assert "activeIndex[0]=index" in home_screen
 assert "scrollOffset[0]" in home_screen
-assert "ExperienceFocus.edgeFirst" in home_screen and "ExperienceFocus.edgeFirst" in windows
+assert "ExperienceFocus.edgeFirst" in home_screen
 assert "ExperienceFocus.move" in home_screen
 assert "tile.slot.getLeft()+tile.slot.getWidth()/2" not in home_screen
 assert "download(a,latest,downloadLink,sha,ui)" in updater

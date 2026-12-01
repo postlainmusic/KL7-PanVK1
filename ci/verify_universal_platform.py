@@ -36,8 +36,8 @@ adapter_sources=[
     ROOT/"ci/platform/stubs/android/content/Context.java",
     ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java",
     ROOT/"ci/platform/AndroidAdapterContractTest.java",
-    ROOT/"platform/windows-poc/src/main/java/com/postlain/windows/WindowsPlatformHost.java",
     ROOT/"ci/platform/CoreProHostContractTest.java",
+    ROOT/"ci/platform/SimulatedPlatformHost.java",
 ]
 assert all(x.is_file() for x in adapter_sources)
 with tempfile.TemporaryDirectory(prefix="postlain-android-adapter-") as tmp:

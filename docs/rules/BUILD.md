@@ -11,12 +11,11 @@ Status: mandatory operating protocol, reflecting existing root rules as of 2026-
 - Never report implementation, a green workflow, published artifact or manual on-device operation as interchangeable milestones.
 
 ## Workflow contract
-Keep exactly these three existing active workflow files. Do not add temporary workflows:
+Keep exactly these two active workflow files. Do not add temporary workflows:
 - `(ANDROID) POSTLAIN`: `.github/workflows/postlain-build.yml`, main APK + selective Android module jobs.
 - `(GPU) POSTLAIN`: `.github/workflows/postlain-gpu-driver.yml`, standalone native driver pipeline.
-- `(PC) POSTLAIN`: `.github/workflows/postlain-windows-poc.yml`, **manual dispatch only** for provenance/future PC support. Do not enable automatic Windows builds while Android is the priority.
 
-Prefix workflow/run/job display names with their respective platform labels. Existing Windows workflow path is part of CONTINUUM provenance: do not remove or rename it without validated migration and explicit user decision.
+Prefix workflow/run/job display names with their respective platform labels. The PC product/CI path was retired by explicit owner direction. Keep only platform-neutral contracts for future platforms.
 
 ## Before a build
 Read in full: `AGENTS.md`, `POSTLAIN_RULES.md`, the workflow being used and `.github/actions/postlain-panvk/action.yml` for Android/GPU builds. Preserve signing, build-number offset, release behavior, caches and artifacts.
@@ -29,7 +28,7 @@ Read in full: `AGENTS.md`, `POSTLAIN_RULES.md`, the workflow being used and `.gi
 
 ## Delivery cleanup
 1. Verify current default branch includes intended commit; no silent overwrite of concurrent changes.
-2. Confirm precisely the established three workflows still exist and only the requested CI ran.
+2. Confirm precisely the established two workflows still exist and only the requested CI ran.
 3. Inspect outstanding PRs, failures and Issues for relevant regressions. Retain uniquely necessary artifacts.
 4. Report exactly: changed files, commit SHA, build/test result, artifact, device-test gaps, known risks and next required validation.
 5. Documentation-only changes should not intentionally trigger APK/build jobs unless workflow path filters require it.

@@ -116,18 +116,15 @@ public final class CoreProRuntime {
 
     /** Reports each module's specific host operation; unknown evidence stays unknown. */
     public Map<String,Capability> moduleCapabilities() {
-        boolean windows = identity().os() == PlatformIdentity.OS.WINDOWS;
-        Map<String,Capability> probes = platformCapabilities();
-        Map<String,Capability> modules = new java.util.LinkedHashMap<>();
-        String[][] operations = windows ? new String[][] {
-            {"Library.openShortcut","desktop.open"}, {"Cinema.openLocal","desktop.open"},
-            {"Gaming.openApplication","desktop.open"}, {"System.window","desktop.ui"},
-            {"Continuum.install","windows.installer"}
-        } : new String[][] {
-            {"Library.homeRole","android.home_role"}, {"Cinema.chooseFolder","android.document_tree_picker"},
-            {"Gaming.vulkan","android.vulkan_advertised"}, {"System.notifications","android.notification_permission"},
-            {"Continuum.install","android.package_install_request"}
-        };
+        Map<String,Capability> probes=platformCapabilities();
+        Map<String,Capability> modules=new java.util.LinkedHashMap<>();
+        String[][] operations=identity().os()==PlatformIdentity.OS.ANDROID ? new String[][] {
+          {"Library.homeRole","android.home_role"},
+          {"Cinema.chooseFolder","android.document_tree_picker"},
+          {"Gaming.vulkan","android.vulkan_advertised"},
+          {"System.notifications","android.notification_permission"},
+          {"Continuum.install","android.package_install_request"}
+        } : new String[0][0];
         for (String[] operation : operations) {
             Capability capability = probes.get(operation[1]);
             modules.put(operation[0], capability == null ? Capability.unknown(operation[1]) : capability);

@@ -5,11 +5,14 @@ Target: `postlainmusic/KL7-PanVK1`, default branch `postlain-console-v4`.
 Last consolidated: 2026-12-01.
 
 ## Mission
-- Build one POSTLAIN ecosystem, not disconnected apps. Android first, then Windows, macOS, iOS, Linux and Web only when validated; future support is a roadmap, not a current deliverable.
+- Build one POSTLAIN ecosystem, not disconnected apps. Android only for active builds; portable core contracts remain for later multiplatform expansion. No current PC app or desktop build.
 - One monorepo, shared platform contracts and adaptive identity. Own the core where justified; reuse eligible libraries with license review.
 - Offline-first; account optional for basic functions. Commercial trial of two days then paid is a product requirement, subject to implementation and applicable platform policy.
 - Prioritize working features, reliability, coherent architecture, UX, automation, performance and then expansion.
 - Console Mode is the primary landscape experience; phone-mode launcher is a separate portrait experience. Android HOME role requires user consent, never assume system privileges.
+
+## Repository ownership
+See [repository map](../architecture/REPOSITORY_MAP.md). Preserve vendor Mesa/PanVK source and its transitive Windows-related internals; remove POSTLAIN first-party PC products only. Check module DAG, CI triggers and native driver dependencies before any physical source relocation.
 
 ## Module responsibilities
 - CORE PRO+: Android lifecycle, permissions, system integration, shared services and contracts.
