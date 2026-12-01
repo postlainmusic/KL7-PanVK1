@@ -1,0 +1,68 @@
+# POSTLAIN Modular Platform · implementation and verification record
+
+**Target:** `postlain-console-v4` (single development branch). **Channel:** Android developer.  
+**Scope:** APK Core + independent signed module packages, not an assertion of GTA V gameplay compatibility.
+
+## Implemented in GitHub and Cloudflare
+
+| Area | Source of truth | Verified result |
+|---|---|---|
+| APK selective build | `.github/workflows/postlain-build.yml`, `ci/modular/detect_changes.py` | Android-only run 46618360464: APK success; GPU, analyzer and module publication skipped |
+| APK without PanVK | Android workflow and `ci/apk_inventory.py` | Run 46618360464 passed the explicit ZIP exclusion gate |
+| Separate native driver | `ci/modular/package_module.py` and `.github/actions/postlain-panvk/action.yml` | Run 46619342466: GPU module build success |
+| Analyzer rules module | `ci/modular/analyzer_rules.json` and analyzer Java | Run 46619342466: analyzer build success |
+| English, Vietnamese and theme packs | Android `lingua/*.json`, `ci/modular/theme_postlain.json` | Run 46619342466: resources job success |
+| Immutable Cloudflare delivery | `services/continuum-worker/src/index.js` and R2 binding `RELEASES` | R2 signed-catalog source generation 3 contains five module entries `1.0.354` |
+| Android module manager | `PostlainModuleManager.java` | Compiles in development APK; no physical KL7 acceptance yet |
+| Shared storage migration | `PostlainStorage.java` | Source and CI contract; destructive migration on actual device **not yet accepted** |
+| Android periodic background check | `PostlainModuleBackgroundJob.java` | Uses JobScheduler with 15-minute minimum; actual scheduling device telemetry pending |
+| Grouped persistent popup | `PostlainUpdateNotice.java` and `PostlainUpdateRecovery.java` | Compiles; physical controller and restart acceptance pending |
+| PC build policy | `.github/workflows/postlain-windows-poc.yml` | Manual dispatch only; workflow remains for Windows provenance |
+
+## On-device storage contract
+
+```
+/storage/emulated/0/POSTLAIN_LAUNCHER/
+├── Games/                       # ABSOLUTELY PROTECTED
+└── launcherdata/
+    ├── Analyzer/  Artwork/  Backups/  Cache/  Cinema/
+    ├── Config/  Drivers/  Languages/  Logs/  Manifests/
+    ├── Media/  Mods/  Modules/  Music/  Profiles/
+    └── Runtimes/  Saves/  Screenshots/  Themes/  Updates/
+```
+
+The first storage-schema-v2 migration deletes legacy public root entries and resets `launcherdata`; `Games/` is excluded and path guards reject traversal and symbolic-link deletion. This is **destructive by explicit user decision** and must be tested on a disposable device/data fixture before broad rollout. APK-private preferences and application data are not cleared by this migration.
+
+The release format retains **only one activated version per module ID** on the device. A staging copy may coexist during download/verification. Versioned `.pkg` files under `launcherdata` are mirrored publication artifacts; trusted payloads reside in protected app-private storage. Android library loading from app-private storage is not the same as driver gameplay compatibility.
+
+## Module transport and security
+
+- Cloudflare: `/v3/android/developer/modules/manifest`, `/signal`, immutable object URLs and authenticated `PUT /publish`.
+- GitHub OIDC is required for publication; no long-lived Cloudflare publish token is committed.
+- The signed manifest is ES256, validated before parsing; payload checks include SHA-256, ZIP entry allow-list, bounds, device ABI, Android SDK and ELF AArch64 header.
+- Development signing presently reuses the existing firmware signing identity when a dedicated module signing binding is absent. This is **not a production key-rotation strategy**.
+- Installed package metadata includes a generation counter for rollback prevention.
+- Update notifications persist until explicit Close and can combine multiple updated modules.
+- Wi-Fi-only policy applies to independent modules and Core OTA checks; Android remains in control of connectivity and process restrictions.
+
+## Not yet validated or not yet implemented
+
+1. **Physical TECNO KL7 acceptance**: first install, signature validation, R2 download, migration, module activation, PanVK `dlopen`/Vulkan scene, and gameplay evidence are pending. CI cannot substitute for these.
+2. **Native runtime and optional Cinema backend extraction**: Android shell, media engine dependencies and existing game-process integration remain in the APK while ABI-safe backend isolation is incomplete. No claim of independent GTA V engine or LibVLC hot-swapping.
+3. **True WebSocket push via Durable Objects**: V3 includes a signed manifest and lightweight signal endpoint, but foreground currently uses periodic checks; Android background uses scheduled work. Cloudflare Durable Object binding and end-to-end WebSocket wakeup are not deployed.
+4. **Hard runtime health checks/late-failure rollback**: install verifies package and structural compatibility, but PANVK render/gameplay qualification must be completed before trusting a new driver for gameplay. Stock Vulkan fallback remains necessary.
+5. **Public-production release**: the repository's development APK signing key is publicly exposed; signing identity migration, third-party licensing and privacy review remain blockers.
+6. **Persistent native process relaunch**: Android non-root forbids promising unconditional automatic foreground relaunch after APK replacement.
+
+## Exact acceptance matrix required before calling the platform complete
+
+- First launch preserves bytes of every file in `Games/`, removes only authorized legacy data, creates a single `launcherdata/`, and does not repeat migration on next update.
+- Install all five compatible modules via signed V3 manifest; test checksum corruption, wrong device, wrong ELF, timeout, network interruption, low storage, and process termination during update.
+- Launch native driver probe and verify **actual** Vulkan graphics, not merely download and `dlopen`; fall back safely to stock driver.
+- Confirm background download defers activation while a game/video/PiP session is active; foreground and network policy tests must distinguish Android limits.
+- Verify popup shows the factual changelog and persists across app restart; only Close dismisses it, including a manually installed replacement APK.
+- Commit a module-only source change, verify APK job is **skipped**, module job runs, R2 catalog advances, and the device receives it without reinstalling the APK.
+- Confirm module cleanup keeps one active version ID and retains no obsolete package after successful activation.
+- Confirm GitHub diagnostics and R2 records identify exact module ID, version, run number and device-side failure reason.
+
+The GitHub Actions success states are build/distribution evidence only. Do not mark the on-device rows as passed without signed telemetry and physical test.
