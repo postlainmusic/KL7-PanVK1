@@ -234,9 +234,144 @@ async function getAndroidRelease(env){
  return getPublishedRelease();
 }
 
+
+/* MODULE_DISTRIBUTION_V3: signed, immutable per-component Android packages. */
+const MODULE_STORAGE="android-arm64/developer/modules/";
+const MODULE_BASE="/v3/android/developer/modules/";
+const MODULE_PUBLIC="https://postlain-continuum.postlain-music.workers.dev"+MODULE_BASE;
+const MODULE_ID=/^[a-z][a-z0-9-]{2,63}$/;
+const MODULE_VERSION=/^[0-9]{1,7}\.[0-9]{1,7}\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?$/;
+const MODULE_HASH=/^[a-f0-9]{64}$/;
+const MODULE_MAX=128*1024*1024;
+const moduleHeaders={"content-type":"application/json; charset=utf-8","cache-control":"no-store","access-control-allow-origin":"*"};
+const moduleReply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:moduleHeaders});
+function validModule(input){
+ return input&&typeof input==="object"&&MODULE_ID.test(input.id||"")&&
+ MODULE_VERSION.test(input.version||"")&&MODULE_HASH.test(input.sha256||"")&&
+ Number.isSafeInteger(input.size)&&input.size>1024&&input.size<=MODULE_MAX&&
+ ["restart","hot"].includes(input.activation)&&
+ ["driver","data","runtime","assets"].includes(input.kind)&&
+ input.abi==="arm64-v8a"&&input.minSdk===34&&
+ typeof input.changelog==="string"&&input.changelog.length<=500;
+}
+const moduleUrl=(run,attempt,id,version)=>MODULE_PUBLIC+run+"/"+attempt+"/"+id+"/"+version+".pkg";
+async function signedModules(env,payload){
+ if(!env.MODULE_SIGNING_PKCS8)throw Error("module_signing_unavailable");
+ const bytes=new TextEncoder().encode(JSON.stringify(payload));
+ const secret=Uint8Array.from(atob(env.MODULE_SIGNING_PKCS8),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey("pkcs8",secret,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+ const raw=new Uint8Array(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,bytes));
+ return moduleReply({schema:1,algorithm:"ES256",purpose:"postlain-modules-v1",
+  payload:b64bytes(bytes),signature:b64bytes(toDerP256(raw))});
+}
+async function moduleManifest(bucket){
+ const object=await bucket.get(MODULE_STORAGE+"latest.json");
+ if(!object)return {schema:1,purpose:"postlain-modules-v1",channel:"developer",
+  generation:0,runNumber:0,commit:"",modules:[]};
+ if(object.size>65536)throw Error("module_manifest_oversized");
+ const data=JSON.parse(await object.text());
+ if(data.schema!==1||data.purpose!=="postlain-modules-v1"||data.channel!=="developer"||
+ !Number.isSafeInteger(data.generation)||!Number.isSafeInteger(data.runNumber)||
+ !Array.isArray(data.modules)||data.modules.length>64||!data.modules.every(validModule))
+ throw Error("module_manifest_invalid");
+ return data;
+}
+async function moduleDistribution(request,env,u){
+ if(!env.RELEASES)return moduleReply({error:"module_distribution_unavailable"},503);
+ const bucket=env.RELEASES;
+ const name=u.pathname.slice(MODULE_BASE.length);
+ if(request.method==="GET"){
+  if(name==="manifest"){
+   try{return await signedModules(env,await moduleManifest(bucket))}
+   catch(e){console.error(JSON.stringify({component:"module-sign",reason:String(e.message||e)}));
+    return moduleReply({error:"signed_modules_unavailable"},503)}
+  }
+  if(name==="signal"){
+   try{const data=await moduleManifest(bucket);
+    return moduleReply({schema:1,generation:data.generation,channel:"developer"})}
+   catch{return moduleReply({error:"module_signal_unavailable"},503)}
+  }
+  const match=name.match(/^(\d{1,20})\/(\d{1,10})\/([a-z][a-z0-9-]{2,63})\/([0-9A-Za-z.-]{1,64})\.pkg$/);
+  if(!match||!MODULE_VERSION.test(match[4]))return moduleReply({error:"not_found"},404);
+  const key=MODULE_STORAGE+match[1]+"/"+match[2]+"/"+match[3]+"/"+match[4]+".pkg";
+  if(!await bucket.head(MODULE_STORAGE+match[1]+"/"+match[2]+"/published"))
+    return moduleReply({error:"not_published"},404);
+  const object=await bucket.get(key);
+  if(!object)return moduleReply({error:"not_found"},404);
+  return new Response(object.body,{headers:{"content-type":"application/octet-stream",
+   "content-length":String(object.size),"cache-control":"public,max-age=31536000,immutable"}});
+ }
+ if(request.method!=="PUT")return moduleReply({error:"method_not_allowed"},405);
+ let claims;
+ try{claims=await publisher(request,"android")}
+ catch(e){console.error(JSON.stringify({component:"module-publish",reason:String(e.message||e)}));
+  return moduleReply({error:"unauthorized"},401)}
+ const prefix=MODULE_STORAGE+claims.run_id+"/"+claims.run_attempt+"/";
+ if(name==="publish"){
+  let input;
+  try{const raw=await request.text();if(raw.length>12288)throw Error("oversized");
+   input=JSON.parse(raw)}
+  catch{return moduleReply({error:"invalid_publish_request"},400)}
+  if(!Array.isArray(input.modules)||input.modules.length<1||input.modules.length>16||
+    !input.modules.every(validModule))return moduleReply({error:"invalid_module_metadata"},400);
+  const names=new Set(input.modules.map(x=>x.id));
+  if(names.size!==input.modules.length)return moduleReply({error:"duplicate_module_id"},400);
+  if(await bucket.head(prefix+"published"))return moduleReply({error:"already_published"},409);
+  const previous=await moduleManifest(bucket);
+  if(previous.runNumber>Number(claims.run_number))
+   return moduleReply({error:"stale_build"},409);
+  for(const m of input.modules){
+   const h=await bucket.head(prefix+m.id+"/"+m.version+".pkg");
+   if(!h||h.size!==m.size||h.customMetadata?.sha256!==m.sha256)
+    return moduleReply({error:"module_missing_or_mismatched",id:m.id},409);
+  }
+  const published=input.modules.map(m=>({
+   ...m,sourceCommit:claims.sha,
+   url:moduleUrl(claims.run_id,claims.run_attempt,m.id,m.version)
+  }));
+  const old=await bucket.get(MODULE_STORAGE+"latest.json");
+  if(old){
+   const latest=JSON.parse(await old.text());
+   if(latest.runNumber>Number(claims.run_number))
+    return moduleReply({error:"stale_pointer"},409);
+   if(latest.generation!==previous.generation)
+    return moduleReply({error:"concurrent_publication"},409);
+  }
+  const merged=new Map(previous.modules.map(m=>[m.id,m]));
+  for(const m of published)merged.set(m.id,m);
+  const manifest={schema:1,purpose:"postlain-modules-v1",channel:"developer",
+   generation:previous.generation+1,runNumber:Number(claims.run_number),
+   commit:claims.sha,modules:[...merged.values()].sort((a,b)=>a.id.localeCompare(b.id))};
+  if(manifest.modules.length>64)return moduleReply({error:"module_count_limit"},409);
+  await bucket.put(prefix+"published","1",{onlyIf:{etagDoesNotMatch:"*"}});
+  const result=await bucket.put(MODULE_STORAGE+"latest.json",JSON.stringify(manifest),
+   {onlyIf:old?{etagMatches:old.etag}:{etagDoesNotMatch:"*"}});
+  if(!result)return moduleReply({error:"publication_conflict"},409);
+  return moduleReply({status:"published",generation:manifest.generation});
+ }
+ const m=name.match(/^([a-z][a-z0-9-]{2,63})\/([0-9A-Za-z.-]{1,64})\.pkg$/);
+ if(!m||!MODULE_ID.test(m[1])||!MODULE_VERSION.test(m[2]))
+  return moduleReply({error:"invalid_module_path"},400);
+ const length=Number(request.headers.get("content-length")),hash=request.headers.get("x-sha256");
+ if(!Number.isSafeInteger(length)||length<1024||length>MODULE_MAX||
+    !MODULE_HASH.test(hash||"")||!request.body)return moduleReply({error:"invalid_upload"},400);
+ if(await bucket.head(prefix+"published"))return moduleReply({error:"release_immutable"},409);
+ const key=prefix+m[1]+"/"+m[2]+".pkg";
+ const out=await bucket.put(key,request.body,{sha256:hash,customMetadata:{sha256:hash},
+  onlyIf:{etagDoesNotMatch:"*"}});
+ if(!out){
+  const previous=await bucket.head(key);
+  if(previous?.size===length&&previous.customMetadata?.sha256===hash)
+   return moduleReply({status:"already_uploaded"});
+  return moduleReply({error:"immutable_conflict"},409);
+ }
+ return moduleReply({status:"uploaded"});
+}
+
 export default {
  async fetch(request,env,ctx){
   const u=new URL(request.url);
+  if(u.pathname.startsWith(MODULE_BASE))return moduleDistribution(request,env,u);
   if(u.pathname.startsWith("/v2/"+WINDOWS))return distribution(request,env,u);
   if(u.pathname.startsWith("/v2/android/developer/")&&!["/v2/android/developer/release","/v2/android/developer/signal"].includes(u.pathname))return androidDistribution(request,env,u);
   if(request.method!=="GET")return encode({error:"method_not_allowed"},405);
