@@ -54,5 +54,16 @@ library=(root/"kl7-gpu-system-app/modules/library/src/main/java/com/postlain/kl7
 home=(root/"kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text()
 assert "ExperienceLayout.gallery" in library
 assert "ExperienceTokens.HOME_SLOT_WIDTH" in home
+system=(root/"kl7-gpu-system-app/modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
+cinema=(root/"kl7-gpu-system-app/modules/cinema/src/main/java/com/postlain/kl7gpusystem/CinemaWorkspace.java").read_text()
+for section, java_source, markers in (
+    ("home", home, ("homeHeroLeft","homeRailStep","homeRailTopPadding")),
+    ("library", library, ("libraryPaddingLeft","libraryHeaderHeight","libraryFilterHeight")),
+    ("system", system, ("systemPaddingLeft","systemLeftWeight","systemRightWeight")),
+    ("cinema", cinema, ("cinemaPaddingLeft","cinemaSidebarExpanded","cinemaContentPaddingLeft")),
+):
+    assert section in experience, section
+    for marker in markers:
+        assert "experienceConfig."+marker in java_source, (section, marker)
 assert set(contract["platforms"])=={"android"}
 print("ANDROID UI AND SHARED EXPERIENCE TOKENS: PASS (source-level)")
