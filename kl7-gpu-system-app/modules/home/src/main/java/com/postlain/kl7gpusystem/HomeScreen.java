@@ -131,21 +131,16 @@ final class HomeScreen {
             });
         }
         for(int i=0;i<tiles.length;i++){
-            tiles[i].card.setNextFocusLeftId(tiles[Math.max(0,i-1)].card.getId());
-            tiles[i].card.setNextFocusRightId(tiles[Math.min(tiles.length-1,i+1)].card.getId());
+            tiles[i].card.setNextFocusLeftId(tiles[com.postlain.experience.ExperienceFocus.move(tiles.length,tiles.length,i,com.postlain.experience.ExperienceFocus.Direction.LEFT)].card.getId());
+            tiles[i].card.setNextFocusRightId(tiles[com.postlain.experience.ExperienceFocus.move(tiles.length,tiles.length,i,com.postlain.experience.ExperienceFocus.Direction.RIGHT)].card.getId());
         }
         final int selectedIndex=initial;
         activeIndex[0]=selectedIndex;
         updateOffset[0]=()->{
             // Full tiles are safe. A partial peek is never counted as visible.
             int viewport=Math.max(1,scroll.getWidth()-railStart-railTail);
-            visibleCount[0]=Math.max(1,viewport/step);
-            int maxOffset=Math.max(0,tiles.length-visibleCount[0]);
-            int index=activeIndex[0];
-            int first=scrollOffset[0];
-            if(index>=first+visibleCount[0])first=index-visibleCount[0]+1;
-            else if(index<first)first=index;
-            first=Math.max(0,Math.min(maxOffset,first));
+            visibleCount[0]=com.postlain.experience.ExperienceFocus.visibleCount(viewport,step);
+            int first=com.postlain.experience.ExperienceFocus.edgeFirst(tiles.length,visibleCount[0],scrollOffset[0],activeIndex[0]);
             if(first!=scrollOffset[0]){
                 scrollOffset[0]=first;
                 final int target=first*step;

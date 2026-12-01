@@ -91,6 +91,21 @@ public final class WindowsPoc {
                         .filter(x -> x instanceof JFrame && x.isShowing()).map(x -> (JFrame)x)
                         .findFirst().orElseThrow();
                 try {
+                    if (!isFullscreen(frame) || !frame.getBounds().equals(frame.getGraphicsConfiguration().getBounds()))
+                        throw new IllegalStateException("Default fullscreen incorrect");
+                    frame.validate();
+                    java.awt.image.BufferedImage fullscreen = new java.awt.image.BufferedImage(
+                            frame.getWidth(), frame.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    java.awt.Graphics2D fullGraphics = fullscreen.createGraphics();
+                    try { frame.printAll(fullGraphics); } finally { fullGraphics.dispose(); }
+                    javax.imageio.ImageIO.write(fullscreen, "png", report.resolveSibling("window-fullscreen.png").toFile());
+                    frame.getRootPane().getActionMap().get("postlain-fullscreen").actionPerformed(null);
+                    if (isFullscreen(frame) || !frame.isShowing())
+                        throw new IllegalStateException("F11 did not restore windowed mode");
+                    frame.getRootPane().getActionMap().get("postlain-fullscreen").actionPerformed(null);
+                    if (!isFullscreen(frame) || !frame.isShowing())
+                        throw new IllegalStateException("F11 did not restore fullscreen");
+                    frame.getRootPane().getActionMap().get("postlain-fullscreen").actionPerformed(null);
                     UpdateNotice notice = (UpdateNotice) frame.getRootPane().getClientProperty("postlain-update-notice");
                     notice.render(new WindowsUpdater.Notice(WindowsUpdater.Phase.DOWNLOADING, 42));
                     if (!notice.isVisible() || !notice.progress.isVisible() || notice.progress.getValue() != 42
@@ -343,10 +358,7 @@ public final class WindowsPoc {
                 CoreProInputContract.Action.NEXT_SECTION);
         Runnable previous = () -> dispatch(runtime, active, pages, navButtons, theme,
                 CoreProInputContract.Action.PREVIOUS_SECTION);
-        Runnable back = () -> {
-            if (isFullscreen(window)) toggleFullscreen(window);
-            else dispatch(runtime, active, pages, navButtons, theme, CoreProInputContract.Action.BACK);
-        };
+        Runnable back = () -> dispatch(runtime, active, pages, navButtons, theme, CoreProInputContract.Action.BACK);
         window.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(
                 KeyStroke.getKeyStroke("control TAB"), "postlain-next");
         window.getRootPane().getActionMap().put("postlain-next", new AbstractAction() {
@@ -372,11 +384,21 @@ public final class WindowsPoc {
         window.setMinimumSize(new java.awt.Dimension(860, 480));
         window.setSize(1280, 720);
         window.setLocationRelativeTo(null);
-        if (!Boolean.getBoolean("postlain.window.fixture")) window.setExtendedState(JFrame.MAXIMIZED_BOTH);
+        // Borderless fullscreen is the console's default, not a maximized decorated window.
+        window.getRootPane().putClientProperty("postlain-windowed-bounds", window.getBounds());
+        window.setUndecorated(true);
+        window.setBounds(window.getGraphicsConfiguration().getBounds());
         window.addWindowListener(new WindowAdapter() {
             @Override public void windowIconified(WindowEvent event) { runtime.background(); }
             @Override public void windowDeiconified(WindowEvent event) { runtime.foreground(); }
-            @Override public void windowClosed(WindowEvent event) { noticeTimer.stop(); runtime.stop(); WindowsUpdater.onExit(); }
+            @Override public void windowClosed(WindowEvent event) {
+                // Changing native window decorations recreates the peer, not the application.
+                if (window.isDisplayable() || Boolean.TRUE.equals(window.getRootPane().getClientProperty("postlain-shutdown"))) return;
+                window.getRootPane().putClientProperty("postlain-shutdown", Boolean.TRUE);
+                noticeTimer.stop();
+                runtime.stop();
+                WindowsUpdater.onExit();
+            }
         });
         updateLabels.run();
         WindowsController.attach(window, next, previous, back);
@@ -452,6 +474,22 @@ public final class WindowsPoc {
         JScrollPane railScroll = new JScrollPane(rail);
         styleScroll(railScroll, theme);
         railScroll.setPreferredSize(new java.awt.Dimension(100, 132));
+        railScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
+        railScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        rail.putClientProperty("postlain-rail", Boolean.TRUE);
+        rail.addListSelectionListener(event -> {
+            if (event.getValueIsAdjusting() || rail.getSelectedIndex() < 0) return;
+            javax.swing.JViewport viewport = railScroll.getViewport();
+            int step = Math.max(1, rail.getFixedCellWidth());
+            int first = viewport.getViewPosition().x / step;
+            int visible = com.postlain.experience.ExperienceFocus.visibleCount(viewport.getExtentSize().width, step);
+            int target = com.postlain.experience.ExperienceFocus.edgeFirst(collection.size(), visible, first, rail.getSelectedIndex());
+            if (target != first) viewport.setViewPosition(new java.awt.Point(target * step, 0));
+        });
+        rail.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "launch-selected");
+        rail.getActionMap().put("launch-selected", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent event) { launch.doClick(); }
+        });
         page.add(railScroll, BorderLayout.SOUTH);
         sync.run();
         return page;
@@ -669,25 +707,24 @@ public final class WindowsPoc {
     }
 
     private static boolean isFullscreen(JFrame window) {
-        return window.getGraphicsConfiguration().getDevice().getFullScreenWindow() == window
-                || Boolean.TRUE.equals(window.getRootPane().getClientProperty("postlain-maximized"));
+        return window.isUndecorated();
     }
 
     private static void toggleFullscreen(JFrame window) {
-        java.awt.GraphicsDevice device = window.getGraphicsConfiguration().getDevice();
-        if (device.getFullScreenWindow() == window) {
-            device.setFullScreenWindow(null);
-            window.getRootPane().putClientProperty("postlain-maximized", Boolean.FALSE);
-        } else if (Boolean.TRUE.equals(window.getRootPane().getClientProperty("postlain-maximized"))) {
-            window.setExtendedState(JFrame.NORMAL);
-            window.getRootPane().putClientProperty("postlain-maximized", Boolean.FALSE);
-        } else if (device.isFullScreenSupported()) {
-            device.setFullScreenWindow(window);
-            window.getRootPane().putClientProperty("postlain-maximized", Boolean.FALSE);
-        } else {
-            window.setExtendedState(JFrame.MAXIMIZED_BOTH);
-            window.getRootPane().putClientProperty("postlain-maximized", Boolean.TRUE);
-        }
+        boolean fullscreen = isFullscreen(window);
+        java.awt.Rectangle bounds = window.getGraphicsConfiguration().getBounds();
+        if (!fullscreen) window.getRootPane().putClientProperty("postlain-windowed-bounds", window.getBounds());
+        Component focused = window.getFocusOwner();
+        window.dispose();
+        window.setUndecorated(!fullscreen);
+        window.setExtendedState(JFrame.NORMAL);
+        if (fullscreen) {
+            Object previous = window.getRootPane().getClientProperty("postlain-windowed-bounds");
+            if (previous instanceof java.awt.Rectangle restored) window.setBounds(restored);
+            else { window.setSize(1280, 720); window.setLocationRelativeTo(null); }
+        } else window.setBounds(bounds);
+        window.setVisible(true);
+        if (focused != null) focused.requestFocusInWindow();
     }
 
     private static JPanel messagePage(PrismTheme theme, String eyebrowKey, String titleKey,

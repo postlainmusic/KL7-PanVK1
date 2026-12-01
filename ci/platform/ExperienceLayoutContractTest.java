@@ -14,6 +14,16 @@ public final class ExperienceLayoutContractTest {
             throw new AssertionError("Not adaptive");
         if (ExperienceLayout.navUnderline(.75) >= ExperienceLayout.navPadding(1) * 2)
             throw new AssertionError("Underline must remain compact");
-        System.out.println("EXPERIENCE_LAYOUT=PASS");
+        if (com.postlain.experience.ExperienceFocus.edgeFirst(12, 4, 0, 3) != 0 ||
+            com.postlain.experience.ExperienceFocus.edgeFirst(12, 4, 0, 4) != 1 ||
+            com.postlain.experience.ExperienceFocus.edgeFirst(12, 4, 4, 2) != 2 ||
+            com.postlain.experience.ExperienceFocus.edgeFirst(2, 4, 5, 1) != 0)
+            throw new AssertionError("Edge-push focus policy");
+        var direction = com.postlain.experience.ExperienceFocus.Direction.DOWN;
+        if (com.postlain.experience.ExperienceFocus.move(10, 4, 3, direction) != 7 ||
+            com.postlain.experience.ExperienceFocus.move(10, 4, 7, direction) != 9 ||
+            com.postlain.experience.ExperienceFocus.move(10, 4, 9, direction) != 9)
+            throw new AssertionError("Shared grid focus policy");
+        System.out.println("EXPERIENCE_LAYOUT_AND_FOCUS=PASS");
     }
 }

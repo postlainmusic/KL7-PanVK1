@@ -33,16 +33,25 @@ final class WindowsController {
             } else if ((pressed & 15) != 0) {
                 Component focus = window.getFocusOwner();
                 boolean forward = (pressed & (2 | 8)) != 0;
-                if (focus instanceof JList<?> list && (pressed & 3) != 0 && list.getModel().getSize() > 0) {
-                    int index = Math.max(0, Math.min(list.getModel().getSize()-1, list.getSelectedIndex()+(forward?1:-1)));
+                if (focus instanceof JList<?> list && list.getModel().getSize() > 0
+                        && (!Boolean.TRUE.equals(list.getClientProperty("postlain-rail")) || (pressed & 12) != 0)) {
+                    boolean rail = Boolean.TRUE.equals(list.getClientProperty("postlain-rail"));
+                    int columns = rail ? list.getModel().getSize() : Math.max(1, list.getWidth() / Math.max(1, list.getFixedCellWidth()));
+                    com.postlain.experience.ExperienceFocus.Direction direction =
+                            (pressed & 1) != 0 ? com.postlain.experience.ExperienceFocus.Direction.UP :
+                            (pressed & 2) != 0 ? com.postlain.experience.ExperienceFocus.Direction.DOWN :
+                            (pressed & 4) != 0 ? com.postlain.experience.ExperienceFocus.Direction.LEFT :
+                            com.postlain.experience.ExperienceFocus.Direction.RIGHT;
+                    int index = com.postlain.experience.ExperienceFocus.move(list.getModel().getSize(), columns,
+                            list.getSelectedIndex(), direction);
                     list.setSelectedIndex(index);
-                    list.ensureIndexIsVisible(index);
+                    if (!rail) list.ensureIndexIsVisible(index);
                 } else if (forward) KeyboardFocusManager.getCurrentKeyboardFocusManager().focusNextComponent();
                 else KeyboardFocusManager.getCurrentKeyboardFocusManager().focusPreviousComponent();
             }
         });
         window.addWindowListener(new java.awt.event.WindowAdapter() {
-            public void windowClosed(java.awt.event.WindowEvent event) { input.stop(); }
+            public void windowClosed(java.awt.event.WindowEvent event) { if (!window.isDisplayable()) input.stop(); }
         });
         input.start();
     }

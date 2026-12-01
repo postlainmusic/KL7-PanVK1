@@ -92,8 +92,8 @@ print("POSTLAIN HOME REBORN design-lock checks: PASS")
 # PS5 edge-push: focus moves within visible range without center-locking the rail.
 assert "activeIndex[0]=index" in home_screen
 assert "scrollOffset[0]" in home_screen
-assert "if(index>=first+visibleCount[0])" in home_screen
-assert "else if(index<first)" in home_screen
+assert "ExperienceFocus.edgeFirst" in home_screen and "ExperienceFocus.edgeFirst" in windows
+assert "ExperienceFocus.move" in home_screen
 assert "tile.slot.getLeft()+tile.slot.getWidth()/2" not in home_screen
 assert "ui->download(a,latest,link,sha,ui)" in updater
 assert "ui.progress(bytes,total,speed)" in updater

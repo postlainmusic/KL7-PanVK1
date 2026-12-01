@@ -73,6 +73,6 @@ if (-not $windowCheck.WaitForExit(30000)) {
 }
 if ($windowCheck.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $screen)) { throw 'Window render or navigation failed' }
 
-foreach ($section in @('home', 'cinema', 'library', 'system')) {
+foreach ($section in @('home', 'cinema', 'library', 'system', 'fullscreen')) {
   if (-not (Test-Path -LiteralPath (Join-Path $buildRoot "window-$section.png"))) { throw "Missing UI snapshot: $section" }
 }
