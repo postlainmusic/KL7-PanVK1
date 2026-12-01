@@ -8,8 +8,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+val prebuiltPortableJar = providers.gradleProperty("POSTLAIN_PREBUILT_CORE_JAR").orNull
+    ?.let { file(it).also { jar -> require(jar.isFile) { "Missing prebuilt portable Core: $jar" } } }
 dependencies {
-    api(project(":platform-kmp-core"))
+    if (prebuiltPortableJar != null) {
+        api(files(prebuiltPortableJar))
+        api("org.jetbrains.kotlin:kotlin-stdlib:2.1.21")
+    } else {
+        api(project(":platform-kmp-core"))
+    }
     api(project(":platform-core"))
     api(project(":platform-experience"))
     api(project(":modules:boot"))

@@ -93,6 +93,19 @@ assert (ROOT / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gp
 assert "PortableCatalogParser.parse" in (ROOT / "platform/core/src/main/java/com/postlain/platform/BundledCatalogs.java").read_text()
 assert "PortableCloudPolicy.trustedOrigin" in (ROOT / "platform/core/src/main/java/com/postlain/platform/CloudBoundary.java").read_text()
 assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableCatalogParserTest.kt").is_file()
+# Artifact reuse is opt-in: Android source builds must remain possible without CI artifacts.
+for gradle_file in (
+    ROOT / "kl7-gpu-system-app/modules/core/build.gradle.kts",
+    ROOT / "platform/core/build.gradle.kts",
+    ROOT / "platform/experience/build.gradle.kts",
+):
+    source = gradle_file.read_text()
+    assert "POSTLAIN_PREBUILT_CORE_JAR" in source, gradle_file
+    assert 'project(":platform-kmp-core")' in source, gradle_file
+assert "POSTLAIN-Portable-Core-JVM" in WORKFLOW
+assert "sha256sum --check --strict SHA256SUMS" in WORKFLOW
+assert '-PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR"' in WORKFLOW
+
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")
 
 # CorePro host orchestration policy is compiled from commonMain and tested on both targets.

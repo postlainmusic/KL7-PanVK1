@@ -123,6 +123,28 @@ jobs:
         env:
           POSTLAIN_QUALITY_REPORT: ${{ runner.temp }}/postlain-quality.json
         run: python3 ci/quality_gate.py
+      - name: Stage quality-tested portable Core JVM bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/postlain-portable-core"
+          mkdir -p "$STAGE/core" "$STAGE/runtime"
+          mapfile -t CORE_JARS < <(find platform/kmp-core/build/libs -maxdepth 1 -type f -name '*-jvm.jar')
+          test "${#CORE_JARS[@]}" -eq 1
+          test -s "${CORE_JARS[0]}"
+          cp "${CORE_JARS[0]}" "$STAGE/core/"
+          shopt -s nullglob
+          RUNTIME_JARS=(platform/kmp-core/build/portable-jvm-runtime/*.jar)
+          test "${#RUNTIME_JARS[@]}" -gt 0
+          cp "${RUNTIME_JARS[@]}" "$STAGE/runtime/"
+          (cd "$STAGE" && sha256sum core/*.jar runtime/*.jar > SHA256SUMS)
+      - name: Upload portable Core JVM artifact for APK assembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Portable-Core-JVM
+          path: ${{ runner.temp }}/postlain-portable-core/
+          retention-days: 7
+          if-no-files-found: error
       - name: Preserve measured quality-gate evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -329,18 +351,28 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-      - name: Prepare Kotlin runtime for Java and Android Core checks
+      - name: Download quality-tested portable Core JVM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: POSTLAIN-Portable-Core-JVM
+          path: ${{ runner.temp }}/postlain-portable-core
+      - name: Verify portable Core digest and prepare Android classpath
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:stagePortableJvmRuntime
-          KMP_JAR=$(find platform/kmp-core/build/libs -maxdepth 1 -name '*-jvm.jar' -print -quit)
-          test -f "$KMP_JAR"
-          KMP_CP="$KMP_JAR"
-          for JAR in platform/kmp-core/build/portable-jvm-runtime/*.jar; do
-            test -f "$JAR"
+          STAGE="$RUNNER_TEMP/postlain-portable-core"
+          (cd "$STAGE" && sha256sum --check --strict SHA256SUMS)
+          mapfile -t CORE_JARS < <(find "$STAGE/core" -maxdepth 1 -type f -name '*-jvm.jar')
+          test "${#CORE_JARS[@]}" -eq 1
+          test -s "${CORE_JARS[0]}"
+          KMP_CP="${CORE_JARS[0]}"
+          shopt -s nullglob
+          RUNTIME_JARS=("$STAGE"/runtime/*.jar)
+          test "${#RUNTIME_JARS[@]}" -gt 0
+          for JAR in "${RUNTIME_JARS[@]}"; do
             KMP_CP="$KMP_CP:$JAR"
           done
+          echo "POSTLAIN_PREBUILT_CORE_JAR=${CORE_JARS[0]}" >> "$GITHUB_ENV"
           echo "POSTLAIN_KMP_CP=$KMP_CP" >> "$GITHUB_ENV"
 
       - name: Verify module architecture and Core PRO+ contracts
@@ -495,8 +527,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/forge-reports"
           python3 ../ci/forge/measure.py --stage android_compile -- \
             gradle --no-daemon --build-cache --parallel --configuration-cache --profile \
+            -PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR" \
             -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
-            :app:assembleDebug :platform-kmp-core:jvmTest :app:dependencies --configuration debugRuntimeClasspath \
+            :app:assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
             2>&1 | tee "$RUNNER_TEMP/postlain-gradle-output.log"
           python3 ../ci/forge/sbom.py \
             --input "$RUNNER_TEMP/postlain-gradle-output.log" \
