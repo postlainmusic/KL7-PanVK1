@@ -355,6 +355,52 @@ public abstract class ConsoleHost extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
 
+    PostlainExperienceConfig experienceConfig = PostlainExperienceConfig.DEFAULT;
+    private String lastExperienceVersion = "";
+
+    private void applySignedExperience(){
+        String version = PostlainModuleManager.moduleVersion(this,"experience-postlain");
+        if(version.equals(lastExperienceVersion))return;
+        org.json.JSONObject payload = PostlainModuleManager.dataModule(this,"experience-postlain");
+        PostlainExperienceConfig candidate = PostlainExperienceConfig.DEFAULT;
+        if(payload!=null){
+            try{candidate=PostlainExperienceConfig.from(payload);}
+            catch(Exception invalid){
+                PostlainLogger.error("modules","EXPERIENCE_PAYLOAD_REJECTED",invalid);
+            }
+        }
+        experienceConfig=candidate;
+        lastExperienceVersion=version;
+        if(nav!=null){
+            View current=getCurrentFocus();
+            buildNav();
+            if(current!=null&&current.getParent()==nav){
+                int index=com.postlain.platform.DesignContract.sections().indexOf(tab);
+                if(index>=0&&index<nav.getChildCount())nav.getChildAt(index).requestFocus();
+            }
+        }
+        if(stage!=null&&"HOME".equals(tab)){
+            View hero=stage.findViewWithTag("postlain-home-hero");
+            if(hero!=null&&hero.getLayoutParams() instanceof FrameLayout.LayoutParams){
+                FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)hero.getLayoutParams();
+                p.leftMargin=ux(candidate.homeHeroLeft);
+                p.topMargin=uy(candidate.homeHeroTop);
+                hero.setLayoutParams(p);
+            }
+            View rail=stage.findViewWithTag("postlain-home-rail");
+            if(rail!=null&&rail.getLayoutParams() instanceof FrameLayout.LayoutParams){
+                FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)rail.getLayoutParams();
+                p.height=uy(candidate.homeRailHeight);
+                p.bottomMargin=uy(candidate.homeRailBottom);
+                rail.setLayoutParams(p);
+            }
+            View title=stage.findViewWithTag("postlain-home-title");
+            if(title instanceof TextView)
+                ((TextView)title).setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(candidate.homeHeroTitleSize));
+        }
+        PostlainLogger.info("modules","EXPERIENCE_APPLIED",payload==null?"bundled":version);
+    }
+
     private String safeThemeFont(org.json.JSONObject theme,String name,String fallback){
         String font=theme.optString(name,fallback);
         return font.matches("[a-z][a-z0-9-]{2,32}")?font:fallback;
@@ -386,10 +432,12 @@ public abstract class ConsoleHost extends Activity {
         super.onCreate(state);
         lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this);
         prism.activate(lingua.experiencePreferences().theme());
+        applySignedExperience();
         applySignedTheme();
         PostlainModuleManager.observeActivation(this,()->{
             if(lingua!=null)lingua.refreshModuleCatalogs();
             applySignedTheme();
+            applySignedExperience();
         });
         lingua.runtime().addListener((localeTag,revision)->handler.post(()->onLinguaRevision(localeTag,revision)));
         lingua.startRemoteUpdate();
@@ -567,10 +615,10 @@ public abstract class ConsoleHost extends Activity {
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);
             double navScale=getResources().getDisplayMetrics().widthPixels/(double)com.postlain.experience.ExperienceTokens.REFERENCE_WIDTH;
-            int navPadding=com.postlain.experience.ExperienceLayout.navPadding(navScale);
+            int navPadding=com.postlain.experience.ExperienceLayout.px(experienceConfig.navPadding,navScale);
             entry.setPadding(navPadding,0,navPadding,0);
             String key="nav."+n.toLowerCase(java.util.Locale.ROOT);
-            TextView name=cinematicText(L(key),com.postlain.experience.ExperienceTokens.NAV_TEXT_SIZE,n.equals(tab));
+            TextView name=cinematicText(L(key),experienceConfig.navTextSize,n.equals(tab));
             name.setMaxLines(2);name.setSingleLine(false);
             name.setTextColor(n.equals(tab)?Color.WHITE:0xffa5b2c4);
             name.setLetterSpacing(.10f);
@@ -578,7 +626,7 @@ public abstract class ConsoleHost extends Activity {
             entry.addView(name,new LinearLayout.LayoutParams(-2,0,1f));
             View underline=new View(this);
             underline.setBackgroundColor(n.equals(tab)?0xffb1d6ff:Color.TRANSPARENT);
-            LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(com.postlain.experience.ExperienceLayout.navUnderline(navScale),com.postlain.experience.ExperienceLayout.navUnderlineHeight(getResources().getDisplayMetrics().heightPixels/(double)com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT));
+            LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineWidth,navScale),com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineHeight,getResources().getDisplayMetrics().heightPixels/(double)com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT));
             line.bottomMargin=dp(6);
             entry.addView(underline,line);
             entry.setFocusable(true);
@@ -882,7 +930,7 @@ public abstract class ConsoleHost extends Activity {
         super.onConfigurationChanged(configuration);
         if(lingua!=null){lingua.syncPlatformLocale(false);lingua.refreshSystemLocale();}
     }
-    @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshModuleCatalogs();applySignedTheme();PostlainStorage.onResume(this);PostlainLogger.syncPublic();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshModuleCatalogs();applySignedTheme();applySignedExperience();PostlainStorage.onResume(this);PostlainLogger.syncPublic();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         PostlainModuleManager.stopObserving(this);
         if(corePro!=null)corePro.stop();
