@@ -12,9 +12,13 @@ public final class PostlainApplication extends Application {
         super.onCreate();
         PostlainLogger.initialize(this);
         previousProcessExits();
+        final String processName=Application.getProcessName();
+        final boolean isRuntime=processName!=null &&
+            (processName.endsWith(":postlain_runtime")||processName.endsWith(":game"));
         Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread,exception)->{
-            try{PostlainLogger.fatal("launcher","UNCAUGHT_EXCEPTION",exception);}
+            try{PostlainLogger.fatal(isRuntime?"runtime":"launcher",
+                "UNCAUGHT_EXCEPTION",exception);}
             catch(Throwable ignored){}
             if(previous!=null)previous.uncaughtException(thread,exception);
             else android.os.Process.killProcess(android.os.Process.myPid());
@@ -37,8 +41,11 @@ public final class PostlainApplication extends Application {
                    reason==ApplicationExitInfo.REASON_CRASH_NATIVE||
                    reason==ApplicationExitInfo.REASON_ANR||
                    reason==ApplicationExitInfo.REASON_LOW_MEMORY){
-                    PostlainLogger.warn(item.getProcessName()!=null&&
-                        item.getProcessName().endsWith(":game")?"runtime":"launcher",
+                    String exitedProcess=item.getProcessName();
+                    boolean runtimeProcess=exitedProcess!=null&&
+                        (exitedProcess.endsWith(":game")||
+                         exitedProcess.endsWith(":postlain_runtime"));
+                    PostlainLogger.warn(runtimeProcess?"runtime":"launcher",
                         "PREVIOUS_PROCESS_EXIT","Android reason="+reason+
                         " importance="+item.getImportance()+" timestamp="+item.getTimestamp());
                 }

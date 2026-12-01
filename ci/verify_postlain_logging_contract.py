@@ -35,3 +35,10 @@ assert '"stored".equals(response.optString("status"))' in diag
 assert 'PostlainLogger.pendingBatch(12)' in diag
 assert 'Log.w("POSTLAIN_DIAG","Diagnostic batch retry:' in diag
 print("POSTLAIN persistent Logs, native crash breadcrumbs and owner-approved GitHub relay: PASS")
+
+# Runtime host exits and uncaught errors are attributed to the runtime component.
+application=Path("kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/PostlainApplication.java").read_text()
+assert 'Application.getProcessName()' in application
+assert 'endsWith(":postlain_runtime")' in application
+assert 'PostlainLogger.fatal(isRuntime?"runtime":"launcher"' in application
+assert 'runtimeProcess?"runtime":"launcher"' in application
