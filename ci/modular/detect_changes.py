@@ -37,11 +37,11 @@ ANALYZER = [
     "ci/modular/package_module.py",
     ".github/workflows/postlain-build.yml",
 ]
-RESOURCES = [
-    "kl7-gpu-system-app/app/src/main/assets/lingua/**",
-    "ci/modular/theme_postlain.json",
-    ".github/workflows/postlain-build.yml",
-]
+LOCALE_PREFIX = "kl7-gpu-system-app/app/src/main/assets/lingua/"
+LINGUA_CORE = ["ci/modular/compose_locale.py", "ci/modular/package_module.py",
+               ".github/workflows/postlain-build.yml"]
+THEME = ["ci/modular/theme_postlain.json", "ci/modular/package_module.py",
+         ".github/workflows/postlain-build.yml"]
 
 
 def matching(paths, patterns):
@@ -96,11 +96,19 @@ def main():
     apk = force or not apk_base or matching(apk_paths, APK)
     driver = force or not module_base or matching(module_files, DRIVER)
     analyzer = force or not module_base or matching(module_files, ANALYZER)
-    resources = force or not module_base or matching(module_files, RESOURCES)
+    rebuild_locales = force or not module_base or matching(module_files, LINGUA_CORE)
+    locales = (["en", "vi"] if rebuild_locales else
+               [tag for tag in ("en", "vi")
+                if any(p in module_files for p in (
+                    LOCALE_PREFIX + tag + ".json",
+                    LOCALE_PREFIX + "system/" + tag + ".json"))])
+    lingua = bool(locales)
+    theme = force or not module_base or matching(module_files, THEME)
     if event == "pull_request":
         # A pull request never publishes, but still exercises the platform contracts.
         apk = True
-    plan = {"apk": apk, "driver": driver, "analyzer": analyzer, "resources": resources}
+    plan = {"apk": apk, "driver": driver, "analyzer": analyzer,
+            "lingua": lingua, "theme": theme, "locales": locales}
     print("APK baseline:", apk_base, "Module baseline:", module_base)
     print("APK source changes:", apk_files[:80])
     print("Module source changes:", module_files[:80])
@@ -109,7 +117,8 @@ def main():
     if output:
         with open(output, "a", encoding="utf-8") as file:
             for name, enabled in plan.items():
-                file.write(f"{name}={str(enabled).lower()}\n")
+                value = str(enabled).lower() if isinstance(enabled, bool) else json.dumps(enabled, separators=(",", ":"))
+                file.write(f"{name}={value}\n")
 
 
 if __name__ == "__main__":

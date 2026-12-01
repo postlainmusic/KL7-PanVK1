@@ -63,7 +63,9 @@ jobs:
       apk: ${{ steps.plan.outputs.apk }}
       driver: ${{ steps.plan.outputs.driver }}
       analyzer: ${{ steps.plan.outputs.analyzer }}
-      resources: ${{ steps.plan.outputs.resources }}
+      lingua: ${{ steps.plan.outputs.lingua }}
+      theme: ${{ steps.plan.outputs.theme }}
+      locales: ${{ steps.plan.outputs.locales }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,41 +133,65 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  resources:
-    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.resources == 'true'
+  lingua:
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.lingua == 'true'
     needs: [detect]
-    name: (ANDROID) Build language and theme modules
+    name: (ANDROID) Build Lingua ${{ matrix.locale }} module
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: ${{ fromJSON(needs.detect.outputs.locales) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Validate resource and modular package contracts
+      - name: Validate locale and module package
         run: |
+          python3 ci/lingua_validate.py --locale "${{ matrix.locale }}"
           python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
-          for tag in en vi; do python3 ci/lingua_validate.py --locale "$tag"; done
-      - name: Package localized catalogs and POSTLAIN theme
+      - name: Package exactly one language catalog
         run: |
-          mkdir -p build/modular
-          for locale in en vi; do
-            python3 ci/modular/package_module.py --id "lingua-$locale" --kind data \
-              --version "1.0.${GITHUB_RUN_NUMBER}" \
-              --file "kl7-gpu-system-app/app/src/main/assets/lingua/$locale.json" \
-              --output build/modular --changelog "POSTLAIN $locale language catalog"
-          done
+          mkdir -p build/modular/ready
+          python3 ci/modular/compose_locale.py "${{ matrix.locale }}" "build/modular/catalog-${{ matrix.locale }}.json"
+          python3 ci/modular/package_module.py --id "lingua-${{ matrix.locale }}" --kind data \
+            --version "1.0.${GITHUB_RUN_NUMBER}" \
+            --file "build/modular/catalog-${{ matrix.locale }}.json" \
+            --output build/modular/ready --changelog "Updated ${{ matrix.locale }} catalog"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Lingua-${{ matrix.locale }}-Module
+          path: build/modular/ready/
+          if-no-files-found: error
+          retention-days: 14
+
+  theme:
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.theme == 'true'
+    needs: [detect]
+    name: (ANDROID) Build POSTLAIN Theme module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate theme and package builder
+        run: |
+          python3 -m json.tool ci/modular/theme_postlain.json >/dev/null
+          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
+      - name: Package only the changed theme
+        run: |
           python3 ci/modular/package_module.py --id theme-postlain --kind data \
             --version "1.0.${GITHUB_RUN_NUMBER}" \
             --file ci/modular/theme_postlain.json --output build/modular \
-            --changelog "POSTLAIN default appearance assets"
+            --changelog "Updated POSTLAIN appearance assets"
       - uses: actions/upload-artifact@v4
         with:
-          name: POSTLAIN-Resources-Module
+          name: POSTLAIN-Theme-Module
           path: build/modular/
           if-no-files-found: error
           retention-days: 14
 
   publish-modules:
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && (needs.driver.result == 'success' || needs.analyzer.result == 'success' || needs.resources.result == 'success') && !contains(needs.*.result, 'failure') }}
-    needs: [detect, driver, analyzer, resources]
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && (needs.driver.result == 'success' || needs.analyzer.result == 'success' || needs.lingua.result == 'success' || needs.theme.result == 'success') && !contains(needs.*.result, 'failure') }}
+    needs: [detect, driver, analyzer, lingua, theme]
     name: (ANDROID) Verify and publish updated modules
     permissions:
       contents: read
