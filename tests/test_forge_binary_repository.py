@@ -47,8 +47,8 @@ class BinaryMavenTests(unittest.TestCase):
         modules, coords = BINARY.coordinates()
         self.assertNotIn("cinema", modules)
         self.assertNotIn("cinema", coords)
-        self.assertEqual(len(modules), 13)
-        self.assertEqual(len(coords), 16)
+        self.assertEqual(len(modules), 14)
+        self.assertEqual(len(coords), 17)
 
     def test_feature_apis_are_directly_declared_by_consumers(self):
         root = ROOT / "kl7-gpu-system-app/modules"
@@ -61,7 +61,7 @@ class BinaryMavenTests(unittest.TestCase):
         source = (ROOT / "kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
         for name in ("boot", "background", "audio", "ui", "storage", "updater"):
             self.assertNotIn('project(":modules:' + name + '")', source)
-        host = (ROOT / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+        host = (ROOT / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
         self.assertIn("CoreFeaturePort features()", host)
 
 

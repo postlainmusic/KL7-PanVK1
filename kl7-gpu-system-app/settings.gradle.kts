@@ -21,6 +21,8 @@ rootProject.name = "KL7-GPU-SYSTEM"
 include(":app")
 
 include(":modules:core")
+// Android activity host and lifecycle adapters stay outside portable/contract Core.
+include(":modules:android-host")
 include(":modules:boot")
 include(":modules:background")
 include(":modules:home")

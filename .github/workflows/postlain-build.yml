@@ -445,7 +445,7 @@ jobs:
             fi
             gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${CORE_ARG[@]}" "${GRADLE_TASKS[@]}"
           else
-            echo "FORGE: all 13 ACTIVE Android modules unchanged; skip their Gradle tasks."
+            echo "FORGE: all 14 ACTIVE Android modules unchanged; skip their Gradle tasks."
           fi
           python3 ci/forge/android_aar_catalog.py pack --baseline "$BASELINE" --output build/forge/android-aar
           CORE_ARG=()

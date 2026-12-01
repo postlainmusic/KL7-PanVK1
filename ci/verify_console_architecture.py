@@ -5,7 +5,7 @@ import subprocess
 import sys
 r=Path("kl7-gpu-system-app")
 a=(r/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
-h=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+h=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
 assert "public final class MainActivity extends ConsoleHost" in a
 assert "public abstract class ConsoleHost extends Activity" in h
 assert "shell.addView(mainBackground" in h
@@ -22,7 +22,7 @@ assert 'CoreProInputContract.Action.NEXT_SECTION' in h
 assert 'CoreProInputContract.Action.PREVIOUS_SECTION' in h
 
 assert "stage.removeAllViews()" in h
-m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"cinema":["CinemaScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"core":["ConsoleHost"]}
+m={"boot":["WelcomeExperience"],"background":["MainBackground","HomeArtworkView","HomeGlass"],"home":["HomeScreen"],"cinema":["CinemaScreen"],"library":["LibraryScreen"],"system":["SystemScreen"],"audio":["HomeAudio"],"ui":["GlassMotionView"],"gpu":["DisplayCapability"],"android-host":["ConsoleHost"]}
 m.update({"storage":["PostlainStorage"],"updater":["PostlainUpdater"],
           "artwork":["AdaptiveArtwork"],"ui":["GlassMotionView","FrostedGlass"]})
 for module,classes in m.items():
@@ -77,7 +77,7 @@ card=(home_dir/"HomeCardRenderer.java").read_text()
 assert "ring.animate().scaleX" in card and "GlassSurface" in card
 assert "reflection" in card and "HomeColorEngine.edge(icon)" in card
 assert "setArtworkPresent(hasArtwork)" in home_screen
-assert (r/"modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleStatusIcons.java").is_file()
+assert (r/"modules/ui/src/main/java/com/postlain/kl7gpusystem/").is_file()
 assert "new ConsoleStatusIcons(this)" in h
 assert (r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").is_file()
 assert "PostlainUpdateDialog.show" in updater
@@ -157,7 +157,7 @@ assert "boolean cinemaBrowseInput(int key)" in h
 print("POSTLAIN CINEMA SUSPENDED: launcher placeholder, no engine or AAR")
 
 # POSTLAIN DIAGNOSTICS V1: app-only remote probes, no embedded GitHub credential.
-diag=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
+diag=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
 sys=(r/"modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
 gateway=(r.parent/"services/diagnostics-worker/src/index.js").read_text()
 assert "new DiagnosticsAgent(this)" in h and "diagnostics.install()" in h
@@ -184,7 +184,7 @@ print("POSTLAIN DIAGNOSTICS V1 authenticated two-way app inspection: PASS")
 
 # POSTLAIN CONTINUUM: OTA only while app is in control, with signed binary and firmware.
 continuum=(r.parent/"services/continuum-worker/src/index.js").read_text()
-firmware=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/PostlainFirmware.java").read_text()
+firmware=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
 ui_update=(r/"modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainUpdateDialog.java").read_text()
 assert "postlain-continuum.postlain-music.workers.dev/v2/android/developer/release" in updater
 assert '/v2/android/developer/release' in continuum and '/v1/release' in continuum
@@ -229,7 +229,7 @@ print("POSTLAIN CONTINUUM V1 secure auto-OTA and signed A/B firmware boundaries:
 from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[1]
-host = (root / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+host = (root / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
 native = (root / "kl7-gpu-system-app/app/src/main/cpp/native-lib.cpp").read_text()
 for name in re.findall(r"native String (native\w+)\(", host):
     assert f"Java_com_postlain_kl7gpusystem_ConsoleHost_{name}(" in native, name

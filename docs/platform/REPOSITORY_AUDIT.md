@@ -1,3 +1,5 @@
+> Historical inventory: the module counts and ConsoleHost path below describe the earlier Phase 01 snapshot, not the current 2026-12-02 tree. Current source has 15 Android Gradle module directories (14 active including `android-host`, plus suspended `cinema`). `ConsoleHost.java` and its host-owned helpers moved to `modules/android-host`; UI presentation helpers moved to `modules/ui`. See [current architecture](../architecture/CORE_UI_ANDROID_MODULES.md). This migration was committed without running builds or tests at the owner's request.
+
 # GEN01 Phase 01 · Source Inventory / Kiểm kê mã nguồn
 
 Read-only snapshot, 2026-11-30. Git baseline `c9ea9d952b19cd345d0be45e5469bd164d0ffa01` on default branch `postlain-console-v4`. Inventory based on full Git tree API (`truncated=false`).

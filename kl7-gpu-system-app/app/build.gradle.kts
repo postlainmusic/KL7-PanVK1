@@ -50,7 +50,7 @@ android {
 dependencies {
     implementation("androidx.documentfile:documentfile:1.1.0")
     val active = listOf(
-        "artwork", "audio", "background", "boot", "core", "data",
+        "android-host", "artwork", "audio", "background", "boot", "core", "data",
         "gpu", "home", "library", "storage", "system", "ui", "updater"
     )
     val binaryCoordinates = providers.gradleProperty("POSTLAIN_FORGE_COORDINATES").orNull

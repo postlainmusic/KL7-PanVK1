@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """POSTLAIN FORGE offline Maven AAR/JAR repository for binary-only APK assembly.
 
-Consumes a verified 13-module AAR catalog. Generates Maven coordinates and POM
+Consumes a verified active-module AAR catalog (including the Android host). Generates Maven coordinates and POM
 runtime dependencies instead of treating bare AAR files as transitive Gradle
 artifacts. This repository is a CI input, never a dynamic Android code update.
 """

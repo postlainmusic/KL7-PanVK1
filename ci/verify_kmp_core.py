@@ -11,8 +11,8 @@ ROOT_BUILD=(ROOT/"kl7-gpu-system-app/build.gradle.kts").read_text()
 ANDROID_BUILD=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
 POLICY=MODULE/"src/commonMain/kotlin/com/postlain/foundation/PortableCorePolicy.kt"
 TEST=MODULE/"src/commonTest/kotlin/com/postlain/foundation/PortableCorePolicyTest.kt"
-ANDROID_CONFIG=(ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/PostlainExperienceConfig.java").read_text()
-ANDROID_HOST=(ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+ANDROID_CONFIG=(ROOT/"kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/").read_text()
+ANDROID_HOST=(ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
 FORGE=(ROOT/"ci/modular/detect_changes.py").read_text()
 WORKFLOW=(ROOT/".github/workflows/postlain-build.yml").read_text()
 

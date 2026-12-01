@@ -27,3 +27,7 @@ Based on source imports, build plugins and selected actual files. **Candidate** 
 ## Classification validation
 
 Run `python3 tools/platform_audit.py --out platform-audit.json`. Static import scanning can miss fully-qualified names, reflection and indirect dependencies. Manual architecture review and actual host tests remain required.
+
+## Android host ownership update (2026-12-02)
+
+`ConsoleHost` is now owned by `:modules:android-host` rather than `:modules:core`. The framework-neutral Core remains the `platform/` foundation; the Android-facing `:modules:core` library holds contracts and Android bridge classes. UI presentation components moved to `:modules:ui`. Home, Library and System have temporary compile-time dependencies on `:modules:android-host` until a typed host contract replaces their concrete activity parameters. No portability or device acceptance was performed for this change.

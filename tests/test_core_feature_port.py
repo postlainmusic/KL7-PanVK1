@@ -9,12 +9,12 @@ class CoreFeaturePortTest(unittest.TestCase):
     def test_core_gradle_dependencies_never_point_outward(self):
         core = (BASE / "modules/core/build.gradle.kts").read_text()
         for name in ("boot", "background", "audio", "ui", "storage", "updater",
-                     "home", "library", "system", "cinema"):
+                     "home", "library", "system", "cinema", "android-host"):
             self.assertNotIn('project(":modules:' + name + '")', core)
         self.assertIn('api(project(":platform-core"))', core)
 
     def test_android_shell_uses_port(self):
-        host = (BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/").read_text()
         for forbidden in ("PostlainUpdater.", "PostlainStorage.", "WelcomeExperience.",
                           "PostlainModuleManager.", "new HomeAudio(", "new MainBackground(",
                           "GlassMotionView"):
@@ -29,8 +29,8 @@ class CoreFeaturePortTest(unittest.TestCase):
         moves = [
             ("PostlainLogger.java", "storage/src/main/java/com/postlain/kl7gpusystem/",
              "core/src/main/java/com/postlain/kl7gpusystem/"),
-            ("ConsoleTabTransition.java", "ui/src/main/java/com/postlain/kl7gpusystem/",
-             "core/src/main/java/com/postlain/kl7gpusystem/"),
+            ("ConsoleTabTransition.java", "core/src/main/java/com/postlain/kl7gpusystem/",
+             "ui/src/main/java/com/postlain/kl7gpusystem/"),
             ("LinguaPackVerifier.java", "ui/src/main/java/com/postlain/kl7gpusystem/lingua/",
              "core/src/main/java/com/postlain/kl7gpusystem/lingua/"),
         ]

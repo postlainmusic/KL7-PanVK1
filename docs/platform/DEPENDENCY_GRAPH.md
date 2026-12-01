@@ -1,34 +1,34 @@
-# GEN01 Phase 01 · Android Module Dependency Graph
+# Android module dependency graph (source-level, 2026-12-02)
 
-Extracted from checked `build.gradle.kts` source at baseline. Canonical CI report is produced by `tools/platform_audit.py`, which also rejects dependency cycles.
+This diagram describes Gradle **compile-time** dependencies, not runtime calls. It is a design inventory, **not tested evidence**.
 
 ```text
-:app --> core, home, cinema, library, system, data
-  core --> boot, background, audio, ui, storage, updater
-    background --> artwork
-    updater --> ui
-  home --> core, artwork
-  cinema --> core
-  library --> core
-  system --> core, gpu
-  artwork, audio, boot, data, gpu, storage, ui: no internal deps
+platform/kmp-core      platform/core      platform/experience
+       \                   |                   /
+        +-------- modules/core (Android contracts/bridges)
+                             |
+       +---------------------+--------------------+
+       |                                          |
+   modules/ui                               modules/android-host
+ (views + config)                     (ConsoleHost + lifecycle)
+       |                                          |
+       +--------------------> android-host <-------+
+                                                 ^
+                      home / library / system ----+
+                                                 |
+                       app (composition root) ---+
 ```
 
-| Gradle module | Direct project dependencies | Third-party libraries observed |
-| --- | --- | --- |
-| artwork | none | none declared |
-| audio | none | none declared |
-| background | artwork | none declared |
-| boot | none | none declared |
-| cinema | core | DocumentFile 1.1.0, Media3 1.5.1, LibVLC 3.6.5 |
-| core | boot, background, audio, ui, storage, updater | DocumentFile 1.1.0 |
-| data | none | AndroidX Room Runtime 2.8.5 |
-| gpu | none | native driver via app |
-| home | core, artwork | none declared |
-| library | core | none declared |
-| storage | none | DocumentFile 1.1.0 |
-| system | core, gpu | none declared |
-| ui | none | none declared |
-| updater | ui | none declared |
+- `:modules:core` depends on `platform-kmp-core`, `platform-core`, and `platform-experience`; it does not compile against feature modules or Android-host.
+- `:modules:ui` depends on `platform-core` and `platform-experience`, never on the Activity host.
+- `:modules:android-host` depends on `:modules:core` and `:modules:ui`.
+- Home, Library and System retain explicit `:modules:android-host` and `:modules:core` dependencies because their Java interfaces currently accept `ConsoleHost`. This reverse host dependency is **known migration debt**, not full layer isolation.
+- Background depends on Artwork; Home depends on UI, Background and Artwork. Library depends on Updater and Storage. System depends on Storage, Updater and GPU. Updater depends on Core, UI and Storage; Storage depends on Core. Other feature modules are independent unless declared by Gradle.
+- `:app` composes the fourteen active Android AARs. CINEMA source remains preserved but is `SUSPENDED` and not included in Gradle/APK.
+- POSTLAIN FORGE builds source-keyed module AARs and binary-only APK assembly; it must include the `android-host` AAR and preserve dependency POM edges.
 
-**Risk:** `ConsoleHost` is an Android Activity placed in core, so feature modules are coupled to Android view semantics. First define a UI-independent host contract and retain an Android adapter while extracting logic. The current graph is acyclic according to source/CI checks; no change to Gradle files in Phase 01.
+## Target separation
+
+The intended target is portable Core contracts, independently reusable UI contracts, Android adapters and feature modules that **do not reference** `ConsoleHost` at compile time. Achieving that last step requires extracting the screen-facing host API; file relocation alone does not prove full inversion.
+
+See [CORE / UI / ANDROID / MODULES](../architecture/CORE_UI_ANDROID_MODULES.md).

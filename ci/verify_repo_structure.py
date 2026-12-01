@@ -38,6 +38,17 @@ assert 'POSTLAIN_FROZEN_CINEMA_AAR' not in workflow
 assert 'project(":modules:cinema")' not in app_gradle
 assert 'CinemaScreen.' not in app_java and 'CinemaPlayer.' not in app_java
 assert 'CinemaAvailability.message(linguaLocaleTag())' in app_java
+# Host is an Android integration component, not a Core implementation.
+host_file = ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java"
+assert host_file.is_file()
+assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").exists()
+host_gradle = (ROOT/"kl7-gpu-system-app/modules/android-host/build.gradle.kts").read_text()
+assert 'api(project(":modules:core"))' in host_gradle
+assert 'api(project(":modules:ui"))' in host_gradle
+for dependent in ("home", "library", "system"):
+ dep_script=(ROOT/f"kl7-gpu-system-app/modules/{dependent}/build.gradle.kts").read_text()
+ assert 'implementation(project(":modules:android-host"))' in dep_script
+assert 'include(":modules:android-host")' in settings
 # Architectural gate: Core is independent of every Android feature project.
 core_gradle=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
 for feature in ("boot", "background", "audio", "ui", "storage", "updater"):

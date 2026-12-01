@@ -9,4 +9,7 @@ android {
     }
 }
 
-dependencies { api(project(":platform-core")) }
+dependencies {
+    api(project(":platform-core"))
+    implementation(project(":platform-experience"))
+}

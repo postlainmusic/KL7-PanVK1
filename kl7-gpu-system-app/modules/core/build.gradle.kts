@@ -19,6 +19,7 @@ dependencies {
     }
     api(project(":platform-core"))
     api(project(":platform-experience"))
-    // Core owns APIs; app-owned feature port supplies runtime implementations.
+    // Shared Android contracts only. The activity host lives in :modules:android-host.
+    // Core never depends on UI, feature modules or the Android host.
     implementation("androidx.documentfile:documentfile:1.1.0")
 }

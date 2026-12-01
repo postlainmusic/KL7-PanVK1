@@ -37,3 +37,9 @@ Large source-directory relocation requires a complete Gradle/Meson/import/CI-pat
 ## Kotlin Multiplatform foundation (2026-12-01)
 
 `platform/kmp-core` is a real KMP `commonMain` module consumed by the Android `:modules:core` Gradle dependency. It defines portable schema compatibility and signed-data activation decisions used by native `ConsoleHost` and `PostlainExperienceConfig`. Kotlin/JVM is the **only compiled target**, serving Android. No Windows, macOS, iOS, Linux or JS implementation / CI exists yet. The existing JDK17 platform Java contracts remain for ABI compatibility while migration proceeds. Changes to KMP Core trigger APK rebuild. CI runs `:platform-kmp-core:jvmTest` in the existing APK build. Cloudflare CONTINUUM OTA is unchanged and cannot distribute new executable Core code without an APK.
+
+## 2026-12-02: Android-host extraction
+
+The Android Activity shell `ConsoleHost`, diagnostics/lifecycle coordinator and firmware/store host helpers now live in `kl7-gpu-system-app/modules/android-host`. Status icons, tab transition and signed experience display configuration live in `modules/ui`. The former `modules/core` is a contract/Android-bridge facade over the portable platform foundation; it does not own the Activity. `app` remains the composition root, and FORGE includes fourteen active Android AARs. This is a **source-tree migration, not a verified APK build**.
+
+Home/Library/System still accept concrete `ConsoleHost` and therefore depend on `android-host` at compile time. Full host-contract inversion is outstanding. See [CORE / UI / ANDROID / MODULES](CORE_UI_ANDROID_MODULES.md).

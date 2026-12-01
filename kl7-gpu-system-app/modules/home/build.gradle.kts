@@ -9,6 +9,7 @@ android {
     }
 }
 dependencies {
+    implementation(project(":modules:android-host"))
     implementation(project(":modules:core"))
     implementation(project(":modules:ui"))
     implementation(project(":modules:background"))

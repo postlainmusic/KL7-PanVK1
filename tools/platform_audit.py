@@ -54,7 +54,7 @@ def main():
         for d in graph[n]:visit(d)
         active.remove(n);complete.add(n)
     for n in names:visit(n)
-    host=MODS/"core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java"
+    host=MODS/"android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java"
     assert "extends Activity" in host.read_text()
     manifest=ET.parse(APP/"app/src/main/AndroidManifest.xml").getroot()
     ns="{http://schemas.android.com/apk/res/android}"
