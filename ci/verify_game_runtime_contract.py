@@ -230,3 +230,10 @@ assert 'RuntimeHostClient.prepare(host,folder,type,reply->' in hub
 assert 'RuntimeCloudCatalog.check(host,result->' in hub
 assert 'CHECK PACKAGED PANVK DRIVER' not in hub
 assert 'SCAN STOCK VULKAN TEXTURE FORMATS' not in hub
+
+# Original 7 library bytes are staged strictly in app-private read-only nativeDir.
+assert 'new File(folder,"native")' in importer
+assert 'temp.setReadOnly()' in importer
+assert 'temp.renameTo(destination)' in importer
+assert 'file.canWrite()' in importer
+assert 'System.load(' not in importer

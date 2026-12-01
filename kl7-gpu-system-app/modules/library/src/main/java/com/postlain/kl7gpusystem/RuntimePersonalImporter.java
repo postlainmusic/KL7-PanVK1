@@ -132,6 +132,35 @@ final class RuntimePersonalImporter {
                     }
                 }
             }
+            // Keep original libraries byte-for-byte, in app-private read-only storage.
+            // Android's standard NativeActivity loader can resolve the user's own
+            // libraries through a dedicated class-loader search path.
+            File nativeDir=new File(folder,"native");
+            if(!nativeDir.isDirectory()&&!nativeDir.mkdirs())
+                throw new IllegalStateException("Cannot create private native directory");
+            try(ZipFile archive=new ZipFile(staging)){
+                for(String library:LIBRARIES){
+                    File destination=new File(nativeDir,library);
+                    File temp=new File(nativeDir,library+".new");
+                    ZipEntry entry=archive.getEntry("lib/arm64-v8a/"+library);
+                    try(InputStream in=archive.getInputStream(entry);
+                        OutputStream out=new FileOutputStream(temp)){
+                        byte[] data=new byte[65536];long length=0;int amount;
+                        while((amount=in.read(data))!=-1){
+                            length+=amount;
+                            if(length>MAX_ENTRY)
+                                throw new IllegalArgumentException("Oversized engine library");
+                            out.write(data,0,amount);
+                        }
+                        if(length!=entry.getSize())
+                            throw new IllegalArgumentException("Truncated native library: "+library);
+                    }
+                    if(!temp.setReadOnly())
+                        throw new IllegalStateException("Cannot make engine read-only");
+                    if(!temp.renameTo(destination))
+                        throw new IllegalStateException("Cannot stage private library: "+library);
+                }
+            }
             if(!staging.setReadOnly())throw new IllegalStateException("Cannot protect imported APK");
             if(!staging.renameTo(target))throw new IllegalStateException("Cannot activate imported APK");
             JSONObject manifest=new JSONObject()
@@ -159,7 +188,13 @@ final class RuntimePersonalImporter {
 
     static boolean imported(ConsoleHost host) {
         File base=new File(host.getNoBackupFilesDir(),"runtime-import");
-        return new File(base,"gtav-personal.apk").isFile()&&
-            new File(base,"manifest.json").isFile();
+        if(!new File(base,"gtav-personal.apk").isFile()||
+           !new File(base,"manifest.json").isFile())return false;
+        File nativeDir=new File(base,"native");
+        for(String lib:LIBRARIES){
+            File file=new File(nativeDir,lib);
+            if(!file.isFile()||file.length()<64||file.canWrite())return false;
+        }
+        return true;
     }
 }
