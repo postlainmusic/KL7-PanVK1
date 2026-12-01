@@ -6,6 +6,7 @@ import android.content.UriPermission;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -30,7 +31,7 @@ final class RuntimeGameCatalog {
     private static final int MAX_DEPTH=4;
     private static final int MAX_DIRECTORIES=1200;
     private static final int MAX_GAMES=200;
-    private static final int MAX_CHILDREN=384;
+    private static final int MAX_CHILDREN=2048;
 
     private RuntimeGameCatalog(){}
 
@@ -101,6 +102,14 @@ final class RuntimeGameCatalog {
         for(String raw:selected){
             try{
                 Uri uri=Uri.parse(raw);
+                if(PostlainStorage.hasAllFilesAccess()&&
+                    "com.android.externalstorage.documents".equals(uri.getAuthority())){
+                    String folderId=DocumentsContract.getTreeDocumentId(uri)
+                        .toLowerCase(Locale.ROOT);
+                    if(folderId.equals("primary:postlain_launcher")||
+                        folderId.equals("primary:postlain_launcher/games")||
+                        folderId.startsWith("primary:postlain_launcher/games/"))continue;
+                }
                 if(!canReadTree(host,uri))continue;
                 DocumentFile folder=DocumentFile.fromTreeUri(host,uri);
                 if(folder!=null&&folder.isDirectory()&&folder.canRead())roots.add(folder);
@@ -112,10 +121,9 @@ final class RuntimeGameCatalog {
     private static final class Game {
         final String id,title,type,status;
         final Uri folder;
-        final boolean recognized;
-        Game(String id,String title,String type,String status,Uri folder,boolean recognized){
+        Game(String id,String title,String type,String status,Uri folder){
             this.id=id;this.title=title;this.type=type;this.status=status;
-            this.folder=folder;this.recognized=recognized;
+            this.folder=folder;
         }
     }
 
@@ -125,52 +133,39 @@ final class RuntimeGameCatalog {
         Pending(DocumentFile folder,int depth){this.folder=folder;this.depth=depth;}
     }
 
-    private static String baseName(String name){
-        if(name==null)return "";
-        String n=name.toLowerCase(Locale.ROOT);
-        return n;
+    private static Set<String> names(DocumentFile directory,boolean filesOnly){
+        Set<String> result=new HashSet<>();
+        if(directory==null||!directory.isDirectory())return result;
+        DocumentFile[] entries=directory.listFiles();
+        if(entries.length>MAX_CHILDREN)return result;
+        for(DocumentFile file:entries){
+            if(filesOnly&&file.isFile())result.add(GameFolderSignature.lower(file.getName()));
+            if(!filesOnly&&file.isDirectory())result.add(GameFolderSignature.lower(file.getName()));
+        }
+        return result;
     }
 
     private static Game recognize(DocumentFile folder,Map<String,DocumentFile> files,
                                   Map<String,DocumentFile> directories){
-        DocumentFile data=directories.get("game");
-        if(data==null)data=folder;
-        Map<String,DocumentFile> manifest=files;
-        if(data!=folder){
-            manifest=new HashMap<>();
-            for(DocumentFile file:data.listFiles())if(file.getName()!=null)
-                manifest.put(baseName(file.getName()),file);
-        }
-        boolean main=manifest.containsKey("common.rpf");
-        boolean android=manifest.containsKey("androida.rpf");
-        boolean archive=main||android;
-        boolean gtaData=main&&android;
-        boolean gameFolder=baseName(folder.getName()).equals("game");
-        boolean update=false;
-        DocumentFile updateDir=data==folder?directories.get("update"):null;
-        if(updateDir==null&&data!=folder)
-            for(DocumentFile file:data.listFiles())if(file.isDirectory()&&
-                "update".equals(baseName(file.getName())))updateDir=file;
-        if(updateDir!=null){
-            for(DocumentFile file:updateDir.listFiles()){
-                if("update.rpf".equals(baseName(file.getName()))){update=true;break;}
+        DocumentFile nestedGame=directories.get("game");
+        Set<String> directFiles=files.keySet();
+        Set<String> directFolders=directories.keySet();
+        Set<String> nestedFiles=names(nestedGame,true);
+        Set<String> nestedFolders=names(nestedGame,false);
+        DocumentFile update=directories.get("update");
+        if(update==null&&nestedGame!=null){
+            for(DocumentFile child:nestedGame.listFiles()){
+                if(child.isDirectory()&&
+                   "update".equals(GameFolderSignature.lower(child.getName()))){
+                    update=child;
+                    break;
+                }
             }
         }
-        if(gtaData){
-            String state=update?"DATA DETECTED · ENGINE REQUIRED":
-                "DATA DETECTED · UPDATE MISSING";
-            return new Game(folder.getUri().toString(),"Grand Theft Auto V",
-                "GTA_V_NATIVE_DATA",state,folder.getUri(),true);
-        }
-        boolean winExe=files.containsKey("gta5.exe")||files.containsKey("playgtav.exe");
-        boolean windowsData=files.containsKey("x64a.rpf")||directories.containsKey("x64");
-        if(winExe&&windowsData)
-            return new Game(folder.getUri().toString(),"Grand Theft Auto V",
-                "GTA_V_WINDOWS_DATA","WINDOWS RUNTIME REQUIRED",folder.getUri(),true);
-        if(archive && (gameFolder || files.containsKey("common.rpf") || files.containsKey("androida.rpf")))
-            return new Game(folder.getUri().toString(),"GTA V · Incomplete data",
-                "GTA_V_INCOMPLETE","GAME FILES MISSING",folder.getUri(),true);
-        return null;
+        GameFolderSignature.Result recognized=GameFolderSignature.detect(
+            directFiles,directFolders,nestedFiles,nestedFolders,names(update,true));
+        return recognized==null?null:new Game(folder.getUri().toString(),
+            recognized.title,recognized.type,recognized.status,folder.getUri());
     }
 
     private static List<Game> discover(ConsoleHost host){
@@ -194,7 +189,7 @@ final class RuntimeGameCatalog {
             Map<String,DocumentFile> files=new HashMap<>();
             Map<String,DocumentFile> dirs=new HashMap<>();
             for(DocumentFile child:children){
-                String name=baseName(child.getName());
+                String name=GameFolderSignature.lower(child.getName());
                 if(child.isDirectory())dirs.put(name,child);
                 else if(child.isFile())files.put(name,child);
             }
@@ -205,7 +200,7 @@ final class RuntimeGameCatalog {
             }
             if(item.depth>=MAX_DEPTH)continue;
             for(DocumentFile child:dirs.values()){
-                String name=baseName(child.getName());
+                String name=GameFolderSignature.lower(child.getName());
                 if(name.equals("cache")||name.equals("logs")||name.equals("saves")||
                     name.equals("mods")||name.equals("screenshots")||
                     name.equals("updates")||name.equals("drivers"))continue;
