@@ -44,5 +44,12 @@ for java_name,portable_name in (
 ):
     java=(ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/corepro"/java_name).read_text()
     assert portable_name in java, (java_name,portable_name)
+for file in ("PortableModuleLifecycle.kt","PortableCollections.kt"):
+    assert (MODULE/"src/commonMain/kotlin/com/postlain/foundation"/file).is_file(), file
+for file in ("PortableModuleLifecycleTest.kt","PortableCollectionsTest.kt"):
+    assert (MODULE/"src/commonTest/kotlin/com/postlain/foundation"/file).is_file(), file
+assert "PortableModuleGraph" in (ROOT/"platform/core/src/main/java/com/postlain/platform/ModuleRegistry.java").read_text()
+assert "PortableServiceSupervisor" in (ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProSupervisor.java").read_text()
+assert "PortableOutbox" in (ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProOutbox.java").read_text()
 assert "stagePortableJvmRuntime" in WORKFLOW
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")

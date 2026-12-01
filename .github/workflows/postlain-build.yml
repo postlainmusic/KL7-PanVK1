@@ -325,7 +325,18 @@ jobs:
           gradle-version: '8.9'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       - name: Prepare Kotlin runtime for Java and Android Core checks
-        run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:stagePortableJvmRuntime
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:stagePortableJvmRuntime
+          KMP_JAR=$(find platform/kmp-core/build/libs -maxdepth 1 -name '*-jvm.jar' -print -quit)
+          test -f "$KMP_JAR"
+          KMP_CP="$KMP_JAR"
+          for JAR in platform/kmp-core/build/portable-jvm-runtime/*.jar; do
+            test -f "$JAR"
+            KMP_CP="$KMP_CP:$JAR"
+          done
+          echo "POSTLAIN_KMP_CP=$KMP_CP" >> "$GITHUB_ENV"
 
       - name: Verify module architecture and Core PRO+ contracts
         run: |
@@ -337,9 +348,9 @@ jobs:
           for locale in en vi en-XA ar-XB de ja ar hi; do python3 ci/lingua_validate.py --locale "$locale"; done
           python3 ci/lingua_source_guard.py
           mkdir -p /tmp/postlain-lingua-build
-          javac -encoding UTF-8 -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
-          java -cp /tmp/postlain-lingua-build LinguaContractTest
-          java -cp /tmp/postlain-lingua-build LinguaPackContractTest
+          javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
+          java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaContractTest
+          java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaPackContractTest
           node ci/test_lingua_worker.mjs
           python3 ci/verify_game_runtime_contract.py
           python3 ci/verify_postlain_logging_contract.py
@@ -351,8 +362,8 @@ jobs:
           node ci/test_cinema_worker.mjs
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
-          javac -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
-          java -cp /tmp/postlain-prism-test PrismContractTest
+          javac -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
+          java -cp "/tmp/postlain-prism-test:$POSTLAIN_KMP_CP" PrismContractTest
       - name: Verify deployed LINGUA signatures and catalog parity
         if: github.event_name != 'pull_request'
         run: node ci/test_lingua_live.mjs
