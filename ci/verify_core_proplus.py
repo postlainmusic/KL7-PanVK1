@@ -51,6 +51,9 @@ java = shutil.which("java")
 if not javac or not java:
     raise SystemExit("A Java JDK is mandatory for Core PRO+ contract tests")
 KMP_JAR=ROOT/"platform/kmp-core/build/libs/kmp-core-jvm.jar"
+if not KMP_JAR.is_file():
+    jars=sorted((ROOT/"platform/kmp-core/build/libs").glob("*.jar"))
+    if len(jars)==1: KMP_JAR=jars[0]
 assert KMP_JAR.is_file(),"Compile :platform-kmp-core:jvmJar before Java tests"
 KMP_CP=str(KMP_JAR)
 with tempfile.TemporaryDirectory(prefix="postlain-corepro-") as temp:

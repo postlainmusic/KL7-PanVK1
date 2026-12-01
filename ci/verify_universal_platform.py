@@ -25,6 +25,9 @@ for source in SOURCES:
         assert blocked not in content, (source,blocked)
     assert "System.loadLibrary" not in content
 KMP_JAR=ROOT/"platform/kmp-core/build/libs/kmp-core-jvm.jar"
+if not KMP_JAR.is_file():
+    jars=sorted((ROOT/"platform/kmp-core/build/libs").glob("*.jar"))
+    if len(jars)==1: KMP_JAR=jars[0]
 assert KMP_JAR.is_file(),"Compile :platform-kmp-core:jvmJar before Java tests"
 KMP_CP=str(KMP_JAR)
 with tempfile.TemporaryDirectory(prefix="postlain-universal-") as tmp:
