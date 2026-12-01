@@ -2205,7 +2205,7 @@ wsi_GetSwapchainImagesKHR(VkDevice device,
    MESA_TRACE_FUNC();
    VK_FROM_HANDLE(wsi_swapchain, swapchain, _swapchain);
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
-   const uint32_t supplied_count = *pSwapchainImageCount;
+   const uint32_t supplied_count = pSwapchainImages ? *pSwapchainImageCount : 0;
 #endif
    VK_OUTARRAY_MAKE_TYPED(VkImage, images, pSwapchainImages, pSwapchainImageCount);
 

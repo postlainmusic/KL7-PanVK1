@@ -24,6 +24,8 @@ check(all(token in images for token in ("supplied_count", '"KL7_WSI"',
       "Caller capacity and real image count are recorded")
 check("return result;" in images and "return VK_SUCCESS;" not in images,
       "VK_INCOMPLETE is not replaced with fake success")
+check("pSwapchainImages ? *pSwapchainImageCount : 0" in images,
+      "Count-only queries never read uninitialized caller capacity")
 check(all(token in pan for token in ('"KL7_WSI"',
       "CreateSwapchainKHR requested=%u allocated=%u", "pCreateInfo->minImageCount",
       "num_images")),

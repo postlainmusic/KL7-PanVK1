@@ -56,3 +56,9 @@ Never return fake success for a truncated list or map unowned image indices.
 
 References: Android AOSP `vulkan/libvulkan/swapchain.cpp` and Vulkan
 `vkGetSwapchainImagesKHR` specification.
+
+## Android loader ownership and caller capacity
+
+On the tested TECNO KL7, the imported PanVK library is loaded as the Android Vulkan HAL. Native-buffer image creation executes in PanVK, but `vkCreateSwapchainKHR`, `vkGetSwapchainImagesKHR` and image indexing are handled by Android's system Vulkan loader in the NGLauncher game path. The observed ten native images followed by `VK_INCOMPLETE (5)` is consistent with a game-provided image-array capacity below ten. A driver ZIP cannot safely resize the external game's storage, intercept the system loader API, or manufacture a successful enumeration without preserving acquire/present indices. No changes to the third-party NGLauncher application are required or made by this repository update.
+
+The local Mesa WSI path is still used for direct driver WSI consumers. For its count-only image enumeration calls, Android diagnostics now avoid reading the input capacity when the image pointer is null. This is a correctness fix, not a claim that GTA V runs with the driver ZIP.
