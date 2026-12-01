@@ -139,7 +139,7 @@ final class SystemScreen {
             host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
                 "",()->{PostlainUpdater.toggle(host);host.refreshSystemSetting(right);});
             host.v3Option(right,"MODULAR PLATFORM",PostlainModuleManager.status(host),
-                "Check, download and repair signed components",()->PostlainModuleManager.check(host,true));
+                "Manage and inspect installed modules",()->host.openSystemSection("MODULE CENTER"));
             host.v3Option(right,"MODULE NETWORK",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile data",
                 "Network policy for independent components",()->{
                     PostlainModuleManager.toggleWifiOnly(host);host.refreshSystemSetting(right);
@@ -403,6 +403,16 @@ final class SystemScreen {
                 final String value=result;
                 host.runOnUiThread(()->{if(report.isAttachedToWindow())report.setText(value);});
             },"graphics-report").start();
+        }else if("MODULE CENTER".equals(host.systemSection)){
+            TextView inventory=host.text(PostlainModuleManager.inventory(host),15,host.MUTED,false);
+            inventory.setTextIsSelectable(true);
+            inventory.setPadding(host.dp(16),host.dp(14),host.dp(16),host.dp(16));
+            inventory.setBackground(host.shape(0xff09111e,0xff304257,8));
+            body.addView(inventory,new LinearLayout.LayoutParams(-1,-2));
+            host.settingRow(body,"CHECK & REPAIR","Download compatible signed modules",
+                ()->{PostlainModuleManager.check(host,true);host.showInfo("MODULE CENTER","Module verification requested. Check Logs for details.");});
+            host.settingRow(body,"NETWORK POLICY",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile",
+                ()->{PostlainModuleManager.toggleWifiOnly(host);host.openSystemSection("MODULE CENTER");});
         }else if("STORAGE & UPDATES".equals(host.systemSection)){
             host.settingRow(body,host.L("updates.version"),PostlainUpdater.version(host)+" · Build "+PostlainUpdater.code(host),()->{});
             host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),()->PostlainStorage.request(host));

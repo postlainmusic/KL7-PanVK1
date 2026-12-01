@@ -72,6 +72,21 @@ public final class PostlainModuleManager {
         JSONObject stored=installed(c);
         return p.getString("state","NOT_INITIALIZED")+" · "+stored.length()+" installed · generation "+p.getInt("generation",0);
     }
+    /** Read-only inventory of signed, installed modules. */
+    public static String inventory(Context context){
+        JSONObject entries=installed(context);
+        String[] ids={"panvk-kl7","analyzer-rules","lingua-en","lingua-vi","theme-postlain"};
+        StringBuilder out=new StringBuilder(status(context)).append("\n\n");
+        for(String id:ids){
+            JSONObject item=entries.optJSONObject(id);
+            if(item==null){out.append(id).append(" · NOT INSTALLED\n");continue;}
+            File path=new File(item.optString("path",""));
+            File data=new File(path,"driver".equals(item.optString("kind"))?"libvulkan_panfrost.so":"data.json");
+            out.append(id).append(" · ").append(item.optString("version","unknown"))
+                .append(data.isFile()&&data.canRead()?" · INSTALLED":" · REPAIR REQUIRED").append("\n");
+        }
+        return out.toString();
+    }
     private static void state(Context c,String value){
         pref(c).edit().putString("state",value).apply();
         PostlainLogger.info("modules","STATE",value);
@@ -296,22 +311,63 @@ public final class PostlainModuleManager {
             PostlainLogger.error("modules","MODULE_MIRROR_FAILED",failure);
         }
     }
+    private static boolean verifiedActive(Context context,JSONObject module){
+        JSONObject current=installed(context).optJSONObject(module.optString("id"));
+        if(current==null||!module.optString("sha256").equals(current.optString("sha256")))return false;
+        File dir=new File(current.optString("path",""));
+        File data=new File(dir,"driver".equals(module.optString("kind"))?"libvulkan_panfrost.so":"data.json");
+        return dir.isDirectory()&&data.isFile()&&data.canRead();
+    }
+    private static File stagedArchive(Context context,JSONObject module)throws Exception{
+        String id=requireId(module),version=module.getString("version");
+        File folder=context.getDir("postlain-module-staging",Context.MODE_PRIVATE);
+        File archive=new File(folder,id+"-"+version+".pkg");
+        if(archive.isFile()){
+            boolean valid=false;
+            if(archive.length()==module.getLong("size")){
+                MessageDigest hash=MessageDigest.getInstance("SHA-256");
+                try(FileInputStream in=new FileInputStream(archive)){
+                    byte[] buffer=new byte[65536];int read;
+                    while((read=in.read(buffer))!=-1)hash.update(buffer,0,read);
+                }
+                valid=hex(hash.digest()).equals(module.getString("sha256"));
+            }
+            if(valid)return archive;
+            if(!archive.delete())throw new IOException("Cannot remove corrupt staged module");
+        }
+        PostlainDownloadSession.download(module.getString("url"),archive,module.getString("sha256"),
+            new PostlainDownloadSession.Listener(){
+                @Override public void progress(long bytes,long total,double speed){}
+                @Override public void reconnect(int attempt,long delay){}
+            });
+        return archive;
+    }
     private static void install(Context context,JSONObject module,File archive,int generation)throws Exception{
         String id=requireId(module),version=module.getString("version");
         File modules=context.getDir("postlain-module-code",Context.MODE_PRIVATE);
         File candidate=preparePayload(archive,modules,module);
         File active=new File(modules,id+"-"+version);
-        if(active.exists())deleteOwned(active);
-        if(!candidate.renameTo(active))throw new IOException("Module activation rename failed");
         JSONObject all=installed(context),previous=all.optJSONObject(id);
+        File backup=new File(modules,id+"-"+version+".rollback");
+        if(backup.exists())deleteOwned(backup);
+        if(active.exists()&&!active.renameTo(backup))throw new IOException("Cannot protect previous module");
+        if(!candidate.renameTo(active)){
+            if(backup.exists()&&!backup.renameTo(active))
+                PostlainLogger.warn("modules","RESTORE_FAILED",id);
+            throw new IOException("Module activation rename failed");
+        }
         JSONObject value=new JSONObject();
         value.put("version",version);value.put("sha256",module.getString("sha256"));
         value.put("kind",module.getString("kind"));value.put("path",active.getAbsolutePath());
         value.put("generation",generation);
         all.put(id,value);
         if(!pref(context).edit().putString("installed",all.toString())
-            .putInt("generation",Math.max(pref(context).getInt("generation",0),generation)).commit())
+            .putInt("generation",Math.max(pref(context).getInt("generation",0),generation)).commit()){
+            deleteOwned(active);
+            if(backup.exists()&&!backup.renameTo(active))
+                PostlainLogger.warn("modules","RESTORE_FAILED",id);
             throw new IOException("Module registry could not be committed");
+        }
         mirror(context,archive,module,all);
         File[] leftovers=modules.listFiles();
         if(leftovers!=null)for(File dir:leftovers){
@@ -368,15 +424,8 @@ public final class PostlainModuleManager {
                     JSONObject module=modules.getJSONObject(i);
                     if(!supported(module))continue;
                     String id=requireId(module);
-                    JSONObject active=installed(context).optJSONObject(id);
-                    if(active!=null&&module.getString("sha256").equals(active.optString("sha256")))continue;
-                    File directory=context.getDir("postlain-module-staging",Context.MODE_PRIVATE);
-                    File archive=new File(directory,id+"-"+module.getString("version")+".pkg");
-                    PostlainDownloadSession.download(module.getString("url"),archive,
-                        module.getString("sha256"),new PostlainDownloadSession.Listener(){
-                            @Override public void progress(long bytes,long total,double speed){}
-                            @Override public void reconnect(int attempt,long delay){}
-                        });
+                    if(verifiedActive(context,module))continue;
+                    stagedArchive(context,module);
                     pending=true;
                 }
                 state(context,pending?"WAITING_FOR_IDLE":"UP_TO_DATE");
@@ -409,21 +458,9 @@ public final class PostlainModuleManager {
                     JSONObject module=modules.getJSONObject(i);
                     if(!supported(module))continue;
                     String id=requireId(module);
-                    JSONObject current=installed(context).optJSONObject(id);
-                    if(current!=null&&module.getString("version").equals(current.optString("version"))&&
-                       module.getString("sha256").equals(current.optString("sha256"))){
-                        File path=new File(current.optString("path",""));
-                        if(path.isDirectory()&&new File(path,"driver".equals(module.getString("kind"))?
-                           "libvulkan_panfrost.so":"data.json").isFile())continue;
-                    }
+                    if(verifiedActive(context,module))continue;
                     state(context,"DOWNLOADING_"+id);
-                    File staging=context.getDir("postlain-module-staging",Context.MODE_PRIVATE);
-                    File archive=new File(staging,id+"-"+module.getString("version")+".pkg");
-                    PostlainDownloadSession.download(module.getString("url"),archive,
-                        module.getString("sha256"),new PostlainDownloadSession.Listener(){
-                            @Override public void progress(long count,long total,double speed){}
-                            @Override public void reconnect(int attempt,long delay){}
-                        });
+                    File archive=stagedArchive(context,module);
                     if(!PostlainUpdater.isSafeForModuleActivation()){
                         state(context,"WAITING_FOR_IDLE");
                         return;
