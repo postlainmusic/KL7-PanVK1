@@ -21,6 +21,7 @@ namespace Postlain.Cinema {
   [DllImport("xinput9_1_0.dll")] static extern uint XInputGetState(uint i,out State state);
   int last;
   [STAThread] static void Main(string[] args) {
+   if(args.Length==1 && args[0]=="--shell-probe"){AuraShell.Run(null,true);return;}
    if(args.Length>0 && args[0]=="--shell"){AuraShell.Run(null);return;}
    if(args.Length==2 && args[0]=="--shell-fixture"){AuraShell.Run(args[1]);return;}
    if(args.Length==1&&args[0]=="--self-test"){Environment.ExitCode=0;return;}
@@ -66,7 +67,7 @@ namespace Postlain.Cinema {
      LoadYoutube();
     }catch(Exception){status.Text="WebView2 runtime unavailable. Use Open on YouTube."; }};
    }
-   PreviewKeyDown+=(s,e)=>{switch(e.Key){case Key.Escape:Close();break;case Key.Space:Toggle();break;case Key.Left:Seek(-10);break;case Key.Right:Seek(10);break;case Key.Up:Volume(.1);break;case Key.Down:Volume(-.1);break;case Key.PageUp:Move(-1);break;case Key.PageDown:Move(1);break;default:return;}e.Handled=true;};
+   PreviewKeyDown+=(s,e)=>{switch(e.Key){case Key.Escape:Close();break;case Key.Space:if(mode=="youtube"&&web!=null&&web.IsKeyboardFocusWithin)return;Toggle();break;case Key.Left:if(mode=="youtube"&&web!=null&&web.IsKeyboardFocusWithin)return;Seek(-10);break;case Key.Right:if(mode=="youtube"&&web!=null&&web.IsKeyboardFocusWithin)return;Seek(10);break;case Key.Up:if(mode=="youtube"&&web!=null&&web.IsKeyboardFocusWithin)return;Volume(.1);break;case Key.Down:if(mode=="youtube"&&web!=null&&web.IsKeyboardFocusWithin)return;Volume(-.1);break;case Key.PageUp:Move(-1);break;case Key.PageDown:Move(1);break;default:return;}e.Handled=true;};
    timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};timer.Tick+=(s,e)=>Tick();timer.Start();
    Closed+=(s,e)=>{timer.Stop();if(media!=null)media.Close();if(web!=null)web.Dispose();};
   }

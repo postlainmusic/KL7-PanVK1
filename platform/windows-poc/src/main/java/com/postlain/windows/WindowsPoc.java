@@ -78,6 +78,7 @@ public final class WindowsPoc {
                 BundledCatalogs.registerSystemMessages(lingua, tag, input);
             }
         }
+        if (args.length == 1 && "--aura-check".equals(args[0])) { try { WindowsAuraHost.verifyBridge(); } finally { runtime.stop(); } return; }
         if (args.length == 2 && "--smoke-test".equals(args[0])) {
             try {
                 verify(runtime, lingua, Path.of(args[1]), initMs);
@@ -159,7 +160,7 @@ public final class WindowsPoc {
         } catch (IOException unreadable) {
             saved = ExperiencePreferences.load(null, null);
         }
-        if (args.length == 0 && WindowsAuraHost.run(store, saved, lingua)) { runtime.stop(); return; }
+        if (args.length == 0 && WindowsAuraHost.run(store, saved, lingua, runtime)) { runtime.stop(); return; }
         ExperiencePreferences initial = saved;
         SwingUtilities.invokeLater(() -> showWindow(runtime, lingua, store, initial));
     }

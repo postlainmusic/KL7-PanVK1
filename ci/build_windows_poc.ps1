@@ -55,6 +55,9 @@ foreach ($section in @('home','cinema','library','system')) {
   $file = Join-Path $buildRoot "window-aura-$section.png"
   if (!(Test-Path $file) -or (Get-Item $file).Length -lt 10000) { throw "Missing AURA screenshot: $section" }
 }
+$bridgeTest = Start-Process $exe -ArgumentList '--aura-check' -PassThru
+if (!$bridgeTest.WaitForExit(40000)) { $bridgeTest.Kill(); throw 'AURA bridge timed out' }
+if ($bridgeTest.ExitCode -ne 0) { throw 'AURA bridge test failed' }
 $playerTest = Start-Process $player -ArgumentList '--self-test' -Wait -PassThru
 if ($playerTest.ExitCode -ne 0) { throw 'Cinema player startup test failed' }
 $continuum = Join-Path (Split-Path $exe) 'app/continuum'
