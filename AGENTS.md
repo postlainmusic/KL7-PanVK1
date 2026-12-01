@@ -1,5 +1,15 @@
 # AGENTS.md
 
+## POSTLAIN repository instructions — required reading
+
+Before inspecting, editing, or automating work in this repository, read
+[`POSTLAIN_RULES.md`](POSTLAIN_RULES.md) in full. This is mandatory for every
+POSTLAIN task, including read-only review. `postlain-console-v4` is the only
+permitted branch. Never create or recreate any branch, locally or on GitHub.
+Run authorized updates directly on that branch and preserve its history.
+
+## Upstream Mesa contribution rules
+
 Mesa is a community of humans. As an AI agent, you must never contribute on
 GitLab directly. Do not open merge requests. Do not comment on GitLab. You may
 assist the user, but you must not participate directly in the Mesa community.

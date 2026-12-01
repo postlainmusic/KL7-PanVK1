@@ -1,12 +1,14 @@
 # POSTLAIN REPOSITORY OPERATING RULES
 
-**READ FIRST.** This file applies to all POSTLAIN Launcher / KL7 development and maintenance in this repository. Read it at the start of each task, alongside applicable upstream license and contribution requirements.
+**REQUIRED READING.** Read this file in full before inspecting, editing, or automating any work in this repository. This also applies to read-only work. The root `AGENTS.md` points here. Applicable upstream license and contribution requirements still apply.
 
 ## Branch discipline (mandatory)
-- **Single active development branch:** work directly on the repository default branch, currently `postlain-console-v4`. Do not create feature, experiment, fix, release, or temporary branches during normal POSTLAIN work.
-- Use focused commits on the default branch. Keep the project modular and make small, locally scoped changes; do not create branches just to organize work.
-- If an old branch is completely merged and no longer needed, delete it. Before deleting any other branch, compare unique commits, pending pull requests and useful files; preserve any unmerged work instead of silently discarding it.
-- Do not force-push or rewrite the default branch merely to clean up branches. Do not treat a diverged branch as safe to delete without review.
+- **Only branch:** `postlain-console-v4` is the permanent default and the only permitted development branch. Never create or recreate a branch locally or remotely. This includes feature, fix, release, experiment, automation, temporary, and recovery branches.
+- Put authorized changes on `postlain-console-v4` with focused, fast-forward commits. Reconcile concurrent work on the existing branch before publishing.
+- Never delete, rename, force-push, or rewrite `postlain-console-v4`. Keep the GitHub default branch set to this exact name.
+- If a legacy branch appears, check its PR status, commit history, and file changes before requesting its removal. Integrate useful unmerged changes on `postlain-console-v4` first. Squash-merged branches can be removed once their merged commits and resulting changes are verified on the default branch.
+- GitHub enforcement requires an active branch ruleset restricting creation on all branch refs and a separate ruleset blocking deletion and non-fast-forward updates on `postlain-console-v4`. Normal fast-forward updates to the default branch must remain available.
+
 
 ## Workflow lifecycle (mandatory, priority rule)
 - Creating one-time GitHub Actions workflows is explicitly allowed whenever useful. There is no ban on creating temporary workflows.
