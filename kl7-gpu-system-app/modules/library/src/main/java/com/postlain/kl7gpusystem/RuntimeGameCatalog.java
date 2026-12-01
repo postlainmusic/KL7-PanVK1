@@ -352,6 +352,14 @@ final class RuntimeGameCatalog {
                 GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine);
             });
         }
+        TextView runtimeHost=host.v3Action("CHECK POSTLAIN RUNTIME PROCESS",true);
+        addAction(host,body,runtimeHost);
+        runtimeHost.setOnClickListener(v->{
+            dialog.dismiss();
+            RuntimeHostClient.prepare(host,game.folder,game.type,
+                message->host.showInfo("POSTLAIN RUNTIME HOST",message));
+        });
+
         TextView preflight=host.v3Action("VERIFY GTA V GAME DATA",true);
         addAction(host,body,preflight);
         preflight.setOnClickListener(v->{

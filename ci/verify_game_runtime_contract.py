@@ -135,3 +135,16 @@ for fmt in ('VK_FORMAT_BC1_RGBA_UNORM_BLOCK','VK_FORMAT_BC3_UNORM_BLOCK',
             'VK_FORMAT_BC5_UNORM_BLOCK','VK_FORMAT_BC7_UNORM_BLOCK',
             'VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK','VK_FORMAT_ASTC_4x4_UNORM_BLOCK'):
     assert fmt in native
+
+# BIG UPDATE: internal process IPC protocol and zero-false-positive execution status.
+hostProtocol=(prefix/"RuntimeHostProtocol.java").read_text()
+hostClient=(prefix/"RuntimeHostClient.java").read_text()
+hostService=Path("kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/PostlainRuntimeService.java").read_text()
+manifest=Path("kl7-gpu-system-app/app/src/main/AndroidManifest.xml").read_text()
+assert "android:process=\":postlain_runtime\"" in manifest
+assert 'android:exported="false"' in manifest
+assert "new HandlerThread(" in hostService and "RuntimeHostProtocol.PREPARE" in hostService
+assert 'DATA_READY_EXECUTABLE_MISSING' in hostService
+assert "GTA V executable backend: NOT INTEGRATED" in hostService
+assert "Context.BIND_AUTO_CREATE" in hostClient and "postDelayed(timeout,12000)" in hostClient
+assert "RuntimeHostClient.prepare(host,game.folder,game.type" in catalog

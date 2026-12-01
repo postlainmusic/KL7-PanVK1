@@ -87,3 +87,7 @@ Critical remains: POSTLAIN does not yet contain a legally distributable GTA V ex
 ## GPU capability scanner and packaged-driver inventory
 
 Game Hub can now scan the system Vulkan device's BC1/BC3/BC5/BC7, ETC2, ASTC sampled-format feature flags and report GPU driver/API versions through the app's real NDK Vulkan implementation. This is capability advertisement, not an execution pass and not a PanVK gameplay benchmark. It can also stream-hash the packaged PanVK driver from the APK or extracted private JNI library without executing it. Results log to Diagnostics, and driver qualification remains UNVERIFIED until actual G0–G7 tests pass on the KL7.
+
+## Isolated internal Runtime Host IPC
+
+A non-exported Android service now runs in the app's `:postlain_runtime` process with a versioned Messenger IPC contract. The Game Hub can run a bounded, explicit host-process preflight on selected game data. The service reports `DATA_READY_EXECUTABLE_MISSING` rather than inventing a playable state; it never loads or runs third-party executable binaries. The IPC client has a 12-second timeout, logs delivery failures and unbinds safely. Real GTA V execution and device acceptance remain OPEN until a verified, licensable ARM64 backend is integrated.

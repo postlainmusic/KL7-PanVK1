@@ -57,6 +57,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".PostlainRuntimeService"
+            android:process=":postlain_runtime"
+            android:exported="false" />
         <!-- Receives only the OS-protected broadcast for this application's own replacement. -->
         <receiver android:name="com.postlain.kl7gpusystem.PostlainUpdateRecovery"
             android:exported="false">
