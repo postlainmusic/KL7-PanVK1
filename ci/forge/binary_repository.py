@@ -255,7 +255,10 @@ def main():
     parser.add_argument("--aars", required=True)
     parser.add_argument("--repo", required=True)
     args = parser.parse_args()
-    (write if args.action == "pack" else verify)(args.aars, args.repo)
+    if args.action == "pack":
+        write(args.aars, args.repo)
+    else:
+        verify(args.repo, args.aars)
 
 
 if __name__ == "__main__":
