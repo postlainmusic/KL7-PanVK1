@@ -107,9 +107,24 @@ async function report(req,env,d){
  await env.STATE.put(key,"1",{expirationTtl:600});
  return json({status:"stored",issue:issue.number});
 }
+async function githubReadiness(env){
+ if(!env.GITHUB_TOKEN)return json({service:"postlain-diagnostics",github:"missing_secret",issuesReadStatus:0},503);
+ try{
+  const response=await fetch("https://api.github.com/repos/"+REPO+"/issues?state=open&per_page=1",{
+   headers:{"authorization":"Bearer "+env.GITHUB_TOKEN,"accept":"application/vnd.github+json",
+    "x-github-api-version":"2022-11-28","user-agent":"POSTLAIN-Diagnostics/1"}
+  });
+  return json({service:"postlain-diagnostics",github:response.ok?"readable":"rejected",
+   issuesReadStatus:response.status},response.ok?200:503);
+ }catch(e){
+  console.error(JSON.stringify({service:"postlain-diagnostics",route:"/health/github",error:String(e.message||e)}));
+  return json({service:"postlain-diagnostics",github:"network_failed",issuesReadStatus:0},503);
+ }
+}
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(request.method==="GET"&&url.pathname==="/health")return json({service:"postlain-diagnostics",protocol:PROTOCOL,githubConfigured:!!env.GITHUB_TOKEN,storageConfigured:!!env.STATE});
+ if(request.method==="GET"&&url.pathname==="/health/github")return await githubReadiness(env);
  try{
   if(!env.STATE)return err("storage_unavailable",503);
   if(request.method==="POST"&&url.pathname==="/v1/enroll")return await enroll(request,env);

@@ -29,8 +29,11 @@ const request = () => new Request("https://postlain-diagnostics.example/v1/enrol
   body: JSON.stringify({ id, secret, build: "test" })
 });
 try {
+  const health=await worker.fetch(new Request("https://postlain-diagnostics.example/health"), env);
+  assert.equal((await health.json()).githubConfigured,true);
   const first = await worker.fetch(request(), env);
   assert.equal(first.status, 503, "Failed GitHub enrollment must return unavailable");
+  assert.equal((await first.json()).error, "github_http_503", "Expose upstream failure code without credentials");
   assert.equal(records.has("device_slot"), false, "Failed enrollment must release orphaned slot");
   assert.equal(records.has("device:" + id), false);
 

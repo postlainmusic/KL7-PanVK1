@@ -211,6 +211,8 @@ public final class DiagnosticsAgent {
             }catch(Exception ex){
                 String reason=String.valueOf(ex.getMessage());
                 if(reason.startsWith("HTTP_401_")){prefs().edit().putBoolean("enrolled",false).apply();status="Pairing required";}
+                else if(reason.startsWith("HTTP_503_github_http_"))status="GitHub API rejected request";
+                else if(reason.startsWith("HTTP_503_github_credentials_missing"))status="GitHub credentials missing";
                 else if(reason.startsWith("HTTP_409_"))status="Device slot occupied";
                 else if(reason.startsWith("HTTP_403_"))status="Approval required";
                 else if(ex instanceof java.net.UnknownHostException)status="DNS lookup failed";
