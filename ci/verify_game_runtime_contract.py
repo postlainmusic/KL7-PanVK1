@@ -243,17 +243,17 @@ assert 'System.load(' not in importer
 # NativeActivity is a real Android input/Surface lifecycle rather than a fake runtime.
 nativeActivity=Path("kl7-gpu-system-app/app/src/main/java/com/thegwchr/fuzzy/GTAVNativeActivity.java").read_text()
 assert 'extends NativeActivity' in nativeActivity
-assert 'new DexClassLoader(source.getAbsolutePath()' in nativeActivity
-assert 'super.onCreate(state)' in nativeActivity
+assert 'new DexClassLoader(source(info).getAbsolutePath()' in factory
+assert 'super.instantiateActivity(runtime,name,intent)' in factory
 assert 'android.app.lib_name' in manifest and 'ANativeActivity_onCreate' in manifest
 assert 'android:process=":postlain_runtime"' in manifest
 assert 'com.thegwchr.fuzzy.GTAVNativeActivity' in manifest
 assert 'RuntimePersonalImporter.launch(host,folder,type)' in hub
 
 # Real NativeActivity receives user-provided APK assets using public API 30 loader.
-assert 'ResourcesProvider.loadFromApk(descriptor)' in nativeActivity
-assert 'getResources().addLoaders(assetsLoader)' in nativeActivity
-assert 'getResources().removeLoaders(assetsLoader)' in nativeActivity
+assert 'ResourcesProvider.loadFromApk(descriptor)' in application
+assert 'getResources().addLoaders(personalResources)' in application
+assert 'personalResources.addProvider(personalProvider)' in application
 
 # Avoid Android FileUriExposedException when launching the isolated NativeActivity.
 assert 'intent.setClipData(android.content.ClipData.newUri(' in importer
@@ -263,8 +263,17 @@ assert 'intent.setData(gameFolder);' in importer
 # Relative GTA native filesystem access is scoped to a validated POSTLAIN/Games path.
 pathBridge=Path("kl7-gpu-system-app/app/src/main/cpp/postlain_runtime_path.cpp").read_text()
 cmake=Path("kl7-gpu-system-app/app/src/main/cpp/CMakeLists.txt").read_text()
-assert 'nativeConfigureGameRoot(gameRoot)' in nativeActivity
+assert 'PostlainNativePath.configure(root.getAbsolutePath())' in factory
 assert 'postlain_runtime_path SHARED postlain_runtime_path.cpp' in cmake
-assert 'Java_com_thegwchr_fuzzy_GTAVNativeActivity_nativeConfigureGameRoot' in pathBridge
+assert 'Java_com_postlain_kl7gpusystem_PostlainNativePath_nativeConfigureGameRoot' in pathBridge
 assert 'chdir(path)' in pathBridge
 assert '"file".equalsIgnoreCase(folder.getScheme())' in hub
+
+# Exact original Java Activity comes from the user-owned DEX, not a rewritten stub.
+factory=Path("kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/PostlainComponentFactory.java").read_text()
+application=Path("kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/PostlainApplication.java").read_text()
+assert 'android:appComponentFactory=".PostlainComponentFactory"' in manifest
+assert 'instantiateClassLoader(ClassLoader cl,ApplicationInfo info)' in factory
+assert 'com.thegwchr.fuzzy.GTAVNativeActivity' in factory
+assert 'RuntimeHostFolderAccess.allowed(' in factory
+assert not Path("kl7-gpu-system-app/app/src/main/java/com/thegwchr/fuzzy/GTAVNativeActivity.java").exists()

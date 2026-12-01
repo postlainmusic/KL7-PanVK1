@@ -16,6 +16,10 @@ public final class PostlainApplication extends Application {
     @Override public void onCreate(){
         super.onCreate();
         PostlainLogger.initialize(this);
+        if(getPackageName().equals(Application.getProcessName().replace(":postlain_runtime",""))) {
+            if(Application.getProcessName().endsWith(":postlain_runtime"))
+                installPersonalResources();
+        }
         previousProcessExits();
         final String processName=Application.getProcessName();
         final boolean isRuntime=processName!=null &&
@@ -29,6 +33,24 @@ public final class PostlainApplication extends Application {
             else android.os.Process.killProcess(android.os.Process.myPid());
         });
     }
+    private android.content.res.loader.ResourcesLoader personalResources;
+    private android.content.res.loader.ResourcesProvider personalProvider;
+    private void installPersonalResources() {
+        if(android.os.Build.VERSION.SDK_INT<30)return;
+        File apk=new File(getNoBackupFilesDir(),"runtime-import/gtav-personal.apk");
+        if(!apk.isFile()||apk.canWrite())return;
+        try(android.os.ParcelFileDescriptor descriptor=android.os.ParcelFileDescriptor.open(
+                apk,android.os.ParcelFileDescriptor.MODE_READ_ONLY)){
+            personalProvider=android.content.res.loader.ResourcesProvider.loadFromApk(descriptor);
+            personalResources=new android.content.res.loader.ResourcesLoader();
+            personalResources.addProvider(personalProvider);
+            getResources().addLoaders(personalResources);
+            PostlainLogger.info("runtime","ORIGINAL_ASSETS_LOADED","Original personal APK resource provider attached");
+        }catch(Exception failure){
+            PostlainLogger.error("runtime","ORIGINAL_ASSETS_FAILED",failure);
+        }
+    }
+
     private void previousProcessExits(){
         if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R)return;
         try{

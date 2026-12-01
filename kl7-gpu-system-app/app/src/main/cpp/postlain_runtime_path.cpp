@@ -6,7 +6,7 @@
 #include <cstring>
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_thegwchr_fuzzy_GTAVNativeActivity_nativeConfigureGameRoot(
+Java_com_postlain_kl7gpusystem_PostlainNativePath_nativeConfigureGameRoot(
         JNIEnv *env,jclass,jstring folder) {
     if (!folder) return JNI_FALSE;
     const char *path=env->GetStringUTFChars(folder,nullptr);

@@ -96,7 +96,7 @@ final class RuntimeGameHub {
             });
         },"Postlain-Game-Hub-Preflight").start();
         // Auto-diagnostics runs away from the presentation. No debug buttons in Play.
-        if(RuntimeHostFolderAccess.allowed(folder)) {
+        if(RuntimePersonalImporter.imported(host)&&RuntimeHostFolderAccess.allowed(folder)) {
             RuntimeHostClient.prepare(host,folder,type,reply->
                 PostlainLogger.info("runtime","GAME_HUB_HOST_CHECK",
                     reply.contains("runtime host is responsive")?
