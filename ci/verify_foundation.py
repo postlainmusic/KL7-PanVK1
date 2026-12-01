@@ -41,7 +41,12 @@ assert 'include(":platform-experience")' in settings
 assert 'include(":app")' in settings
 inventory = json.loads((ROOT / "diagnostics/reports/latest.json").read_text())
 validate_index(inventory)
-workflow_files = {p.name for p in (ROOT / ".github/workflows").glob("*.yml")}
-assert workflow_files == {"postlain-build.yml", "postlain-gpu-driver.yml"}
+workflow_files = {p.name for p in (ROOT / ".github/workflows").iterdir()
+                  if p.is_file() and p.suffix in (".yml", ".yaml")}
+permanent = {"postlain-build.yml", "postlain-gpu-driver.yml"}
+assert permanent <= workflow_files
+import re
+assert all(re.fullmatch(r"temp-[a-z0-9][a-z0-9-]*\\.ya?ml", name)
+           for name in workflow_files - permanent), workflow_files
 assert not (ROOT / "platform/windows-poc").exists()
 print("POSTLAIN FOUNDATION SOURCE GATE: PASS (not device acceptance)")
