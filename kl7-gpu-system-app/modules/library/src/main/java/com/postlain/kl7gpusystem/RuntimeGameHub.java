@@ -73,7 +73,11 @@ final class RuntimeGameHub {
         host.overlayHost.setTag((Runnable)this::close);
         host.overlayHost.setVisibility(View.VISIBLE);
         host.overlayHost.setClickable(true);
-        host.overlayHost.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout.LayoutParams contentArea=new FrameLayout.LayoutParams(-1,-1);
+        // The console shell owns its header and controller footer. Keep them visible.
+        contentArea.topMargin=py(80);
+        contentArea.bottomMargin=py(68);
+        host.overlayHost.addView(canvas,contentArea);
         host.overlayHost.bringToFront();
         canvas.setFocusable(true);
         canvas.setFocusableInTouchMode(true);
@@ -135,7 +139,7 @@ final class RuntimeGameHub {
 
         LinearLayout content=new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(px(60),py(105),px(55),py(62));
+        content.setPadding(px(60),py(16),px(55),py(8));
         hero.addView(content,new FrameLayout.LayoutParams(-1,-1));
 
         LinearLayout heading=new LinearLayout(host);
@@ -178,7 +182,7 @@ final class RuntimeGameHub {
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(-1,-2);
         titleParams.bottomMargin=py(7);
         currentBody.addView(game,titleParams);
-        TextView description=label("Grand Theft Auto V  ·  POSTLAIN Library",24,false,0xffc8d4e2);
+        TextView description=label("POSTLAIN GAME RUNTIME  ·  GRAND THEFT AUTO V",24,false,0xffc8d4e2);
         currentBody.addView(description,new LinearLayout.LayoutParams(-1,-2));
         verification=label("VERIFYING GAME DATA…",18,true,0xff9fb3c9);
         LinearLayout.LayoutParams info=new LinearLayout.LayoutParams(-1,py(45));
@@ -194,7 +198,7 @@ final class RuntimeGameHub {
 
         boolean canPlay=!engines.isEmpty() &&
             RuntimeEngineProtocol.shareableScheme(folder.getScheme());
-        TextView play=host.v3Action(canPlay?"▶  PLAY":"ENGINE NOT READY",canPlay);
+        TextView play=host.v3Action("▶  PLAY",canPlay);
         LinearLayout.LayoutParams playParams=new LinearLayout.LayoutParams(px(266),py(61));
         actions.addView(play,playParams);
         play.setEnabled(canPlay);

@@ -186,7 +186,7 @@ assert 'Java_com_postlain_kl7gpusystem_PostlainRuntimeService_nativeGpuReport' i
 hub=(prefix/'RuntimeGameHub.java').read_text()
 assert 'host.overlayHost.addView(canvas' in hub
 assert 'host.compactPanel(' not in hub
-assert 'ENGINE NOT READY' in hub and 'GameRuntimeBridge.launch' in hub
+assert 'TextView play=host.v3Action("▶  PLAY",canPlay)' in hub and 'GameRuntimeBridge.launch' in hub
 assert 'OPEN SYSTEM DIAGNOSTICS' in hub
 assert 'host.v3Action(' in hub
 assert 'RuntimeGameHub.open(' in catalog
@@ -213,3 +213,7 @@ assert 'overlayHost.getTag() instanceof Runnable' in hostCode
 assert 'KEYCODE_BUTTON_L1' in hostCode and 'KEYCODE_BUTTON_R1' in hostCode
 assert 'host.overlayHost.setTag((Runnable)this::close)' in hub
 assert 'host.overlayHost.setTag(null)' in hub
+
+# GTA Hub is inset between persistent console header/footer.
+assert 'contentArea.topMargin=py(80)' in hub
+assert 'contentArea.bottomMargin=py(68)' in hub
