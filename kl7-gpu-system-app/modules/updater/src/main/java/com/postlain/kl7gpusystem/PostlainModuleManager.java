@@ -447,9 +447,14 @@ public final class PostlainModuleManager {
             throw new IOException("Module registry could not be committed");
         }
         mirror(context,archive,module,all);
+        // A committed registry is not runtime qualification. Retain the previous
+        // installed payload so a later recovery path can restore it.
         File[] leftovers=modules.listFiles();
         if(leftovers!=null)for(File dir:leftovers){
-            if(dir.isDirectory()&&dir.getName().startsWith(id+"-")&&!dir.equals(active)){
+            if(!dir.isDirectory()||java.nio.file.Files.isSymbolicLink(dir.toPath())||
+               !dir.getName().startsWith(id+"-")||dir.equals(active))continue;
+            if(previous!=null&&dir.getAbsolutePath().equals(previous.optString("path","")))continue;
+            if(dir.getName().endsWith(".candidate")){
                 try{deleteOwned(dir);}catch(IOException error){PostlainLogger.error("modules","MODULE_CLEANUP_FAILED",error);}
             }
         }
