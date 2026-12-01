@@ -3,11 +3,16 @@ on:
   push:
     branches: [postlain-console-v4]
     paths:
-      - 'platform/**'
+      - 'platform/core/**'
+      - 'platform/experience/**'
+      - 'platform/windows-poc/**'
       - 'design-system/**'
       - 'appicon/appicon.png'
       - 'ci/build_windows_poc.ps1'
       - 'ci/windows_icon.py'
+      - 'ci/verify_ui_sync.py'
+      - 'ci/platform/ExperienceLayoutContractTest.java'
+      - 'kl7-gpu-system-app/app/src/main/res/raw/*.wav'
       - 'platform/windows-installer/**'
       - 'kl7-gpu-system-app/app/src/main/assets/lingua/**'
       - '.github/workflows/postlain-windows-poc.yml'
@@ -30,6 +35,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Validate shared UI contract
+        shell: pwsh
+        run: |
+          python ci/verify_ui_sync.py
+          New-Item -ItemType Directory -Force -Path build/experience-contract | Out-Null
+          $sources = Get-ChildItem platform/experience/src/main/java/com/postlain/experience -Filter '*.java'
+          javac --release 17 -d build/experience-contract @($sources.FullName) ci/platform/ExperienceLayoutContractTest.java
+          if ($LASTEXITCODE -ne 0) { throw 'Experience contract compilation failed' }
+          java -cp build/experience-contract ExperienceLayoutContractTest
+          if ($LASTEXITCODE -ne 0) { throw 'Experience contract failed' }
       - name: Validate CONTINUUM distribution contract
         run: node ci/test_continuum_v2.mjs
       - name: Install icon conversion dependency

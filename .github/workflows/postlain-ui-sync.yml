@@ -4,14 +4,14 @@ on:
     branches: [postlain-console-v4]
     paths:
       - 'design-system/**'
-      - 'platform/**'
+      - 'platform/core/**'
+      - 'platform/experience/**'
       - 'kl7-gpu-system-app/modules/core/**'
       - 'kl7-gpu-system-app/modules/library/**'
       - 'kl7-gpu-system-app/modules/home/**'
       - 'ci/platform/ExperienceLayoutContractTest.java'
       - 'appicon/**'
       - 'ci/verify_ui_sync.py'
-      - 'ci/build_windows_poc.ps1'
       - '.github/workflows/postlain-ui-sync.yml'
   pull_request:
     branches: [postlain-console-v4]

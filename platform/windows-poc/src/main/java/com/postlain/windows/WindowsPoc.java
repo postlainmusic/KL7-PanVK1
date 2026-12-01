@@ -1109,7 +1109,7 @@ public final class WindowsPoc {
             Object count = label.getClientProperty("postlain-count");
             label.setText(lingua.format(key, count instanceof Number ? count : 0));
         } else {
-            label.setText(lingua.text(key).replace("\\n", " · ").replace("\n", " · "));
+            label.setText("windows.youtube_external".equals(key) ? ("vi".equals(lingua.locale().getLanguage()) ? "Mở YouTube trong trình duyệt" : "Opens YouTube in your browser") : lingua.text(key).replace("\\n", " · ").replace("\n", " · "));
         }
     }
 

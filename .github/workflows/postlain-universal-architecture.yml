@@ -3,7 +3,8 @@ on:
   push:
     branches: [postlain-console-v4]
     paths:
-      - 'platform/**'
+      - 'platform/core/**'
+      - 'platform/experience/**'
       - 'ci/platform/**'
       - 'ci/verify_universal_platform.py'
       - '.github/workflows/postlain-universal-architecture.yml'
