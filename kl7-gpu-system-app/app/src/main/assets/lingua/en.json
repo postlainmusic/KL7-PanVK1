@@ -222,5 +222,13 @@
   "updates.verified_apk": "Use previously verified APK",
   "cinema.section.explore": "Explore",
   "cinema.section.library": "Library",
-  "cinema.filter.all": "All"
+  "cinema.filter.all": "All",
+  "updates.windows.checking": "Checking for updates automatically",
+  "updates.windows.verifying": "Verifying update signature",
+  "updates.windows.downloading": "Downloading update",
+  "updates.windows.checking_installer": "Verifying downloaded installer",
+  "updates.windows.ready": "Update ready · installs when you exit",
+  "updates.windows.retrying": "Could not check for updates · will retry automatically",
+  "updates.windows.installing": "Installing update",
+  "updates.windows.restart": "Restart & update"
 }

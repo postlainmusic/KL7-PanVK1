@@ -22,6 +22,11 @@ final class WindowsUpdater {
     });
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NEVER).build();
+    enum Phase { INACTIVE, CHECKING, VERIFYING, DOWNLOADING, CHECKING_INSTALLER, READY, UP_TO_DATE, RETRYING, INSTALLING }
+    record Notice(Phase phase, int progress) {}
+    private static volatile Notice notice = new Notice(Phase.INACTIVE, -1);
+    static Notice notice() { return notice; }
+    private static void phase(Phase phase) { notice = new Notice(phase, -1); }
     private static volatile String status = "Checking for updates";
     private static volatile Ready ready;
     private static volatile boolean started;
@@ -45,6 +50,7 @@ final class WindowsUpdater {
             }
             if (installed < 1) return;
             started = true;
+            phase(Phase.CHECKING);
             IO.scheduleWithFixedDelay(WindowsUpdater::check, 8, 120, TimeUnit.SECONDS);
         } catch (Exception e) { status = "Updates unavailable for portable build"; }
     }
@@ -56,6 +62,7 @@ final class WindowsUpdater {
         Path staging = null;
         try {
             status = "Checking for updates";
+            phase(Phase.CHECKING);
             Path root = app.getParent().resolve("updates");
             Files.createDirectories(root);
             staging = Files.createTempDirectory(root, "check-");
@@ -63,6 +70,7 @@ final class WindowsUpdater {
             Path bundle = staging.resolve("windows-update.bundle.jsonl");
             download(BASE + "windows-continuum/windows-update.properties", manifest, 8192);
             download(BASE + "windows-continuum/windows-update.bundle.jsonl", bundle, 2 * 1024 * 1024);
+            phase(Phase.VERIFYING);
             verify(manifest, bundle);
             Properties properties = new Properties();
             try (InputStream in = Files.newInputStream(manifest)) { properties.load(in); }
@@ -73,17 +81,21 @@ final class WindowsUpdater {
                     !"windows-x64".equals(properties.getProperty("platform")) ||
                     !commit.matches("[a-f0-9]{40}") || !hash.matches("[a-f0-9]{64}"))
                 throw new IOException("Invalid signed update manifest");
-            if (sequence <= installed) { status = "Up to date"; return; }
+            if (sequence <= installed) { status = "Up to date"; phase(Phase.UP_TO_DATE); return; }
             status = "Downloading update";
+            phase(Phase.DOWNLOADING);
             Path exe = staging.resolve("POSTLAIN.exe");
             download(BASE + "windows-dev-" + commit.substring(0, 12) + "/POSTLAIN.exe", exe, LIMIT);
+            phase(Phase.CHECKING_INSTALLER);
             if (!hash.equals(digest(exe))) throw new IOException("Installer hash mismatch");
             ready = new Ready(exe, hash, sequence);
             staging = null;
             status = "Update ready — installs when you close POSTLAIN";
+            phase(Phase.READY);
             WindowsDiagnostics.updateEvent("ready");
         } catch (Exception e) {
             status = "Update check unavailable — retrying";
+            phase(Phase.RETRYING);
             WindowsDiagnostics.updateEvent("check_failed");
         } finally {
             if (staging != null) cleanup(staging);
@@ -121,12 +133,15 @@ final class WindowsUpdater {
                     continue;
                 }
                 if (code != 200) throw new IOException("HTTP " + code);
+                long length = response.headers().firstValueAsLong("Content-Length").orElse(-1L);
+                boolean installer = target.getFileName().toString().equals("POSTLAIN.exe");
                 try (OutputStream out = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
                     byte[] buffer = new byte[65536]; long total = 0; int count;
                     while ((count = body.read(buffer)) != -1) {
                         total += count;
                         if (total > max) throw new IOException("Download too large");
                         out.write(buffer, 0, count);
+                        if (installer && length > 0) notice = new Notice(Phase.DOWNLOADING, (int) Math.min(100, total * 100 / length));
                     }
                 }
                 return;
@@ -148,6 +163,7 @@ final class WindowsUpdater {
         try {
             if (update.sequence <= installed || !update.sha.equals(digest(update.installer)))
                 throw new IOException("Update verification failed");
+            phase(Phase.INSTALLING);
             new ProcessBuilder(update.installer.toString(), "/VERYSILENT", "/SUPPRESSMSGBOXES",
                     "/NORESTART", "/CLOSEAPPLICATIONS", "/POSTLAINUPDATE=1",
                     "/DIR=" + app).start();

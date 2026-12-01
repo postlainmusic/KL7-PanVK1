@@ -91,6 +91,21 @@ public final class WindowsPoc {
                         .filter(x -> x instanceof JFrame && x.isShowing()).map(x -> (JFrame)x)
                         .findFirst().orElseThrow();
                 try {
+                    UpdateNotice notice = (UpdateNotice) frame.getRootPane().getClientProperty("postlain-update-notice");
+                    notice.render(new WindowsUpdater.Notice(WindowsUpdater.Phase.DOWNLOADING, 42));
+                    if (!notice.isVisible() || !notice.progress.isVisible() || notice.progress.getValue() != 42
+                            || notice.restart.isVisible()) throw new IllegalStateException("Update progress UI failed");
+                    notice.render(new WindowsUpdater.Notice(WindowsUpdater.Phase.READY, -1));
+                    if (!notice.isVisible() || !notice.restart.isVisible() || notice.progress.isVisible())
+                        throw new IllegalStateException("Update ready UI failed");
+                    frame.validate();
+                    java.awt.image.BufferedImage updateSnapshot = new java.awt.image.BufferedImage(
+                            frame.getWidth(), frame.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    java.awt.Graphics2D updateGraphics = updateSnapshot.createGraphics();
+                    try { frame.printAll(updateGraphics); } finally { updateGraphics.dispose(); }
+                    javax.imageio.ImageIO.write(updateSnapshot, "png", report.resolveSibling("window-update-notice.png").toFile());
+                    notice.render(new WindowsUpdater.Notice(WindowsUpdater.Phase.UP_TO_DATE, -1));
+                    if (notice.isVisible()) throw new IllegalStateException("Update notice did not clear");
                     for (int i = 0; i < 4; i++) {
                         CoreProSessionState.View expected = CoreProSessionState.View.valueOf(
                                 com.postlain.platform.DesignContract.sections()[i]);
@@ -247,6 +262,11 @@ public final class WindowsPoc {
         masthead.add(left, BorderLayout.WEST);
         masthead.add(right, BorderLayout.EAST);
         top.add(masthead);
+        UpdateNotice updateNotice = new UpdateNotice(theme, lingua, window);
+        top.add(updateNotice);
+        window.getRootPane().putClientProperty("postlain-update-notice", updateNotice);
+        javax.swing.Timer noticeTimer = new javax.swing.Timer(500, event -> updateNotice.render(WindowsUpdater.notice()));
+        if (!Boolean.getBoolean("postlain.window.fixture")) noticeTimer.start();
 
         JPanel body = new JPanel(new BorderLayout(20, 0));
         body.setOpaque(false);
@@ -314,6 +334,7 @@ public final class WindowsPoc {
             }
             footer.setText("POSTLAIN · Ctrl+Tab / Ctrl+Shift+Tab · Esc → " + lingua.text("nav.home"));
             for (JPanel page : pageMap.values()) updatePageLabels(page, lingua);
+            updateNotice.render(WindowsUpdater.notice());
         };
         refreshLabels.set(updateLabels);
         Runnable next = () -> dispatch(runtime, active, pages, navButtons, theme,
@@ -353,7 +374,7 @@ public final class WindowsPoc {
         window.addWindowListener(new WindowAdapter() {
             @Override public void windowIconified(WindowEvent event) { runtime.background(); }
             @Override public void windowDeiconified(WindowEvent event) { runtime.foreground(); }
-            @Override public void windowClosed(WindowEvent event) { runtime.stop(); WindowsUpdater.onExit(); }
+            @Override public void windowClosed(WindowEvent event) { noticeTimer.stop(); runtime.stop(); WindowsUpdater.onExit(); }
         });
         updateLabels.run();
         WindowsController.attach(window, next, previous, back);
@@ -889,6 +910,64 @@ public final class WindowsPoc {
     private static JPanel messagePage(PrismTheme theme, String eyebrowKey, String titleKey,
                                      String bodyKey, LinguaRuntime lingua, boolean unused) {
         return messagePage(theme, eyebrowKey, titleKey, bodyKey, lingua);
+    }
+
+    // Shared shell surface: update feedback stays visible across all four destinations.
+    private static final class UpdateNotice extends JPanel {
+        private final LinguaRuntime lingua;
+        private final JLabel message = new JLabel();
+        private final javax.swing.JProgressBar progress = new javax.swing.JProgressBar(0, 100);
+        private final JButton restart;
+        UpdateNotice(PrismTheme theme, LinguaRuntime lingua, JFrame window) {
+            super(new BorderLayout(16, 0));
+            this.lingua = lingua;
+            setBackground(new Color(0x182637));
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 3, 0, 0, color(theme.accent)),
+                    BorderFactory.createEmptyBorder(8, 16, 8, 12)));
+            message.setForeground(color(theme.text));
+            message.setFont(message.getFont().deriveFont(Font.PLAIN, 14f));
+            add(message, BorderLayout.CENTER);
+            JPanel controls = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
+            controls.setOpaque(false);
+            progress.setPreferredSize(new java.awt.Dimension(142, 16));
+            progress.setForeground(color(theme.accent));
+            progress.setBackground(color(theme.background));
+            progress.setStringPainted(true);
+            restart = new ConsoleButton(theme, false);
+            restart.addActionListener(event -> {
+                if (WindowsUpdater.available()) window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
+            });
+            controls.add(progress);
+            controls.add(restart);
+            add(controls, BorderLayout.EAST);
+            render(WindowsUpdater.notice());
+        }
+        void render(WindowsUpdater.Notice state) {
+            WindowsUpdater.Phase phase = state.phase();
+            boolean show = phase != WindowsUpdater.Phase.INACTIVE && phase != WindowsUpdater.Phase.UP_TO_DATE;
+            boolean busy = phase == WindowsUpdater.Phase.CHECKING || phase == WindowsUpdater.Phase.VERIFYING
+                    || phase == WindowsUpdater.Phase.DOWNLOADING || phase == WindowsUpdater.Phase.CHECKING_INSTALLER;
+            boolean ready = phase == WindowsUpdater.Phase.READY;
+            String key = "updates.windows." + phase.name().toLowerCase(Locale.ROOT);
+            if (show) {
+                String label = "CONTINUUM  ·  " + lingua.text(key);
+                if (!label.equals(message.getText())) {
+                    message.setText(label);
+                    message.getAccessibleContext().setAccessibleName(label);
+                }
+            }
+            boolean determinate = phase == WindowsUpdater.Phase.DOWNLOADING && state.progress() >= 0;
+            progress.setVisible(busy);
+            progress.setIndeterminate(busy && !determinate);
+            progress.setStringPainted(determinate);
+            if (determinate) progress.setValue(state.progress());
+            progress.getAccessibleContext().setAccessibleName(lingua.text("updates.status"));
+            restart.setText(lingua.text("updates.windows.restart"));
+            restart.getAccessibleContext().setAccessibleName(restart.getText());
+            restart.setVisible(ready);
+            if (isVisible() != show) { setVisible(show); revalidate(); repaint(); }
+        }
     }
 
     private static final class Atmosphere extends JPanel {

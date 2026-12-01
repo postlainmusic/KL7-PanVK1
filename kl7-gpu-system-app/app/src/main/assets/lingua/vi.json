@@ -222,5 +222,13 @@
   "updates.verified_apk": "Dùng APK đã được xác minh",
   "cinema.section.explore": "Khám phá",
   "cinema.section.library": "Thư viện",
-  "cinema.filter.all": "Tất cả"
+  "cinema.filter.all": "Tất cả",
+  "updates.windows.checking": "Đang tự động kiểm tra cập nhật",
+  "updates.windows.verifying": "Đang xác minh chữ ký cập nhật",
+  "updates.windows.downloading": "Đang tải bản cập nhật",
+  "updates.windows.checking_installer": "Đang xác minh bộ cài đã tải",
+  "updates.windows.ready": "Bản cập nhật sẵn sàng · tự cài khi thoát",
+  "updates.windows.retrying": "Chưa kiểm tra được cập nhật · sẽ tự thử lại",
+  "updates.windows.installing": "Đang cài bản cập nhật",
+  "updates.windows.restart": "Cập nhật ngay"
 }
