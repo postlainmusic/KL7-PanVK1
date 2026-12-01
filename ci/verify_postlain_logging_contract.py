@@ -2,7 +2,7 @@
 """POSTLAIN persistent diagnostics API/consent contract, alongside Android compile."""
 from pathlib import Path
 p=Path("kl7-gpu-system-app")
-storage=(p/"modules/storage/src/main/java/com/postlain/kl7gpusystem/PostlainLogger.java").read_text()
+storage=(p/"modules/core/src/main/java/com/postlain/kl7gpusystem/PostlainLogger.java").read_text()
 app=(p/"app/src/main/java/com/postlain/kl7gpusystem/PostlainApplication.java").read_text()
 manifest=(p/"app/src/main/AndroidManifest.xml").read_text()
 diag=(p/"modules/core/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
@@ -16,7 +16,7 @@ assert 'PostlainLogger.initialize(this)' in app
 assert 'Thread.setDefaultUncaughtExceptionHandler' in app
 assert 'getHistoricalProcessExitReasons' in app
 assert 'REASON_CRASH_NATIVE' in app and 'REASON_ANR' in app
-assert 'PostlainStorage.publicDataPath(),"Logs"' in storage
+assert 'Environment.getExternalStorageDirectory(),"POSTLAIN_LAUNCHER/launcherdata"' in storage
 assert 'app.getFilesDir(),"postlain-diagnostics"' in storage
 assert 'MAX_LOG' in storage and 'pending.jsonl' in storage
 assert 'pendingBatch' in storage and 'acknowledge(JSONArray sent)' in storage

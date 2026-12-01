@@ -27,8 +27,8 @@ final class HomeScreen {
         FrameLayout scene=new FrameLayout(host);
         scene.setClipChildren(false);scene.setClipToPadding(false);
         host.stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-        ImageView backdrop=host.mainBackground.backdrop,previous=host.mainBackground.previous;
-        HomeArtworkView ambient=host.mainBackground.generatedArtwork;
+        ImageView backdrop=((MainBackground)host.mainBackground.view()).backdrop,previous=((MainBackground)host.mainBackground.view()).previous;
+        HomeArtworkView ambient=((MainBackground)host.mainBackground.view()).generatedArtwork;
         LinearLayout hero=new LinearLayout(host);
         hero.setTag("postlain-home-hero");hero.setOrientation(LinearLayout.VERTICAL);
         FrameLayout.LayoutParams heroParams=new FrameLayout.LayoutParams(host.ux(1100),host.uy(420),Gravity.TOP|Gravity.LEFT);
@@ -54,7 +54,7 @@ final class HomeScreen {
         if(games.isEmpty()){
             play.setText(host.L("home.add"));play.setOnClickListener(v->host.showAndroidAppPicker());
             more.setVisibility(View.GONE);HomeMotionEngine.clear(host);
-            host.mainBackground.setFallback(null,0xff26324e,false);
+            ((MainBackground)host.mainBackground.view()).setFallback(null,0xff26324e,false);
             TextView empty=host.cinematicText(host.L("home.empty"),32,false);
             empty.setTextColor(0xffa4b7d4);
             FrameLayout.LayoutParams ep=new FrameLayout.LayoutParams(host.ux(1100),host.uy(86),Gravity.BOTTOM|Gravity.LEFT);
@@ -107,11 +107,11 @@ final class HomeScreen {
                 host.cue(0);host.selected=game;play.setNextFocusDownId(card.getId());
                 ambient.setGame(icon,tint,false);
                 int hue=HomeColorEngine.accent(tint);
-                host.mainBackground.base.setAccent(hue);
-                host.mainBackground.atmosphere.setAccent(hue);
+                ((MainBackground)host.mainBackground.view()).base.setAccent(hue);
+                ((MainBackground)host.mainBackground.view()).atmosphere.setAccent(hue);
                 boolean hasArtwork=!artwork.isEmpty()||gameBanner!=null;
-                host.mainBackground.atmosphere.setArtworkPresent(hasArtwork);
-                host.mainBackground.setFallback(icon,tint,!hasArtwork);
+                ((MainBackground)host.mainBackground.view()).atmosphere.setArtworkPresent(hasArtwork);
+                ((MainBackground)host.mainBackground.view()).setFallback(icon,tint,!hasArtwork);
                 title.setText(game.loadLabel(host.getPackageManager()).toString().toUpperCase(Locale.ROOT));
                 meta.setText(host.L("home.platform")+"  ·  "+(host.isGame(game)?host.L("library.game"):host.L("library.app")));
                 play.setOnClickListener(v->host.launch(game));
@@ -166,8 +166,8 @@ final class HomeScreen {
             if(bitmap==null){host.runOnUiThread(()->{
                 if(!host.isDestroyed()&&target.getTag()==token){
                     HomeMotionEngine.clear(host);
-                    host.mainBackground.atmosphere.setArtworkPresent(false);
-                    host.mainBackground.setFallback(null,0xff334569,true);
+                    ((MainBackground)host.mainBackground.view()).atmosphere.setArtworkPresent(false);
+                    ((MainBackground)host.mainBackground.view()).setFallback(null,0xff334569,true);
                 }
             });return;}
             host.runOnUiThread(()->{

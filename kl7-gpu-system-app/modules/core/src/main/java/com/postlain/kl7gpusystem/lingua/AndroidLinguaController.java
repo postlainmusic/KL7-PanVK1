@@ -3,7 +3,6 @@ package com.postlain.kl7gpusystem.lingua;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
-import com.postlain.kl7gpusystem.PostlainModuleManager;
 import org.json.JSONObject;
 import java.util.Iterator;
 import com.postlain.platform.BundledCatalogs;
@@ -54,10 +53,10 @@ public final class AndroidLinguaController {
     public void refreshModuleCatalogs(){
         boolean updated=false;
         for(String tag:new String[]{"en","vi"}){
-            String id="lingua-"+tag,version=PostlainModuleManager.moduleVersion(app,id);
+            String id="lingua-"+tag,version=CoreModuleCatalog.moduleVersion(app,id);
             if("bundled".equals(version)||version.equals(loadedModules.get(tag)))continue;
             try{
-                JSONObject pack=PostlainModuleManager.dataModule(app,id);
+                JSONObject pack=CoreModuleCatalog.dataModule(app,id);
                 if(pack==null||pack.length()<8||pack.length()>10000)continue;
                 Map<String,String> translations=new LinkedHashMap<>();
                 Iterator<String> keys=pack.keys();

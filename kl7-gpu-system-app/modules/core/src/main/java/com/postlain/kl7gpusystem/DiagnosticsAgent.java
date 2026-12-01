@@ -174,7 +174,7 @@ public final class DiagnosticsAgent {
                 if(!enabled()||!running)return;
                 if(!prefs().getBoolean("enrolled",false)){
                     JSONObject request=new JSONObject().put("id",deviceId).put("secret",deviceSecret)
-                        .put("build",PostlainUpdater.version(host)+" / "+PostlainUpdater.code(host)).put("platform","android");
+                        .put("build",host.features().updaterVersion()+" / "+host.features().updaterCode()).put("platform","android");
                     JSONObject reply=call("POST","/v1/enroll",request,false);
                     pairingIssue=reply.optInt("issue",0);
                     prefs().edit().putBoolean("enrolled",true).apply();
@@ -248,8 +248,8 @@ public final class DiagnosticsAgent {
         try{
             JSONObject detail=new JSONObject()
                 .put("source","POSTLAIN local persistent journal")
-                .put("app_version",PostlainUpdater.version(host))
-                .put("app_build",PostlainUpdater.code(host))
+                .put("app_version",host.features().updaterVersion())
+                .put("app_build",host.features().updaterCode())
                 .put("events",batch);
             JSONObject report=new JSONObject().put("kind","warning")
                 .put("summary","Automatic POSTLAIN runtime/launcher error batch: "+
@@ -319,7 +319,7 @@ public final class DiagnosticsAgent {
     private JSONObject snapshot()throws Exception{
         JSONObject result=new JSONObject();
         result.put("tab",host.tab);
-        result.put("ota",PostlainUpdater.state(host));
+        result.put("ota",host.features().updaterState());
         result.put("firmware_generation",host.firmware.generation());
         result.put("firmware_status",host.firmware.state());
         result.put("focus",className(host.getCurrentFocus()));

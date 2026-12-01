@@ -616,7 +616,7 @@ jobs:
           for locale in en vi en-XA ar-XB de ja ar hi; do python3 ci/lingua_validate.py --locale "$locale"; done
           python3 ci/lingua_source_guard.py
           mkdir -p /tmp/postlain-lingua-build
-          javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
+          javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/lingua/*.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaContractTest
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaPackContractTest
           node ci/test_lingua_worker.mjs

@@ -13,7 +13,7 @@ final class HomeMotionEngine{
   hero.animate().alpha(1f).translationY(0).setDuration(450).start();
  }
  static void banner(ConsoleHost h,Drawable banner){
-  ImageView target=h.mainBackground.backdrop,previous=h.mainBackground.previous;
+  ImageView target=((MainBackground)h.mainBackground.view()).backdrop,previous=((MainBackground)h.mainBackground.view()).previous;
   target.setTag(new Object());target.animate().cancel();previous.animate().cancel();
   previous.setImageDrawable(target.getDrawable());previous.setAlpha(target.getAlpha());
   target.setScaleType(ImageView.ScaleType.CENTER_CROP);target.setImageDrawable(banner);target.setAlpha(0f);
@@ -21,7 +21,7 @@ final class HomeMotionEngine{
   previous.animate().alpha(0f).setDuration(h.v3MotionEnabled()?630:0).start();
  }
  static void clear(ConsoleHost h){
-  ImageView target=h.mainBackground.backdrop,previous=h.mainBackground.previous;
+  ImageView target=((MainBackground)h.mainBackground.view()).backdrop,previous=((MainBackground)h.mainBackground.view()).previous;
   target.animate().cancel();previous.animate().cancel();
   target.setImageDrawable(null);target.setAlpha(0f);
   previous.setImageDrawable(null);previous.setAlpha(0f);

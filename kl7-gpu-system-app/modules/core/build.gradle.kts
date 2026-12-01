@@ -19,13 +19,6 @@ dependencies {
     }
     api(project(":platform-core"))
     api(project(":platform-experience"))
-    // ConsoleHost still uses feature implementations. Keep the compile edges
-    // until the host is extracted, but do not export them as Core public API.
-    implementation(project(":modules:boot"))
-    implementation(project(":modules:background"))
-    implementation(project(":modules:audio"))
-    implementation(project(":modules:ui"))
-    implementation(project(":modules:storage"))
-    implementation(project(":modules:updater"))
+    // Core owns APIs; app-owned feature port supplies runtime implementations.
     implementation("androidx.documentfile:documentfile:1.1.0")
 }

@@ -62,7 +62,7 @@ final class GameHub {
         h.openHomeOverlay();
         h.overlayHost.removeAllViews(); // Full-width console overlay, never a centered modal.
         h.overlayHost.setClipChildren(false);h.overlayHost.setClipToPadding(false);
-        glassSnapshot=FrostedGlass.capture(h.mainBackground);
+        glassSnapshot=FrostedGlass.capture(h.mainBackground.view());
         int accent=h.iconEdgeColor(app.loadIcon(h.getPackageManager()));
         final boolean motion=h.v3MotionEnabled();
 
@@ -160,7 +160,7 @@ final class GameHub {
         if(app==null)return;
         if(!h.quickOpen){h.selected=app;h.openHomeOverlay();}
         if(hasDrawer(h))return;
-        if(glassSnapshot==null)glassSnapshot=FrostedGlass.capture(h.mainBackground);
+        if(glassSnapshot==null)glassSnapshot=FrostedGlass.capture(h.mainBackground.view());
         int accent=h.iconEdgeColor(app.loadIcon(h.getPackageManager()));
         FrameLayout cover=new FrameLayout(h);cover.setTag(DRAWER);
         cover.setBackgroundColor(0x58050a14);

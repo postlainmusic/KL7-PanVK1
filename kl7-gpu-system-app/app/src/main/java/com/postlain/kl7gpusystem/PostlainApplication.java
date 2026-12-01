@@ -15,6 +15,15 @@ import java.util.Locale;
 public final class PostlainApplication extends Application {
     @Override public void onCreate(){
         super.onCreate();
+        com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.install(
+            new com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.Provider() {
+                @Override public String moduleVersion(android.content.Context c,String id) {
+                    return PostlainModuleManager.moduleVersion(c,id);
+                }
+                @Override public org.json.JSONObject dataModule(android.content.Context c,String id) {
+                    return PostlainModuleManager.dataModule(c,id);
+                }
+            });
         PostlainLogger.initialize(this);
         String currentProcess=Application.getProcessName();
         if(currentProcess!=null&&currentProcess.equals(getPackageName()+":game"))

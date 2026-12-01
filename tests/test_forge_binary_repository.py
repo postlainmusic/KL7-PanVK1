@@ -60,8 +60,9 @@ class BinaryMavenTests(unittest.TestCase):
     def test_core_dependency_public_api_is_portable_only(self):
         source = (ROOT / "kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
         for name in ("boot", "background", "audio", "ui", "storage", "updater"):
-            self.assertNotIn('api(project(":modules:' + name + '"))', source)
-            self.assertIn('implementation(project(":modules:' + name + '"))', source)
+            self.assertNotIn('project(":modules:' + name + '")', source)
+        host = (ROOT / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+        self.assertIn("CoreFeaturePort features()", host)
 
 
 if __name__ == "__main__":

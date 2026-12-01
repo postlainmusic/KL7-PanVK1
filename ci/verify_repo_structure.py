@@ -38,11 +38,13 @@ assert 'POSTLAIN_FROZEN_CINEMA_AAR' not in workflow
 assert 'project(":modules:cinema")' not in app_gradle
 assert 'CinemaScreen.' not in app_java and 'CinemaPlayer.' not in app_java
 assert 'CinemaAvailability.message(linguaLocaleTag())' in app_java
-# Architectural gate: Core must not export feature implementations as public API.
+# Architectural gate: Core is independent of every Android feature project.
 core_gradle=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
 for feature in ("boot", "background", "audio", "ui", "storage", "updater"):
- assert 'api(project(":modules:'+feature+'"))' not in core_gradle
- assert 'implementation(project(":modules:'+feature+'"))' in core_gradle
+ assert 'project(":modules:'+feature+'")' not in core_gradle
+assert (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").is_file()
+assert (ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").is_file()
+assert "implements CoreFeaturePort" in (ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
 # CI APK must consume checksum-verified Maven binaries, not Gradle source projects.
 assert "POSTLAIN-FORGE-Binary-Maven" in workflow
 assert "POSTLAIN_FORGE_COORDINATES" in workflow

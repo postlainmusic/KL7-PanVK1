@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 
 public final class MainActivity extends ConsoleHost {
+    private final CoreFeaturePort featurePort = new AppFeaturePort(this);
+    @Override CoreFeaturePort features() { return featurePort; }
     @Override void showAndroidAppPicker() { LibraryScreen.showAndroidAppPicker(this); }
     @Override void home() { HomeScreen.render(this); }
     @Override void loadHomeArtwork(ImageView target,ImageView previous,String source) { HomeScreen.loadHomeArtwork(this, target, previous, source); }

@@ -398,7 +398,7 @@ public abstract class ConsoleHost extends Activity {
         }
         if(stage!=null&&!"HOME".equals(tab)&&
            com.postlain.foundation.PortableCorePolicy.activationDecision(
-               true,true,!PostlainUpdater.isSafeForModuleActivation()||cinemaPlayerActive())
+               true,true,!features().updaterSafeForModuleActivation()||cinemaPlayerActive())
                == com.postlain.foundation.ActivationDecision.HOT_RELOAD){
             String activeTab=tab;
             showTab(activeTab);
@@ -452,9 +452,9 @@ public abstract class ConsoleHost extends Activity {
         firmware.boot();
         storeInstall=new StoreInstallCoordinator(this);
         storeInstall.register();
-        PostlainUpdater.result(this,getIntent());
+        features().updaterResult(getIntent());
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
-        homeAudio=new HomeAudio(this);
+        homeAudio=features().createAudio();
         homeAudio.setVolume(getSharedPreferences(PREFS,MODE_PRIVATE).getInt("home_ambient_volume",55));
         sounds=new android.media.SoundPool.Builder().setMaxStreams(1).setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build()).build();
@@ -470,7 +470,7 @@ public abstract class ConsoleHost extends Activity {
             long deadline=android.os.Build.VERSION.SDK_INT>=31?metrics.getMetric(FrameMetrics.DEADLINE):0;
             if(deadline>0 && duration>deadline)lateFrames++;
         },handler);
-        immersive(); installAssets(); scanApps(); loadSelectedApps(); if(getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){phoneMode(true);PostlainUpdater.init(this);}else showWelcome();
+        immersive(); installAssets(); scanApps(); loadSelectedApps(); if(getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){phoneMode(true);features().updaterInit();}else showWelcome();
     }
 
     // Original synthesized startup signature. No copyrighted console audio is used.
@@ -508,7 +508,7 @@ public abstract class ConsoleHost extends Activity {
     }
 
     void showWelcome(){
-        WelcomeExperience.show(this,handler,
+        features().showWelcome(handler,
             getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true),
             this::playStartupSound,
             ()->{
@@ -520,8 +520,8 @@ public abstract class ConsoleHost extends Activity {
                 stage.animate().cancel();stage.setAlpha(0f);stage.setTranslationY(uy(22));stage.animate().alpha(1f).translationY(0).setStartDelay(550).setDuration(850).start();
                 handler.postDelayed(()->{
                     if(isFinishing()||isDestroyed())return;
-                    PostlainStorage.firstRun(this);
-                    PostlainUpdater.init(this);
+                    features().storageFirstRun();
+                    features().updaterInit();
                 },1700);
                 homeFooter.setAlpha(0f);homeFooter.animate().alpha(1f).setStartDelay(1150).setDuration(400).start();
             },this::L);
@@ -557,7 +557,7 @@ public abstract class ConsoleHost extends Activity {
         }
         if(header!=null)header.setVisibility(visible?View.VISIBLE:View.GONE);
     }
-    MainBackground mainBackground;
+    CoreFeaturePort.Background mainBackground;
     ConsoleTabTransition tabTransition;
     View header, homeFooter;
     View quickReturn;
@@ -566,9 +566,9 @@ public abstract class ConsoleHost extends Activity {
     void buildConsole(){
         shell=new FrameLayout(this);
         shell.setBackgroundColor(Color.BLACK);
-        mainBackground=new MainBackground(this,v3MotionEnabled());
+        mainBackground=features().createBackground(v3MotionEnabled());
         mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));
-        shell.addView(mainBackground,new FrameLayout.LayoutParams(-1,-1));
+        shell.addView(mainBackground.view(),new FrameLayout.LayoutParams(-1,-1));
         tabTransition=new ConsoleTabTransition((palette,phase,energy)->mainBackground.setEnvironment(palette,phase,energy),uy(14));
         stage=new FrameLayout(this);
         shell.addView(stage,new FrameLayout.LayoutParams(-1,-1));
@@ -660,9 +660,7 @@ public abstract class ConsoleHost extends Activity {
         return d;
     }
     void v3GlassBackdrop(FrameLayout scene,boolean dark){
-        GlassMotionView glass=new GlassMotionView(this);
-        glass.setBaseColor(dark?0xff080d18:0xff0c1726);
-        glass.setMotion(v3MotionEnabled());
+        View glass=features().createGlass(dark?0xff080d18:0xff0c1726,v3MotionEnabled());
         scene.addView(glass,new FrameLayout.LayoutParams(-1,-1));
     }
     /** Shared console action: soft rectangular PS-style focus, never pill buttons. */
@@ -798,7 +796,7 @@ public abstract class ConsoleHost extends Activity {
     final java.util.Map<String,Object> systemDetailFocus=new java.util.HashMap<>();
     String v3SystemCategory="APPEARANCE";
     void stopGlassRecursive(View view){
-        if(view instanceof GlassMotionView){((GlassMotionView)view).stop();return;}
+        if(features().stopGlass(view))return;
         if(view instanceof ViewGroup){
             ViewGroup group=(ViewGroup)view;
             for(int i=0;i<group.getChildCount();i++)stopGlassRecursive(group.getChildAt(i));
@@ -820,7 +818,7 @@ public abstract class ConsoleHost extends Activity {
         if(!"SYSTEM".equals(name)){systemSection="";systemDetailFocus.clear();}
         tab=name;quickOpen=false;if(corePro!=null)corePro.recordView(name);buildNav();
         if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name));
-        PostlainUpdater.activityState(this,false,false);
+        features().updaterActivityState(false,false);
         cinemaShellContext(com.postlain.platform.CinemaAvailability.ENABLED&&"CINEMA".equals(name)?"CINEMA":"DEFAULT");
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
@@ -829,15 +827,7 @@ public abstract class ConsoleHost extends Activity {
         // Keep HOME game artwork out of non-HOME environments. A new HOME hero
         // supplies its own actual artwork after content is mounted.
         if(changing && !"HOME".equals(name)){
-            mainBackground.backdrop.animate().cancel();
-            mainBackground.previous.animate().cancel();
-            mainBackground.ambientFallback.animate().cancel();
-            mainBackground.backdrop.setImageDrawable(null);
-            mainBackground.previous.setImageDrawable(null);
-            mainBackground.ambientFallback.setImageDrawable(null);
-            mainBackground.backdrop.setAlpha(0f);
-            mainBackground.previous.setAlpha(0f);
-            mainBackground.ambientFallback.setAlpha(0f);
+            mainBackground.clearArtwork();
         }
         stage.animate().cancel();
         stage.setAlpha(1f);
@@ -927,26 +917,26 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void loadCover(ImageView target, String source, int width, boolean fade);
 
-    @Override protected void onPause(){if(mainBackground!=null)mainBackground.setSceneAnimated(false);if(corePro!=null)corePro.background();PostlainUpdater.foreground(this,false);firmware.pause();diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
+    @Override protected void onPause(){if(mainBackground!=null)mainBackground.setSceneAnimated(false);if(corePro!=null)corePro.background();features().updaterForeground(false);firmware.pause();diagnostics.pause();if(storeInstall!=null)storeInstall.onPause();if(homeAudio!=null)homeAudio.setAmbient(false);if(cinemaPlayerActive())cinemaPlayerPause();super.onPause();}
     @Override protected void onNewIntent(Intent i){
-        super.onNewIntent(i);setIntent(i);PostlainUpdater.result(this,i);
+        super.onNewIntent(i);setIntent(i);features().updaterResult(i);
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
         super.onConfigurationChanged(configuration);
         if(lingua!=null){lingua.syncPlatformLocale(false);lingua.refreshSystemLocale();}
     }
-    @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshModuleCatalogs();applySignedTheme();applySignedExperience();PostlainStorage.onResume(this);PostlainLogger.syncPublic();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshModuleCatalogs();applySignedTheme();applySignedExperience();features().storageResume();PostlainLogger.syncPublic();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();features().updaterForeground(true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);features().updaterCheck(false);}
     @Override protected void onDestroy() {
-        PostlainModuleManager.stopObserving(this);
+        features().stopModuleObserving();
         if(corePro!=null)corePro.stop();
         if(lingua!=null)lingua.shutdown();
         diagnostics.shutdown();
         firmware.shutdown();
-        PostlainUpdater.stop(this);
+        features().updaterStop();
         if(storeInstall!=null)storeInstall.dispose();
         if(homeAudio!=null)homeAudio.close();
         cinemaPlayerRelease();
-        WelcomeExperience.cancel();
+        features().cancelWelcome();
         if(tabTransition!=null)tabTransition.cancel();
         handler.removeCallbacksAndMessages(null);
         if(sounds!=null)sounds.release();
@@ -986,12 +976,12 @@ public abstract class ConsoleHost extends Activity {
     abstract boolean dismissGameHubDrawer();
     abstract boolean isGameHubShowing();
     void launch(ResolveInfo a){
-        PostlainUpdater.activityState(this,false,true);
+        features().updaterActivityState(false,true);
         try{Intent i=new Intent(Intent.ACTION_MAIN);i.addCategory(Intent.CATEGORY_LAUNCHER);i.setClassName(a.activityInfo.packageName,a.activityInfo.name);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);cue(1);startActivity(i);getPreferences(MODE_PRIVATE).edit().putLong("played_"+a.activityInfo.packageName,System.currentTimeMillis()).apply();}catch(android.content.ActivityNotFoundException | SecurityException unavailable){Toast.makeText(this,"Game unavailable",Toast.LENGTH_SHORT).show();scanApps();loadSelectedApps();showTab("HOME");}
     }
 
     android.media.SoundPool sounds;
-    HomeAudio homeAudio;
+    CoreFeaturePort.Audio homeAudio;
     final int[] cues=new int[3];
     long lastMove;
     void cue(int index) {
@@ -1005,6 +995,7 @@ public abstract class ConsoleHost extends Activity {
     }
     String search = "";
     
+    abstract CoreFeaturePort features();
     abstract void library();
 
     static final int REQUEST_MEDIA_TREE=4102;
@@ -1047,7 +1038,7 @@ public abstract class ConsoleHost extends Activity {
             if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM");
             return;
         }
-        if(PostlainStorage.result(this,requestCode,resultCode,data)){
+        if(features().storageResult(requestCode,resultCode,data)){
             if(resultCode==RESULT_OK&&"SYSTEM".equals(tab))rebuildSystemWithFocus();
             return;
         }
@@ -1070,7 +1061,7 @@ public abstract class ConsoleHost extends Activity {
     void phoneMode(boolean phone) {
         getPreferences(MODE_PRIVATE).edit().putBoolean("phone_mode", phone).apply();
         if(phone&&corePro!=null)corePro.recordView("PHONE");
-        PostlainUpdater.activityState(this,false,false);
+        features().updaterActivityState(false,false);
         setRequestedOrientation(phone ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT :
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         if (!phone) {buildConsole(); showTab("HOME"); return;}
@@ -1344,7 +1335,7 @@ public abstract class ConsoleHost extends Activity {
             if(code==KeyEvent.KEYCODE_BUTTON_L1||code==KeyEvent.KEYCODE_BUTTON_R1)
                 return true;
         }
-        if(WelcomeExperience.handleKey(event))return true;
+        if(features().handleWelcomeKey(event))return true;
         if("SYSTEM".equals(tab)&&!quickOpen&&event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_A
             &&!getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
             View current=getCurrentFocus();

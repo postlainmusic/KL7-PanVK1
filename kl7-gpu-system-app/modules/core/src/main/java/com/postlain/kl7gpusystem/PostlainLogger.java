@@ -100,9 +100,9 @@ public final class PostlainLogger {
         return folder.isDirectory()||folder.mkdirs()?folder:null;
     }
     private static File publicDir(){
-        if(!PostlainStorage.hasAllFilesAccess()||
+        if(!(Build.VERSION.SDK_INT>=Build.VERSION_CODES.R && Environment.isExternalStorageManager())||
             !Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState()))return null;
-        File folder=new File(PostlainStorage.publicDataPath(),"Logs");
+        File folder=new File(new File(Environment.getExternalStorageDirectory(),"POSTLAIN_LAUNCHER/launcherdata"),"Logs");
         return (folder.isDirectory()||folder.mkdirs())&&folder.canWrite()?folder:null;
     }
     private static String name(JSONObject entry){
