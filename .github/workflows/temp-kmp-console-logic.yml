@@ -32,7 +32,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Compile and test portable Core on JVM and Linux
-        run: gradle --no-daemon --max-workers=2 -p kl7-gpu-system-app :platform-kmp-core:jvmTest :platform-kmp-core:linuxX64Test :platform-kmp-core:jvmJar
+        run: gradle --no-daemon --max-workers=2 -p kl7-gpu-system-app :platform-kmp-core:jvmTest :platform-kmp-core:linuxX64Test :platform-kmp-core:jvmJar :platform-kmp-core:stagePortableJvmRuntime
       - name: Quality gates and Java contract regression
         run: python3 ci/quality_gate.py
       - name: Ensure Android API 35 build tools
