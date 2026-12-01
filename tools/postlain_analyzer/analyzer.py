@@ -13,6 +13,10 @@ import sqlite3
 import sys
 import time
 from urllib.request import Request, urlopen
+try:
+    from . import rpf7
+except ImportError:
+    import rpf7
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS files (
  path TEXT PRIMARY KEY, size INTEGER NOT NULL, mtime_ns INTEGER NOT NULL,
@@ -31,7 +35,7 @@ def classify(name, head):
         return "PE" if head[:2] == b"MZ" else "EXE_UNRECOGNIZED"
     return "OTHER"
 
-def index(root, db_path, report_path, full_hash=False, max_files=250000):
+def index(root, db_path, report_path, full_hash=False, max_files=250000, rpf_toc=False):
     root = Path(root).expanduser().resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Game path must be a directory")
@@ -48,6 +52,15 @@ def index(root, db_path, report_path, full_hash=False, max_files=250000):
     try:
         db.execute("PRAGMA journal_mode=WAL")
         db.execute(SCHEMA)
+        db.execute("""CREATE TABLE IF NOT EXISTS archive_status (
+            path TEXT PRIMARY KEY, size INTEGER NOT NULL, mtime_ns INTEGER NOT NULL,
+            state TEXT NOT NULL, encryption TEXT, entry_count INTEGER, run_id TEXT NOT NULL
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS archive_entries (
+            archive_path TEXT NOT NULL, entry_index INTEGER NOT NULL, name TEXT NOT NULL,
+            kind TEXT NOT NULL, data_offset INTEGER,
+            PRIMARY KEY(archive_path, entry_index)
+        )""")
         db.commit()
         for parent, dirs, files in os.walk(root, topdown=True, followlinks=False):
             dirs[:] = sorted(x for x in dirs if not (Path(parent) / x).is_symlink())
@@ -82,6 +95,30 @@ def index(root, db_path, report_path, full_hash=False, max_files=250000):
                             (relative, stat.st_size, stat.st_mtime_ns, signature,
                              digest.hexdigest() if digest else None, run_id))
                         changed += 1
+                    if rpf_toc and name.lower().endswith(".rpf"):
+                        previous=db.execute("SELECT size,mtime_ns FROM archive_status WHERE path=?", (relative,)).fetchone()
+                        if previous==(stat.st_size,stat.st_mtime_ns):
+                            db.execute("UPDATE archive_status SET run_id=? WHERE path=?", (run_id,relative))
+                        else:
+                            try:
+                                toc=rpf7.inspect(item)
+                                state=toc["state"]
+                                db.execute("DELETE FROM archive_entries WHERE archive_path=?", (relative,))
+                                if state=="toc_parsed":
+                                    db.executemany(
+                                        "INSERT INTO archive_entries(archive_path,entry_index,name,kind,data_offset) VALUES(?,?,?,?,?)",
+                                        ((relative,e["entryIndex"],e["name"],e["kind"],e.get("dataOffset")) for e in toc["entries"]))
+                                db.execute("""INSERT INTO archive_status(path,size,mtime_ns,state,encryption,entry_count,run_id)
+                                    VALUES(?,?,?,?,?,?,?)
+                                    ON CONFLICT(path) DO UPDATE SET size=excluded.size,
+                                    mtime_ns=excluded.mtime_ns,state=excluded.state,
+                                    encryption=excluded.encryption,entry_count=excluded.entry_count,
+                                    run_id=excluded.run_id""",
+                                    (relative,stat.st_size,stat.st_mtime_ns,state,
+                                     toc.get("encryption"),toc.get("entryCount"),run_id))
+                            except (OSError, ValueError, OverflowError) as exc:
+                                if len(errors)<100:
+                                    errors.append({"path":relative,"error":"RPF7_"+type(exc).__name__})
                     indexed += 1
                     if indexed % 250 == 0:
                         db.commit()
@@ -95,16 +132,22 @@ def index(root, db_path, report_path, full_hash=False, max_files=250000):
                 break
         if completed:
             db.execute("DELETE FROM files WHERE run_id != ?", (run_id,))
+            if rpf_toc:
+                db.execute("DELETE FROM archive_status WHERE run_id != ?", (run_id,))
+                db.execute("DELETE FROM archive_entries WHERE archive_path NOT IN (SELECT path FROM archive_status)")
         db.commit()
         counts = dict(db.execute("SELECT signature,COUNT(*) FROM files GROUP BY signature"))
         stats = db.execute("SELECT COUNT(*),COALESCE(SUM(size),0) FROM files").fetchone()
+        archive_states=dict(db.execute("SELECT state,COUNT(*) FROM archive_status GROUP BY state")) if rpf_toc else {}
+        archive_total=db.execute("SELECT COUNT(*) FROM archive_entries").fetchone()[0] if rpf_toc else 0
         report = {
             "protocol": "postlain-analyzer-report-v1", "game": "gtav",
             "device": "kl7", "scanMode": "sha256" if full_hash else "headers",
             "completed": completed, "filesIndexed": stats[0], "bytesIndexed": stats[1],
             "newOrChanged": changed, "unchanged": unchanged, "signatures": counts,
-            "errors": errors, "gameplayVerified": False, "engineVerified": False,
-            "note": "File inventory and headers only; no RPF payload parsing or gameplay verification."
+            "errors": errors, "rpfTocStates": archive_states, "rpfIndexEntries": archive_total,
+            "gameplayVerified": False, "engineVerified": False,
+            "note": "Inventory and optional unencrypted RPF7 TOC only; no resource decoding or gameplay verification."
         }
         tmp = report_path.with_suffix(report_path.suffix + ".tmp")
         tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -141,6 +184,7 @@ def main(argv=None):
     scan.add_argument("--db", default="~/.postlain-analyzer/index.sqlite3")
     scan.add_argument("--report", default="~/.postlain-analyzer/report.json")
     scan.add_argument("--full-hash", action="store_true")
+    scan.add_argument("--rpf-toc", action="store_true", help="Parse unencrypted RPF7 archive tables of contents")
     scan.add_argument("--max-files", type=int, default=250000)
     sync = sub.add_parser("upload")
     sync.add_argument("--report", default="~/.postlain-analyzer/report.json")
@@ -150,7 +194,7 @@ def main(argv=None):
         if args.command == "scan":
             if args.max_files <= 0:
                 parser.error("--max-files must be positive")
-            result = index(args.game_folder, args.db, args.report, args.full_hash, args.max_files)
+            result = index(args.game_folder, args.db, args.report, args.full_hash, args.max_files, args.rpf_toc)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result["completed"] and not result["errors"] else 2
         result = upload(args.report, args.endpoint, os.getenv("POSTLAIN_RESEARCH_TOKEN", ""))

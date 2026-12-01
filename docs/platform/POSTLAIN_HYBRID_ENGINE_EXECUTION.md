@@ -1,7 +1,7 @@
 # POSTLAIN Hybrid Engine: execution and evidence
 
 ## Delivered in this change
-- Read-only Termux/Linux indexer: SQLite incremental database, bounded header sampling, optional streaming SHA-256, symlink avoidance and JSON summary.
+- Read-only Termux/Linux indexer: SQLite incremental database, bounded header sampling, optional unencrypted RPF7 table of contents, optional streaming SHA-256, symlink avoidance and JSON summary.
 - Android SAF scanner integrated into the existing GTA V Game Hub Options. It exports a bounded manifest under POSTLAIN_LAUNCHER/Analyzer/Reports where permitted.
 - Cloudflare Worker source and D1 schema for authenticated, metadata-only reports.
 - Synthetic regression tests for incremental scan, deletion, limits and symlink safety.
@@ -20,7 +20,11 @@ python tools/postlain_analyzer/analyzer.py scan "$HOME/storage/shared/POSTLAIN_L
 python tools/postlain_analyzer/analyzer.py scan "$HOME/storage/shared/POSTLAIN_LAUNCHER/Games/GTAV" --full-hash
 python -m unittest discover -s tests -p 'test_postlain_analyzer.py'
 ```
-The first command only reads up to 32 bytes per file. Full hash streams each file but does not decode RPF. A report is saved in `~/.postlain-analyzer/report.json`.
+The first command only reads up to 32 bytes per file. Full hash streams each file but does not decode RPF. For unencrypted RPF7 TOC:
+```sh
+python tools/postlain_analyzer/analyzer.py scan "$HOME/storage/shared/POSTLAIN_LAUNCHER/Games/GTAV" --rpf-toc
+```
+Open/AES/NG encrypted archives are detected but not decrypted. Archive entry names are indexed in a **local** SQLite table, never uploaded to Cloudflare. A report is saved in `~/.postlain-analyzer/report.json`.
 
 ## Cloudflare
 Deploy `cloudflare/postlain-analyzer/worker.mjs` as a separate Worker, with D1 binding `ANALYZER_DB`. Apply `cloudflare/postlain-analyzer/schema.sql`, set secret `RESEARCH_TOKEN` (never commit it), and verify `GET /health`. Secure uploads from Termux:

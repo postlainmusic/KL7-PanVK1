@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from postlain_analyzer import analyzer
+from postlain_analyzer import analyzer, rpf7
+import struct
 
 class AnalyzerTests(unittest.TestCase):
     def test_incremental_deleted_and_unknown(self):
@@ -29,6 +30,29 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(third["scanMode"],"sha256")
             self.assertFalse(third["gameplayVerified"])
             self.assertTrue(report.is_file())
+
+    def test_rpf7_unencrypted_toc_and_encryption_gates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"game"
+            root.mkdir()
+            names=b"root\\0test.ytd\\0"
+            directory=struct.pack("<IIII",0,0x7fffff00,1,1)
+            binary=bytes((5,0,4,0,0,1,0,0)) + struct.pack("<II",4,0)
+            header=b"RPF7"+struct.pack("<III",2,len(names),0x4E45504F)
+            (root/"common.rpf").write_bytes(header+directory+binary+names+bytes(512))
+            parsed=rpf7.inspect(root/"common.rpf")
+            self.assertEqual(parsed["state"],"toc_parsed")
+            self.assertEqual(parsed["entries"][1]["name"],"test.ytd")
+            self.assertEqual(parsed["entries"][1]["dataOffset"],512)
+            result=analyzer.index(root,Path(tmp)/"index.sqlite",Path(tmp)/"report.json",rpf_toc=True)
+            self.assertEqual(result["rpfTocStates"]["toc_parsed"],1)
+            self.assertEqual(result["rpfIndexEntries"],2)
+            (root/"encrypted.rpf").write_bytes(b"RPF7"+struct.pack("<III",2,len(names),0x0FEFFFFF)+directory+binary+names)
+            encrypted=rpf7.inspect(root/"encrypted.rpf")
+            self.assertEqual(encrypted["state"],"encrypted_or_unsupported_toc")
+            self.assertEqual(encrypted["entries"],[])
+            (root/"bad.rpf").write_bytes(b"RPF7"+struct.pack("<III",1000,3,0))
+            self.assertEqual(rpf7.inspect(root/"bad.rpf")["state"],"truncated_toc")
     def test_limit_preserves_previous_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/"game"
