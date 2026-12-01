@@ -62,8 +62,9 @@ public final class DiagnosticsAgent {
         return status;
     }
     public String detailStatus(){
-        if(!enabled())return "Remote diagnostics are off. Enable them to pair this device and send reports.";
-        return (pairingIssue>0?"GitHub pairing #"+pairingIssue+"\n":"")+
+        if(!enabled())return "Remote diagnostics off; local logs stay active. "+PostlainLogger.location();
+        return "Logs: "+PostlainLogger.location()+"\n"+
+                (pairingIssue>0?"GitHub pairing #"+pairingIssue+"\n":"")+
                 "Last successful check: "+lastSuccessfulCheck+
                 ("PENDING".equals(status)?"\nThe project owner must approve pairing.":"")+
                 (lastFailure.isEmpty()?"":"\n"+lastFailure)+
@@ -185,6 +186,7 @@ public final class DiagnosticsAgent {
                     pairingIssue=answer.optInt("issue",pairingIssue);
                     recordSuccess();
                     if(!"APPROVED".equals(status)||!enabled()||!running)return;
+                    uploadQueuedLogs();
                     String waiting=prefs().getString("pending_result","");
                     int completedIssue=0;
                     if(!waiting.isEmpty()){
@@ -229,11 +231,38 @@ public final class DiagnosticsAgent {
                         ?"Gateway reachable · pairing/API failed":"Gateway configuration incomplete";
                 }catch(Exception ignored){gatewayStatus="Gateway health check failed";}
                 android.util.Log.w("POSTLAIN_DIAG","Network diagnostics failed: "+(reason.startsWith("HTTP_")?reason:ex.getClass().getSimpleName()));
+                if(!reason.startsWith("HTTP_403_pending_approval"))
+                    PostlainLogger.warn("diagnostics","GATEWAY_CHECK_FAILED",
+                        reason.startsWith("HTTP_")?reason:ex.getClass().getSimpleName());
             }finally{
                 busy.set(false);
                 if(running){ui.removeCallbacks(poller);ui.postDelayed(poller,30000);}
             }
         });
+    }
+
+    /** Relay only sanitized, private, acknowledged error batches to GitHub. */
+    private void uploadQueuedLogs(){
+        JSONArray batch=PostlainLogger.pendingBatch(16);
+        if(batch.length()==0)return;
+        try{
+            JSONObject detail=new JSONObject()
+                .put("source","POSTLAIN local persistent journal")
+                .put("app_version",PostlainUpdater.version(host))
+                .put("app_build",PostlainUpdater.code(host))
+                .put("events",batch);
+            JSONObject report=new JSONObject().put("kind","warning")
+                .put("summary","Automatic POSTLAIN runtime/launcher error batch: "+
+                    batch.length()+" event(s)")
+                .put("detail",detail);
+            JSONObject response=call("POST","/v1/report",report,true);
+            if("stored".equals(response.optString("status")))
+                PostlainLogger.acknowledge(batch);
+            // "throttled" is NOT an acknowledgement. Keep the on-disk queue.
+        }catch(Exception failure){
+            android.util.Log.w("POSTLAIN_DIAG","Diagnostic batch retry: "+
+                failure.getClass().getSimpleName());
+        }
     }
 
     private JSONObject call(String method,String path,JSONObject body,boolean authorized)throws Exception {
@@ -408,7 +437,11 @@ public final class DiagnosticsAgent {
             return;
         }
         try{
-            JSONObject report=new JSONObject().put("kind","manual").put("summary","Manual POSTLAIN diagnostics snapshot").put("detail",snapshot());
+            JSONObject detail=snapshot();
+            detail.put("recent_errors",PostlainLogger.pendingBatch(12));
+            JSONObject report=new JSONObject().put("kind","manual")
+                .put("summary","Manual POSTLAIN diagnostics snapshot and journal")
+                .put("detail",detail);
             io.execute(()->{
                 ReportResult outcome;
                 try{

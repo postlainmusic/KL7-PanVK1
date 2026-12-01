@@ -319,7 +319,11 @@ final class SystemScreen {
             new Thread(()->{
                 String result;
                 try{result=host.nativeSystemReport();}
-                catch(LinkageError|RuntimeException failure){result="Graphics report unavailable: "+failure.getClass().getSimpleName();}
+                catch(LinkageError|RuntimeException failure){
+                    PostlainLogger.error("gpu","GRAPHICS_REPORT_JNI",failure);
+                    result="Graphics report unavailable: "+failure.getClass().getSimpleName();
+                }
+                PostlainLogger.captureReport("gpu","GRAPHICS_SYSTEM_REPORT",result);
                 final String value=result;
                 host.runOnUiThread(()->{if(report.isAttachedToWindow())report.setText(value);});
             },"graphics-report").start();

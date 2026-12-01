@@ -52,6 +52,7 @@ final class GameRuntimeBridge {
                 PackageManager.GET_META_DATA);
         }catch(RuntimeException failure){
             Log.w("POSTLAIN_RUNTIME","External engine discovery failed",failure);
+            PostlainLogger.error("runtime","ENGINE_DISCOVERY",failure);
             return Collections.emptyList();
         }
         ArrayList<Engine> verified=new ArrayList<>();
@@ -103,10 +104,12 @@ final class GameRuntimeBridge {
             request.putExtra(RuntimeEngineProtocol.EXTRA_TITLE,title);
             request.putExtra(RuntimeEngineProtocol.EXTRA_DRIVER,"STOCK_ANDROID_VULKAN");
             host.startActivity(request);
+            PostlainLogger.info("runtime","ENGINE_HANDOFF",type);
             Log.i("POSTLAIN_RUNTIME","External engine handoff requested; game="+type+
                 " engine="+engine.packageName+" driver=STOCK_ANDROID_VULKAN");
         }catch(RuntimeException failure){
             Log.e("POSTLAIN_RUNTIME","Engine launch failed",failure);
+            PostlainLogger.error("runtime","ENGINE_LAUNCH",failure);
             host.showInfo("POSTLAIN GAME RUNTIME",
                 "Engine could not start: "+failure.getClass().getSimpleName()+
                 ". No game files were modified.");
@@ -142,9 +145,11 @@ final class GameRuntimeBridge {
         try{
             // No undocumented extras or arbitrary SAF URI leakage.
             host.startActivity(launch);
+            PostlainLogger.info("runtime","COMPANION_LAUNCH","Companion opened; gameplay unverified");
             Log.i("POSTLAIN_RUNTIME","Native companion launched; gameplay unverified");
         }catch(RuntimeException failure){
             Log.w("POSTLAIN_RUNTIME","Companion launch failed",failure);
+            PostlainLogger.error("runtime","COMPANION_LAUNCH_FAILED",failure);
             host.showInfo("GAME ENGINE",
                 "Android could not open the companion: "+
                 failure.getClass().getSimpleName());

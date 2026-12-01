@@ -722,6 +722,7 @@ public abstract class ConsoleHost extends Activity {
     void showTab(String name){
         firmware.activateIfIdle();
         diagnostics.tab(name);
+        PostlainLogger.info("launcher","TAB_OPEN",name);
         homeCards.clear();
         if(!name.equals(tab))cue(1);
         if(quickOpen){
@@ -847,7 +848,7 @@ public abstract class ConsoleHost extends Activity {
         super.onConfigurationChanged(configuration);
         if(lingua!=null){lingua.syncPlatformLocale(false);lingua.refreshSystemLocale();}
     }
-    @Override protected void onResume(){super.onResume();PostlainStorage.onResume(this);applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();PostlainStorage.onResume(this);PostlainLogger.syncPublic();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(corePro!=null)corePro.stop();
         if(lingua!=null)lingua.shutdown();
@@ -1053,7 +1054,11 @@ public abstract class ConsoleHost extends Activity {
                     try{
                         result=privateDriver?nativePanvkReport(dir,computePath,vertexPath,fragmentPath,target):
                                 nativeStockSurfaceReport(vertexPath,fragmentPath,target);
-                    }catch(RuntimeException err){result=err.toString();}
+                    }catch(LinkageError|RuntimeException err){
+                        PostlainLogger.error("gpu","BENCHMARK_JNI_EXCEPTION",err);
+                        result=err.getClass().getSimpleName();
+                    }
+                    PostlainLogger.captureReport("gpu",privateDriver?"PANVK_BENCHMARK":"STOCK_VULKAN_BENCHMARK",result);
                     final String report=(privateDriver?"Private PanVK":"Stock Vulkan")+" · "+w+" × "+h+"\n"+result;
                     runOnUiThread(()->{
                         probeRunning=false;

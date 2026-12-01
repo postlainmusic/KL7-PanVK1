@@ -230,6 +230,7 @@ public final class PostlainStorage {
     }
 
     public static void onResume(Context c){
+        PostlainLogger.syncPublic();
         if(hasAllFilesAccess()){
             boolean feedback=prefs(c).getBoolean("all_files_request_pending",false);
             if(feedback)prefs(c).edit().putBoolean("all_files_request_pending",false).apply();

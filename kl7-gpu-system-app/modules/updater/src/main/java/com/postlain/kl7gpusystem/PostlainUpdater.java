@@ -212,11 +212,13 @@ public final class PostlainUpdater {
    }catch(SecurityException security){
     stage(a,"VERIFICATION_FAILED");
     android.util.Log.w("POSTLAIN_OTA","Verification failed for build "+latest,security);
+    PostlainLogger.error("updater","APK_VERIFICATION_REJECTED",security);
     apk.delete();
     MAIN.post(()->{if(ui!=null)ui.error("Update verification failed: "+security.getMessage()+". No APK installed.",()->{
      if(ui!=null)ui.dismiss();activeUi=null;manualRequested=false;pref(a).edit().putLong(KEY_CHECKED_AT,0L).apply();check(a,true);
     });});
    }catch(Exception failure){
+    PostlainLogger.error("updater","DOWNLOAD_RETRY",failure);
     stage(a,"RETRY_SCHEDULED");
     MAIN.post(()->{
      if(ui!=null)ui.reconnecting(0,45000);

@@ -90,6 +90,7 @@ jobs:
           java -cp /tmp/postlain-lingua-build LinguaPackContractTest
           node ci/test_lingua_worker.mjs
           python3 ci/verify_game_runtime_contract.py
+          python3 ci/verify_postlain_logging_contract.py
           python3 ci/verify_postlain_storage.py
           python3 ci/verify_ota_release_hosts.py
           python3 ci/verify_console_architecture.py

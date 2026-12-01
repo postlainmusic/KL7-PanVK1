@@ -33,6 +33,7 @@
         </intent>
     </queries>
     <application
+        android:name=".PostlainApplication"
         android:allowBackup="false"
         android:icon="@drawable/postlain_master"
         android:label="POSTLAIN LAUNCHER"
