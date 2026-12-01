@@ -93,7 +93,13 @@ final class SystemScreen {
         subheading(host,right,section.label);
         switch(section){
         case APPEARANCE:
-            host.v3Option(right,host.L("appearance.scale"),Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",host.L("desc.interface"),host::showScaleChoices);
+            host.v3Option(right,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),host.configText("Display refresh and launcher motion","Tần số quét và hiệu ứng launcher"),host::showScaleChoices);
+            host.v3Option(right,host.configText("Keep screen awake","Giữ màn hình sáng"),host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getBoolean("keep_awake",false)?"ON":"OFF","",()->{
+                android.content.SharedPreferences prefs=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE);
+                prefs.edit().putBoolean("keep_awake",!prefs.getBoolean("keep_awake",false)).apply();
+                host.applyDeviceConfiguration();host.rebuildSystemWithFocus();
+            });
+            host.v3Option(right,host.configText("Android device settings","Cài đặt thiết bị Android"),"›","",()->host.openSystemSection("ANDROID CONFIGURATION"));
             host.v3Toggle(right,host.L("appearance.motion"),"background_motion",true);
             host.v3Toggle(right,host.L("appearance.reduce"),"reduce_motion",false);
 
@@ -200,8 +206,8 @@ final class SystemScreen {
         detail.setTextColor(0xffb9c8dc);detail.setPadding(0,host.uy(12),0,host.uy(16));
         content.addView(detail,new LinearLayout.LayoutParams(-1,-2));
         if(host.diagnostics.enabled()){
-            TextView check=host.v3Action(host.L("status.check"),true);
-            content.addView(check,new LinearLayout.LayoutParams(-1,host.uy(72)));
+            TextView check=host.v3Action(host.L("status.check"),false);
+            content.addView(check,new LinearLayout.LayoutParams(host.ux(230),host.uy(66)));
             check.setOnClickListener(v->host.diagnostics.checkNow());
         }
         android.app.Dialog dialog=host.compactPanel(host.L("system.diagnostics"),content);
@@ -276,7 +282,7 @@ final class SystemScreen {
         LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(body);
         if("PERSONALIZATION".equals(host.systemSection)){
-            host.settingRow(body,host.L("appearance.scale"),host.L("appearance.scale_description"),()->host.showScaleChoices());
+            host.settingRow(body,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),()->host.showScaleChoices());
             host.settingRow(body,host.L("games.artwork"),host.L("games.artwork_description"),()->{host.systemSection="";host.showTab("HOME");});
         }else if("PERMISSIONS".equals(host.systemSection)){
             TextView explanation=host.text(
@@ -310,10 +316,17 @@ final class SystemScreen {
             report.setPadding(host.dp(16),host.dp(14),host.dp(16),host.dp(16));
             report.setBackground(host.shape(0xff09111e,0xff304257,8));
             body.addView(report,new LinearLayout.LayoutParams(-1,-2));
+            new Thread(()->{
+                String result;
+                try{result=host.nativeSystemReport();}
+                catch(LinkageError|RuntimeException failure){result="Graphics report unavailable: "+failure.getClass().getSimpleName();}
+                final String value=result;
+                host.runOnUiThread(()->{if(report.isAttachedToWindow())report.setText(value);});
+            },"graphics-report").start();
         }else if("DISPLAY".equals(host.systemSection)){
             TextView note=host.text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(host),11,host.MUTED,false);
             note.setPadding(0,host.dp(8),0,host.dp(18));body.addView(note);
-            host.settingRow(body,host.L("appearance.scale"),"Current: "+Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",host::showScaleChoices);
+            host.settingRow(body,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),host::showScaleChoices);
             host.settingRow(body,host.L("appearance.fullscreen"),host.L("appearance.fullscreen_description"),()->host.showInfo(host.L("appearance.fullscreen"),"Android immersive fullscreen is already enabled for KL7 Console."));
         }else if("AUDIO".equals(host.systemSection)){
             boolean ui=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getBoolean("ui_sound",true);
@@ -358,13 +371,28 @@ final class SystemScreen {
             TextView note=host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12,host.MUTED,false);
             note.setPadding(0,host.dp(10),0,host.dp(16));body.addView(note);
             host.settingRow(body,host.L("device.launcher_mode"),"Immersive console shell is active",()->host.showInfo(host.L("device.launcher_mode"),"KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground."));
+        }else if("ANDROID CONFIGURATION".equals(host.systemSection)){
+            android.view.Display.Mode mode=host.getWindowManager().getDefaultDisplay().getMode();
+            host.settingRow(body,host.configText("Display","Màn hình"),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" · "+Math.round(mode.getRefreshRate())+" Hz",()->host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+            host.settingRow(body,"Wi-Fi","›",()->host.openAndroidSetting(android.provider.Settings.ACTION_WIFI_SETTINGS));
+            host.settingRow(body,"Bluetooth","›",()->host.openAndroidSetting(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+            host.settingRow(body,host.configText("Sound","Âm thanh"),"›",()->host.openAndroidSetting(android.provider.Settings.ACTION_SOUND_SETTINGS));
+            host.settingRow(body,host.configText("Battery","Pin"),"›",()->host.openAndroidSetting(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
+            host.settingRow(body,host.configText("Apps","Ứng dụng"),"›",()->host.openAndroidSetting(android.provider.Settings.ACTION_APPLICATION_SETTINGS));
         }else if("GRAPHICS & ENGINE".equals(host.systemSection)){
             host.settingRow(body,host.L("graphics.benchmark"),host.L("graphics.stock_vulkan"),()->host.benchmark(false));
             host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),()->host.benchmark(true));
-            TextView report=host.text(host.nativeSystemReport(),10,Color.rgb(190,205,223),false);
+            TextView report=host.text(host.configText("Reading graphics capabilities…","Đang đọc cấu hình đồ họa…"),10,Color.rgb(190,205,223),false);
             report.setGravity(Gravity.TOP|Gravity.LEFT);report.setTextIsSelectable(true);
             report.setPadding(host.dp(14),host.dp(14),host.dp(14),host.dp(14));
             report.setBackground(host.shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5));body.addView(report,new LinearLayout.LayoutParams(-1,-2));
+            new Thread(()->{
+                String result;
+                try{result=host.nativeSystemReport();}
+                catch(LinkageError|RuntimeException failure){result="Graphics report unavailable: "+failure.getClass().getSimpleName();}
+                final String value=result;
+                host.runOnUiThread(()->{if(report.isAttachedToWindow())report.setText(value);});
+            },"graphics-report").start();
         }else if("STORAGE & UPDATES".equals(host.systemSection)){
             host.settingRow(body,host.L("updates.version"),PostlainUpdater.version(host)+" · Build "+PostlainUpdater.code(host),()->{});
             host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),()->PostlainStorage.request(host));
@@ -384,6 +412,7 @@ final class SystemScreen {
         case "CONTROLLER":return host.L("system.controllers");
         case "PERMISSIONS":return host.L("device.permissions");
         case "DISPLAY":return host.L("device.display");
+        case "ANDROID CONFIGURATION":return host.configText("Android device settings","Cài đặt thiết bị Android");
         case "MEDIA SOURCES":return host.L("games.folders");
         case "GRAPHICS & ENGINE":return host.L("system.graphics");
         default:return host.systemSection;
@@ -391,14 +420,13 @@ final class SystemScreen {
     }
 
     static void showScaleChoices(ConsoleHost host) {
-        String[] labels={"90%","100%","110%"};
-        float[] values={.9f,1f,1.1f};
-        float current=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f);
-        int checked=Math.abs(current-.9f)<.01f?0:(Math.abs(current-1.1f)<.01f?2:1);
-        host.showSystemChoices(host.L("appearance.scale"),labels,checked,index->{
-            host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit()
-                .putFloat("console_ui_scale",values[index]).apply();
-            host.rebuildSystemWithFocus();
+        String[] values={"battery","balanced","performance"};
+        String[] labels={host.configText("Battery saver · lower refresh, less motion","Tiết kiệm pin · tần số thấp, ít hiệu ứng"),
+            host.configText("Balanced · system refresh","Cân bằng · tần số hệ thống"),
+            host.configText("Smooth display · highest supported refresh","Màn hình mượt · tần số tối đa hỗ trợ")};
+        host.showSystemChoices(host.configText("Device profile","Cấu hình thiết bị"),labels,java.util.Arrays.asList(values).indexOf(host.deviceProfile()),index->{
+            host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putString("device_profile",values[index]).remove("console_ui_scale").apply();
+            host.applyDeviceConfiguration();host.rebuildSystemWithFocus();
         });
     }
 

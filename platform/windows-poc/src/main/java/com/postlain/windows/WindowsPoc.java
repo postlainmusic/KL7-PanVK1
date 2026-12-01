@@ -331,7 +331,8 @@ public final class WindowsPoc {
         DefaultListModel<WindowsDesktopCatalog.Entry> collection = savedCollection.entries;
         WindowsArtwork artwork = new WindowsArtwork();
         pageMap.put(CoreProSessionState.View.HOME, homePage(theme, lingua, openLibrary, collection, desktopCatalog, window, savedCollection, artwork));
-        pageMap.put(CoreProSessionState.View.CINEMA, cinemaPage(theme, lingua, desktopCatalog, window));
+        pageMap.put(CoreProSessionState.View.CINEMA, com.postlain.platform.CinemaAvailability.ENABLED
+            ? cinemaPage(theme, lingua, desktopCatalog, window) : cinemaLockedPage(theme, lingua));
         pageMap.put(CoreProSessionState.View.LIBRARY, libraryPage(theme, lingua, desktopCatalog, window, collection, savedCollection, artwork));
         AtomicReference<Runnable> refreshLabels = new AtomicReference<>(() -> {});
         JPanel systemPage = systemPage(theme, lingua, store, initial, window, refreshLabels);
@@ -714,6 +715,18 @@ public final class WindowsPoc {
         footer.add(status, BorderLayout.NORTH);
         footer.add(actions, BorderLayout.SOUTH);
         page.add(footer, BorderLayout.SOUTH);
+        return page;
+    }
+
+    private static JPanel cinemaLockedPage(PrismTheme theme, LinguaRuntime lingua) {
+        JPanel page = new JPanel(new java.awt.GridBagLayout());
+        page.setOpaque(false);
+        JLabel message = new JLabel(com.postlain.platform.CinemaAvailability.message(lingua.selected()), SwingConstants.CENTER);
+        message.setForeground(color(theme.text));
+        message.setFont(message.getFont().deriveFont(Font.PLAIN, 24f));
+        page.add(message);
+        lingua.addListener((locale, revision) -> SwingUtilities.invokeLater(() ->
+            message.setText(com.postlain.platform.CinemaAvailability.message(locale))));
         return page;
     }
 

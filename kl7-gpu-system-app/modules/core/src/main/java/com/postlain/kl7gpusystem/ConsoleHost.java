@@ -72,23 +72,19 @@ public abstract class ConsoleHost extends Activity {
     }
     void showSystemChoices(String heading,String[] labels,int selected,java.util.function.IntConsumer onChoice){
         View origin=getCurrentFocus();
-        ScrollView scroll=new ScrollView(this);
         LinearLayout choices=new LinearLayout(this);
         choices.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(choices);
-        android.app.Dialog dialog=panel(heading,scroll);
+        android.app.Dialog dialog=compactPanel(heading,choices);
         View initial=null;
         for(int index=0;index<labels.length;index++){
             final int choice=index;
-            RadioButton option=new RadioButton(this);
-            option.setText(labels[index]);
-            option.setChecked(index==selected);
-            option.setTextColor(0xffedf5ff);
-            option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xffbedfff));
-            option.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(18,ux(25)));
-            option.setPaddingRelative(ux(12),0,ux(12),0);
-            option.setMinHeight(Math.max(dp(48),uy(65)));
+            TextView option=cinematicText((index==selected?"✓   ":"     ")+labels[index],29,index==selected);
+            option.setContentDescription(labels[index]+(index==selected?", selected":""));
+            option.setFocusable(true);option.setClickable(true);
+            option.setPadding(ux(20),uy(12),ux(20),uy(12));
+            option.setMinHeight(uy(72));
             choices.addView(option,new LinearLayout.LayoutParams(-1,-2));
+            styleSystemRow(option,false);
             option.setOnFocusChangeListener((view,focused)->styleSystemRow(view,focused));
             option.setOnClickListener(view->{dialog.dismiss();onChoice.accept(choice);});
             if(initial==null||index==selected)initial=option;
@@ -154,8 +150,35 @@ public abstract class ConsoleHost extends Activity {
         return Math.min(m.widthPixels/960f,m.heightPixels/540f);
     }
     boolean consoleLandscape(){return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;}
-    int dp(float n){float scale=getSharedPreferences(PREFS,MODE_PRIVATE).getFloat("console_ui_scale",1f);
-        return Math.round(n*(consoleLandscape()?consoleUnit():getResources().getDisplayMetrics().density)*scale);}
+    int dp(float n){return Math.round(n*(consoleLandscape()?consoleUnit():getResources().getDisplayMetrics().density));}
+    String deviceProfile(){return getSharedPreferences(PREFS,MODE_PRIVATE).getString("device_profile","balanced");}
+    String configText(String en,String vi){return linguaLocaleTag().startsWith("vi")?vi:en;}
+    String profileLabel(){switch(deviceProfile()){
+        case "battery":return configText("Battery saver","Tiết kiệm pin");
+        case "performance":return configText("Smooth display","Màn hình mượt");
+        default:return configText("Balanced","Cân bằng");
+    }}
+    void applyDeviceConfiguration(){
+        WindowManager.LayoutParams attrs=getWindow().getAttributes();
+        attrs.preferredDisplayModeId=0;
+        android.view.Display display=getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode current=display.getMode(), best=current;
+        String profile=deviceProfile();
+        for(android.view.Display.Mode mode:display.getSupportedModes()){
+            if(mode.getPhysicalWidth()!=current.getPhysicalWidth()||mode.getPhysicalHeight()!=current.getPhysicalHeight())continue;
+            if(("battery".equals(profile)&&mode.getRefreshRate()<best.getRefreshRate())||
+               ("performance".equals(profile)&&mode.getRefreshRate()>best.getRefreshRate()))best=mode;
+        }
+        if(!"balanced".equals(profile))attrs.preferredDisplayModeId=best.getModeId();
+        getWindow().setAttributes(attrs);
+        if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("keep_awake",false))
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+    void openAndroidSetting(String action){
+        try{startActivity(new android.content.Intent(action));}
+        catch(android.content.ActivityNotFoundException|SecurityException ex){showInfo(configText("Android settings","Cài đặt Android"),configText("Not available on this device.","Thiết bị không hỗ trợ."));}
+    }
 
     TextView text(String s,float size,int color,boolean bold){
         TextView v=new TextView(this); v.setText(s); if(consoleLandscape())v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(size));else v.setTextSize(size); v.setTextColor(prism.snapshot().resolveLegacyColor(color));
@@ -282,10 +305,10 @@ public abstract class ConsoleHost extends Activity {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(ux(36),uy(23),ux(36),uy(20));
+        body.setPadding(ux(30),uy(18),ux(30),uy(18));
         body.setBackground(v3Glass(0xef18293e,0xf10a1425,0x607ea5c9,16));
         TextView title=cinematicText(heading,38,false);
-        body.addView(title,new LinearLayout.LayoutParams(-1,uy(86)));
+        body.addView(title,new LinearLayout.LayoutParams(-1,uy(64)));
         if(compact){
             ScrollView scroll=new ScrollView(this){
                 @Override protected void onMeasure(int width,int height){
@@ -312,7 +335,7 @@ public abstract class ConsoleHost extends Activity {
         dialog.setOnShowListener(d->{
             Window window=dialog.getWindow();
             if(window!=null){
-                window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels*(compact?.56f:.70f)),
+                window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels*(compact?.52f:.70f)),
                     compact?WindowManager.LayoutParams.WRAP_CONTENT:Math.round(getResources().getDisplayMetrics().heightPixels*.87f));
                 window.getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
@@ -541,7 +564,7 @@ public abstract class ConsoleHost extends Activity {
     
 
     boolean v3MotionEnabled(){
-        return prism.snapshot().motion && firmware.animationsEnabled()
+        return !"battery".equals(deviceProfile()) && prism.snapshot().motion && firmware.animationsEnabled()
                 && !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduce_motion",false)
                 && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("background_motion",true);
     }
@@ -710,7 +733,7 @@ public abstract class ConsoleHost extends Activity {
         tab=name;quickOpen=false;if(corePro!=null)corePro.recordView(name);buildNav();
         if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name));
         PostlainUpdater.activityState(this,false,false);
-        cinemaShellContext("CINEMA".equals(name)?"CINEMA":"DEFAULT");
+        cinemaShellContext(com.postlain.platform.CinemaAvailability.ENABLED&&"CINEMA".equals(name)?"CINEMA":"DEFAULT");
         if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true));
         for(int i=0;i<stage.getChildCount();i++)stopGlassRecursive(stage.getChildAt(i));
         cinemaPlayerRelease();
@@ -824,7 +847,7 @@ public abstract class ConsoleHost extends Activity {
         super.onConfigurationChanged(configuration);
         if(lingua!=null){lingua.syncPlatformLocale(false);lingua.refreshSystemLocale();}
     }
-    @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
         if(corePro!=null)corePro.stop();
         if(lingua!=null)lingua.shutdown();

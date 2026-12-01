@@ -37,7 +37,7 @@ static bool hasExtension(const std::vector<VkExtensionProperties> &extensions, c
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobject) {
+Java_com_postlain_kl7gpusystem_ConsoleHost_nativeSystemReport(JNIEnv *env, jobject) {
     std::ostringstream out;
     struct utsname u{};
     if (uname(&u) == 0)
@@ -91,7 +91,7 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeSystemReport(JNIEnv *env, jobj
 
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_postlain_kl7gpusystem_MainActivity_nativeStockSurfaceReport(
+Java_com_postlain_kl7gpusystem_ConsoleHost_nativeStockSurfaceReport(
         JNIEnv *env, jobject, jstring jVertexShaderPath, jstring jFragmentShaderPath, jobject jSurface) {
     std::ostringstream out;
     const char *vchars = env->GetStringUTFChars(jVertexShaderPath, nullptr);
@@ -226,7 +226,7 @@ Java_com_postlain_kl7gpusystem_MainActivity_nativeStockSurfaceReport(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_postlain_kl7gpusystem_MainActivity_nativePanvkReport(
+Java_com_postlain_kl7gpusystem_ConsoleHost_nativePanvkReport(
         JNIEnv *env, jobject, jstring jNativeLibraryDir, jstring jShaderPath,
         jstring jVertexShaderPath, jstring jFragmentShaderPath, jobject jSurface) {
     std::ostringstream out;

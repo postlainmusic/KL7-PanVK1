@@ -1,6 +1,7 @@
 package com.postlain.kl7gpusystem;
 
 import android.content.pm.ResolveInfo;
+import com.postlain.platform.CinemaAvailability;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import java.util.List;
@@ -20,10 +21,16 @@ public final class MainActivity extends ConsoleHost {
     @Override boolean dismissGameHubDrawer() { return GameHub.dismissDrawer(this); }
     @Override boolean isGameHubShowing() { return GameHub.isOpen(this); }
     @Override void library() { LibraryScreen.render(this); }
-    @Override void cinema() { CinemaScreen.render(this); }
-    @Override void refreshCinemaAppStates() { CinemaScreen.refreshAppStates(this); }
-    @Override void focusCinemaApp(String packageName) { CinemaScreen.focusPackage(this,packageName); }
-    @Override boolean cinemaBrowseInput(int key) { return CinemaWorkspace.input(this,key); }
+    @Override void cinema() {
+        if(CinemaAvailability.ENABLED){CinemaScreen.render(this);return;}
+        android.widget.TextView message=cinematicText(CinemaAvailability.message(linguaLocaleTag()),34,false);
+        message.setGravity(android.view.Gravity.CENTER);
+        message.setPadding(ux(80),0,ux(80),0);
+        stage.addView(message,new android.widget.FrameLayout.LayoutParams(-1,-1));
+    }
+    @Override void refreshCinemaAppStates() { if(CinemaAvailability.ENABLED)CinemaScreen.refreshAppStates(this); }
+    @Override void focusCinemaApp(String packageName) { if(CinemaAvailability.ENABLED)CinemaScreen.focusPackage(this,packageName); }
+    @Override boolean cinemaBrowseInput(int key) { return CinemaAvailability.ENABLED&&CinemaWorkspace.input(this,key); }
     @Override boolean cinemaPlayerActive() { return CinemaPlayer.active(this)||CinemaYouTube.playing(this); }
     @Override boolean cinemaPlayerInput(int key) { return CinemaPlayer.handle(this,key)||CinemaYouTube.input(this,key); }
     @Override void cinemaPlayerRelease() { CinemaPlayer.release(this);CinemaYouTube.close(this);CinemaWorkspace.close(this); }
@@ -44,7 +51,7 @@ public final class MainActivity extends ConsoleHost {
     @Override void cinemaTogglePlayback() { CinemaScreen.cinemaTogglePlayback(this); }
     @Override void cinemaSeek(int offsetMs) { CinemaScreen.cinemaSeek(this, offsetMs); }
     @Override String videoTime(int ms) { return CinemaScreen.videoTime(this, ms); }
-    @Override void playMedia(android.net.Uri uri) { CinemaScreen.playMedia(this, uri); }
+    @Override void playMedia(android.net.Uri uri) { if(CinemaAvailability.ENABLED)CinemaScreen.playMedia(this, uri);else showInfo("CINEMA",CinemaAvailability.message(linguaLocaleTag())); }
     @Override Set<String> getMediaSources() { return CinemaScreen.getMediaSources(this); }
     @Override void openMediaFolderPicker() { CinemaScreen.openMediaFolderPicker(this); }
     @Override void system() { SystemScreen.render(this); }

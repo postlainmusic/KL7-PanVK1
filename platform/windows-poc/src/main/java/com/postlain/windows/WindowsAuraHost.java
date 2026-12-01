@@ -56,13 +56,14 @@ final class WindowsAuraHost {
     private static String decode(String v){return new String(Base64.getDecoder().decode(v),StandardCharsets.UTF_8);}
     private synchronized void send(String kind,Object... args){out.print(kind);for(Object arg:args){out.print('\t');out.print(encode(arg));}out.println();out.flush();}
     private void status(){var n=WindowsUpdater.notice();send("STATUS",WindowsBuildInfo.label(),n.phase().name(),n.progress(),WindowsUpdater.status(),WindowsUpdater.available(),WindowsDiagnostics.status(),WindowsDiagnostics.enabled());}
-    private void snapshot(){send("BEGIN",prefs.language(),local.get("folder",""),local.getBoolean("reduced",false));for(int i=0;i<collection.entries.size();i++){var e=collection.entries.get(i);send("GAME",WindowsGameDiscovery.identity(e),e.name(),e.source(),collection.artwork(e),collection.favorite(e),collection.played(e));}send("END");}
+    private void snapshot(){send("BEGIN",prefs.language(),local.get("folder",""),local.getBoolean("reduced",false),com.postlain.platform.CinemaAvailability.ENABLED);for(int i=0;i<collection.entries.size();i++){var e=collection.entries.get(i);send("GAME",WindowsGameDiscovery.identity(e),e.name(),e.source(),collection.artwork(e),collection.favorite(e),collection.played(e));}send("END");}
     private WindowsDesktopCatalog.Entry entry(String id){for(int i=0;i<collection.entries.size();i++){var e=collection.entries.get(i);if(WindowsGameDiscovery.identity(e).equals(id))return e;}throw new IllegalArgumentException("Unknown game");}
     private void scan(){if(scanning)return;scanning=true;send("NOTICE","Discovering installed games…");try{collection.mergeDiscovered(catalog.confirmedGames(),catalog);snapshot();send("NOTICE","Game discovery finished");}catch(Exception e){send("NOTICE","Game discovery failed");}finally{scanning=false;}}
     private void localMetadata(Path x){if(!files.contains(x))return;var info=WindowsLocalMedia.get(x,()->{});if(info==null)return;try{Path root=Path.of(System.getenv().getOrDefault("LOCALAPPDATA",System.getProperty("user.home")),"POSTLAIN","CinemaIndex");String key=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest((x.toAbsolutePath().normalize()+"|"+Files.size(x)+"|"+Files.getLastModifiedTime(x).toMillis()).getBytes(StandardCharsets.UTF_8)));Path image=root.resolve(key+".png");send("LOCAL_META",x.toString(),Files.isRegularFile(image)?image:"",info.label());}catch(Exception ignored){}}
     private void command(String[] f){
       try{
         String v=f.length>1?decode(f[1]):"";
+        if(!com.postlain.platform.CinemaAvailability.ENABLED && Set.of("SEARCH","FOLDER","LOCAL_LOAD").contains(f[0]))return;
         switch(f[0]){
          case "SCAN" -> scan();
          case "ADD" -> {collection.add(catalog.userSelected(Path.of(v)));snapshot();}

@@ -285,3 +285,16 @@ assert "/v1/release" in continuum and "/v1/firmware" in continuum
 assert "eval(" not in firmware and "DexClassLoader" not in firmware
 assert "firmware_generation" in diag and "PostlainUpdater.state(host)" in diag
 print("POSTLAIN CONTINUUM V1 secure auto-OTA and signed A/B firmware boundaries: PASS")
+
+
+from pathlib import Path
+import re
+root = Path(__file__).resolve().parents[1]
+host = (root / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+native = (root / "kl7-gpu-system-app/app/src/main/cpp/native-lib.cpp").read_text()
+for name in re.findall(r"native String (native\w+)\(", host):
+    assert f"Java_com_postlain_kl7gpusystem_ConsoleHost_{name}(" in native, name
+    assert f"Java_com_postlain_kl7gpusystem_MainActivity_{name}(" not in native, name
+assert 'preferredDisplayModeId' in host and 'FLAG_KEEP_SCREEN_ON' in host
+assert 'getFloat("console_ui_scale"' not in host
+print("POSTLAIN Android JNI ownership and device profile: PASS")

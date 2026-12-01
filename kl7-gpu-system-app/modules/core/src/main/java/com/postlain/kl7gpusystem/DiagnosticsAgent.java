@@ -41,6 +41,8 @@ public final class DiagnosticsAgent {
     private final ArrayDeque<JSONObject> events=new ArrayDeque<>();
     private final Runnable poller=this::poll;
     private volatile String status="NOT CHECKED";
+    private volatile String lastFailure="";
+    private volatile String gatewayStatus="";
     private volatile String lastSuccessfulCheck="NEVER";
     private volatile int pairingIssue=0;
     private volatile boolean running=false;
@@ -63,12 +65,15 @@ public final class DiagnosticsAgent {
         if(!enabled())return "Remote diagnostics are off. Enable them to pair this device and send reports.";
         return (pairingIssue>0?"GitHub pairing #"+pairingIssue+"\n":"")+
                 "Last successful check: "+lastSuccessfulCheck+
-                ("PENDING".equals(status)?"\nThe project owner must approve pairing.":"");
+                ("PENDING".equals(status)?"\nThe project owner must approve pairing.":"")+
+                (lastFailure.isEmpty()?"":"\n"+lastFailure)+
+                (gatewayStatus.isEmpty()?"":"\n"+gatewayStatus);
     }
     public String deviceId(){return deviceId==null?"Not initialized":deviceId;}
 
     void install(){
         pairingIssue=prefs().getInt("pairing_issue",0);
+        lastFailure=prefs().getString("last_failure","");
         lastSuccessfulCheck=prefs().getString("last_success","NEVER");
         deviceId=prefs().getString("device_id","");
         deviceSecret=prefs().getString("device_secret","");
@@ -156,8 +161,9 @@ public final class DiagnosticsAgent {
         ui.post(poller);
     }
     private void recordSuccess(){
+        lastFailure="";gatewayStatus="Gateway reachable";
         lastSuccessfulCheck=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date());
-        prefs().edit().putInt("pairing_issue",pairingIssue).putString("last_success",lastSuccessfulCheck).apply();
+        prefs().edit().putInt("pairing_issue",pairingIssue).putString("last_success",lastSuccessfulCheck).remove("last_failure").apply();
     }
     private void poll(){
         if(!running||!enabled())return;
@@ -207,7 +213,19 @@ public final class DiagnosticsAgent {
                 if(reason.startsWith("HTTP_401_")){prefs().edit().putBoolean("enrolled",false).apply();status="Pairing required";}
                 else if(reason.startsWith("HTTP_409_"))status="Device slot occupied";
                 else if(reason.startsWith("HTTP_403_"))status="Approval required";
+                else if(ex instanceof java.net.UnknownHostException)status="DNS lookup failed";
+                else if(ex instanceof javax.net.ssl.SSLException)status="Secure connection failed";
+                else if(ex instanceof java.net.SocketTimeoutException)status="Connection timed out";
+                else if(reason.startsWith("HTTP_"))status="Gateway rejected request";
                 else status="Connection failed";
+                lastFailure=reason.matches("HTTP_[0-9]{3}_[a-zA-Z0-9_-]{1,64}")?reason.replace('_',' '):ex.getClass().getSimpleName();
+                prefs().edit().putString("last_failure",lastFailure).apply();
+                gatewayStatus="";
+                try{
+                    JSONObject health=call("GET","/health",null,false);
+                    gatewayStatus=health.optBoolean("githubConfigured")&&health.optBoolean("storageConfigured")
+                        ?"Gateway reachable · pairing/API failed":"Gateway configuration incomplete";
+                }catch(Exception ignored){gatewayStatus="Gateway health check failed";}
                 android.util.Log.w("POSTLAIN_DIAG","Network diagnostics failed: "+(reason.startsWith("HTTP_")?reason:ex.getClass().getSimpleName()));
             }finally{
                 busy.set(false);
@@ -218,7 +236,11 @@ public final class DiagnosticsAgent {
 
     private JSONObject call(String method,String path,JSONObject body,boolean authorized)throws Exception {
         HttpURLConnection c=(HttpURLConnection)new URL(ENDPOINT+path).openConnection();
-        c.setRequestMethod(method);c.setConnectTimeout(7000);c.setReadTimeout(10000);
+        try{
+        c.setRequestMethod(method);c.setConnectTimeout(10000);c.setReadTimeout(15000);
+        c.setInstanceFollowRedirects(false);
+        c.setUseCaches(false);
+        c.setRequestProperty("User-Agent","POSTLAIN-Android/Diagnostics-v1");
         c.setRequestProperty("Accept","application/json");
         if(authorized){
             c.setRequestProperty("X-Postlain-Device",deviceId);
@@ -227,15 +249,21 @@ public final class DiagnosticsAgent {
         if(body!=null){
             c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
             byte[] data=body.toString().getBytes(StandardCharsets.UTF_8);
+            c.setFixedLengthStreamingMode(data.length);
             try(OutputStream out=c.getOutputStream()){out.write(data);}
         }
         int status=c.getResponseCode();
         try(InputStream input=status>=400?c.getErrorStream():c.getInputStream()){
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();
             if(input!=null){byte[] buf=new byte[4096];int n;while((n=input.read(buf))!=-1){if(bytes.size()+n>65536)throw new IllegalStateException("response_too_big");bytes.write(buf,0,n);}}
-            JSONObject value=new JSONObject(bytes.toString(StandardCharsets.UTF_8.name()));
-            if(status<200||status>=300)throw new IllegalStateException("HTTP_"+status+"_"+value.optString("error","unavailable"));
-            return value;
+            String payload=bytes.toString(StandardCharsets.UTF_8.name());
+            if(status<200||status>=300){
+                String code="unavailable";
+                try{String candidate=new JSONObject(payload).optString("error","unavailable");if(candidate.matches("[a-zA-Z0-9_-]{1,64}"))code=candidate;}catch(org.json.JSONException ignored){}
+                throw new IllegalStateException("HTTP_"+status+"_"+code);
+            }
+            return new JSONObject(payload);
+        }
         }finally{c.disconnect();}
     }
 
