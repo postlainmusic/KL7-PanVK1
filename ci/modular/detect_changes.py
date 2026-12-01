@@ -37,6 +37,11 @@ ANALYZER = [
     "ci/modular/package_module.py",
     ".github/workflows/postlain-build.yml",
 ]
+RESOURCES = [
+    "kl7-gpu-system-app/app/src/main/assets/lingua/**",
+    "ci/modular/theme_postlain.json",
+    ".github/workflows/postlain-build.yml",
+]
 
 
 def matching(paths, patterns):
@@ -86,13 +91,16 @@ def main():
     apk_files = changed(apk_base)
     module_files = changed(module_base)
     force = event == "workflow_dispatch" or os.environ.get("GITHUB_REF", "").startswith("refs/tags/v")
-    apk = force or not apk_base or matching(apk_files, APK)
+    apk_paths = [p for p in apk_files
+                 if not p.startswith("kl7-gpu-system-app/app/src/main/assets/lingua/")]
+    apk = force or not apk_base or matching(apk_paths, APK)
     driver = force or not module_base or matching(module_files, DRIVER)
     analyzer = force or not module_base or matching(module_files, ANALYZER)
+    resources = force or not module_base or matching(module_files, RESOURCES)
     if event == "pull_request":
         # A pull request never publishes, but still exercises the platform contracts.
         apk = True
-    plan = {"apk": apk, "driver": driver, "analyzer": analyzer}
+    plan = {"apk": apk, "driver": driver, "analyzer": analyzer, "resources": resources}
     print("APK baseline:", apk_base, "Module baseline:", module_base)
     print("APK source changes:", apk_files[:80])
     print("Module source changes:", module_files[:80])

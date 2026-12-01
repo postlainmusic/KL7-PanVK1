@@ -355,10 +355,42 @@ public abstract class ConsoleHost extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
 
+    private String safeThemeFont(org.json.JSONObject theme,String name,String fallback){
+        String font=theme.optString(name,fallback);
+        return font.matches("[a-z][a-z0-9-]{2,32}")?font:fallback;
+    }
+    private void applySignedTheme(){
+        if(lingua==null||!com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(
+            lingua.experiencePreferences().theme().id))return;
+        org.json.JSONObject theme=PostlainModuleManager.dataModule(this,"theme-postlain");
+        if(theme==null||theme.optInt("schema")!=1||!"postlain.default".equals(theme.optString("id")))return;
+        try{
+            com.postlain.kl7gpusystem.prism.PrismTheme updated=
+                new com.postlain.kl7gpusystem.prism.PrismTheme("postlain.default",
+                Color.parseColor(theme.getString("background")),
+                Color.parseColor(theme.getString("text")),
+                Color.parseColor(theme.getString("muted")),
+                Color.parseColor(theme.getString("accent")),
+                safeThemeFont(theme,"fontFamily","sans-serif"),
+                safeThemeFont(theme,"lightFontFamily","sans-serif-light"),
+                safeThemeFont(theme,"mediumFontFamily","sans-serif-medium"),
+                theme.optBoolean("motion",true),theme.optBoolean("sounds",true));
+            prism.activate(updated);
+            if(stage!=null){buildNav();if("SYSTEM".equals(tab))rebuildSystemWithFocus();}
+        }catch(Exception invalid){
+            PostlainLogger.error("modules","THEME_PAYLOAD_REJECTED",invalid);
+        }
+    }
+
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this);
         prism.activate(lingua.experiencePreferences().theme());
+        applySignedTheme();
+        PostlainModuleManager.observeActivation(this,()->{
+            if(lingua!=null)lingua.refreshModuleCatalogs();
+            applySignedTheme();
+        });
         lingua.runtime().addListener((localeTag,revision)->handler.post(()->onLinguaRevision(localeTag,revision)));
         lingua.startRemoteUpdate();
         corePro=new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this);
@@ -850,8 +882,9 @@ public abstract class ConsoleHost extends Activity {
         super.onConfigurationChanged(configuration);
         if(lingua!=null){lingua.syncPlatformLocale(false);lingua.refreshSystemLocale();}
     }
-    @Override protected void onResume(){super.onResume();PostlainStorage.onResume(this);PostlainLogger.syncPublic();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
+    @Override protected void onResume(){super.onResume();if(lingua!=null)lingua.refreshModuleCatalogs();applySignedTheme();PostlainStorage.onResume(this);PostlainLogger.syncPublic();applyDeviceConfiguration();if(lingua!=null)lingua.refreshSystemLocale();if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab));if(corePro!=null)corePro.foreground();PostlainUpdater.foreground(this,true);firmware.start();diagnostics.resume();if(storeInstall!=null)storeInstall.onResume();if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true);PostlainUpdater.check(this,false);}
     @Override protected void onDestroy() {
+        PostlainModuleManager.stopObserving(this);
         if(corePro!=null)corePro.stop();
         if(lingua!=null)lingua.shutdown();
         diagnostics.shutdown();

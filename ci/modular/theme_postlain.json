@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "postlain.default",
+  "background": "#03060c",
+  "text": "#f2f6fc",
+  "muted": "#97a4b7",
+  "accent": "#7ebeff",
+  "fontFamily": "sans-serif",
+  "lightFontFamily": "sans-serif-light",
+  "mediumFontFamily": "sans-serif-medium",
+  "motion": true,
+  "sounds": true
+}

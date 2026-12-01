@@ -3,6 +3,9 @@ package com.postlain.kl7gpusystem.lingua;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
+import com.postlain.kl7gpusystem.PostlainModuleManager;
+import org.json.JSONObject;
+import java.util.Iterator;
 import com.postlain.platform.BundledCatalogs;
 import com.postlain.platform.ExperiencePreferences;
 import java.io.InputStream;
@@ -37,6 +40,7 @@ public final class AndroidLinguaController {
         }
         updater=new AndroidLinguaPackUpdater(app,this,preferences);
         updater.loadCached();
+        refreshModuleCatalogs();
         syncPlatformLocale(true);
         resolvePreference();
     }
@@ -45,6 +49,32 @@ public final class AndroidLinguaController {
     void registerVerified(String tag,Map<String,String> messages){
         runtime.register(tag,messages);
         resolvePreference();
+    }
+    private final Map<String,String> loadedModules=new LinkedHashMap<>();
+    public void refreshModuleCatalogs(){
+        boolean updated=false;
+        for(String tag:new String[]{"en","vi"}){
+            String id="lingua-"+tag,version=PostlainModuleManager.moduleVersion(app,id);
+            if("bundled".equals(version)||version.equals(loadedModules.get(tag)))continue;
+            try{
+                JSONObject pack=PostlainModuleManager.dataModule(app,id);
+                if(pack==null||pack.length()<8||pack.length()>10000)continue;
+                Map<String,String> translations=new LinkedHashMap<>();
+                Iterator<String> keys=pack.keys();
+                while(keys.hasNext()){
+                    String key=keys.next();
+                    Object value=pack.get(key);
+                    if(!(value instanceof String))throw new IllegalArgumentException("Non-text locale entry");
+                    translations.put(key,(String)value);
+                }
+                runtime.register(tag,translations);
+                loadedModules.put(tag,version);
+                updated=true;
+            }catch(Exception error){
+                Log.w("PostlainLingua","Signed modular catalog rejected: "+tag,error);
+            }
+        }
+        if(updated)resolvePreference();
     }
     public void startRemoteUpdate(){updater.start();}
     public void shutdown(){updater.shutdown();}

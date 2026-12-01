@@ -48,6 +48,15 @@ public final class PostlainModuleManager {
     });
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static volatile boolean busy=false;
+    private static volatile java.lang.ref.WeakReference<Activity> callbackOwner=new java.lang.ref.WeakReference<>(null);
+    private static volatile Runnable activationCallback;
+    public static void observeActivation(Activity activity,Runnable callback){
+        callbackOwner=new java.lang.ref.WeakReference<>(activity);
+        activationCallback=callback;
+    }
+    public static void stopObserving(Activity activity){
+        if(callbackOwner.get()==activity){callbackOwner.clear();activationCallback=null;}
+    }
     private PostlainModuleManager(){}
 
     private static SharedPreferences pref(Context c){
@@ -415,8 +424,10 @@ public final class PostlainModuleManager {
                 pref(context).edit().putLong("last_check",System.currentTimeMillis()).apply();
                 state(context,"UP_TO_DATE");
                 MAIN.post(()->{
-                    if(!activity.isDestroyed()&&PostlainUpdater.isSafeForModuleActivation())
+                    if(!activity.isDestroyed()&&PostlainUpdater.isSafeForModuleActivation()){
+                        if(callbackOwner.get()==activity&&activationCallback!=null)activationCallback.run();
                         PostlainUpdateNotice.showPending(activity);
+                    }
                 });
             }catch(Exception error){
                 state(context,"MODULE_UPDATE_FAILED");

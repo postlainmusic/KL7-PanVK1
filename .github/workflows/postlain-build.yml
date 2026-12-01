@@ -63,6 +63,7 @@ jobs:
       apk: ${{ steps.plan.outputs.apk }}
       driver: ${{ steps.plan.outputs.driver }}
       analyzer: ${{ steps.plan.outputs.analyzer }}
+      resources: ${{ steps.plan.outputs.resources }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,9 +131,41 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  resources:
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.resources == 'true'
+    needs: [detect]
+    name: (ANDROID) Build language and theme modules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate resource and modular package contracts
+        run: |
+          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
+          for tag in en vi; do python3 ci/lingua_validate.py --locale "$tag"; done
+      - name: Package localized catalogs and POSTLAIN theme
+        run: |
+          mkdir -p build/modular
+          for locale in en vi; do
+            python3 ci/modular/package_module.py --id "lingua-$locale" --kind data \
+              --version "1.0.${GITHUB_RUN_NUMBER}" \
+              --file "kl7-gpu-system-app/app/src/main/assets/lingua/$locale.json" \
+              --output build/modular --changelog "POSTLAIN $locale language catalog"
+          done
+          python3 ci/modular/package_module.py --id theme-postlain --kind data \
+            --version "1.0.${GITHUB_RUN_NUMBER}" \
+            --file ci/modular/theme_postlain.json --output build/modular \
+            --changelog "POSTLAIN default appearance assets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Resources-Module
+          path: build/modular/
+          if-no-files-found: error
+          retention-days: 14
+
   publish-modules:
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && (needs.driver.result == 'success' || needs.analyzer.result == 'success') && !contains(needs.*.result, 'failure') }}
-    needs: [detect, driver, analyzer]
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && (needs.driver.result == 'success' || needs.analyzer.result == 'success' || needs.resources.result == 'success') && !contains(needs.*.result, 'failure') }}
+    needs: [detect, driver, analyzer, resources]
     name: (ANDROID) Verify and publish updated modules
     permissions:
       contents: read
