@@ -70,3 +70,7 @@ if (-not $windowCheck.WaitForExit(30000)) {
   throw 'Closing the preview window did not stop the process in 30 seconds'
 }
 if ($windowCheck.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $screen)) { throw 'Window render or navigation failed' }
+
+foreach ($section in @('home', 'cinema', 'library', 'system')) {
+  if (-not (Test-Path -LiteralPath (Join-Path $buildRoot "window-$section.png"))) { throw "Missing UI snapshot: $section" }
+}

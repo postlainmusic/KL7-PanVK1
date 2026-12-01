@@ -109,7 +109,7 @@ jobs:
             build/windows-poc/POSTLAIN.exe
             build/windows-poc/POSTLAIN.exe.sha256
             build/windows-poc/POSTLAIN-Windows-x64.zip
-            build/windows-poc/window-check.png
+            build/windows-poc/window-*.png
             build/windows-poc/windows-manifest.json
             build/windows-poc/phase03-evidence.txt
           if-no-files-found: error
