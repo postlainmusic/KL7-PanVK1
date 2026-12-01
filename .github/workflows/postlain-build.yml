@@ -143,12 +143,26 @@ jobs:
       - name: Verify independent Linux KMP target and shared tests
         if: steps.core-cache.outputs.cache-hit != 'true'
         run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:linuxX64Test
+      - name: Fingerprint tracked quality inputs without recursively hashing the worktree
+        id: quality-fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Git blob identities include file contents and paths, with no huge
+          # glob expansion and no dependency on checked-out binary sizes.
+          FINGERPRINT=$(git ls-tree -r HEAD -- \
+            .github kl7-gpu-system-app platform ci tests tools services \
+            cloudflare design-system docs src include subprojects appicon \
+            diagnostics AGENTS.md POSTLAIN_RULES.md meson.build meson.options \
+            package.json package-lock.json | sha256sum | cut -d' ' -f1)
+          test -n "$FINGERPRINT"
+          echo "hash=$FINGERPRINT" >> "$GITHUB_OUTPUT"
       - name: Restore source-keyed successful quality evidence
         id: quality-green
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/postlain-quality-green
-          key: postlain-quality-green-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'platform/**', 'ci/**', 'tests/**', 'tools/**', 'services/**', 'cloudflare/**', 'design-system/**', 'docs/**', '.github/**', 'src/**', 'include/**', 'subprojects/**', 'appicon/**', 'AGENTS.md', 'POSTLAIN_RULES.md', 'meson.build', 'meson.options') }}
+          key: postlain-quality-green-v2-${{ runner.os }}-${{ steps.quality-fingerprint.outputs.hash }}
       - name: Restore quality report when the complete source fingerprint is unchanged
         if: steps.quality-green.outputs.cache-hit == 'true'
         shell: bash
