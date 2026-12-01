@@ -25,3 +25,7 @@ A successful build is not a claim of physical-device or complete cross-platform 
 ## Acceptance boundary
 
 The signed release must pass the existing Windows workflow, including the renderer fixtures, bridge probe, installer and CONTINUUM update checks. The 4K/ultrawide captures are logical render tests, not physical display tests. No UI telemetry is uploaded by the performance view. No exact process-state claim is made for Steam or shortcuts without a validated executable. The Cinema release gate is not reopened by this roadmap work; lock-state visuals use the normal POSTLAIN theme.
+
+Build 51 visual review identified a boxed Home hero, wasted space at the library edge, default light scrollbar and insufficient modal separation. Follow-up removes the card-like hero boundary, uses actual artwork as the scene, tightens grid sizing and cards, adds a dark scroll track and modal scrim, and captures distinct fixture-only artwork to verify selection updates. No generated fixture artwork is distributed to normal users.
+
+The visual fixture now also leaves Cinema locked; no unlocked Cinema or keyboard screenshot is produced during this phase.
