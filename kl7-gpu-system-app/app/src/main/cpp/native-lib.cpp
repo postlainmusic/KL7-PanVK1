@@ -86,14 +86,12 @@ Java_com_postlain_kl7gpusystem_ConsoleHost_nativeSystemReport(JNIEnv *env, jobje
                 vkGetPhysicalDeviceFeatures(devices[i], &features);
                 out << "GPU API: " << VK_VERSION_MAJOR(p.apiVersion) << "."
                     << VK_VERSION_MINOR(p.apiVersion) << "." << VK_VERSION_PATCH(p.apiVersion)
-                    << " | driver version raw: " << p.driverVersion << "\\n";
+                    << " | driver version raw: " << p.driverVersion << "\n";
                 out << "Texture compression features: BC=" << (features.textureCompressionBC ? "YES" : "NO")
                     << " ASTC_LDR=" << (features.textureCompressionASTC_LDR ? "YES" : "NO")
-                    << " ETC2=" << (features.textureCompressionETC2 ? "YES" : "NO") << "\\n";
-                const struct {
-                    VkFormat format;
-                    const char *name;
-                } formats[] = {
+                    << " ETC2=" << (features.textureCompressionETC2 ? "YES" : "NO") << "\n";
+                struct FormatCheck { VkFormat format; const char *name; };
+                const FormatCheck formats[] = {
                     {VK_FORMAT_BC1_RGBA_UNORM_BLOCK,"BC1_RGBA"},
                     {VK_FORMAT_BC3_UNORM_BLOCK,"BC3"},
                     {VK_FORMAT_BC5_UNORM_BLOCK,"BC5"},
@@ -101,12 +99,12 @@ Java_com_postlain_kl7gpusystem_ConsoleHost_nativeSystemReport(JNIEnv *env, jobje
                     {VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK,"ETC2_RGBA"},
                     {VK_FORMAT_ASTC_4x4_UNORM_BLOCK,"ASTC_4x4"}
                 };
-                out << "Sampled texture format support (advertised, not rendered):\\n";
+                out << "Sampled texture format support (advertised, not rendered):\n";
                 for (const auto &format : formats) {
                     VkFormatProperties properties{};
                     vkGetPhysicalDeviceFormatProperties(devices[i],format.format,&properties);
                     const bool sampled=(properties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) != 0;
-                    out << format.name << ": " << (sampled ? "YES" : "NO") << "\\n";
+                    out << format.name << ": " << (sampled ? "YES" : "NO") << "\n";
                 }
 
             }

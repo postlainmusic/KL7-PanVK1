@@ -37,7 +37,13 @@ final class GameDataPreflight {
         try(InputStream in=context.getContentResolver().openInputStream(f.getUri())){
             if(in==null){log.append(label).append(": UNAVAILABLE\n");return false;}
             byte[] header=new byte[4];
-            int n=in.read(header);
+            int n=0;
+            while(n<header.length) {
+                int count=in.read(header,n,header.length-n);
+                if(count<0)break;
+                if(count==0)continue;
+                n+=count;
+            }
             if(n<4){log.append(label).append(": EMPTY OR SHORT FILE\n");return false;}
             if(label.toLowerCase(Locale.ROOT).endsWith(".rpf")){
                 boolean recognized=header[0]=='R'&&header[1]=='P'&&header[2]=='F';

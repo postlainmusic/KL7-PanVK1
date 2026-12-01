@@ -261,9 +261,7 @@ final class RuntimeGameCatalog {
     private static void details(ConsoleHost host,Game game){
         List<GameRuntimeBridge.Engine> engines=
             GameRuntimeBridge.find(host,game.type,game.folder);
-        boolean companion=GameRuntimeBridge.companionAvailable(host);
         boolean shareable=RuntimeEngineProtocol.shareableScheme(game.folder.getScheme());
-        boolean nativeData="GTA_V_NATIVE_DATA".equals(game.type);
         LinearLayout body=new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(host.ux(6),host.uy(8),host.ux(6),host.uy(5));
@@ -275,10 +273,8 @@ final class RuntimeGameCatalog {
         String engineStatus=engines.isEmpty()
             ?"POSTLAIN Runtime V1 engine: not detected"
             :"POSTLAIN Runtime V1 engine: "+engines.size()+" available";
-        String companionStatus=nativeData
-            ?"NGLauncher companion: "+(companion?"installed":"not installed")
-            :"Native GTA V companion: not compatible with this file format";
-        TextView status=host.cinematicText(engineStatus+"\n"+companionStatus,20,false);
+        TextView status=host.cinematicText(engineStatus+
+            "\nPOSTLAIN game executable: NOT YET INTEGRATED",20,false);
         status.setTextColor(0xffc0d5ea);
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);
         sp.topMargin=host.uy(12);
@@ -354,22 +350,6 @@ final class RuntimeGameCatalog {
             button.setOnClickListener(v->{
                 dialog.dismiss();
                 GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine);
-            });
-        }
-        if(nativeData){
-            TextView companionButton=host.v3Action(
-                companion?"OPEN NG LAUNCHER · ENGINE SETUP":"NG LAUNCHER NOT INSTALLED",
-                companion);
-            addAction(host,body,companionButton);
-            companionButton.setOnClickListener(v->{
-                if(!companion){
-                    host.showInfo("NATIVE GAME ENGINE",
-                        "A compatible Android engine must be installed separately. "+
-                        "The supplied APK is not automatically installed or embedded.");
-                    return;
-                }
-                dialog.dismiss();
-                GameRuntimeBridge.openCompanion(host);
             });
         }
         TextView preflight=host.v3Action("VERIFY GTA V GAME DATA",true);
