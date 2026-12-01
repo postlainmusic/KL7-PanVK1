@@ -19,6 +19,10 @@ MISSING = "UNPUBLISHED_FIRST_RUN"
 APK_PATTERNS = (
     "kl7-gpu-system-app/**", "platform/core/**", "platform/kmp-core/**", "platform/experience/**",
     "design-system/**", "appicon/**", ".github/workflows/postlain-build.yml",
+    # Binary assembly tooling changes require an APK verification even when the
+    # Android Java/Kotlin sources did not change.
+    "ci/forge/**", "ci/modular/detect_changes.py", "tools/repo_intelligence.py",
+    "ci/verify_repo_structure.py", "ci/verify_console_architecture.py",
 )
 LOCALE_PREFIX = "kl7-gpu-system-app/app/src/main/assets/lingua/"
 PACKAGE_BUILDER = "ci/modular/package_module.py"

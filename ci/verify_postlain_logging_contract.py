@@ -2,7 +2,7 @@
 """POSTLAIN persistent diagnostics API/consent contract, alongside Android compile."""
 from pathlib import Path
 p=Path("kl7-gpu-system-app")
-storage=(p/"modules/core/src/main/java/com/postlain/kl7gpusystem/PostlainLogger.java").read_text()
+storage=(p/"modules/storage/src/main/java/com/postlain/kl7gpusystem/PostlainLogger.java").read_text()
 app=(p/"app/src/main/java/com/postlain/kl7gpusystem/PostlainApplication.java").read_text()
 manifest=(p/"app/src/main/AndroidManifest.xml").read_text()
 diag=(p/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()

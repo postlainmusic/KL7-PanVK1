@@ -4,7 +4,7 @@ import {webcrypto} from "node:crypto";
 import worker from "../cloudflare/lingua/worker.mjs";
 
 globalThis.crypto ??= webcrypto;
-const updaterSource=readFileSync("kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/AndroidLinguaPackUpdater.java","utf8");
+const updaterSource=readFileSync("kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/lingua/AndroidLinguaPackUpdater.java","utf8");
 const pinned=updaterSource.match(/private static final String PUBLIC_KEY="([^"]+)"/)?.[1];
 assert.ok(pinned,"Android public signing key missing");
 const ownerPublicKey="MCowBQYDK2VwAyEAR0moRq9GZ/pBk3tLdGBYe+AV09P5AWZ05xHhKZ4dD84=";

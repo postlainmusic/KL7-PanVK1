@@ -11,7 +11,7 @@ assert "public abstract class ConsoleHost extends Activity" in h
 assert "shell.addView(mainBackground.view()" in h
 assert "DesignContract.sections()" in h
 # Core exposes contracts; the APK adapter owns the feature implementations.
-port=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").read_text()
+port=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").read_text()
 adapter=(r/"app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
 for declaration, implementation, dispatch in (
     ("void storageResume();", "PostlainStorage.onResume(host)", "features().storageResume()"),
@@ -26,7 +26,7 @@ for declaration, implementation, dispatch in (
  assert dispatch in h, ("missing host delegation",dispatch)
 assert 'implements CoreFeaturePort' in adapter
 assert 'PostlainStorage.' not in h and 'PostlainUpdater.' not in h
-android_bridge=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
+android_bridge=(r/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
 navigator=Path("platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProExperienceNavigator.java").read_text()
 assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_bridge
 portable_nav=Path("platform/kmp-core/src/commonMain/kotlin/com/postlain/foundation/PortableCorePro.kt").read_text()

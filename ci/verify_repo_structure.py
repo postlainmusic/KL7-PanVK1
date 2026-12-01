@@ -58,7 +58,16 @@ assert 'POSTLAIN_FORGE_COORDINATES' in app_gradle
 core_gradle=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
 for feature in ("boot", "background", "audio", "ui", "storage", "updater"):
  assert 'project(":modules:'+feature+'")' not in core_gradle
-assert (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").is_file()
+assert (ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").is_file()
+assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").exists()
+assert not list((ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro").glob("*.java"))
+assert not list((ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua").glob("Android*.java"))
+assert "androidx.documentfile:documentfile" not in core_gradle
+assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java").exists()
+assert (ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java").is_file()
+assert not list((ROOT/"kl7-gpu-system-app/modules/core/src/main/java").rglob("*.java"))
+assert (ROOT/"kl7-gpu-system-app/modules/storage/src/main/java/com/postlain/kl7gpusystem/PostlainLogger.java").is_file()
+assert 'implementation(project(":modules:storage"))' in host_gradle
 assert (ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").is_file()
 assert "implements CoreFeaturePort" in (ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
 # CI APK must consume checksum-verified Maven binaries, not Gradle source projects.

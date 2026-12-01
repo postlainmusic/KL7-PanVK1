@@ -6,8 +6,8 @@ BASE=ROOT/"kl7-gpu-system-app"
 settings=(BASE/"settings.gradle.kts").read_text()
 core_gradle=(BASE/"modules/core/build.gradle.kts").read_text()
 ui_gradle=(BASE/"modules/ui/build.gradle.kts").read_text()
-bridge=(BASE/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
-adapter=(BASE/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java").read_text()
+bridge=(BASE/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
+adapter=(BASE/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java").read_text()
 manifest=(BASE/"app/src/main/AndroidManifest.xml").read_text()
 assert 'include(":platform-core")' in settings
 assert 'file("../platform/core")' in settings

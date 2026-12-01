@@ -42,8 +42,8 @@ with tempfile.TemporaryDirectory(prefix="postlain-universal-") as tmp:
 # compilation is independently validated by POSTLAIN BUILD, not by this stub.
 adapter_sources=[
     ROOT/"ci/platform/stubs/android/content/Context.java",
-    ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java",
-    ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java",
+    ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java",
+    ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java",
     ROOT/"ci/platform/AndroidAdapterContractTest.java",
     ROOT/"ci/platform/CoreProHostContractTest.java",
     ROOT/"ci/platform/SimulatedPlatformHost.java",

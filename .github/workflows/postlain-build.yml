@@ -120,7 +120,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/postlain-portable-core
-          key: postlain-portable-core-v2-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'ci/corepro/**', 'ci/verify_kmp_core.py', 'ci/quality_gate.py', 'tests/**') }}
+          key: postlain-portable-core-v3-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties') }}
       - name: Verify reused Core JVM bundle and export test classpath
         if: steps.core-cache.outputs.cache-hit == 'true'
         shell: bash
@@ -143,10 +143,40 @@ jobs:
       - name: Verify independent Linux KMP target and shared tests
         if: steps.core-cache.outputs.cache-hit != 'true'
         run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:linuxX64Test
+      - name: Restore source-keyed successful quality evidence
+        id: quality-green
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/postlain-quality-green
+          key: postlain-quality-green-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**', 'platform/**', 'ci/**', 'tests/**', 'tools/**', 'services/**', 'cloudflare/**', 'design-system/**', 'docs/**', '.github/**', 'src/**', 'include/**', 'subprojects/**', 'appicon/**', 'AGENTS.md', 'POSTLAIN_RULES.md', 'meson.build', 'meson.options') }}
+      - name: Restore quality report when the complete source fingerprint is unchanged
+        if: steps.quality-green.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat "$RUNNER_TEMP/postlain-quality-green/PASS")" = "PASS"
+          cp "$RUNNER_TEMP/postlain-quality-green/report.json" "$RUNNER_TEMP/postlain-quality.json"
+          echo "FORGE: verified source-quality proof reused, no identical tests rerun."
       - name: Test architecture, typed contracts and selective build
+        if: steps.quality-green.outputs.cache-hit != 'true'
         env:
           POSTLAIN_QUALITY_REPORT: ${{ runner.temp }}/postlain-quality.json
         run: python3 ci/quality_gate.py
+      - name: Stage successful quality evidence for reuse on identical sources
+        if: steps.quality-green.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/postlain-quality.json"
+          mkdir -p "$RUNNER_TEMP/postlain-quality-green"
+          cp "$RUNNER_TEMP/postlain-quality.json" "$RUNNER_TEMP/postlain-quality-green/report.json"
+          printf 'PASS\n' > "$RUNNER_TEMP/postlain-quality-green/PASS"
+      - name: Cache validated quality evidence
+        if: steps.quality-green.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/postlain-quality-green
+          key: ${{ steps.quality-green.outputs.cache-primary-key }}
       - name: Stage quality-tested portable Core JVM bundle
         if: steps.core-cache.outputs.cache-hit != 'true'
         shell: bash
@@ -376,7 +406,7 @@ jobs:
         id: android-core-cache
         with:
           path: ${{ runner.temp }}/postlain-portable-core
-          key: postlain-portable-core-v2-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'ci/corepro/**', 'ci/verify_kmp_core.py', 'ci/quality_gate.py', 'tests/**') }}
+          key: postlain-portable-core-v3-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties') }}
       - name: Use verified prebuilt Core for independent Android compilation
         if: steps.android-core-cache.outputs.cache-hit == 'true'
         shell: bash
@@ -398,20 +428,35 @@ jobs:
           set -euo pipefail
           BASELINE="$RUNNER_TEMP/postlain-aar-baseline"
           mkdir -p "$BASELINE"
-          RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=postlain-console-v4&status=success&per_page=30" --jq '.workflow_runs[] | select(.event=="push" or .event=="workflow_dispatch") | .id' || true)
+          RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=postlain-console-v4&per_page=50" --jq '.workflow_runs[] | select((.event=="push" or .event=="workflow_dispatch") and .status=="completed") | .id' || true)
           FOUND=0
+          FOUND_RUN=""
           while IFS= read -r RUN; do
             [[ -z "$RUN" ]] && continue
             rm -rf "$BASELINE"
             mkdir -p "$BASELINE"
             if gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name POSTLAIN-Android-AAR-Catalog --dir "$BASELINE" >/dev/null 2>&1; then
               if python3 ci/forge/android_aar_catalog.py baseline --output "$BASELINE"; then
-                echo "FORGE: verified prior AAR catalog from run $RUN"
-                FOUND=1
-                break
+                # Only trust a catalog produced by an AAR job that actually passed,
+                # even when later APK jobs made the overall workflow FAIL.
+                AAR_JOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.name=="(ANDROID) Reuse unchanged Android AAR modules" and .conclusion=="success") | .id' | head -n 1 || true)
+                if [[ -n "$AAR_JOB" ]]; then
+                  echo "FORGE: source-verified AARs from successful job $AAR_JOB in run $RUN"
+                  FOUND=1
+                  FOUND_RUN="$RUN"
+                  break
+                fi
               fi
             fi
           done <<< "$RUNS"
+          if [[ "$FOUND" == 1 ]]; then
+            MAVEN_BASELINE="$RUNNER_TEMP/postlain-maven-baseline"
+            mkdir -p "$MAVEN_BASELINE"
+            if ! gh run download "$FOUND_RUN" --repo "$GITHUB_REPOSITORY" --name POSTLAIN-FORGE-Binary-Maven --dir "$MAVEN_BASELINE" >/dev/null 2>&1; then
+              rm -rf "$MAVEN_BASELINE"
+              echo "FORGE: no reusable Maven repository; rebuild platform JARs."
+            fi
+          fi
           if [[ "$FOUND" != 1 ]]; then
             rm -rf "$BASELINE"
             mkdir -p "$BASELINE"
@@ -448,14 +493,23 @@ jobs:
             echo "FORGE: all 14 ACTIVE Android modules unchanged; skip their Gradle tasks."
           fi
           python3 ci/forge/android_aar_catalog.py pack --baseline "$BASELINE" --output build/forge/android-aar
-          CORE_ARG=()
-          KMP_JAR_TASK=(:platform-kmp-core:jvmJar)
-          if [[ -n "${POSTLAIN_PREBUILT_CORE_JAR:-}" ]]; then
-            CORE_ARG+=("-PPOSTLAIN_PREBUILT_CORE_JAR=$POSTLAIN_PREBUILT_CORE_JAR")
-            KMP_JAR_TASK=()
+          # A complete Maven artifact may be reused only when its active AAR
+          # source closure, platform JAR fingerprints and all POMs still verify.
+          MAVEN_BASELINE="$RUNNER_TEMP/postlain-maven-baseline"
+          if [[ -f "$MAVEN_BASELINE/manifest.json" ]] && python3 ci/forge/binary_repository.py verify --aars build/forge/android-aar --repo "$MAVEN_BASELINE"; then
+            mkdir -p build/forge/android-maven
+            cp -a "$MAVEN_BASELINE/." build/forge/android-maven/
+            echo "FORGE: verified binary Maven repository reused; skip platform JAR build."
+          else
+            CORE_ARG=()
+            KMP_JAR_TASK=(:platform-kmp-core:jvmJar)
+            if [[ -n "${POSTLAIN_PREBUILT_CORE_JAR:-}" ]]; then
+              CORE_ARG+=("-PPOSTLAIN_PREBUILT_CORE_JAR=$POSTLAIN_PREBUILT_CORE_JAR")
+              KMP_JAR_TASK=()
+            fi
+            gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${CORE_ARG[@]}" :platform-core:jar :platform-experience:jar "${KMP_JAR_TASK[@]}"
+            python3 ci/forge/binary_repository.py pack --aars build/forge/android-aar --repo build/forge/android-maven
           fi
-          gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${CORE_ARG[@]}" :platform-core:jar :platform-experience:jar "${KMP_JAR_TASK[@]}"
-          python3 ci/forge/binary_repository.py pack --aars build/forge/android-aar --repo build/forge/android-maven
       - name: Upload verified independent Android AAR catalog
         uses: actions/upload-artifact@v4
         with:
@@ -616,7 +670,7 @@ jobs:
           for locale in en vi en-XA ar-XB de ja ar hi; do python3 ci/lingua_validate.py --locale "$locale"; done
           python3 ci/lingua_source_guard.py
           mkdir -p /tmp/postlain-lingua-build
-          javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
+          javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaContractTest
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaPackContractTest
           node ci/test_lingua_worker.mjs

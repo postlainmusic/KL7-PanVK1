@@ -9,7 +9,7 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "kl7-gpu-system-app"
-CORE = BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/corepro"
+CORE = BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro"
 SHARED = ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro"
 JAVA = [SHARED / name for name in (
     "CoreProEventBus.java", "CoreProSupervisor.java",

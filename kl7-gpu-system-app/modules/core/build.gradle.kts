@@ -19,7 +19,7 @@ dependencies {
     }
     api(project(":platform-core"))
     api(project(":platform-experience"))
-    // Shared Android contracts only. The activity host lives in :modules:android-host.
-    // Core never depends on UI, feature modules or the Android host.
-    implementation("androidx.documentfile:documentfile:1.1.0")
+    // Compatibility AAR only. No Android implementation or feature code resides
+    // here: platform KMP/JVM owns portable logic, Android Host owns adapters,
+    // and Storage owns the Android-specific logger.
 }

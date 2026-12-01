@@ -34,7 +34,11 @@ def dependency_graph(modules):
 def impacted_modules(modules, changed_paths):
     _, reverse = dependency_graph(modules)
     paths = tuple(changed_paths)
-    shared = any(p.startswith(("platform/core/", "platform/experience/")) for p in paths)
+    # The portable KMP layer and root Android Gradle metadata are global build inputs.
+    shared = any(p.startswith(("platform/core/", "platform/experience/", "platform/kmp-core/"))
+                 or p in ("kl7-gpu-system-app/build.gradle.kts",
+                          "kl7-gpu-system-app/settings.gradle.kts",
+                          "kl7-gpu-system-app/gradle.properties") for p in paths)
     impacted = set(modules) if shared else {
         name for name in modules
         if any(path.startswith("kl7-gpu-system-app/modules/" + name + "/") for path in paths)

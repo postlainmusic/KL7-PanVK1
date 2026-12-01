@@ -3,7 +3,7 @@ import { createHash, createPublicKey, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const origin="https://postlain-lingua.postlain-music.workers.dev";
-const src=readFileSync("kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/AndroidLinguaPackUpdater.java","utf8");
+const src=readFileSync("kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/lingua/AndroidLinguaPackUpdater.java","utf8");
 const pinned=src.match(/private static final String PUBLIC_KEY="([^"]+)"/)?.[1];
 assert.ok(pinned,"App must pin an Ed25519 public key");
 const publicKey=createPublicKey({key:Buffer.from(pinned,"base64"),format:"der",type:"spki"});

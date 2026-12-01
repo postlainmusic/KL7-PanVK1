@@ -5,7 +5,7 @@ root=Path("kl7-gpu-system-app")
 storage=(root/"modules/storage/src/main/java/com/postlain/kl7gpusystem/PostlainStorage.java").read_text()
 host=(root/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 adapter=(root/"app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
-port=(root/"modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").read_text()
+port=(root/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").read_text()
 manifest=(root/"app/src/main/AndroidManifest.xml").read_text()
 
 assert 'android.permission.MANAGE_EXTERNAL_STORAGE' in manifest

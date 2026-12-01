@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path("kl7-gpu-system-app")
 host=(root/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 system=(root/"modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
-bridge=(root/"modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/AndroidLinguaController.java").read_text()
+bridge=(root/"modules/android-host/src/main/java/com/postlain/kl7gpusystem/lingua/AndroidLinguaController.java").read_text()
 assert 'lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this)' in host
 assert 'String key="nav."+n.toLowerCase(java.util.Locale.ROOT)' in host
 assert "TextView name=cinematicText(L(key)" in host
