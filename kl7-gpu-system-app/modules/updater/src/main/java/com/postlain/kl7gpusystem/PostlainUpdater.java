@@ -26,6 +26,12 @@ public final class PostlainUpdater {
  private PostlainUpdater(){}
  private static SharedPreferences pref(Context c){return c.getSharedPreferences(PREF,0);}
  public static String state(Context c){return pref(c).getString("state","IDLE");}
+ public static void observeState(Context c,SharedPreferences.OnSharedPreferenceChangeListener listener){
+  pref(c).registerOnSharedPreferenceChangeListener(listener);
+ }
+ public static void stopObservingState(Context c,SharedPreferences.OnSharedPreferenceChangeListener listener){
+  pref(c).unregisterOnSharedPreferenceChangeListener(listener);
+ }
  private static void stage(Context c,String stage){
   pref(c).edit().putString("state",stage).putLong("state_at",System.currentTimeMillis()).apply();
   android.util.Log.i("POSTLAIN_OTA","stage="+stage);

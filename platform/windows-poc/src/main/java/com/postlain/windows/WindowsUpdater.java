@@ -60,7 +60,13 @@ final class WindowsUpdater {
         } catch (Exception e) { unavailable("install-path-unavailable"); }
     }
     static String status() { return status; }
-    static void checkNow() { if (started) IO.execute(WindowsUpdater::check); else start(); }
+    static void checkNow(Runnable completed) {
+        if (!started) start();
+        IO.execute(() -> {
+            try { check(); }
+            finally { SwingUtilities.invokeLater(completed); }
+        });
+    }
     static boolean available() { return ready != null; }
     private static void check() {
         if (!started || ready != null) return;

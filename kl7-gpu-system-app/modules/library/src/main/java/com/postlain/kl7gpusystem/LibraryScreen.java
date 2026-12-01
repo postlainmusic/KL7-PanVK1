@@ -154,7 +154,12 @@ final class LibraryScreen {
             row.setOnFocusChangeListener((v,f)->{if(f)host.cue(0);row.setBackground(host.v3Glass(f?0x865e7e9c:0x17324b67,0x10151e30,f?0xffd9e8ff:0,12));});
             row.setOnClickListener(v->{host.cue(1);host.selectedPackages.add(pkg);host.persistSelectedApps();
                 host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putString("focused_game",pkg).apply();
-                host.closeHomeOverlay();host.showTab("HOME");});
+                if("SYSTEM".equals(host.tab)){
+                    host.rebuildSystemWithFocus();
+                }else{
+                    host.closeHomeOverlay();host.showTab("HOME");
+                }
+            });
         }
         if(count==0)host.homeAction(list,host.L("library.all_added"),host.L("library.all_added_desc"),host::closeHomeOverlay);
         host.homeAction(sheet,"○  "+host.L("library.back"),host.L("library.close_picker"),host::closeHomeOverlay);

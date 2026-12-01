@@ -9,10 +9,11 @@ assert 'lingua=new com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this
 assert 'String key="nav."+n.toLowerCase(java.util.Locale.ROOT)' in host
 assert "TextView name=cinematicText(L(key)" in host
 assert "entry.setContentDescription(L(key))" in host
-assert '"Language & Region".equals(category)' in system
-assert 'host.L(groupKeys[index])' in system
-assert 'host.chooseInterfaceLanguage("vi")' in system
-assert 'host.chooseInterfaceLanguage("system")' in system
+assert 'LANGUAGE("language.title")' in system
+assert 'host.L(section.label)' in system
+assert 'codes.add("system")' in host
+assert 'lingua.runtime().catalogTags()' in host
+assert 'chooseInterfaceLanguage(codes.get(index))' in host
 assert '"interface_language"' in bridge
 assert 'putString(KEY, value.language())' in bridge
 assert 'ExperiencePreferences.STORAGE_KEY' in bridge
@@ -30,6 +31,7 @@ assert 'lingua.startRemoteUpdate()' in host
 assert 'lingua.shutdown()' in host
 assert 'host::showLanguagePicker' in system
 assert 'host::selectRegion' in system
-assert 'host.chooseMediaAudio(' in system
-assert 'host.chooseMediaSubtitle(' in system
+assert 'host::chooseMediaAudio' in system
+assert 'host::chooseMediaSubtitle' in system
+assert 'host.showSystemChoices(' in system
 print("LINGUA UI WIRING + REGION/MEDIA PREFERENCES + PERSISTENCE SOURCE GUARDS: PASS")

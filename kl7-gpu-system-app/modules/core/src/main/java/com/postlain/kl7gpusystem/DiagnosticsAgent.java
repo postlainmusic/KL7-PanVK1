@@ -50,7 +50,7 @@ public final class DiagnosticsAgent {
 
     DiagnosticsAgent(ConsoleHost activity){host=activity;}
 
-    public boolean enabled(){return prefs().getBoolean("enabled",true);}
+    public boolean enabled(){return prefs().getBoolean("enabled",false);}
     private SharedPreferences prefs(){return host.getSharedPreferences(PREF,0);}
     public String status(){
         return (enabled()?"ON":"OFF")+" · "+status+(pairingIssue>0?" · Pair #"+pairingIssue:"");
@@ -75,7 +75,7 @@ public final class DiagnosticsAgent {
         final Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();
         previousCrashHandler=previous;
         Thread.setDefaultUncaughtExceptionHandler((thread,exception)->{
-            try{
+            if(enabled())try{
                 JSONObject crash=new JSONObject();
                 crash.put("kind","crash");
                 crash.put("summary",exception.getClass().getSimpleName());
@@ -344,13 +344,29 @@ public final class DiagnosticsAgent {
             prefs().edit().putInt("executing_issue",0).apply();
         }
     }
-    public void manualReport(){
+    enum ReportResult { SENT, PAIRING_REQUIRED, THROTTLED, FAILED }
+
+    void manualReport(java.util.function.Consumer<ReportResult> completed){
+        if(!prefs().getBoolean("enrolled",false)){
+            completed.accept(ReportResult.PAIRING_REQUIRED);
+            return;
+        }
         try{
             JSONObject report=new JSONObject().put("kind","manual").put("summary","Manual POSTLAIN diagnostics snapshot").put("detail",snapshot());
             io.execute(()->{
-                try{call("POST","/v1/report",report,true);status="REPORT SENT";}
-                catch(Exception ex){status="REPORT FAILED";}
+                ReportResult outcome;
+                try{
+                    String response=call("POST","/v1/report",report,true).optString("status");
+                    if("stored".equals(response))outcome=ReportResult.SENT;
+                    else if("throttled".equals(response))outcome=ReportResult.THROTTLED;
+                    else outcome=ReportResult.FAILED;
+                }catch(Exception failure){
+                    outcome="HTTP_403_pending_approval".equals(failure.getMessage())
+                        ?ReportResult.PAIRING_REQUIRED:ReportResult.FAILED;
+                }
+                ReportResult result=outcome;
+                ui.post(()->completed.accept(result));
             });
-        }catch(Exception ignored){}
+        }catch(Exception failure){completed.accept(ReportResult.FAILED);}
     }
 }

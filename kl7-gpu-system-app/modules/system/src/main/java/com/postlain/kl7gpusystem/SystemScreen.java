@@ -1,24 +1,11 @@
 package com.postlain.kl7gpusystem;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.*;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.*;
 import android.widget.*;
-import android.media.AudioTrack;
-import android.media.AudioFormat;
-import android.media.AudioAttributes;
 import java.util.*;
-import java.io.*;
 
 /** Separate SYSTEM presentation. Navigation and lifecycle remain owned by ConsoleHost. */
 final class SystemScreen {
@@ -33,154 +20,216 @@ final class SystemScreen {
         ScrollView leftScroll=new ScrollView(host);
         leftScroll.setFillViewport(true);
         leftScroll.setVerticalScrollBarEnabled(true);
-        content.addView(leftScroll,new LinearLayout.LayoutParams(0,-1,1.05f));
+        content.addView(leftScroll,new LinearLayout.LayoutParams(0,-1,0.88f));
         LinearLayout left=new LinearLayout(host);left.setOrientation(LinearLayout.VERTICAL);
         leftScroll.addView(left,new ScrollView.LayoutParams(-1,-2));
         View divider=new View(host);divider.setBackgroundColor(0x66768faa);
         LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(Math.max(1,host.ux(2)),-1);
-        dpv.leftMargin=host.ux(42);dpv.rightMargin=host.ux(68);content.addView(divider,dpv);
-        ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
+        dpv.leftMargin=host.ux(24);dpv.rightMargin=host.ux(40);content.addView(divider,dpv);
+        ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(true);
         content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1.72f));
         LinearLayout right=new LinearLayout(host);right.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(right);
-        String[] groups={"Diagnostics","Theme","Language & Region","Appearance","Audio","Controllers","Game library","Device","Graphics & performance","Storage & updates"};
-        String[] groupKeys={"system.diagnostics","system.theme","language.title","system.appearance","system.audio","system.controllers","system.games","system.device","system.graphics","system.storage"};
-        String[] icons={"⌁","◈","文","◉","♫","✣","▦","▤","✦","⬆"};
-        for(int index=0;index<groups.length;index++){
-            String group=groups[index];boolean active=group.equals(host.v3SystemCategory);
-            LinearLayout entry=new LinearLayout(host);entry.setGravity(Gravity.CENTER_VERTICAL);
-            entry.setPadding(host.ux(24),0,host.ux(12),0);entry.setFocusable(true);entry.setClickable(true);
-            entry.setBackground(host.v3Glass(active?0x9c7e9bb9:0x080b1727,
-                active?0x5c425d80:0x080a1829,active?0x66dcecff:0,27));
-            TextView glyph=host.cinematicText(icons[index],38,false);
-            glyph.setGravity(Gravity.CENTER_VERTICAL);
-            entry.addView(glyph,new LinearLayout.LayoutParams(host.ux(62),-1));
-            TextView name=host.cinematicText(host.L(groupKeys[index]),28,active);
-            name.setSingleLine(false);name.setMaxLines(2);
-            name.setTextColor(active?Color.WHITE:0xffb9c8dc);
-            entry.addView(name,new LinearLayout.LayoutParams(0,-1,1));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,host.uy(100));
-            lp.bottomMargin=host.uy(14);left.addView(entry,lp);
-            entry.setOnClickListener(v->{
-                host.cue(1);host.v3SystemCategory=group;
-                for(int j=0;j<left.getChildCount();j++){
-                    LinearLayout row=(LinearLayout)left.getChildAt(j);
-                    boolean chosen=row==entry;
-                    row.setBackground(host.v3Glass(chosen?0x9c7e9bb9:0x080b1727,
-                        chosen?0x5c425d80:0x080a1829,chosen?0x66dcecff:0,27));
-                    ((TextView)row.getChildAt(1)).setTextColor(chosen?Color.WHITE:0xffb9c8dc);
+        Section[] sections=Section.values();
+        for(Section section:sections){
+            TextView entry=host.cinematicText(host.L(section.label),26,false);
+            entry.setGravity(Gravity.CENTER_VERTICAL);
+            entry.setPadding(host.ux(19),0,host.ux(12),0);
+            entry.setFocusable(true);
+            entry.setClickable(true);
+            entry.setMaxLines(2);
+            entry.setTag(section);
+            LinearLayout.LayoutParams row=new LinearLayout.LayoutParams(-1,host.uy(76));
+            row.bottomMargin=host.uy(4);
+            left.addView(entry,row);
+            entry.setOnFocusChangeListener((view,focused)->styleSection(host,entry,section));
+            entry.setOnClickListener(view->{
+                if(section.name().equals(host.v3SystemCategory))return;
+                host.cue(1);
+                host.v3SystemCategory=section.name();
+                for(int index=0;index<left.getChildCount();index++){
+                    TextView item=(TextView)left.getChildAt(index);
+                    styleSection(host,item,(Section)item.getTag());
                 }
-                host.v3SystemRight(right,group);
+                scroll.scrollTo(0,0);
+                host.v3SystemRight(right,section.name());
             });
-            entry.setOnFocusChangeListener((v,focus)->{
-                if(focus)host.cue(0);
-                entry.animate().scaleX(focus?1.02f:1f).scaleY(focus?1.02f:1f)
-                    .setDuration(host.v3MotionEnabled()?160:0).start();
-            });
+            styleSection(host,entry,section);
         }
         host.v3SystemRight(right,host.v3SystemCategory);
     
     }
 
-    static void v3SystemRight(ConsoleHost host, LinearLayout right,String category) {
+    private enum Section {
+        APPEARANCE("system.group.appearance"),
+        LANGUAGE("language.title"),
+        DEVICE("system.group.device"),
+        LIBRARY("system.group.library"),
+        SUPPORT("system.group.support");
+
+        final String label;
+        Section(String label){this.label=label;}
+    }
+
+    private static void styleSection(ConsoleHost host,TextView entry,Section section){
+        boolean selected=section.name().equals(host.v3SystemCategory);
+        entry.setSelected(selected);
+        entry.setTextColor(selected?Color.WHITE:0xffb9c8dc);
+        entry.setTypeface(entry.getTypeface(),selected?android.graphics.Typeface.BOLD:android.graphics.Typeface.NORMAL);
+        entry.setBackground(host.v3Glass(selected?0x506b91b6:0x00000000,selected?0x38425d80:0,
+                entry.hasFocus()?0xffbedfff:0,9));
+    }
+
+    private static void subheading(ConsoleHost host,LinearLayout parent,String key){
+        TextView heading=host.cinematicText(host.L(key),24,true);
+        heading.setAccessibilityHeading(true);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        parent.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(66)));
+    }
+
+    static void v3SystemRight(ConsoleHost host,LinearLayout right,String category){
         right.removeAllViews();
-        
-        if("Language & Region".equals(category)){
-            TextView heading=host.cinematicText(host.L("language.title"),28,true);
-            right.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
-            String current=host.interfaceLanguage();
-            host.v3Option(right,host.L("language.en"),"en".equals(current)?host.L("status.active"):host.L("status.apply"),
-                host.L("language.description"),()->host.chooseInterfaceLanguage("en"));
-            if(host.linguaAvailable("vi"))
-                host.v3Option(right,host.L("language.vi"),"vi".equals(current)?host.L("status.active"):host.L("status.apply"),
-                    host.L("language.description"),()->host.chooseInterfaceLanguage("vi"));
-            host.v3Option(right,host.L("language.system"),"system".equals(current)?host.L("status.active"):host.L("status.apply"),
-                host.L("language.region.description"),()->host.chooseInterfaceLanguage("system"));
-            host.v3Option(right,host.L("language.all"),host.linguaLocaleTag(),host.L("language.note"),host::showLanguagePicker);
-            host.v3Option(right,host.L("language.region"),host.linguaRegionTag(),host.L("language.region.choice"),host::selectRegion);
-            host.v3Option(right,host.L("media.audio"),host.linguaAudioPreference(),host.L("language.media.audio_description"),()->{
-                String value=host.linguaAudioPreference();host.chooseMediaAudio("auto".equals(value)?"en":"en".equals(value)?"vi":"auto");
-            });
-            host.v3Option(right,host.L("media.subtitle"),host.linguaSubtitlePreference(),host.L("language.media.subtitle_description"),()->{
-                String value=host.linguaSubtitlePreference();host.chooseMediaSubtitle("auto".equals(value)?"en":"en".equals(value)?"vi":"auto");
-            });
-            host.v3Option(right,host.L("language.current"),host.linguaLocaleTag(),host.L("language.note"),
-                ()->host.showInfo(host.L("language.title"),host.linguaLocaleTag()));
-        }else if("Theme".equals(category)){
-            com.postlain.kl7gpusystem.prism.PrismTheme active=host.prism.snapshot();
-            TextView heading=host.cinematicText(host.L("theme.my"),28,true);
-            right.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(65)));
-            boolean selected=com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(active.id);
-            host.v3Option(right,host.L("theme.default"),selected?host.L("status.active"):host.L("status.apply"),
-                host.L("theme.about"),()->{
-                    if(!com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(host.prism.snapshot().id)){
-                        host.resetInterfaceTheme();
-                        host.recreate();
-                    }
-                });
-        }else if("Appearance".equals(category)){
+        Section section=Section.valueOf(category);
+        subheading(host,right,section.label);
+        switch(section){
+        case APPEARANCE:
             host.v3Option(right,host.L("appearance.scale"),Math.round(host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f)*100)+"%",host.L("desc.interface"),host::showScaleChoices);
-            host.v3Toggle(right,host.L("appearance.motion"),host.L("desc.background"),"background_motion",true);
-            host.v3Option(right,host.L("appearance.artwork"),host.L("state.smooth"),host.L("desc.artwork"),()->host.showInfo(host.L("appearance.artwork"),host.L("appearance.artwork_enabled")));
-            host.v3Toggle(right,host.L("appearance.reduce"),host.L("desc.reduce"),"reduce_motion",false);
-        }else if("Audio".equals(category)){
-            host.v3Toggle(right,host.L("audio.startup"),host.L("desc.startup"),"startup_sound",true);
-            host.v3Toggle(right,host.L("audio.navigation"),host.L("desc.navigation"),"ui_sound",true);
-        }else if("Controllers".equals(category)){
-            host.v3Option(right,host.L("controller.devices"),host.L("status.view"),host.L("desc.controller"),()->host.openSystemSection("CONTROLLER"));
-            host.v3Option(right,host.L("controller.mapping"),host.L("status.view"),host.L("desc.mapping"),()->host.openSystemSection("CONTROLLER"));
-        }else if("Game library".equals(category)){
-            host.v3Option(right,host.L("games.installed"),host.L("status.open"),host.L("desc.games"),host::showAndroidAppPicker);
-            host.v3Option(right,host.L("games.artwork"),host.L("status.open"),host.L("desc.art"),()->host.showTab("HOME"));
-            host.v3Option(right,host.L("games.folders"),host.L("status.manage"),host.L("desc.folder"),()->host.openSystemSection("MEDIA SOURCES"));
-        }else if("Storage & updates".equals(category)){
-            host.v3Option(right,host.L("updates.version"),PostlainUpdater.version(host),
-                host.L("updates.build")+" "+PostlainUpdater.code(host)+" · "+host.L("updates.development"),()->
-                    host.showInfo("POSTLAIN VERSION",PostlainUpdater.version(host)+" · build "+PostlainUpdater.code(host)));
-            host.v3Option(right,host.L("updates.storage"),PostlainStorage.ready(host)?host.L("state.connected"):host.L("status.setup"),
-                PostlainStorage.status(host),()->PostlainStorage.request(host));
-            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
-                host.L("updates.auto_description"),()->{
-                    PostlainUpdater.toggle(host);host.v3SystemRight(right,category);
-                });
-            host.v3Option(right,host.L("updates.status"),PostlainUpdater.state(host),host.L("desc.updater"),
-                ()->host.showInfo("AUTO UPDATE",PostlainUpdater.state(host)));
-            host.v3Option(right,host.L("updates.firmware"), "GEN "+host.firmware.generation(),
-                host.L("updates.signed_configuration")+": "+host.firmware.state(),()->host.showInfo("FIRMWARE","Generation "+host.firmware.generation()+" · "+host.firmware.state()));
-            host.v3Option(right,host.L("updates.check"),host.L("status.check"),host.L("updates.query_sources"),()->PostlainUpdater.check(host,true));
-            host.v3Option(right,host.L("updates.retry"),host.L("status.retry"),host.L("updates.retry_description"),()->PostlainUpdater.retry(host));
-        }else if("Diagnostics".equals(category)){
-            host.v3Option(right,host.L("diag.cap"),host.L("status.inspect"),
-                host.L("desc.diag"),()->
-                    host.openSystemSection("CORE PRO+"));
-            host.v3Option(right,host.L("diag.remote"),host.diagnostics.enabled()?host.L("status.on"):host.L("status.off"),
-                host.L("desc.remote"),()->{
-                    host.diagnostics.setEnabled(!host.diagnostics.enabled());
-                    host.v3SystemRight(right,category);
-                });
-            host.v3Option(right,host.L("diag.connection"),host.diagnostics.status(),
-                host.L("diag.gateway_description"),()->host.showInfo("DIAGNOSTICS",host.diagnostics.detailStatus()));
-            host.v3Option(right,host.L("diag.upload"),host.L("status.upload"),
-                host.L("desc.report"),()->{
-                    host.diagnostics.manualReport();
-                    host.showInfo("DIAGNOSTICS",host.L("diag.report_queued"));
-                });
-            host.v3Option(right,host.L("diag.pair"),host.L("status.view"),
-                host.L("desc.pair"),()->host.showInfo("DEVICE ID",host.diagnostics.deviceId()));
-        }else if("Device".equals(category)){
+            host.v3Toggle(right,host.L("appearance.motion"),"background_motion",true);
+            host.v3Toggle(right,host.L("appearance.reduce"),"reduce_motion",false);
+
+            host.v3Toggle(right,host.L("audio.startup"),"startup_sound",true);
+            host.v3Toggle(right,host.L("audio.navigation"),"ui_sound",true);
+            break;
+        case LANGUAGE:
+            Locale ui=Locale.forLanguageTag(host.linguaLocaleTag());
+            Locale region=Locale.forLanguageTag(host.linguaRegionTag());
+            addPicker(host,right,"language.interface","system".equals(host.interfaceLanguage())
+                ?host.L("language.system"):ui.getDisplayName(ui),host::showLanguagePicker);
+            addPicker(host,right,"language.region","system".equals(host.linguaRegionPreference())
+                ?host.L("language.region.system"):region.getDisplayCountry(ui),host::selectRegion);
+            subheading(host,right,"system.group.playback");
+            mediaLanguage(host,right,"media.audio",host.linguaAudioPreference(),host::chooseMediaAudio);
+            mediaLanguage(host,right,"media.subtitle",host.linguaSubtitlePreference(),host::chooseMediaSubtitle);
+            break;
+        case DEVICE:
+            host.v3Option(right,host.L("controller.devices"),"›","",()->host.openSystemSection("CONTROLLER"));
+
             host.v3Option(right,host.L("device.permissions"),host.L("status.manage"),
                 host.L("desc.permissions"),
                 ()->host.openSystemSection("PERMISSIONS"));
             host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),()->host.phoneMode(true));
             host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),()->host.startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)));
             host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),()->host.openSystemSection("DISPLAY"));
-        }else {
-            host.v3Option(right,host.L("graphics.benchmark"),"STOCK VULKAN",host.L("graphics.testing"),()->host.benchmark(false));
-            host.v3Option(right,host.L("graphics.panvk"),host.L("state.experimental"),host.L("graphics.experimental_description"),()->host.benchmark(true));
-            host.v3Option(right,host.L("graphics.frames"),host.L("status.view"),host.L("desc.frame"),host::showTimings);
-            host.v3Option(right,host.L("graphics.report"),host.L("status.details"),host.L("desc.gpu"),()->host.openSystemSection("GRAPHICS & ENGINE"));
+            break;
+        case LIBRARY:
+            host.v3Option(right,host.L("games.installed"),"›","",host::showAndroidAppPicker);
+            host.v3Option(right,host.L("games.folders"),Integer.toString(host.getMediaSources().size()),"",
+                ()->host.openSystemSection("MEDIA SOURCES"));
+            break;
+        case SUPPORT:
+            host.v3Option(right,host.L("updates.version"),PostlainUpdater.version(host),
+                host.L("updates.build")+" "+PostlainUpdater.code(host)+" · "+host.L("updates.development"),()->
+                    host.showInfo("POSTLAIN VERSION",PostlainUpdater.version(host)+" · build "+PostlainUpdater.code(host)));
+            host.v3Option(right,host.L("system.storage.folder"),PostlainStorage.ready(host)?host.L("state.connected"):host.L("status.setup"),
+                PostlainStorage.status(host),()->PostlainStorage.request(host));
+            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
+                host.L("updates.auto_description"),()->{
+                    PostlainUpdater.toggle(host);host.refreshSystemSetting(right);
+                });
+            TextView updateStatus=host.addSystemOption(right,host.L("updates.status"),"","",null);
+            observeUpdateStatus(host,updateStatus);
+            host.v3Option(right,host.L("updates.firmware"), "GEN "+host.firmware.generation(),
+                host.L("updates.signed_configuration")+": "+host.firmware.state(),()->host.showInfo("FIRMWARE","Generation "+host.firmware.generation()+" · "+host.firmware.state()));
+            host.v3Option(right,host.L("updates.check"),host.L("status.check"),host.L("updates.query_sources"),()->PostlainUpdater.check(host,true));
+            host.v3Option(right,host.L("updates.retry"),host.L("status.retry"),host.L("updates.retry_description"),()->PostlainUpdater.retry(host));
+            subheading(host,right,"system.diagnostics");
+            host.v3Option(right,host.L("diag.remote"),host.diagnostics.enabled()?host.L("status.on"):host.L("status.off"),
+                host.L("desc.remote"),()->{
+                    if(host.diagnostics.enabled()){
+                        host.diagnostics.setEnabled(false);
+                        host.refreshSystemSetting(right);
+                    }else confirmDiagnostics(host,()->{
+                        host.diagnostics.setEnabled(true);
+                        host.refreshSystemSetting(right);
+                    });
+                });
+            host.v3Option(right,host.L("diag.connection"),host.diagnostics.status(),"",
+                ()->host.showInfo(host.L("system.diagnostics"),host.diagnostics.detailStatus()));
+            host.v3Option(right,host.L("system.report.send"),"›","",()->confirmDiagnostics(host,()->sendReport(host)));
+            host.v3Option(right,host.L("system.diagnostics.advanced"),"›","",
+                ()->host.openSystemSection("ADVANCED DIAGNOSTICS"));
+            break;
         }
-    
+    }
+
+    private static void observeUpdateStatus(ConsoleHost host,TextView status){
+        java.util.function.Consumer<String> update=state->{
+            switch(state){
+            case "CHECKING":status.setText(host.L("system.update.checking"));break;
+            case "UP_TO_DATE":status.setText(host.L("system.update.current"));break;
+            case "UPDATE_AVAILABLE":status.setText(host.L("system.update.available"));break;
+            case "CHECK_FAILED":status.setText(host.L("system.update.failed"));break;
+            case "IDLE":status.setText("—");break;
+            default:status.setText(state.replace('_',' '));
+            }
+        };
+        SharedPreferences.OnSharedPreferenceChangeListener listener=(preferences,key)->{
+            if("state".equals(key))update.accept(PostlainUpdater.state(host));
+        };
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        status.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            @Override public void onViewAttachedToWindow(View view){
+                PostlainUpdater.observeState(host,listener);
+                update.accept(PostlainUpdater.state(host));
+            }
+            @Override public void onViewDetachedFromWindow(View view){
+                PostlainUpdater.stopObservingState(host,listener);
+            }
+        });
+        if(status.isAttachedToWindow())PostlainUpdater.observeState(host,listener);
+        update.accept(PostlainUpdater.state(host));
+    }
+
+    private static void addPicker(ConsoleHost host,LinearLayout parent,String key,String value,Runnable action){
+        TextView status=host.addSystemOption(parent,host.L(key),value,"",action);
+        ((View)status.getParent()).setTag(key);
+    }
+
+    private static void mediaLanguage(ConsoleHost host,LinearLayout parent,String label,String current,
+                                      java.util.function.Consumer<String> apply){
+        String[] codes={"auto","en","vi"};
+        String[] names={host.L("media.auto"),host.L("language.en"),host.L("language.vi")};
+        int selection=Math.max(0,Arrays.asList(codes).indexOf(current));
+        addPicker(host,parent,label,names[selection],()->host.showSystemChoices(
+            host.L(label),names,selection,index->apply.accept(codes[index])));
+    }
+
+    private static void confirmDiagnostics(ConsoleHost host,Runnable confirm){
+        new android.app.AlertDialog.Builder(host)
+            .setTitle(host.L("system.diagnostics"))
+            .setMessage(host.L("system.diagnostics.consent"))
+            .setNegativeButton(host.L("ui.cancel"),null)
+            .setPositiveButton(host.L("system.diagnostics.allow"),(dialog,which)->confirm.run())
+            .show();
+    }
+
+    private static void sendReport(ConsoleHost host){
+        android.app.AlertDialog progress=new android.app.AlertDialog.Builder(host)
+            .setTitle(host.L("system.report.send"))
+            .setMessage(host.L("system.report.sending"))
+            .setPositiveButton(android.R.string.ok,null)
+            .show();
+        host.diagnostics.manualReport(result->{
+            if(progress.isShowing()){
+                String message=switch(result){
+                    case SENT->"system.report.sent";
+                    case PAIRING_REQUIRED->"system.report.pairing";
+                    case THROTTLED->"system.report.recent";
+                    case FAILED->"system.report.failed";
+                };
+                progress.setMessage(host.L(message));
+            }
+        });
     }
 
     static void showTimings(ConsoleHost host) {
@@ -194,7 +243,12 @@ final class SystemScreen {
     
     }
 
-    static void openSystemSection(ConsoleHost host, String section) {host.systemSection=section;host.showTab("SYSTEM");
+    static void openSystemSection(ConsoleHost host,String section){
+        View focused=host.getCurrentFocus();
+        if("SYSTEM".equals(host.tab)&&focused!=null&&focused.getTag()!=null)
+            host.systemDetailFocus.put(section,focused.getTag());
+        host.systemSection=section;
+        host.showTab("SYSTEM");
     }
 
     static void systemDetail(ConsoleHost host) {
@@ -205,10 +259,10 @@ final class SystemScreen {
         scene.addView(page,new FrameLayout.LayoutParams(-1,-1));
         TextView back=host.cinematicText("‹  "+host.L("ui.back"),23,false);
         back.setTextColor(0xffc5dcf3);back.setFocusable(true);back.setClickable(true);
-        back.setOnClickListener(v->{host.systemSection="";host.showTab("SYSTEM");});
+        back.setOnClickListener(v->host.backFromSystemDetail());
         back.setOnFocusChangeListener((v,focus)->{if(focus)host.cue(0);back.setTextColor(focus?Color.WHITE:0xffc5dcf3);});
         page.addView(back,new LinearLayout.LayoutParams(-1,host.uy(68)));
-        TextView title=host.cinematicText(host.systemSection,48,false);
+        TextView title=host.cinematicText(detailTitle(host),38,false);
         page.addView(title,new LinearLayout.LayoutParams(-1,host.uy(103)));
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -237,6 +291,11 @@ final class SystemScreen {
                 host.corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.USAGE_ACCESS)+
                 " · Not requested in this build",()->
                     host.showInfo(host.L("device.usage_access"),"POSTLAIN does not currently declare usage statistics access. No permission is requested."));
+        }else if("ADVANCED DIAGNOSTICS".equals(host.systemSection)){
+            host.settingRow(body,host.L("diag.cap"),"",()->host.openSystemSection("CORE PRO+"));
+            host.settingRow(body,host.L("graphics.report"),"",()->host.openSystemSection("GRAPHICS & ENGINE"));
+            host.settingRow(body,host.L("graphics.frames"),"",host::showTimings);
+            host.settingRow(body,host.L("diag.pair"),"",()->host.showInfo(host.L("diag.pair"),host.diagnostics.deviceId()));
         }else if("CORE PRO+".equals(host.systemSection)){
             TextView report=host.text(host.coreDiagnosticReport(),11,host.MUTED,false);
             report.setTextIsSelectable(true);
@@ -261,19 +320,33 @@ final class SystemScreen {
                 host.systemSection="AUDIO";host.showTab("SYSTEM");
             });
         }else if("CONTROLLER".equals(host.systemSection)){
-            int[] ids=android.view.InputDevice.getDeviceIds();
-            if(ids.length==0){TextView empty=host.text("No external controller detected. Connect a Bluetooth or USB controller and return here.",12,host.MUTED,false);empty.setPadding(0,host.dp(12),0,host.dp(16));body.addView(empty);}
-            for(int id:ids){android.view.InputDevice device=android.view.InputDevice.getDevice(id);if(device!=null){
-                int sources=device.getSources();
-                String type=(sources&(InputDevice.SOURCE_GAMEPAD|InputDevice.SOURCE_JOYSTICK))!=0?host.L("controller.gamepad"):host.L("controller.input_device");
-                host.settingRow(body,device.getName(),type+"  •  "+device.getDescriptor(),()->host.showInfo(device.getName(),"Input sources: "+device.getSources()+"\nKeyboard type: "+device.getKeyboardType()));
-            }}
-            host.settingRow(body,host.L("controller.mapping"),"D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",()->host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys."));
+            boolean connected=false;
+            for(int id:InputDevice.getDeviceIds()){
+                InputDevice device=InputDevice.getDevice(id);
+                if(device==null||device.isVirtual()||
+                    (!device.supportsSource(InputDevice.SOURCE_GAMEPAD)&&!device.supportsSource(InputDevice.SOURCE_JOYSTICK)))continue;
+                connected=true;
+                host.settingRow(body,device.getName(),host.L("controller.gamepad"),()->host.showInfo(device.getName(),
+                    host.L("controller.devices")+" · "+device.getDescriptor()));
+            }
+            if(!connected){
+                TextView empty=host.cinematicText(host.L("system.controller.empty"),22,false);
+                body.addView(empty,new LinearLayout.LayoutParams(-1,-2));
+            }
+            host.settingRow(body,host.L("system.controller.layout"),"D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",()->host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys."));
         }else if("ANDROID GAMES".equals(host.systemSection)){
             host.settingRow(body,host.L("games.installed"),host.selectedPackages.size()+" selected apps",host::showAndroidAppPicker);
         }else if("MEDIA SOURCES".equals(host.systemSection)){
-            host.settingRow(body,host.L("games.folders"),host.getMediaSources().size()+" authorized folders",host::showMediaSources);
-            host.settingRow(body,host.L("cinema.add_folder"),"Grant access to a folder using Android's picker",host::openMediaFolderPicker);
+            host.settingRow(body,host.L("cinema.add_folder"),host.L("system.source.access"),host::openMediaFolderPicker);
+            if(host.getMediaSources().isEmpty()){
+                TextView empty=host.cinematicText(host.L("system.source.empty"),22,false);
+                body.addView(empty,new LinearLayout.LayoutParams(-1,-2));
+            }
+            for(String source:host.getMediaSources()){
+                android.net.Uri uri=android.net.Uri.parse(source);
+                String name=uri.getLastPathSegment()==null?source:uri.getLastPathSegment();
+                host.settingRow(body,name,host.L("system.source.remove"),()->confirmRemoveSource(host,uri,name,()->host.showTab("SYSTEM")));
+            }
         }else if("GAME BOOSTER".equals(host.systemSection)){
             TextView note=host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12,host.MUTED,false);
             note.setPadding(0,host.dp(10),0,host.dp(16));body.addView(note);
@@ -298,14 +371,28 @@ final class SystemScreen {
     
     }
 
+    private static String detailTitle(ConsoleHost host){
+        switch(host.systemSection){
+        case "ADVANCED DIAGNOSTICS":return host.L("system.diagnostics.advanced");
+        case "CONTROLLER":return host.L("system.controllers");
+        case "PERMISSIONS":return host.L("device.permissions");
+        case "DISPLAY":return host.L("device.display");
+        case "MEDIA SOURCES":return host.L("games.folders");
+        case "GRAPHICS & ENGINE":return host.L("system.graphics");
+        default:return host.systemSection;
+        }
+    }
+
     static void showScaleChoices(ConsoleHost host) {
-        String[] labels={"90%  COMPACT","100%  STANDARD","110%  LARGE"};
-        float[] values={.9f,1f,1.1f};float current=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f);
+        String[] labels={"90%","100%","110%"};
+        float[] values={.9f,1f,1.1f};
+        float current=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getFloat("console_ui_scale",1f);
         int checked=Math.abs(current-.9f)<.01f?0:(Math.abs(current-1.1f)<.01f?2:1);
-        LinearLayout choices=new LinearLayout(host);choices.setOrientation(LinearLayout.VERTICAL);
-        android.app.Dialog dialog=host.panel("Interface scale",choices);
-        for(int i=0;i<labels.length;i++){final int which=i;host.settingRow(choices,labels[i],i==checked?"Selected":"",()->{host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putFloat("console_ui_scale",values[which]).apply();dialog.dismiss();host.systemSection="";host.showTab("SYSTEM");});}dialog.show();
-    
+        host.showSystemChoices(host.L("appearance.scale"),labels,checked,index->{
+            host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit()
+                .putFloat("console_ui_scale",values[index]).apply();
+            host.rebuildSystemWithFocus();
+        });
     }
 
     static void settingRow(ConsoleHost host, LinearLayout parent,String heading,String detail,Runnable action) {
@@ -313,6 +400,7 @@ final class SystemScreen {
         row.setPadding(host.ux(22),host.uy(14),host.ux(20),host.uy(12));
         row.setBackground(host.v3Glass(0x2a7896b7,0x1c13243a,0,13));
         row.setFocusable(true);row.setClickable(true);
+        row.setTag(heading);
         TextView title=host.cinematicText(heading,24,false);
         row.addView(title,new LinearLayout.LayoutParams(-1,host.uy(41)));
         TextView subtitle=host.cinematicText(detail,17,false);
@@ -328,6 +416,29 @@ final class SystemScreen {
     
     }
 
+    private static void confirmRemoveSource(ConsoleHost host,android.net.Uri uri,String name,Runnable onRemove){
+        new android.app.AlertDialog.Builder(host)
+            .setTitle(host.L("system.source.remove"))
+            .setMessage(name+"\n\n"+host.L("system.source.remove_explanation"))
+            .setNegativeButton(host.L("ui.cancel"),null)
+            .setPositiveButton(host.L("system.source.remove"),(dialog,which)->{
+                Set<String> updated=host.getMediaSources();
+                updated.remove(uri.toString());
+                host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit()
+                    .putStringSet("media_tree_uris",updated).apply();
+                for(android.content.UriPermission permission:host.getContentResolver().getPersistedUriPermissions()){
+                    if(uri.equals(permission.getUri())){
+                        int flags=(permission.isReadPermission()?Intent.FLAG_GRANT_READ_URI_PERMISSION:0)
+                            |(permission.isWritePermission()?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);
+                        try{host.getContentResolver().releasePersistableUriPermission(uri,flags);}
+                        catch(SecurityException ignored){}
+                        break;
+                    }
+                }
+                onRemove.run();
+            }).show();
+    }
+
     static void showMediaSources(ConsoleHost host) {
         LinearLayout rows=new LinearLayout(host);rows.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll=new ScrollView(host);scroll.addView(rows);
@@ -335,13 +446,11 @@ final class SystemScreen {
         host.settingRow(rows,"+ Add folder","Choose a local folder",()->{dialog.dismiss();host.openMediaFolderPicker();});
         for(String source:host.getMediaSources()){
             android.net.Uri uri=android.net.Uri.parse(source);
-            host.settingRow(rows,uri.getLastPathSegment()==null?"Media folder":uri.getLastPathSegment(),
-                "Remove this folder from Cinema",()->{
-                    Set<String> updated=host.getMediaSources();updated.remove(source);
-                    host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).edit().putStringSet("media_tree_uris",updated).apply();
-                    try{host.getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
-                    dialog.dismiss();host.showTab("CINEMA");
-                });
+            String name=uri.getLastPathSegment()==null?source:uri.getLastPathSegment();
+            host.settingRow(rows,name,host.L("system.source.remove"),()->confirmRemoveSource(host,uri,name,()->{
+                dialog.dismiss();
+                host.showTab("CINEMA");
+            }));
         }
         dialog.show();
     

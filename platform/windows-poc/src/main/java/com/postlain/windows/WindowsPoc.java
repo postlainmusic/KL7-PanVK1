@@ -18,6 +18,8 @@ import java.awt.Desktop;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -858,21 +860,15 @@ public final class WindowsPoc {
         page.setOpaque(false);
         page.setBorder(BorderFactory.createEmptyBorder(12, 28, 12, 28));
         JLabel title = new JLabel();
-        title.setName("heading:language.title");
+        title.setName("heading:nav.system");
         title.setForeground(color(theme.text));
         title.setFont(title.getFont().deriveFont(Font.BOLD, 25f));
-        JPanel settings = new JPanel(new GridLayout(2, 2, 18, 18));
-        settings.setPreferredSize(new java.awt.Dimension(600, 120));
+        JPanel settings = new JPanel();
+        settings.setLayout(new BoxLayout(settings, BoxLayout.Y_AXIS));
         settings.setOpaque(false);
         JLabel languageLabel = new JLabel();
         languageLabel.setName("label:language.interface");
         languageLabel.setForeground(color(theme.text));
-        JLabel themeLabel = new JLabel();
-        themeLabel.setName("label:system.theme");
-        themeLabel.setForeground(color(theme.text));
-        JLabel themeValue = new JLabel();
-        themeValue.setName("label:theme.default");
-        themeValue.setForeground(color(theme.text));
         java.util.ArrayList<String> choices = new java.util.ArrayList<>();
         choices.add(ExperiencePreferences.SYSTEM);
         choices.addAll(BundledCatalogs.LANGUAGES);
@@ -889,15 +885,22 @@ public final class WindowsPoc {
         String selected = initial.language();
         language.setSelectedItem(ExperiencePreferences.SYSTEM.equals(selected)
                 || BundledCatalogs.LANGUAGES.contains(selected) ? selected : null);
-        settings.add(languageLabel);
-        settings.add(language);
-        settings.add(themeLabel);
-        settings.add(themeValue);
+        JButton fullscreen = new ConsoleButton(theme, false);
+        fullscreen.setName("button:appearance.fullscreen");
+        fullscreen.addActionListener(event -> toggleFullscreen(window));
+        settings.add(systemGroup(theme, "system.group.appearance", fullscreen));
+        JPanel languageRow = new JPanel(new BorderLayout(16, 0));
+        languageRow.setOpaque(false);
+        languageRow.add(languageLabel, BorderLayout.WEST);
+        languageRow.add(language, BorderLayout.EAST);
+        settings.add(systemGroup(theme, "language.title", languageRow));
         page.add(title, BorderLayout.NORTH);
-        JPanel settingsBody = new JPanel(new BorderLayout());
-        settingsBody.setOpaque(false);
-        settingsBody.add(settings, BorderLayout.NORTH);
-        page.add(settingsBody, BorderLayout.CENTER);
+        JScrollPane scroll = new JScrollPane(settings);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(20);
+        page.add(scroll, BorderLayout.CENTER);
         JButton diagnostics = new ConsoleButton(theme, false);
         diagnostics.setName("button:system.diagnostics");
         diagnostics.addActionListener(event -> {
@@ -916,24 +919,34 @@ public final class WindowsPoc {
             if (action == 0) WindowsDiagnostics.send(window, vi);
             if (action == 1) WindowsDiagnostics.disable();
         });
-        JButton fullscreen = new ConsoleButton(theme, false);
-        fullscreen.setName("button:appearance.fullscreen");
-        fullscreen.addActionListener(event -> toggleFullscreen(window));
-        JPanel systemActions = new JPanel(new GridLayout(1, 3, 10, 0));
-        systemActions.setOpaque(false);
-        systemActions.add(fullscreen);
-        systemActions.add(diagnostics);
         JButton updates = new ConsoleButton(theme, false);
-        updates.setText("CONTINUUM");
+        updates.setName("button:updates.check");
+        JLabel build = new JLabel(WindowsBuildInfo.label());
+        build.setForeground(color(theme.text));
+        JLabel updateStatus = new JLabel(WindowsUpdater.status());
+        updateStatus.setForeground(color(theme.text));
         updates.addActionListener(event -> {
-            WindowsUpdater.checkNow();
-            JOptionPane.showMessageDialog(window, WindowsBuildInfo.label() + "\n"
-                    + ("vi".equals(lingua.locale().getLanguage()) ? "Build mới nhất đã xác minh: " : "Latest verified build: ")
-                    + (WindowsUpdater.latestVerified() > 0 ? WindowsUpdater.latestVerified() : "—")
-                    + "\n" + WindowsUpdater.status(), "POSTLAIN CONTINUUM", JOptionPane.INFORMATION_MESSAGE);
+            updates.setEnabled(false);
+            updateStatus.setText(lingua.text("system.update.checking"));
+            WindowsUpdater.checkNow(() -> {
+                String key = switch (WindowsUpdater.notice().phase()) {
+                    case UP_TO_DATE -> "system.update.current";
+                    case READY -> "system.update.available";
+                    case RETRYING, INACTIVE -> "system.update.failed";
+                    default -> null;
+                };
+                String state = key == null ? WindowsUpdater.status() : lingua.text(key);
+                long latest = WindowsUpdater.latestVerified();
+                updateStatus.setText(latest > 0 ? state + " · " + latest : state);
+                updateStatus.setToolTipText(WindowsUpdater.status());
+                updates.setEnabled(true);
+            });
         });
-        systemActions.add(updates);
-        page.add(systemActions, BorderLayout.SOUTH);
+        JPanel updateActions = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+        updateActions.setOpaque(false);
+        updateActions.add(updates);
+        updateActions.add(diagnostics);
+        settings.add(systemGroup(theme, "system.group.support", build, updateStatus, updateActions));
         AtomicReference<ExperiencePreferences> current = new AtomicReference<>(initial);
         language.addActionListener(event -> {
             String choice = (String) language.getSelectedItem();
@@ -959,8 +972,33 @@ public final class WindowsPoc {
         return page;
     }
 
+    private static JPanel systemGroup(PrismTheme theme, String key, JComponent... controls) {
+        JPanel section = new JPanel();
+        section.setLayout(new BoxLayout(section, BoxLayout.Y_AXIS));
+        section.setOpaque(false);
+        section.setBorder(BorderFactory.createEmptyBorder(8, 0, 18, 0));
+        JLabel heading = new JLabel();
+        heading.setName("heading:" + key);
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 18f));
+        heading.setForeground(color(theme.text));
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        section.add(heading);
+        for (JComponent control : controls) {
+            control.setAlignmentX(Component.LEFT_ALIGNMENT);
+            Dimension preferred = control.getPreferredSize();
+            control.setMaximumSize(new Dimension(Integer.MAX_VALUE, Math.max(36, preferred.height)));
+            section.add(Box.createVerticalStrut(8));
+            section.add(control);
+        }
+        section.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return section;
+    }
+
     private static void updatePageLabels(JPanel page, LinguaRuntime lingua) {
         for (Component child : page.getComponents()) {
+            if (child instanceof JScrollPane scroll && scroll.getViewport().getView() instanceof JPanel content) {
+                updatePanelLabels(content, lingua);
+            }
             if (child instanceof JLabel) updateLabel((JLabel) child, lingua);
             if (child instanceof JPanel) updatePanelLabels((JPanel) child, lingua);
             if (child instanceof JButton) {

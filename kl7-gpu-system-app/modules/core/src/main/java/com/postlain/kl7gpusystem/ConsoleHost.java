@@ -61,27 +61,64 @@ public abstract class ConsoleHost extends Activity {
             java.util.Locale candidate=java.util.Locale.forLanguageTag(tag);
             names.add(candidate.getDisplayName(candidate)+" · "+candidate.getDisplayName(ui));
         }
-        new android.app.AlertDialog.Builder(this)
-            .setTitle(L("language.interface"))
-            .setSingleChoiceItems(names.toArray(new String[0]),codes.indexOf(interfaceLanguage()),(dialog,index)->{
-                chooseInterfaceLanguage(codes.get(index));dialog.dismiss();
-            })
-            .setNegativeButton(L("ui.cancel"),(dialog,which)->dialog.dismiss()).show();
+        showSystemChoices(L("language.interface"),names.toArray(new String[0]),
+            codes.indexOf(interfaceLanguage()),index->chooseInterfaceLanguage(codes.get(index)));
     }
     void selectRegion(){
         String[] values={"system","en-US","vi-VN","fr-FR","de-DE","ja-JP","zh-CN","ar-SA","hi-IN"};
         String[] names={L("language.region.system"),"United States","Việt Nam","France","Deutschland","日本","中国","السعودية","भारत"};
-        new android.app.AlertDialog.Builder(this)
-            .setTitle(L("language.region"))
-            .setSingleChoiceItems(names,java.util.Arrays.asList(values).indexOf(linguaRegionPreference()),(dialog,index)->{
-                chooseRegion(values[index]);dialog.dismiss();
-            })
-            .setNegativeButton(L("ui.cancel"),(dialog,which)->dialog.dismiss()).show();
+        showSystemChoices(L("language.region"),names,java.util.Arrays.asList(values).indexOf(linguaRegionPreference()),
+            index->chooseRegion(values[index]));
+    }
+    void showSystemChoices(String heading,String[] labels,int selected,java.util.function.IntConsumer onChoice){
+        View origin=getCurrentFocus();
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout choices=new LinearLayout(this);
+        choices.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(choices);
+        android.app.Dialog dialog=panel(heading,scroll);
+        View initial=null;
+        for(int index=0;index<labels.length;index++){
+            final int choice=index;
+            RadioButton option=new RadioButton(this);
+            option.setText(labels[index]);
+            option.setChecked(index==selected);
+            option.setTextColor(0xffedf5ff);
+            option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xffbedfff));
+            option.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(18,ux(25)));
+            option.setPaddingRelative(ux(12),0,ux(12),0);
+            option.setMinHeight(Math.max(dp(48),uy(65)));
+            choices.addView(option,new LinearLayout.LayoutParams(-1,-2));
+            option.setOnFocusChangeListener((view,focused)->styleSystemRow(view,focused));
+            option.setOnClickListener(view->{dialog.dismiss();onChoice.accept(choice);});
+            if(initial==null||index==selected)initial=option;
+        }
+        dialog.setOnKeyListener((window,key,event)->{
+            if(key==KeyEvent.KEYCODE_BUTTON_B){
+                if(event.getAction()==KeyEvent.ACTION_UP)dialog.dismiss();
+                return true;
+            }
+            if(key==KeyEvent.KEYCODE_BUTTON_A){
+                View current=dialog.getCurrentFocus();
+                if(event.getAction()==KeyEvent.ACTION_UP&&current!=null&&current.isClickable())
+                    current.performClick();
+                return true;
+            }
+            return false;
+        });
+        dialog.setOnDismissListener(window->{
+            if(origin!=null&&origin.isAttachedToWindow()&&!origin.isInTouchMode())origin.requestFocus();
+        });
+        View focused=initial;
+        dialog.show();
+        if(focused!=null)focused.post(()->{
+            if(dialog.isShowing()&&!focused.isInTouchMode())focused.requestFocus();
+        });
     }
     void onLinguaRevision(String localeTag,long revision){
         if(stage==null||isFinishing()||isDestroyed())return;
         // Preserve running media on non-System tabs while refreshing navigation labels.
-        if("SYSTEM".equals(tab))showTab("SYSTEM");
+        if("SYSTEM".equals(tab))rebuildSystemWithFocus();
         else buildNav();
     }
     void chooseInterfaceLanguage(String selection){
@@ -247,7 +284,7 @@ public abstract class ConsoleHost extends Activity {
         TextView title=cinematicText(heading,38,false);
         body.addView(title,new LinearLayout.LayoutParams(-1,uy(86)));
         body.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        TextView close=v3Action("○ Close",false);
+        TextView close=v3Action(L("system.close"),false);
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(ux(210),uy(65));
         cp.gravity=Gravity.RIGHT;cp.topMargin=uy(19);body.addView(close,cp);
         close.setOnClickListener(v->{cue(2);dialog.dismiss();});
@@ -545,61 +582,95 @@ public abstract class ConsoleHost extends Activity {
         });
         return v;
     }
-    void v3Toggle(LinearLayout body,String name,String desc,String key,boolean defaultValue){
-        boolean active=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean(key,defaultValue);
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ux(23),0,ux(25),0);
-        row.setFocusable(true);row.setClickable(true);
-        row.setBackground(v3Glass(0x0c7699bb,0x061b2c43,0,10));
-        TextView label=cinematicText(name,28,false);
-        row.addView(label,new LinearLayout.LayoutParams(0,-1,1f));
-        FrameLayout track=new FrameLayout(this);
-        track.setBackground(shape(active?0xff5b91c0:0xff3b4a61,0,26));
-        row.addView(track,new LinearLayout.LayoutParams(ux(92),uy(47)));
-        View dot=new View(this);dot.setBackground(shape(0xffecf6ff,0,25));
-        FrameLayout.LayoutParams knob=new FrameLayout.LayoutParams(uy(36),uy(36),
-            (active?Gravity.RIGHT:Gravity.LEFT)|Gravity.CENTER_VERTICAL);
-        knob.leftMargin=active?0:uy(6);knob.rightMargin=active?uy(6):0;
-        track.addView(dot,knob);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(95));
-        lp.bottomMargin=uy(6);body.addView(row,lp);
-        row.setOnClickListener(v->{
+    void v3Toggle(LinearLayout body,String name,String key,boolean defaultValue){
+        Switch control=new Switch(this);
+        control.setText(name);
+        control.setTag(name);
+        control.setTextColor(0xffedf5ff);
+        control.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(16,ux(25)));
+        control.setPaddingRelative(ux(17),0,ux(17),0);
+        control.setMinHeight(Math.max(dp(48),uy(72)));
+        control.setChecked(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean(key,defaultValue));
+        control.setOnFocusChangeListener((view,focused)->styleSystemRow(view,focused));
+        styleSystemRow(control,false);
+        body.addView(control,new LinearLayout.LayoutParams(-1,-2));
+        control.setOnCheckedChangeListener((button,enabled)->{
             cue(1);
-            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean(key,!active).apply();
-            if("background_motion".equals(key)||"reduce_motion".equals(key)){
-                showTab("SYSTEM");
-            }else{
-                v3SystemRight(body,v3SystemCategory);
-            }
-        });
-        row.setOnFocusChangeListener((v,focus)->{
-            if(focus)cue(0);
-            row.setBackground(v3Glass(focus?0x4b7799b6:0x0c7699bb,0x061b2c43,
-                focus?0xffbedfff:0,10));
+            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean(key,enabled).apply();
+            if("ui_sound".equals(key)&&homeAudio!=null)homeAudio.setAmbient(enabled);
         });
     }
     void v3Option(LinearLayout body,String title,String value,String description,Runnable action){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setFocusable(true);row.setClickable(true);
-        row.setPadding(ux(23),0,ux(22),0);
-        row.setBackground(v3Glass(0x0c7699bb,0x061b2c43,0,10));
-        TextView name=cinematicText(title,28,false);
-        name.setSingleLine(false);name.setMaxLines(2);
-        row.addView(name,new LinearLayout.LayoutParams(0,-1,1));
-        TextView side=cinematicText(value,23,false);
-        side.setSingleLine(false);side.setMaxLines(2);
-        side.setTextColor(0xffb7d7ee);side.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        row.addView(side,new LinearLayout.LayoutParams(ux(182),-1));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,uy(94));
-        lp.bottomMargin=uy(6);body.addView(row,lp);
-        row.setOnClickListener(v->{cue(1);action.run();});
-        row.setOnFocusChangeListener((v,focused)->{
-            if(focused)cue(0);
-            row.setBackground(v3Glass(focused?0x4b7799b6:0x0c7699bb,0x061b2c43,
-                focused?0xffbedfff:0,10));
+        addSystemOption(body,title,value,description,action);
+    }
+    TextView addSystemOption(LinearLayout body,String title,String value,String description,Runnable action){
+        LinearLayout row=new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPaddingRelative(ux(17),uy(7),ux(17),uy(7));
+        row.setMinimumHeight(Math.max(dp(48),uy(72)));
+        row.setTag(title);
+        row.setFocusable(action!=null);
+        row.setClickable(action!=null);
+        styleSystemRow(row,false);
+        LinearLayout copy=new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        TextView name=cinematicText(title,25,false);
+        name.setMaxLines(2);
+        copy.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        if(!description.isEmpty()){
+            TextView detail=cinematicText(description,17,false);
+            detail.setTextColor(0xffb9c8dc);
+            copy.addView(detail,new LinearLayout.LayoutParams(-1,-2));
+        }
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        TextView side=cinematicText(value,21,false);
+        side.setTextColor(0xffb7d7ee);
+        side.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        side.setMaxWidth(ux(235));
+        side.setPaddingRelative(ux(12),0,0,0);
+        row.addView(side,new LinearLayout.LayoutParams(-2,-2));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);
+        layout.bottomMargin=uy(3);
+        body.addView(row,layout);
+        if(action!=null){
+            row.setOnClickListener(view->{cue(1);action.run();});
+            row.setOnFocusChangeListener((view,focused)->styleSystemRow(view,focused));
+        }
+        return side;
+    }
+    private void styleSystemRow(View row,boolean focused){
+        if(focused)cue(0);
+        row.setBackground(v3Glass(focused?0x3a7799b6:0x0c7699bb,0x061b2c43,
+            focused?0xffbedfff:0,8));
+    }
+    void refreshSystemSetting(LinearLayout body){
+        View focused=body.findFocus();
+        Object tag=focused==null?null:focused.getTag();
+        v3SystemRight(body,v3SystemCategory);
+        restoreSystemFocus(tag);
+    }
+    void rebuildSystemWithFocus(){
+        View focused=getCurrentFocus();
+        Object tag=focused==null?null:focused.getTag();
+        showTab("SYSTEM");
+        restoreSystemFocus(tag);
+    }
+    private void restoreSystemFocus(Object tag){
+        if(tag==null||stage==null)return;
+        View row=stage.findViewWithTag(tag);
+        if(row!=null)row.post(()->{
+            if(row.isAttachedToWindow()&&!row.isInTouchMode())row.requestFocus();
         });
     }
-    String v3SystemCategory="Appearance";
+    void backFromSystemDetail(){
+        String section=systemSection;
+        systemSection=("CORE PRO+".equals(section)||"GRAPHICS & ENGINE".equals(section))
+            ?"ADVANCED DIAGNOSTICS":"";
+        showTab("SYSTEM");
+        restoreSystemFocus(systemDetailFocus.remove(section));
+    }
+    final java.util.Map<String,Object> systemDetailFocus=new java.util.HashMap<>();
+    String v3SystemCategory="APPEARANCE";
     void stopGlassRecursive(View view){
         if(view instanceof GlassMotionView){((GlassMotionView)view).stop();return;}
         if(view instanceof ViewGroup){
@@ -617,7 +688,7 @@ public abstract class ConsoleHost extends Activity {
             nav.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
             overlayHost.removeAllViews();quickReturn=null;
         }
-        if(!"SYSTEM".equals(name))systemSection="";
+        if(!"SYSTEM".equals(name)){systemSection="";systemDetailFocus.clear();}
         tab=name;quickOpen=false;if(corePro!=null)corePro.recordView(name);buildNav();
         if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name));
         PostlainUpdater.activityState(this,false,false);
@@ -846,7 +917,10 @@ public abstract class ConsoleHost extends Activity {
             if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM");
             return;
         }
-        if(PostlainStorage.result(this,requestCode,resultCode,data))return;
+        if(PostlainStorage.result(this,requestCode,resultCode,data)){
+            if(resultCode==RESULT_OK&&"SYSTEM".equals(tab))rebuildSystemWithFocus();
+            return;
+        }
         if(requestCode==REQUEST_HERO_ART&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             android.net.Uri uri=data.getData();
             try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
@@ -860,7 +934,7 @@ public abstract class ConsoleHost extends Activity {
             try{getContentResolver().takePersistableUriPermission(uri,flags);}catch(Exception ignored){}
             Set<String> sources=getMediaSources();sources.add(uri.toString());
             getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet("media_tree_uris",sources).apply();
-            showTab("CINEMA");
+            showTab("SYSTEM".equals(tab)&&"MEDIA SOURCES".equals(systemSection)?"SYSTEM":"CINEMA");
         }
     }
     void phoneMode(boolean phone) {
@@ -1031,7 +1105,7 @@ public abstract class ConsoleHost extends Activity {
             if(!"HOME".equals(tab)){cue(2);showTab("HOME");return true;}
         }
         if(key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK)cue(2);
-        if((key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK) && !quickOpen && "SYSTEM".equals(tab) && !systemSection.isEmpty()){systemSection="";showTab("SYSTEM");return true;}
+        if((key==KeyEvent.KEYCODE_BUTTON_B || key==KeyEvent.KEYCODE_BACK) && !quickOpen && "SYSTEM".equals(tab) && !systemSection.isEmpty()){backFromSystemDetail();return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_B && quickOpen){closeHomeOverlay();return true;}
         if(key==KeyEvent.KEYCODE_BUTTON_START||key==KeyEvent.KEYCODE_MENU||key==KeyEvent.KEYCODE_BUTTON_MODE||key==KeyEvent.KEYCODE_SETTINGS){toggleQuick();return true;}
         if(key==KeyEvent.KEYCODE_BACK){if(quickOpen){closeHomeOverlay();return true;}if(!"HOME".equals(tab)){showTab("HOME");return true;}}
@@ -1112,6 +1186,14 @@ public abstract class ConsoleHost extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         diagnostics.key(event);
         if(WelcomeExperience.handleKey(event))return true;
+        if("SYSTEM".equals(tab)&&!quickOpen&&event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_A
+            &&!getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
+            View current=getCurrentFocus();
+            if(current!=null&&current.isClickable()&&current.isEnabled()){
+                if(event.getAction()==KeyEvent.ACTION_UP)current.performClick();
+                return true;
+            }
+        }
         if(event.getAction()==KeyEvent.ACTION_DOWN&&cinemaPlayerActive()&&cinemaPlayerInput(event.getKeyCode()))return true;
         if(event.getAction()==KeyEvent.ACTION_DOWN&&"CINEMA".equals(tab)&&
             !cinemaPlayerActive()&&cinemaBrowseInput(event.getKeyCode()))return true;

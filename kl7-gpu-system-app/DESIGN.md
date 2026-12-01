@@ -44,19 +44,16 @@ Quick Access is an overlay, never a fifth destination.
 - Empty/loading/error states are designed, not left blank.
 
 ## SYSTEM
-Settings center, not a benchmark dashboard. Organize settings into dedicated sections:
-- Personalization
-- Display
-- Audio
-- Controller
-- Android Games
-- Media / External Sources
-- Game Booster
-- Graphics & Engine
-- Storage
-- About POSTLAIN
+SYSTEM has five Android settings groups in this order:
+- Appearance & Sound — interface scale, motion and launcher audio.
+- Language & Region — interface language, region and media language preferences.
+- Device & Controllers — Android permissions, launcher mode, display and connected controllers.
+- Library & Sources — select Android games and manage authorized media folders. Artwork belongs to the individual game.
+- Updates & Support — build, update controls and diagnostics. GPU reports and benchmarks live under Advanced diagnostics.
 
-Diagnostics belong inside Graphics & Engine and must be opt-in. Do not expose hardware tuning that Android does not permit. Persist every setting that is presented as configurable. Clearly distinguish implemented controls from unavailable/experimental capabilities.
+Keep the group list compact beside the selected group's settings. Distinguish focus from selection. Pickers show the current value and return focus to the invoking row when closed. Keep users in source settings after adding or removing a media folder.
+
+Remote diagnostics require opt-in. Show the result after the report request completes. Persist configurable settings and distinguish experimental capabilities. Windows uses the same group names for the controls it supports.
 
 ## Controller contract
 - D-pad and analog navigation move focus predictably.
