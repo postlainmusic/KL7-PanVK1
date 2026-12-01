@@ -60,6 +60,8 @@ final class WindowsDiagnostics {
     static boolean enabled() { return PREF.getBoolean("enabled", false); }
     static String status() { return status; }
     static void disable() { PREF.putBoolean("enabled", false); status = "Disabled"; }
+    static void sendConsented() { if (installed) { PREF.putBoolean("enabled", true); IO.execute(() -> sync(true)); } }
+    static void rendererEvent(String event) { if (installed && event.matches("[a-z_]{1,60}")) log("aura " + event); }
     static void send(JFrame owner, boolean vi) {
         if (!installed) return;
         if (!enabled()) {

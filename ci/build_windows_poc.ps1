@@ -47,6 +47,14 @@ $cinema = Join-Path (Split-Path $exe) 'app/cinema'
 if ($LASTEXITCODE) { throw 'Cinema player compilation failed' }
 $player = Join-Path $cinema 'PostlainCinema.exe'
 if (!(Test-Path $player) -or !(Test-Path (Join-Path $cinema 'web/player.html'))) { throw 'Cinema player package incomplete' }
+Copy-Item -LiteralPath (Join-Path $repo 'appicon/appicon.png') -Destination (Join-Path $cinema 'postlain-brand.png')
+$auraTest = Start-Process $player -ArgumentList @('--shell-fixture', ('"' + $buildRoot + '"')) -PassThru
+if (!$auraTest.WaitForExit(30000)) { $auraTest.Kill(); throw 'AURA renderer fixture timed out' }
+if ($auraTest.ExitCode -ne 0) { throw 'AURA renderer fixture failed' }
+foreach ($section in @('home','cinema','library','system')) {
+  $file = Join-Path $buildRoot "window-aura-$section.png"
+  if (!(Test-Path $file) -or (Get-Item $file).Length -lt 10000) { throw "Missing AURA screenshot: $section" }
+}
 $playerTest = Start-Process $player -ArgumentList '--self-test' -Wait -PassThru
 if ($playerTest.ExitCode -ne 0) { throw 'Cinema player startup test failed' }
 $continuum = Join-Path (Split-Path $exe) 'app/continuum'

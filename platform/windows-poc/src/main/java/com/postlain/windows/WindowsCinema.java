@@ -35,6 +35,9 @@ final class WindowsCinema {
             else if(n=='n'||n=='t'||n=='r'||n=='b'||n=='f')b.append(' ');else b.append(n);}
         return b.toString();
     }
+    static List<Video> search(String query,String category,String region) throws IOException {
+        return parse(new String(fetch(ENDPOINT+"?region="+URLEncoder.encode(region,StandardCharsets.UTF_8)+"&limit=24&q="+URLEncoder.encode(query,StandardCharsets.UTF_8)+"&category="+URLEncoder.encode(category,StandardCharsets.UTF_8),1024*1024),StandardCharsets.UTF_8));
+    }
     private static byte[] fetch(String url,int max)throws IOException{
         HttpURLConnection conn=(HttpURLConnection)URI.create(url).toURL().openConnection();
         conn.setConnectTimeout(4500);conn.setReadTimeout(6500);conn.setInstanceFollowRedirects(false);

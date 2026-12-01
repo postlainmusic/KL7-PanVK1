@@ -159,6 +159,7 @@ public final class WindowsPoc {
         } catch (IOException unreadable) {
             saved = ExperiencePreferences.load(null, null);
         }
+        if (args.length == 0 && WindowsAuraHost.run(store, saved, lingua)) { runtime.stop(); return; }
         ExperiencePreferences initial = saved;
         SwingUtilities.invokeLater(() -> showWindow(runtime, lingua, store, initial));
     }

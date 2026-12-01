@@ -21,6 +21,8 @@ namespace Postlain.Cinema {
   [DllImport("xinput9_1_0.dll")] static extern uint XInputGetState(uint i,out State state);
   int last;
   [STAThread] static void Main(string[] args) {
+   if(args.Length>0 && args[0]=="--shell"){AuraShell.Run(null);return;}
+   if(args.Length==2 && args[0]=="--shell-fixture"){AuraShell.Run(args[1]);return;}
    if(args.Length==1&&args[0]=="--self-test"){Environment.ExitCode=0;return;}
    if(args.Length==3&&args[0]=="--index"){Environment.ExitCode=MediaIndex.Run(args[1],args[2]);return;}
    if(args.Length<3)return;
@@ -32,7 +34,7 @@ namespace Postlain.Cinema {
    if(args[0]!="youtube"&&args[0]!="local")return;
    Application app=new Application();app.Run(new Player(args[0],entries,i));
   }
-  Player(string m,string[] list,int start){
+  internal Player(string m,string[] list,int start){
    mode=m;items=list;index=start;Title="POSTLAIN Cinema"; WindowStyle=WindowStyle.None;WindowState=WindowState.Maximized;Background=Brushes.Black;
    ResizeMode=ResizeMode.NoResize;Foreground=Brushes.White;FontFamily=new FontFamily("Segoe UI");FontSize=17;
    var root=new Grid();root.RowDefinitions.Add(new RowDefinition());root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});Content=root;
