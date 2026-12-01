@@ -50,8 +50,7 @@ final class RuntimeSettingsStore {
 
     static GtaRuntimeProfile current(Context context,String type,Uri folder) {
         GtaRuntimeProfile.Mode requestedMode=mode(context,type,folder);
-        GtaRuntimeProfile requested=GtaRuntimeProfile.forDevice(
-            Build.MANUFACTURER,Build.MODEL,requestedMode);
+        GtaRuntimeProfile requested=GtaRuntimeProfile.forAndroid(requestedMode);
         if(requestedMode!=GtaRuntimeProfile.Mode.CUSTOM)return requested;
         SharedPreferences p=data(context);
         String root=group(type,folder);

@@ -190,3 +190,8 @@ assert 'ENGINE NOT READY' in hub and 'GameRuntimeBridge.launch' in hub
 assert 'OPEN SYSTEM DIAGNOSTICS' in hub
 assert 'host.v3Action(' in hub
 assert 'RuntimeGameHub.open(' in catalog
+
+# KL7 model aliases must be derived consistently for local settings and catalog.
+assert 'forDeviceIdentifiers(' in profiles.read_text()
+assert 'GtaRuntimeProfile.forAndroid(requestedMode)' in settings
+assert 'GtaRuntimeProfile.forAndroid(GtaRuntimeProfile.Mode.ADAPTIVE)' in cloud

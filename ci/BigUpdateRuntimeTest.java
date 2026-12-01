@@ -11,6 +11,15 @@ public final class BigUpdateRuntimeTest {
         GtaRuntimeProfile custom = GtaRuntimeProfile.customized(
             GtaRuntimeProfile.forDevice("TECNO", "KL7", GtaRuntimeProfile.Mode.CUSTOM), 0, 50, 45);
         check(custom.width == 640 && custom.height == 360 && custom.targetFps == 45, "Custom hints validated");
+        check(GtaRuntimeProfile.forDeviceIdentifiers("TECNO","TECNO KL7","kl7","TECNO-KL7",
+            GtaRuntimeProfile.Mode.ADAPTIVE).deviceKey.equals("TECNO_KL7"),
+            "TECNO KL7 aliases");
+        check(GtaRuntimeProfile.forDeviceIdentifiers("TECNO MOBILE","Spark 30 Pro","KL7","KL7",
+            GtaRuntimeProfile.Mode.ADAPTIVE).deviceKey.equals("TECNO_KL7"),
+            "KL7 board identifier");
+        check(GtaRuntimeProfile.forDeviceIdentifiers("OTHER","KL7","KL7","KL7",
+            GtaRuntimeProfile.Mode.ADAPTIVE).deviceKey.equals("GENERIC_ARM64"),
+            "Avoid matching unrelated device");
         final long now = 1_800_000_000_000L;
         RuntimeDriverQualification.Evidence complete = new RuntimeDriverQualification.Evidence(
             "0x90930010", "GTAV_LEGACY_TEST", "PANVK_TEST", "a".repeat(64),

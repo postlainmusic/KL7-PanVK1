@@ -23,6 +23,25 @@ final class GtaRuntimeProfile {
         this.deviceKey = key;
     }
 
+    static GtaRuntimeProfile forAndroid(Mode requested) {
+        return forDeviceIdentifiers(
+            android.os.Build.MANUFACTURER,android.os.Build.MODEL,
+            android.os.Build.DEVICE,android.os.Build.PRODUCT,requested);
+    }
+
+    static GtaRuntimeProfile forDeviceIdentifiers(String manufacturer,String model,
+                                                  String device,String product,Mode requested) {
+        String maker=manufacturer==null?"":manufacturer.trim().toUpperCase(Locale.ROOT);
+        String m=model==null?"":model.trim().toUpperCase(Locale.ROOT);
+        String d=device==null?"":device.trim().toUpperCase(Locale.ROOT);
+        String p=product==null?"":product.trim().toUpperCase(Locale.ROOT);
+        boolean tecno=maker.contains("TECNO")||m.startsWith("TECNO ")||p.startsWith("TECNO");
+        boolean kl7=m.equals("KL7")||m.equals("TECNO KL7")||m.startsWith("KL7 ")||
+            d.equals("KL7")||p.equals("KL7")||p.startsWith("KL7_");
+        if(tecno&&kl7)return forDevice("TECNO","KL7",requested);
+        return forDevice(manufacturer,model,requested);
+    }
+
     static GtaRuntimeProfile forDevice(String manufacturer, String model, Mode requested) {
         Mode mode = requested == null ? Mode.ADAPTIVE : requested;
         String maker = manufacturer == null ? "" : manufacturer.trim().toUpperCase(Locale.ROOT);

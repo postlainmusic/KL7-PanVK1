@@ -16,8 +16,7 @@ final class RuntimeCloudCatalog {
     private RuntimeCloudCatalog() {}
 
     static void check(ConsoleHost host,Consumer<String> onResult) {
-        boolean kl7=String.valueOf(Build.MANUFACTURER).toUpperCase(Locale.ROOT).contains("TECNO") &&
-            String.valueOf(Build.MODEL).toUpperCase(Locale.ROOT).equals("KL7");
+        boolean kl7="TECNO_KL7".equals(GtaRuntimeProfile.forAndroid(GtaRuntimeProfile.Mode.ADAPTIVE).deviceKey);
         new Thread(()->{
             String status="Cloud catalog: unavailable (offline profile retained)";
             HttpURLConnection connection=null;
