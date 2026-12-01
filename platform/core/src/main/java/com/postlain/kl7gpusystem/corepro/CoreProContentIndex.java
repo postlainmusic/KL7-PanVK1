@@ -6,8 +6,8 @@ public final class CoreProContentIndex {
  public static final class Entry {
   public final String id,title,source;public final Type type;
   public Entry(String id,String title,String source,Type type){
-   if(id==null||!id.matches("[a-zA-Z0-9._:-]{1,128}"))throw new IllegalArgumentException("id");
-   if(title==null||title.length()>256||source==null||source.length()>128||type==null)
+   if(!com.postlain.foundation.PortableDomainValidation.validContentId(id))throw new IllegalArgumentException("id");
+   if(!com.postlain.foundation.PortableDomainValidation.validContentMetadata(title,source,type==null?null:type.name()))
     throw new IllegalArgumentException("metadata");
    this.id=id;this.title=title;this.source=source;this.type=type;
   }

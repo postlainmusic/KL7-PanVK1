@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 public final class CoreProRuntime {
     private final UniversalRuntime lifecycle;
+    private final PlatformHost platformHost;
     private final Supplier<CoreProResourcePolicy.Signals> sampleResources;
     private final Consumer<CoreProSessionState> saveSession;
     private final CoreProResourcePolicy resources = new CoreProResourcePolicy();
@@ -26,7 +27,8 @@ public final class CoreProRuntime {
 
     public CoreProRuntime(PlatformHost host, Supplier<CoreProResourcePolicy.Signals> sampleResources,
                           CoreProSessionState initialSession, Consumer<CoreProSessionState> saveSession) {
-        lifecycle = new UniversalRuntime(host);
+        platformHost = Objects.requireNonNull(host);
+        lifecycle = new UniversalRuntime(platformHost);
         this.sampleResources = Objects.requireNonNull(sampleResources);
         this.saveSession = Objects.requireNonNull(saveSession);
         session = Objects.requireNonNull(initialSession);
@@ -114,22 +116,11 @@ public final class CoreProRuntime {
     public CoreProRealtimeState.State realtimeState() { return realtime.state(); }
     public CoreProMediaSession.Playback playbackState() { return media.playback(); }
 
-    /** Reports each module's specific host operation; unknown evidence stays unknown. */
+    /** Host-provided module observations. No Android operation map in portable core. */
     public Map<String,Capability> moduleCapabilities() {
-        Map<String,Capability> probes=platformCapabilities();
-        Map<String,Capability> modules=new java.util.LinkedHashMap<>();
-        String[][] operations=identity().os()==PlatformIdentity.OS.ANDROID ? new String[][] {
-          {"Library.homeRole","android.home_role"},
-          {"Cinema.chooseFolder","android.document_tree_picker"},
-          {"Gaming.vulkan","android.vulkan_advertised"},
-          {"System.notifications","android.notification_permission"},
-          {"Continuum.install","android.package_install_request"}
-        } : new String[0][0];
-        for (String[] operation : operations) {
-            Capability capability = probes.get(operation[1]);
-            modules.put(operation[0], capability == null ? Capability.unknown(operation[1]) : capability);
-        }
-        return java.util.Collections.unmodifiableMap(modules);
+        Map<String,Capability> projected=platformHost.projectModuleCapabilities(platformCapabilities());
+        return java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(
+                Objects.requireNonNull(projected,"Host module capabilities")));
     }
 
     public synchronized String diagnosticReport() {

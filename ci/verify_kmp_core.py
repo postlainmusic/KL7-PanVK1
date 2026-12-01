@@ -74,4 +74,15 @@ for filename in ("ExperienceFocus.java", "ExperienceLayout.java"):
     assert "PortableExperience." in (experience / filename).read_text(), filename
 assert "implementation(project(\":platform-kmp-core\"))" in (ROOT / "platform/experience/build.gradle.kts").read_text()
 assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableExperienceTest.kt").is_file()
+# Domain state, validation and OS-specific mappings must have explicit owners.
+assert "PortableMigrations" in (ROOT / "platform/core/src/main/java/com/postlain/platform/StateMigrations.java").read_text()
+assert "PortableCatalogStore" in (ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java").read_text()
+assert "PortablePreferenceCodec" in (ROOT / "platform/core/src/main/java/com/postlain/platform/ExperiencePreferences.java").read_text()
+assert "PortableDomainValidation" in (ROOT / "platform/core/src/main/java/com/postlain/platform/FoundationOperations.java").read_text()
+runtime=(ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProRuntime.java").read_text()
+adapter=(ROOT / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java").read_text()
+assert "projectModuleCapabilities" in runtime and "projectModuleCapabilities" in adapter
+assert "android.home_role" not in runtime and "android.home_role" in adapter
+for name in ("PortableMigrationTest.kt", "PortableCatalogStoreTest.kt","PortableDomainValidationTest.kt"):
+    assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation" / name).is_file(), name
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")

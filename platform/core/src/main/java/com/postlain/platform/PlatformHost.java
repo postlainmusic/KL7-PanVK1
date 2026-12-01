@@ -4,4 +4,8 @@ import java.util.Map;
 public interface PlatformHost {
   PlatformIdentity identity();
   Map<String,Capability> inspectCapabilities();
+  /** Host-specific operation names never belong in shared core. */
+  default Map<String,Capability> projectModuleCapabilities(Map<String,Capability> probes) {
+    return java.util.Collections.emptyMap();
+  }
 }

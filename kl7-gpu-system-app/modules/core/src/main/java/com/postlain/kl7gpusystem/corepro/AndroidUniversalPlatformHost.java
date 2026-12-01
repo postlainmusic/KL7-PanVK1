@@ -48,4 +48,22 @@ public final class AndroidUniversalPlatformHost implements PlatformHost {
         }
         return Collections.unmodifiableMap(converted);
     }
+
+    /** Android-only package/permission capability projection. */
+    @Override public Map<String,Capability> projectModuleCapabilities(Map<String,Capability> probes) {
+        Objects.requireNonNull(probes,"probes");
+        String[][] operations={
+            {"Library.homeRole","android.home_role"},
+            {"Cinema.chooseFolder","android.document_tree_picker"},
+            {"Gaming.vulkan","android.vulkan_advertised"},
+            {"System.notifications","android.notification_permission"},
+            {"Continuum.install","android.package_install_request"}
+        };
+        Map<String,Capability> modules=new LinkedHashMap<>();
+        for(String[] operation:operations){
+            Capability current=probes.get(operation[1]);
+            modules.put(operation[0],current==null?Capability.unknown(operation[1]):current);
+        }
+        return Collections.unmodifiableMap(modules);
+    }
 }

@@ -23,7 +23,7 @@ public final class FoundationOperations {
     }
     public static <T> Outcome<T> failure(ErrorCode code, String detail) {
       Objects.requireNonNull(code);
-      if (detail == null || detail.isBlank() || detail.length() > 256)
+      if (!com.postlain.foundation.PortableDomainValidation.validFailureDetail(detail,256))
         throw new IllegalArgumentException("Bounded failure detail required");
       return new Outcome<>(null, code, detail);
     }
@@ -46,7 +46,7 @@ public final class FoundationOperations {
       this.verified = verified;
     }
     private static String identifier(String input) {
-      if (input == null || input.isBlank() || input.length() > 128)
+      if (!com.postlain.foundation.PortableDomainValidation.validGraphicsIdentifier(input))
         throw new IllegalArgumentException("Invalid graphics identity");
       return input;
     }

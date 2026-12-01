@@ -20,25 +20,19 @@ public final class ExperiencePreferences {
     }
 
     public static ExperiencePreferences load(String stored, String legacyLanguage) {
-        if (stored != null && stored.length() <= 200) {
-            String[] fields = stored.split("\n", -1);
-            if (fields.length == 3 && Integer.toString(SCHEMA).equals(fields[0])) {
-                try {
-                    return new ExperiencePreferences(fields[1], fields[2]);
-                } catch (IllegalArgumentException invalid) {
-                    // Recover with the last legacy language or the default.
-                }
-            }
+        kotlin.Pair<String,String> fields =
+                com.postlain.foundation.PortablePreferenceCodec.decode(stored,SCHEMA);
+        if(fields != null) {
+            try { return new ExperiencePreferences(fields.getFirst(),fields.getSecond()); }
+            catch(IllegalArgumentException invalid) { /* Recover using legacy locale. */ }
         }
-        try {
-            return new ExperiencePreferences(legacyLanguage, PrismTheme.DEFAULT_ID);
-        } catch (IllegalArgumentException invalid) {
-            return new ExperiencePreferences(LinguaRuntime.DEFAULT, PrismTheme.DEFAULT_ID);
+        try { return new ExperiencePreferences(legacyLanguage,PrismTheme.DEFAULT_ID); }
+        catch(IllegalArgumentException invalid) {
+            return new ExperiencePreferences(LinguaRuntime.DEFAULT,PrismTheme.DEFAULT_ID);
         }
     }
-
     public String serialize() {
-        return SCHEMA + "\n" + language + "\n" + themeId;
+        return com.postlain.foundation.PortablePreferenceCodec.encode(SCHEMA,language,themeId);
     }
 
     public String language() { return language; }

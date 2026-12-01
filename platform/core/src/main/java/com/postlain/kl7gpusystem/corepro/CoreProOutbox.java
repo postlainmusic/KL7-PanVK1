@@ -6,7 +6,7 @@ public final class CoreProOutbox {
   public final String id;public final Kind kind;public final long createdAt;
   private final com.postlain.foundation.PortableRetryState retry;
   public Event(String id,Kind kind,long createdAt){
-   if(id==null||!id.matches("[A-Za-z0-9._:-]{1,96}")||kind==null||createdAt<0)
+   if(!com.postlain.foundation.PortableDomainValidation.validOutboxEvent(id,kind==null?null:kind.name(),createdAt))
     throw new IllegalArgumentException("Invalid event");
    this.id=id;this.kind=kind;this.createdAt=createdAt;
    this.retry=new com.postlain.foundation.PortableRetryState(createdAt);
