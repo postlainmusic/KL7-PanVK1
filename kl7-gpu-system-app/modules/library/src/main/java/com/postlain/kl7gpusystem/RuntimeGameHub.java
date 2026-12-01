@@ -279,6 +279,11 @@ final class RuntimeGameHub {
                 host.runOnUiThread(()->{if(!closed)host.showInfo("GAME FILES",result.summary);});
             },"Postlain-Manual-Game-Scan").start();
         });
+        TextView personal=action(RuntimePersonalImporter.imported(host)?
+            "REPLACE PERSONAL ENGINE APK":"IMPORT PERSONAL ENGINE APK",()->{
+            close();
+            RuntimePersonalImporter.pick(host);
+        });
         TextView diagnostics=action("OPEN SYSTEM DIAGNOSTICS",()->{
             close();host.showTab("SYSTEM");
         });

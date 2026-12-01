@@ -195,3 +195,14 @@ assert 'RuntimeGameHub.open(' in catalog
 assert 'forDeviceIdentifiers(' in profiles.read_text()
 assert 'GtaRuntimeProfile.forAndroid(requestedMode)' in settings
 assert 'GtaRuntimeProfile.forAndroid(GtaRuntimeProfile.Mode.ADAPTIVE)' in cloud
+
+# Personal APK import is local-only, archive-validated and never downloads/executables.
+importer=(prefix/"RuntimePersonalImporter.java").read_text()
+activity=(base/"app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
+assert "ACTION_OPEN_DOCUMENT" in importer
+assert "ZipFile" in importer and "MAX_APK" in importer and "MAX_ENTRY" in importer
+assert 'new File(host.getNoBackupFilesDir(),"runtime-import")' in importer
+assert '"executableReady",false' in importer
+assert 'System.load(' not in importer and 'DexClassLoader' not in importer
+assert 'RuntimePersonalImporter.onResult(this,requestCode,resultCode,data)' in activity
+assert 'RuntimePersonalImporter.pick(host)' in hub

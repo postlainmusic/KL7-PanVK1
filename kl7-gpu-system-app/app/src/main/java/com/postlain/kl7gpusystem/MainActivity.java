@@ -23,6 +23,7 @@ public final class MainActivity extends ConsoleHost {
     @Override void library() { LibraryScreen.render(this); }
     @Override protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
+        if(RuntimePersonalImporter.onResult(this,requestCode,resultCode,data))return;
         RuntimeGameCatalog.onFolderResult(this,requestCode,resultCode,data);
     }
     @Override void cinema() {
