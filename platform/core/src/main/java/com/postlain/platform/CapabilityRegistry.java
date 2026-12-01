@@ -20,7 +20,8 @@ public final class CapabilityRegistry {
   Map<String,Capability> copy=new LinkedHashMap<>();
   for(Map.Entry<String,Capability> e:values.entrySet()){
    Capability c=Objects.requireNonNull(e.getValue());
-   if(!c.id().equals(e.getKey()))throw new IllegalArgumentException("Mismatched key");
+   if(!com.postlain.foundation.PortableCapabilityPolicy.validBinding(e.getKey(),c.id()))
+    throw new IllegalArgumentException("Mismatched key");
    copy.put(e.getKey(),c);
   }
   state.replace(copy);

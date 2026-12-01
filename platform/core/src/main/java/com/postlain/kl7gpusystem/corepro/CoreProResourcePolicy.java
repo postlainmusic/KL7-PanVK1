@@ -23,16 +23,22 @@ public final class CoreProResourcePolicy {
    autoAssetDownloadAllowed=d;maximumOwnedIoJobs=jobs;
   }
  }
- private Experience experience=Experience.ESSENTIAL;
- private Signals signals=Signals.unknown();
- private Budget budget=evaluate(experience,signals);
+ private final com.postlain.foundation.PortableResourceSession session =
+     new com.postlain.foundation.PortableResourceSession();
  public synchronized void setExperience(Experience next){
-  experience=Objects.requireNonNull(next);budget=evaluate(experience,signals);
+  session.setExperience(Objects.requireNonNull(next).name());
  }
  public synchronized void updateSignals(Signals next){
-  signals=Objects.requireNonNull(next);budget=evaluate(experience,signals);
+  Signals s=Objects.requireNonNull(next);
+  session.updateSignals(s.lowMemory,s.thermalStatus,s.powerSave,s.batteryPercent,
+     s.networkValidated,s.networkMetered);
  }
- public synchronized Budget snapshot(){return budget;}
+ public synchronized Budget snapshot(){
+  com.postlain.foundation.PortableResourceBudget result=session.snapshot();
+  return new Budget(Experience.valueOf(session.experience()),Pressure.valueOf(result.getPressure()),
+      result.getOptionalAnimationAllowed(),result.getBackgroundSyncAllowed(),
+      result.getAutoAssetDownloadAllowed(),result.getMaximumOwnedIoJobs());
+ }
  public static Budget evaluate(Experience x,Signals s){
   Objects.requireNonNull(x);Objects.requireNonNull(s);
   com.postlain.foundation.PortableResourceBudget result =

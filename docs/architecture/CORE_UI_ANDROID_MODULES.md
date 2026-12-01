@@ -58,3 +58,19 @@ listener dispatch and Android lifecycle. These intentionally platform-bound
 adapters are not evidence that all POSTLAIN code is Kotlin or that non-Android
 application renderers are implemented. Test evidence and device acceptance are
 tracked separately.
+
+## Kotlin commonMain ownership inventory (migration work)
+
+KMP `commonMain` owns portable Core lifecycle, contracts, state, resource
+budgets, navigation, Home/Library/System domain policies, Lingua catalogs and
+revision, preferences, theme defaults, payload checks and retry policies.
+
+Java in `platform/core` and `platform/experience` is retained as stable
+ABI, platform I/O, JDK cryptography/BCP47, immutable host values, listener
+dispatch and generated presentation tokens. It is a compatibility/adapter
+layer, not a second running Core engine. The exhaustive inventory in
+`ci/verify_kotlin_core_ownership.py` rejects unclassified Java Core additions.
+
+This is 100% ownership mapping for **portable domain policy**, not a claim
+that all Java/Android code was rewritten into Kotlin. Kotlin/JVM and Linux
+compilation, Android integration and KL7 device behavior require separate tests.

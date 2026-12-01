@@ -28,7 +28,8 @@ public final class BundledCatalogs {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         byte[] chunk=new byte[4096];int count;
         while((count=input.read(chunk))!=-1){
-            if(bytes.size()+count>256*1024)throw new IOException("Catalog too large");
+            if(!com.postlain.foundation.PortablePayloadPolicy.catalogChunkAllowed(bytes.size(),count))
+                throw new IOException("Catalog too large");
             bytes.write(chunk,0,count);
         }
         String json=StandardCharsets.UTF_8.newDecoder()

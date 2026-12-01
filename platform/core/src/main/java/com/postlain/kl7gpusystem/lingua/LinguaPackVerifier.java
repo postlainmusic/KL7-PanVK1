@@ -11,25 +11,21 @@ import java.util.Base64;
 /** Stable cross-platform Ed25519 package protocol. Fail closed on unsupported providers. */
 public final class LinguaPackVerifier {
     public static final int MAX_BYTES=256*1024;
-    private static final String DOMAIN="postlain.lingua.v1\n";
     private LinguaPackVerifier() {}
 
     public static String sha256(byte[] bytes) throws java.security.GeneralSecurityException {
         byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);
-        StringBuilder hex=new StringBuilder(digest.length*2);
-        for(byte value:digest)hex.append(Character.forDigit((value>>>4)&15,16))
-                                   .append(Character.forDigit(value&15,16));
-        return hex.toString();
+        return com.postlain.foundation.PortablePayloadPolicy.lowerHex(digest);
     }
     public static byte[] signingMessage(String locale,int version,String checksum){
-        return (DOMAIN+LinguaRuntime.canonical(locale)+"\n"+version+"\n"+checksum+"\n")
-            .getBytes(StandardCharsets.UTF_8);
+        return com.postlain.foundation.PortablePayloadPolicy.linguaSigningMessage(
+            LinguaRuntime.canonical(locale),version,checksum).getBytes(StandardCharsets.UTF_8);
     }
     public static boolean verify(String tag,int version,byte[] catalog,String checksum,
                                  String signature64,String publicSpki64){
-        if(tag==null || version<1 || catalog==null || catalog.length<2 ||
-           catalog.length>MAX_BYTES || checksum==null || !checksum.matches("[0-9a-f]{64}") ||
-           signature64==null || publicSpki64==null)return false;
+        if(!com.postlain.foundation.PortablePayloadPolicy.validLinguaEnvelope(
+                tag,version,catalog==null?-1:catalog.length,checksum,signature64,publicSpki64))
+            return false;
         try {
             String canonical=LinguaRuntime.canonical(tag);
             if(!canonical.equals(tag))return false;

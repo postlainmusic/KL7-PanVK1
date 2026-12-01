@@ -14,11 +14,13 @@ public final class VerifiedPayload {
     private VerifiedPayload() {}
 
     public static String sha256(File file, long maximumBytes) throws IOException {
-        if (file == null || maximumBytes <= 0) throw new IllegalArgumentException("Invalid bounds");
+        if (file == null || !com.postlain.foundation.PortablePayloadPolicy.maximumValid(maximumBytes))
+            throw new IllegalArgumentException("Invalid bounds");
         if (Files.isSymbolicLink(file.toPath()) || !file.isFile())
             throw new IOException("Missing or linked module file");
         long size = file.length();
-        if (size < 1 || size > maximumBytes) throw new IOException("Module file outside bounds");
+        if (!com.postlain.foundation.PortablePayloadPolicy.withinBounds(size,maximumBytes))
+            throw new IOException("Module file outside bounds");
         final MessageDigest digest;
         try { digest = MessageDigest.getInstance("SHA-256"); }
         catch (NoSuchAlgorithmException e) { throw new IllegalStateException("SHA-256 unavailable", e); }
@@ -28,14 +30,13 @@ public final class VerifiedPayload {
             int count;
             while ((count = input.read(chunk)) != -1) {
                 total += count;
-                if (total > maximumBytes) throw new IOException("Module file grew beyond bound");
+                if (!com.postlain.foundation.PortablePayloadPolicy.withinBounds(total,maximumBytes))
+                    throw new IOException("Module file grew beyond bound");
                 digest.update(chunk, 0, count);
             }
         }
         if (total != size) throw new IOException("Module file changed while hashing");
-        StringBuilder hex = new StringBuilder(64);
-        for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 255));
-        return hex.toString();
+        return com.postlain.foundation.PortablePayloadPolicy.lowerHex(digest.digest());
     }
 
     public static boolean matches(File file, String expected, long maximumBytes) throws IOException {

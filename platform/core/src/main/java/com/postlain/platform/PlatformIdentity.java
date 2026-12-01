@@ -1,5 +1,4 @@
 package com.postlain.platform;
-import java.util.Locale;
 import java.util.Objects;
 /** Host descriptor Java ABI. Portable identifier validation belongs to KMP commonMain. */
 public final class PlatformIdentity {
@@ -9,9 +8,9 @@ public final class PlatformIdentity {
   this.os=Objects.requireNonNull(os,"os");
   if(!com.postlain.foundation.PortableFoundation.validId(deviceClass,1,64))
    throw new IllegalArgumentException("deviceClass");
-  this.deviceClass=deviceClass.toLowerCase(Locale.ROOT);
+  this.deviceClass=com.postlain.foundation.PortableIdentity.normalizeDeviceClass(deviceClass);
  }
  public OS os(){return os;}
  public String deviceClass(){return deviceClass;}
- public String platformKey(){return os.name().toLowerCase(Locale.ROOT);}
+ public String platformKey(){return com.postlain.foundation.PortableIdentity.platformKey(os.name());}
 }

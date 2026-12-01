@@ -18,8 +18,11 @@ public final class PrismTheme {
         this.motion=motion; this.sounds=sounds;
     }
     public static PrismTheme defaults() {
-        return new PrismTheme(DEFAULT_ID,0xff03060c,0xfff2f6fc,0xff97a4b7,0xff7ebeff,
-            "sans-serif","sans-serif-light","sans-serif-medium",true,true);
+        com.postlain.foundation.PortableThemeDefaults.Value base =
+            com.postlain.foundation.PortableThemeDefaults.value();
+        return new PrismTheme(base.getId(),base.getBackground(),base.getText(),
+            base.getMuted(),base.getAccent(),base.getFont(),base.getLightFont(),
+            base.getMediumFont(),base.getMotion(),base.getSounds());
     }
     /** Compatibility adapter for legacy shared semantic colors, not arbitrary artwork colors. */
     public int resolveLegacyColor(int color) {

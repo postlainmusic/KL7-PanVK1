@@ -7,7 +7,9 @@ public final class CoreProInputContract {
  public static final class Command {
   public final Source source;public final Action action;public final boolean pressed;
   public Command(Source source,Action action,boolean pressed){
-   if(source==null||action==null)throw new IllegalArgumentException("input");
+   if(!com.postlain.foundation.PortableInputSemantics.validCommand(
+       source==null?null:source.name(),action==null?null:action.name()))
+    throw new IllegalArgumentException("input");
    this.source=source;this.action=action;this.pressed=pressed;
   }
  }

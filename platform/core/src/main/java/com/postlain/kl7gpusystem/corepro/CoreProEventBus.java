@@ -19,7 +19,8 @@ public final class CoreProEventBus {
  private final com.postlain.foundation.PortableSequence sequence=
      new com.postlain.foundation.PortableSequence();
  private final ArrayList<Listener> listeners=new ArrayList<>();
- private long listenerFailures;
+ private final com.postlain.foundation.PortableFailureCounter listenerFailures=
+     new com.postlain.foundation.PortableFailureCounter();
  public Subscription subscribe(Listener listener){
   Objects.requireNonNull(listener,"listener");
   synchronized(this){listeners.add(listener);}
@@ -35,11 +36,11 @@ public final class CoreProEventBus {
   }
   for(Listener listener:delivery){
    try{listener.onEvent(event);}
-   catch(RuntimeException failed){synchronized(this){listenerFailures++;}}
+   catch(RuntimeException failed){synchronized(this){listenerFailures.record();}}
   }
  }
  public synchronized List<Event> recentEvents(){
   return Collections.unmodifiableList(new ArrayList<>(history.snapshot()));
  }
- public synchronized long listenerFailureCount(){return listenerFailures;}
+ public synchronized long listenerFailureCount(){return listenerFailures.value();}
 }

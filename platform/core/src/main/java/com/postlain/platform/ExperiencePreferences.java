@@ -22,14 +22,14 @@ public final class ExperiencePreferences {
     public static ExperiencePreferences load(String stored, String legacyLanguage) {
         kotlin.Pair<String,String> fields =
                 com.postlain.foundation.PortablePreferenceCodec.decode(stored,SCHEMA);
-        if(fields != null) {
-            try { return new ExperiencePreferences(fields.getFirst(),fields.getSecond()); }
-            catch(IllegalArgumentException invalid) { /* Recover using legacy locale. */ }
+        for(kotlin.Pair<String,String> candidate:
+                com.postlain.foundation.PortablePreferenceRecovery.candidates(
+                    fields==null?null:fields.getFirst(),fields==null?null:fields.getSecond(),
+                    legacyLanguage,PrismTheme.DEFAULT_ID,LinguaRuntime.DEFAULT)) {
+            try { return new ExperiencePreferences(candidate.getFirst(),candidate.getSecond()); }
+            catch(IllegalArgumentException invalid) { /* Fall through to safer candidate. */ }
         }
-        try { return new ExperiencePreferences(legacyLanguage,PrismTheme.DEFAULT_ID); }
-        catch(IllegalArgumentException invalid) {
-            return new ExperiencePreferences(LinguaRuntime.DEFAULT,PrismTheme.DEFAULT_ID);
-        }
+        throw new IllegalStateException("No usable default preferences");
     }
     public String serialize() {
         return com.postlain.foundation.PortablePreferenceCodec.encode(SCHEMA,language,themeId);
