@@ -25,6 +25,19 @@ class ExperienceContractTest(unittest.TestCase):
             data=copy.deepcopy(read_file())
             data[key]=value
             with self.assertRaises(ValueError):validate(data)
+    def test_screen_sections_are_independent_and_bounded(self):
+        expected={"navigation","home","library","system","cinema"}
+        self.assertEqual(set(read_file())-{"schema","id","minEngineApi"},expected)
+        for section in expected:
+            candidate=copy.deepcopy(read_file())
+            key=next(iter(candidate[section]))
+            candidate[section][key]=None
+            with self.assertRaises(ValueError):validate(candidate)
+        for section in expected:
+            candidate=copy.deepcopy(read_file())
+            candidate[section]["unauthorizedNativeAction"]="execute"
+            with self.assertRaises(ValueError):validate(candidate)
+
     def test_deterministic_data_only_package(self):
         with tempfile.TemporaryDirectory() as folder:
             result,meta=package("experience-postlain","1.0.1","data",
