@@ -106,3 +106,6 @@ The existing single-module app is being migrated incrementally. Explicit Android
 
 ## Current integration baseline
 The PS5-inspired console experience branch has been integrated into `kl7-panvk-cloud-build-20261128`. The next APK validation must use this branch head and pass Android compilation before being installed on TECNO KL7. Visual acceptance remains separate from build success.
+
+## Windows Experience renderer
+Windows consumes the original POSTLAIN master mark, Experience layout geometry, Android navigation cue assets and Lingua catalogs. The desktop shell uses 4 centered destinations, visible build/update state, and keyboard/controller hints. Artwork-first rounded tiles retain genuine selected artwork; absent artwork uses clearly identifiable fallback tiles, never fabricated covers. Empty collections have a single primary action and filtered empty results explicitly indicate no matches. Cinema offers a compact source rail for YouTube and Local; browser handoff is explicitly labeled until a native desktop player is available. Settings use a left category rail and a dark, consistently styled control palette. Native file dialogs and local launch actions remain platform-specific. Startup centers the original P and welcome lockup; no Sony assets are used.

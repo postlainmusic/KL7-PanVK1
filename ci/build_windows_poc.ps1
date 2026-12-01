@@ -25,6 +25,8 @@ $sequence = if ($env:GITHUB_RUN_NUMBER) { $env:GITHUB_RUN_NUMBER } else { '0' }
 $commit = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { 'development' }
 Set-Content -LiteralPath (Join-Path $classes 'postlain-build.txt') -Value $commit -Encoding utf8
 Copy-Item -LiteralPath (Join-Path $repo 'appicon/appicon.png') -Destination (Join-Path $classes 'postlain-brand.png')
+New-Item -ItemType Directory -Force -Path (Join-Path $classes "postlain-audio") | Out-Null
+Copy-Item (Join-Path $repo "kl7-gpu-system-app/app/src/main/res/raw/*.wav") (Join-Path $classes "postlain-audio")
 & jar --create --file $jar -C $classes . -C $catalogs lingua
 if ($LASTEXITCODE -ne 0) { throw 'POC JAR packaging failed.' }
 $jpackageArgs = @('--type', 'app-image', '--dest', $dist, '--name', 'POSTLAIN-Platform-POC',

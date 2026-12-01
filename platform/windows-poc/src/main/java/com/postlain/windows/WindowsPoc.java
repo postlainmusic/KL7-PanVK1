@@ -63,6 +63,7 @@ public final class WindowsPoc {
 
     public static void main(String[] args) throws Exception {
         if (args.length == 0) { WindowsDiagnostics.install(); WindowsUpdater.start(); }
+        WindowsExperience.installLook();
         long started = System.nanoTime();
         CoreProRuntime runtime = new CoreProRuntime(new WindowsPlatformHost(),
                 CoreProResourcePolicy.Signals::unknown, new CoreProSessionState(), session -> {});
@@ -253,7 +254,7 @@ public final class WindowsPoc {
         initial.applyLanguage(lingua, Locale.getDefault().toLanguageTag());
         PrismTheme theme = initial.theme();
         WindowsDesktopCatalog desktopCatalog = new WindowsDesktopCatalog();
-        JFrame window = new JFrame("POSTLAIN Platform");
+        JFrame window = new JFrame("POSTLAIN LAUNCHER");
         java.net.URL windowIcon = WindowsPoc.class.getResource("/postlain-brand.png");
         if (windowIcon != null) window.setIconImage(new javax.swing.ImageIcon(windowIcon).getImage());
         window.getRootPane().putClientProperty("postlain-runtime", runtime);
@@ -264,7 +265,7 @@ public final class WindowsPoc {
         window.getRootPane().putClientProperty("postlain-atmosphere", shell);
         shell.setLayout(new BorderLayout(0, 22));
         shell.setBackground(color(theme.background));
-        shell.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+        shell.setBorder(BorderFactory.createEmptyBorder(22, 42, 18, 42));
 
         JPanel top = new JPanel();
         top.setOpaque(false);
@@ -278,7 +279,7 @@ public final class WindowsPoc {
             brand.setIcon(new javax.swing.ImageIcon(icon.getImage().getScaledInstance(38, 38, java.awt.Image.SCALE_SMOOTH)));
         }
         brand.setForeground(color(theme.text));
-        brand.setFont(brand.getFont().deriveFont(Font.BOLD, 17f));
+        brand.setFont(brand.getFont().deriveFont(Font.BOLD, 19f));
         JLabel platform = new JLabel(WindowsBuildInfo.label());
         platform.setToolTipText("POSTLAIN Windows · F11");
         platform.getAccessibleContext().setAccessibleName(WindowsBuildInfo.label());
@@ -334,9 +335,9 @@ public final class WindowsPoc {
 
         JLabel footer = new JLabel("POSTLAIN · Ctrl+Tab / Ctrl+Shift+Tab · Esc → " + lingua.text("nav.home"));
         footer.setForeground(color(theme.muted));
-        footer.setFont(footer.getFont().deriveFont(Font.PLAIN, 11f));
+        footer.setFont(footer.getFont().deriveFont(Font.PLAIN, 14f));
         window.getRootPane().putClientProperty("postlain-version", platform);
-        noticeTimer.addActionListener(event -> footer.setText(updateNotice.footerText()));
+        noticeTimer.addActionListener(event -> footer.setText("A / Enter    Select     B / Esc    Back     LB / RB    Tabs     ·     " + updateNotice.footerText()));
         shell.add(footer, BorderLayout.SOUTH);
         shell.add(top, BorderLayout.NORTH);
         shell.add(body, BorderLayout.CENTER);
@@ -364,6 +365,7 @@ public final class WindowsPoc {
                 }
             });
             button.setText(lingua.text(navKey(view)));
+            button.setFont(button.getFont().deriveFont(Font.PLAIN, 21f));
             navButtons.put(view, button);
             nav.add(button);
         }
@@ -434,6 +436,7 @@ public final class WindowsPoc {
         showSection(runtime, active, pages, navButtons, theme, CoreProSessionState.View.HOME);
         if (!Boolean.getBoolean("postlain.window.fixture")) {
             WindowsScene.boot(window, lingua, () -> navButtons.get(CoreProSessionState.View.HOME).requestFocusInWindow());
+            WindowsExperience.attachAudio(window);
             javax.swing.Timer ambient = new javax.swing.Timer(70, e -> { if (window.isShowing() && !window.getGlassPane().isVisible()) shell.repaint(); });
             ambient.start();
             window.addWindowListener(new WindowAdapter(){ @Override public void windowClosed(WindowEvent e){ if(!window.isDisplayable()) ambient.stop(); } });
@@ -458,28 +461,29 @@ public final class WindowsPoc {
         JLabel heading = new JLabel();
         heading.setName("heading:home.collection");
         heading.setForeground(color(theme.text));
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, (float) com.postlain.experience.ExperienceScene.HERO_TITLE_SIZE));
-        hero.addComponentListener(new ComponentAdapter(){ @Override public void componentResized(ComponentEvent event){ heading.setFont(heading.getFont().deriveFont(Font.BOLD,Math.max(30f,Math.min(76f,hero.getWidth()/25f)))); } });
+        heading.setFont(heading.getFont().deriveFont(Font.PLAIN, (float) com.postlain.experience.ExperienceScene.HERO_TITLE_SIZE));
+        hero.addComponentListener(new ComponentAdapter(){ @Override public void componentResized(ComponentEvent event){ heading.setFont(heading.getFont().deriveFont(Font.PLAIN,Math.max(30f,Math.min(76f,hero.getWidth()/23f)))); } });
         JLabel detail = new JLabel();
         detail.setName("copy:home.empty");
         detail.setForeground(color(theme.muted));
         detail.setFont(detail.getFont().deriveFont(16f));
-        JButton library = actionButton(theme, lingua, "home.add");
+        JButton library = actionButton(theme, lingua, "home.add"); library.putClientProperty("postlain-primary",true);
         library.addActionListener(event -> openLibrary.get().run());
-        JButton launch = actionButton(theme, lingua, "home.play");
+        JButton launch = actionButton(theme, lingua, "home.play"); launch.putClientProperty("postlain-primary",true);
         launch.setEnabled(false);
         JList<WindowsDesktopCatalog.Entry> rail = new JList<>(collection);
         styleGrid(rail, theme, saved, artwork);
         rail.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         rail.setLayoutOrientation(JList.HORIZONTAL_WRAP);
         rail.setVisibleRowCount(1);
-        rail.setFixedCellWidth(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_SLOT_WIDTH, .72));
-        rail.setFixedCellHeight(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_CARD_HEIGHT, .8));
+        rail.setFixedCellWidth(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_SLOT_WIDTH, .65));
+        rail.setFixedCellHeight(190);
         Runnable sync = () -> {
             WindowsDesktopCatalog.Entry selected = rail.getSelectedValue();
-            heading.setName(selected == null ? "heading:nav.library" : null);
+            heading.setName(selected == null ? "heading:home.collection" : null);
             detail.setName(selected == null ? "copy:home.empty" : null);
-            heading.setText(selected == null ? lingua.text("nav.library") : selected.name());
+            heading.setText(selected == null ? lingua.text("home.collection") : selected.name());
+            eyebrow.setText(selected == null ? "POSTLAIN" : lingua.text("home.selected"));
             Atmosphere scene = (Atmosphere) window.getRootPane().getClientProperty("postlain-atmosphere");
             scene.setArtwork(saved.artwork(selected), artwork);
             detail.setText(selected == null ? lingua.text("home.empty") : selected.source().name().replace('_', ' '));
@@ -511,7 +515,10 @@ public final class WindowsPoc {
         page.add(hero, BorderLayout.CENTER);
         JScrollPane railScroll = new JScrollPane(rail);
         styleScroll(railScroll, theme);
-        railScroll.setPreferredSize(new java.awt.Dimension(100, 208));
+        railScroll.setPreferredSize(new java.awt.Dimension(100, 235));
+        JPanel collectionRail = new JPanel(new BorderLayout(0, 12)); collectionRail.setOpaque(false);
+        JLabel collectionTitle = new JLabel(); collectionTitle.setName("heading:library.all"); collectionTitle.setForeground(color(theme.text)); collectionTitle.setFont(collectionTitle.getFont().deriveFont(19f));
+        collectionRail.add(collectionTitle, BorderLayout.NORTH); collectionRail.add(railScroll, BorderLayout.CENTER);
         railScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
         railScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         rail.putClientProperty("postlain-rail", Boolean.TRUE);
@@ -528,7 +535,9 @@ public final class WindowsPoc {
         rail.getActionMap().put("launch-selected", new AbstractAction() {
             @Override public void actionPerformed(java.awt.event.ActionEvent event) { launch.doClick(); }
         });
-        page.add(railScroll, BorderLayout.SOUTH);
+        page.add(collectionRail, BorderLayout.SOUTH);
+        Runnable railVisibility = () -> collectionRail.setVisible(!collection.isEmpty());
+        collection.addListDataListener(new javax.swing.event.ListDataListener(){public void intervalAdded(javax.swing.event.ListDataEvent e){railVisibility.run();}public void intervalRemoved(javax.swing.event.ListDataEvent e){railVisibility.run();}public void contentsChanged(javax.swing.event.ListDataEvent e){railVisibility.run();}}); railVisibility.run();
         if (!collection.isEmpty()) rail.setSelectedIndex(0);
         sync.run();
         window.getRootPane().putClientProperty("postlain-home-refresh", sync);
@@ -544,7 +553,7 @@ public final class WindowsPoc {
         JLabel title = new JLabel();
         title.setName("heading:system.games");
         title.setForeground(color(theme.text));
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 25f));
+        title.setFont(title.getFont().deriveFont(Font.PLAIN, 34f));
         page.add(title, BorderLayout.NORTH);
 
         DefaultListModel<WindowsDesktopCatalog.Entry> filtered = new DefaultListModel<>();
@@ -595,7 +604,7 @@ public final class WindowsPoc {
         styleScroll(scroll, theme);
         JPanel gallery=new JPanel(new java.awt.CardLayout());gallery.setOpaque(false);gallery.add(scroll,"content");
         JPanel empty=emptyGallery(theme,lingua,"library.empty","library.add",()->{});gallery.add(empty,"empty");page.add(gallery,BorderLayout.CENTER);
-        Runnable showGallery=()->((java.awt.CardLayout)gallery.getLayout()).show(gallery,filtered.isEmpty()?"empty":"content");
+        Runnable showGallery=()->{ ((java.awt.CardLayout)gallery.getLayout()).show(gallery,filtered.isEmpty()?"empty":"content"); JLabel message=(JLabel)empty.getClientProperty("message"); message.setName("message:"+(model.isEmpty()?"library.empty":"library.no_results")); updateLabel(message,lingua); ((JButton)empty.getClientProperty("action")).setVisible(model.isEmpty()); };
         filtered.addListDataListener(new javax.swing.event.ListDataListener(){public void intervalAdded(javax.swing.event.ListDataEvent e){showGallery.run();}public void intervalRemoved(javax.swing.event.ListDataEvent e){showGallery.run();}public void contentsChanged(javax.swing.event.ListDataEvent e){showGallery.run();}});showGallery.run();
 
         JLabel status = new JLabel();
@@ -723,7 +732,7 @@ public final class WindowsPoc {
         JLabel title = new JLabel();
         title.setName("heading:cinema.space");
         title.setForeground(color(theme.text));
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 25f));
+        title.setFont(title.getFont().deriveFont(Font.PLAIN, 34f));
         page.add(title, BorderLayout.NORTH);
 
         DefaultListModel<Path> model = new DefaultListModel<>();
@@ -795,16 +804,34 @@ public final class WindowsPoc {
         footer.add(status, BorderLayout.NORTH);
         footer.add(actions, BorderLayout.SOUTH);
         page.add(footer, BorderLayout.SOUTH);
-        return page;
+        JPanel sourceShell = new JPanel(new BorderLayout(32,0)); sourceShell.setBorder(BorderFactory.createEmptyBorder(12,28,12,28)); sourceShell.setOpaque(false);
+        JPanel sourceRail = new JPanel(); sourceRail.setOpaque(false); sourceRail.setLayout(new BoxLayout(sourceRail,BoxLayout.Y_AXIS)); sourceRail.setPreferredSize(new Dimension(205,100));
+        JButton youtube = new ConsoleButton(theme,false); youtube.setText("YouTube"); youtube.setAlignmentX(Component.LEFT_ALIGNMENT); youtube.setMaximumSize(new Dimension(205,60));
+        JButton local = actionButton(theme,lingua,"cinema.section.local"); local.setAlignmentX(Component.LEFT_ALIGNMENT); local.setMaximumSize(new Dimension(205,60));
+        sourceRail.add(youtube); sourceRail.add(Box.createVerticalStrut(12)); sourceRail.add(local);
+        JPanel sources = new JPanel(new java.awt.CardLayout()); sources.setOpaque(false);
+        JPanel youtubePage = new JPanel(new java.awt.GridBagLayout()); youtubePage.setOpaque(false);
+        JPanel youtubeCopy = new JPanel(); youtubeCopy.setOpaque(false); youtubeCopy.setLayout(new BoxLayout(youtubeCopy,BoxLayout.Y_AXIS));
+        JLabel youtubeTitle = new JLabel("YouTube"); youtubeTitle.setFont(youtubeTitle.getFont().deriveFont(Font.PLAIN,54f)); youtubeTitle.setForeground(color(theme.text)); youtubeTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel youtubeDetail = new JLabel(); youtubeDetail.setName("copy:windows.youtube_external"); youtubeDetail.setForeground(color(theme.muted)); youtubeDetail.setFont(youtubeDetail.getFont().deriveFont(18f)); youtubeDetail.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton open = actionButton(theme,lingua,"status.open"); open.putClientProperty("postlain-primary",true); open.setAlignmentX(Component.CENTER_ALIGNMENT);
+        open.addActionListener(event -> { try { Desktop.getDesktop().browse(java.net.URI.create("https://www.youtube.com/")); } catch(Exception failure){showLaunchError(window,lingua);} });
+        youtubeCopy.add(youtubeTitle); youtubeCopy.add(Box.createVerticalStrut(20)); youtubeCopy.add(youtubeDetail); youtubeCopy.add(Box.createVerticalStrut(28)); youtubeCopy.add(open); youtubePage.add(youtubeCopy);
+        sources.add(youtubePage,"youtube"); sources.add(page,"local");
+        Runnable selectYoutube = () -> { ((java.awt.CardLayout)sources.getLayout()).show(sources,"youtube"); youtube.putClientProperty("postlain-active",true); local.putClientProperty("postlain-active",false); youtube.repaint(); local.repaint(); };
+        youtube.addActionListener(event -> selectYoutube.run());
+        local.addActionListener(event -> { ((java.awt.CardLayout)sources.getLayout()).show(sources,"local"); youtube.putClientProperty("postlain-active",false); local.putClientProperty("postlain-active",true); youtube.repaint(); local.repaint(); });
+        sourceShell.add(sourceRail,BorderLayout.WEST); sourceShell.add(sources,BorderLayout.CENTER); selectYoutube.run();
+        return sourceShell;
     }
 
     private static JPanel emptyGallery(PrismTheme theme,LinguaRuntime lingua,String key,String action,Runnable run) {
         JPanel page=new JPanel(new java.awt.GridBagLayout());page.setOpaque(false);
         JPanel content=new JPanel();content.setOpaque(false);content.setLayout(new BoxLayout(content,BoxLayout.Y_AXIS));
-        JLabel mark=new JLabel("＋");mark.setFont(mark.getFont().deriveFont(Font.PLAIN,60f));mark.setForeground(color(theme.accent));mark.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel mark=new JLabel(key.startsWith("cinema")?"▣":"▦");mark.setFont(mark.getFont().deriveFont(Font.PLAIN,60f));mark.setForeground(color(theme.accent));mark.setAlignmentX(Component.CENTER_ALIGNMENT);
         JLabel title=new JLabel();title.setName("message:"+key);title.setFont(title.getFont().deriveFont(Font.PLAIN,19f));title.setForeground(color(theme.text));title.setAlignmentX(Component.CENTER_ALIGNMENT);updateLabel(title,lingua);
-        JButton button=actionButton(theme,lingua,action);button.setAlignmentX(Component.CENTER_ALIGNMENT);button.addActionListener(e->run.run());
-        content.add(mark);content.add(Box.createVerticalStrut(12));content.add(title);content.add(Box.createVerticalStrut(24));content.add(button);page.add(content);page.putClientProperty("action",button);return page;
+        JButton button=actionButton(theme,lingua,action);button.putClientProperty("postlain-primary",true);button.setAlignmentX(Component.CENTER_ALIGNMENT);button.addActionListener(e->run.run());
+        content.add(mark);content.add(Box.createVerticalStrut(12));content.add(title);content.add(Box.createVerticalStrut(24));content.add(button);page.add(content);page.putClientProperty("action",button);page.putClientProperty("message",title);return page;
     }
 
     private static JButton actionButton(PrismTheme theme, LinguaRuntime lingua, String key) {
@@ -817,7 +844,7 @@ public final class WindowsPoc {
         button.setFocusPainted(true);
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(0x55718da8, true), 1),
-                BorderFactory.createEmptyBorder(9, 12, 9, 12)));
+                BorderFactory.createEmptyBorder(14, 26, 14, 26)));
         button.getAccessibleContext().setAccessibleName(lingua.text(key));
         return button;
     }
@@ -892,7 +919,7 @@ public final class WindowsPoc {
         JLabel title = new JLabel();
         title.setName("heading:nav.system");
         title.setForeground(color(theme.text));
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 25f));
+        title.setFont(title.getFont().deriveFont(Font.PLAIN, 34f));
         JPanel settings = new JPanel();
         settings.setLayout(new BoxLayout(settings, BoxLayout.Y_AXIS));
         settings.setOpaque(false);
@@ -980,13 +1007,13 @@ public final class WindowsPoc {
         updateActions.add(diagnostics);
         settings.add(systemGroup(theme, "system.group.support", build, updateStatus, updateActions));
         JPanel groupRail=new JPanel();groupRail.setOpaque(false);groupRail.setLayout(new BoxLayout(groupRail,BoxLayout.Y_AXIS));
-        groupRail.setPreferredSize(new Dimension(285,100));
+        groupRail.setPreferredSize(new Dimension(320,100));
         JPanel groupCards=new JPanel(new java.awt.CardLayout());groupCards.setOpaque(false);
         String[] groupKeys={"system.group.appearance","language.title","system.group.support"};
         Component[] sections=settings.getComponents(); settings.removeAll();
         for(int i=0;i<sections.length;i++){ final String id=groupKeys[i]; JPanel section=(JPanel)sections[i];
             JPanel surface=new JPanel(new BorderLayout());surface.setOpaque(false);surface.setBorder(BorderFactory.createEmptyBorder(24,32,24,32));surface.add(section,BorderLayout.NORTH); groupCards.add(surface,id);
-            JButton choice=actionButton(theme,lingua,id);choice.setHorizontalAlignment(SwingConstants.LEADING);choice.setMaximumSize(new Dimension(Integer.MAX_VALUE,60));choice.setPreferredSize(new Dimension(285,60));
+            JButton choice=actionButton(theme,lingua,id);choice.setHorizontalAlignment(SwingConstants.LEADING);choice.setMaximumSize(new Dimension(Integer.MAX_VALUE,60));choice.setPreferredSize(new Dimension(320,60));
             choice.addActionListener(e->{((java.awt.CardLayout)groupCards.getLayout()).show(groupCards,id);for(Component c:groupRail.getComponents())if(c instanceof JButton b){b.putClientProperty("postlain-active",b==choice);b.repaint();}});
             groupRail.add(choice);groupRail.add(Box.createVerticalStrut(8));if(i==0)choice.putClientProperty("postlain-active",true);
         }
@@ -1023,7 +1050,7 @@ public final class WindowsPoc {
         section.setBorder(BorderFactory.createEmptyBorder(8, 0, 18, 0));
         JLabel heading = new JLabel();
         heading.setName("heading:" + key);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 18f));
+        heading.setFont(heading.getFont().deriveFont(Font.PLAIN, 27f));
         heading.setForeground(color(theme.text));
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
         section.add(heading);
@@ -1061,6 +1088,7 @@ public final class WindowsPoc {
         for (Component child : panel.getComponents()) {
             if (child instanceof JLabel) updateLabel((JLabel) child, lingua);
             if (child instanceof JPanel) updatePanelLabels((JPanel) child, lingua);
+            if (child instanceof JScrollPane sc && sc.getViewport().getView() instanceof JPanel contents) updatePanelLabels(contents, lingua);
             if (child instanceof JButton) {
                 JButton button = (JButton) child;
                 if (button.getName() != null && button.getName().startsWith("button:")) {
@@ -1274,13 +1302,13 @@ public final class WindowsPoc {
             this.theme = theme;
             this.navigation = navigation;
             setForeground(color(theme.text));
-            setFont(getFont().deriveFont(Font.BOLD, navigation ? (float) com.postlain.experience.ExperienceLayout.navTextSize(.65) : 14f));
+            setFont(getFont().deriveFont(Font.BOLD, navigation ? (float) com.postlain.experience.ExperienceLayout.navTextSize(.85) : 18f));
             setRolloverEnabled(true);
             setOpaque(false);
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(false);
-            setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+            setBorder(BorderFactory.createEmptyBorder(14, 24, 14, 24));
             addFocusListener(new java.awt.event.FocusAdapter() {
                 public void focusGained(java.awt.event.FocusEvent e) { repaint(); }
                 public void focusLost(java.awt.event.FocusEvent e) { repaint(); }
@@ -1293,9 +1321,12 @@ public final class WindowsPoc {
                 int w = getWidth(), h = getHeight();
                 boolean active = Boolean.TRUE.equals(getClientProperty("postlain-active"));
                 boolean focused = isFocusOwner();
-                g.setColor(getModel().isPressed() ? new Color(0x55718da8, true)
+                boolean primary = Boolean.TRUE.equals(getClientProperty("postlain-primary")) && isEnabled();
+                Color foreground = primary ? new Color(0x111c2b) : color(theme.text);
+                if (!foreground.equals(getForeground())) setForeground(foreground);
+                g.setColor(primary ? (getModel().isPressed() ? new Color(0xb6d8fb) : new Color(0xe4edf9)) : getModel().isPressed() ? new Color(0x55718da8, true)
                         : focused || getModel().isRollover() ? new Color(0x34718da8, true)
-                        : navigation ? new Color(0, true) : new Color(0x264d6482, true));
+                        : primary ? new Color(0xe4edf9) : navigation ? new Color(0, true) : new Color(0x465c7896, true));
                 g.fillRoundRect(2, 2, w - 4, h - 4, 16, 16);
                 if (focused) {
                     g.setColor(color(theme.accent));
@@ -1325,7 +1356,7 @@ public final class WindowsPoc {
                 int width = scroll.getViewport().getExtentSize().width;
                 if (width <= 0) return;
                 com.postlain.experience.ExperienceLayout.Gallery geometry =
-                        com.postlain.experience.ExperienceLayout.gallery(width, .55);
+                        com.postlain.experience.ExperienceLayout.gallery(width, Math.max(.65, Math.min(1.0, width/1600.0)));
                 list.setFixedCellWidth(geometry.cellWidth + geometry.gap);
                 list.setFixedCellHeight(geometry.artworkHeight + geometry.gap + 30);
             }
@@ -1348,29 +1379,31 @@ public final class WindowsPoc {
             JPanel tile = new JPanel(new BorderLayout(0, 8)) {
                 @Override protected void paintComponent(java.awt.Graphics graphics) {
                     super.paintComponent(graphics);
-                    if (image == null) return;
                     java.awt.Graphics2D g = (java.awt.Graphics2D)graphics.create();
                     try {
-                        WindowsArtwork.cover(g,image,5,5,getWidth()-10,getHeight()-10);
+                        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                        g.clip(new java.awt.geom.RoundRectangle2D.Double(5,5,getWidth()-10,getHeight()-10,22,22));
+                        g.setPaint(new java.awt.GradientPaint(0,0,new Color(0x385775),getWidth(),getHeight(),new Color(0x142131)));
+                        g.fillRect(5,5,getWidth()-10,getHeight()-10);
+                        if(image != null) WindowsArtwork.cover(g,image,5,5,getWidth()-10,getHeight()-10);
                         g.setPaint(new java.awt.GradientPaint(0,0,new Color(0x40000000,true),0,getHeight(),new Color(0xe0000000,true)));
                         g.fillRect(5,5,getWidth()-10,getHeight()-10);
                     } finally { g.dispose(); }
                 }
             };
-            tile.setOpaque(true);
-            tile.setBackground(selected ? new Color(0x294766) : new Color(0x182637));
+            tile.setOpaque(false);
             tile.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createEmptyBorder(5, 5, 5, 5),
                     BorderFactory.createCompoundBorder(
-                            BorderFactory.createLineBorder(focus ? color(theme.accent) : new Color(0x34475b), focus ? 2 : 1),
+                            BorderFactory.createLineBorder(focus ? color(theme.accent) : selected ? new Color(0x6686a9) : new Color(0x00000000,true), focus ? 3 : 1,true),
                             BorderFactory.createEmptyBorder(14, 14, 14, 14))));
             JLabel kind = new JLabel(value instanceof Path ? "VIDEO" : "PC");
             kind.setForeground(color(theme.accent));
             kind.setFont(kind.getFont().deriveFont(Font.BOLD, 11f));
-            JLabel title = new JLabel(value instanceof Path ? ((Path) value).getFileName().toString() : String.valueOf(value));
+            JLabel title = new JLabel(value instanceof Path ? ((Path) value).getFileName().toString() : value instanceof WindowsDesktopCatalog.Entry entry ? entry.name() : String.valueOf(value));
             title.setForeground(color(theme.text));
-            title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
-            if (image == null) tile.add(kind, BorderLayout.NORTH);
+            title.setFont(title.getFont().deriveFont(Font.PLAIN, 19f));
+            if (image == null) { tile.add(kind, BorderLayout.NORTH); JLabel icon = new JLabel(value instanceof Path ? "▶" : "▦", SwingConstants.CENTER); icon.setFont(icon.getFont().deriveFont(40f)); icon.setForeground(color(theme.muted)); tile.add(icon,BorderLayout.CENTER); }
             tile.add(title, BorderLayout.SOUTH);
             return tile;
         });

@@ -17,22 +17,19 @@ final class WindowsScene {
         g.setPaint(new RadialGradientPaint(x,h*.48f,Math.max(w,h)*.55f,new float[]{0,.48f,1},
                 new Color[]{new Color(cinema?0x634768:0x315c80),new Color(cinema?0x30213f:0x17354e),new Color(0x060b16)}));
         g.fillRect(0,0,w,h);
-        for(int i=0;i<7;i++){
-            double shift=Math.sin(time*.28+i*.42)*.028;
+        for(int i=0;i<18;i++){
+            double shift=Math.sin(time*.18+i*.17)*.012;
             Path2D ribbon=new Path2D.Double();
-            double y=.71+i*.019+shift;
-            ribbon.moveTo(-w*.08,h*(y+.14));
-            ribbon.curveTo(w*.25,h*(y-.38),w*.54,h*(y+.26),w*1.1,h*(y-.24));
-            ribbon.lineTo(w*1.1,h*(y-.19));
-            ribbon.curveTo(w*.57,h*(y+.34),w*.25,h*(y-.24),-w*.08,h*(y+.20));
-            ribbon.closePath();
-            g.setPaint(new GradientPaint(w*.16f,h*.56f,new Color(100,160,205,0),w*.86f,h*.82f,
-                    new Color(cinema?172:104,cinema?117:177,225,22+i*3)));
-            g.fill(ribbon);
-            g.setColor(new Color(190,222,255,22+i*4));
-            g.setStroke(new BasicStroke(Math.max(.8f,w/1800f)));
-            g.draw(ribbon);
+            double y=.79+i*.009+shift;
+            ribbon.moveTo(-w*.14,h*(y+.13));
+            ribbon.curveTo(w*.24,h*(y+.22),w*.57,h*(y-.62),w*1.12,h*(y-.39));
+            Color edge=cinema?new Color(187,136,238,60-i*2):new Color(142,191,244,64-i*2);
+            g.setPaint(new GradientPaint(w*.08f,h*.85f,new Color(80,130,195,0),w*.90f,h*.38f,edge));
+            g.setStroke(new BasicStroke(Math.max(1f,w/1400f)));g.draw(ribbon);
         }
+        float auraX=w*.82f,auraY=h*.35f;
+        g.setPaint(new RadialGradientPaint(auraX,auraY,Math.max(w,h)*.36f,new float[]{0,.42f,1},new Color[]{new Color(cinema?0x325b387f:0x32557fa9,true),new Color(0x103b6891,true),new Color(0,true)}));
+        g.fillRect(0,0,w,h);
         g.setPaint(new GradientPaint(0,h*.52f,new Color(0,0,0,0),0,h,new Color(0x99040912,true)));
         g.fillRect(0,0,w,h);
     }
@@ -47,20 +44,23 @@ final class WindowsScene {
                     silk(g,w,h,t,false);
                     double u=Math.min(w/1536.0,h/864.0);
                     float a=(float)Math.min(1,t/.65);g.setComposite(AlphaComposite.SrcOver.derive(a));
-                    int size=(int)(220*u);
+                    int size=(int)(170*u);
                     double slide=Math.max(0,Math.min(1,(t-1.0)/.85));slide=slide*slide*(3-2*slide);
-                    int cx=(int)(w/2.0-190*u*slide),cy=(int)(h*.43);
+                    String welcome = "Welcome to POSTLAIN LAUNCHER";
+                    Font titleFont = new Font("Segoe UI",Font.PLAIN,Math.max(18,(int)(34*u)));
+                    int textWidth=g.getFontMetrics(titleFont).stringWidth(welcome);
+                    int gap=(int)(24*u), groupWidth=size+gap+textWidth;
+                    int finalCx=(w-groupWidth)/2+size/2;
+                    int cx=(int)(w/2.0+(finalCx-w/2.0)*slide),cy=(int)(h*.43);
                     g.drawImage(logo,cx-size/2,cy-size/2,size,size,this);
                     if(slide>0){
                         g.setComposite(AlphaComposite.SrcOver.derive((float)slide));g.setColor(new Color(0xe9f2fc));
-                        g.setFont(new Font("SansSerif",Font.PLAIN,Math.max(16,(int)(38*u))));
-                        g.drawString("POSTLAIN",cx+(int)(120*u),cy-(int)(6*u));
-                        g.setFont(new Font("SansSerif",Font.PLAIN,Math.max(11,(int)(19*u))));
-                        g.setColor(new Color(0xb3c6dd));g.drawString(lingua.text("boot.welcome"),cx+(int)(120*u),cy+(int)(28*u));
+                        g.setFont(titleFont);
+                        g.drawString(welcome,cx+size/2+gap,cy+g.getFontMetrics().getAscent()/3);
                     }
                     g.setComposite(AlphaComposite.SrcOver);g.setColor(new Color(0xa9d3f4));
                     int r=(int)(17*u);g.setStroke(new BasicStroke(Math.max(2f,(float)(2.4*u)),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
-                    g.drawArc(w/2-r,(int)(h*.70)-r,r*2,r*2,(int)(-t*240),265);
+                    for(int i=0;i<12;i++){ int a=(int)(-t*240)+i*30; g.setColor(new Color(169,211,244,35+i*18)); g.drawArc(w/2-r,(int)(h*.70)-r,r*2,r*2,a,16); }
                 }finally{g.dispose();}
             }
         };
@@ -70,6 +70,6 @@ final class WindowsScene {
         timer.addActionListener(e->{if(!frame.isDisplayable() || !frame.isShowing()){timer.stop();return;}if((System.nanoTime()-began)/1e9>3.3)finish.run();else overlay.repaint();});
         overlay.addMouseListener(new java.awt.event.MouseAdapter(){public void mousePressed(java.awt.event.MouseEvent e){finish.run();}});
         overlay.addKeyListener(new java.awt.event.KeyAdapter(){public void keyPressed(java.awt.event.KeyEvent e){finish.run();e.consume();}});
-        frame.setGlassPane(overlay);overlay.setVisible(true);overlay.requestFocusInWindow();timer.start();
+        frame.setGlassPane(overlay);overlay.setVisible(true);overlay.requestFocusInWindow();timer.start();WindowsExperience.cue("confirm");
     }
 }
