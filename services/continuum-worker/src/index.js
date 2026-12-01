@@ -79,14 +79,16 @@ const noStore={"cache-control":"no-store","content-type":"text/plain; charset=ut
 const reply=(body,status=200)=>new Response(body,{status,headers:noStore});
 const decode64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
 const json64=s=>JSON.parse(new TextDecoder().decode(decode64(s)));
-async function publisher(request){
+async function publisher(request,platform="windows"){
  const token=request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_.-]{1,16000})$/)?.[1];
  if(!token)throw Error("missing_token");
  const bits=token.split(".");if(bits.length!==3)throw Error("bad_token");
  const h=json64(bits[0]),c=json64(bits[1]),now=Math.floor(Date.now()/1000);
+ const audience=platform==="android"?"postlain-continuum-android-publish-v1":AUD;
+ const workflow=platform==="android"?"postlain-build.yml":"postlain-windows-poc.yml";
  if(h.alg!=="RS256"||typeof h.kid!=="string"||c.iss!=="https://token.actions.githubusercontent.com"||
- c.aud!==AUD||c.repository!==REPO||String(c.repository_id)!=="1475152926"||c.ref!==REF||
- c.workflow_ref!==REPO+"/.github/workflows/postlain-windows-poc.yml@"+REF||
+ c.aud!==audience||c.repository!==REPO||String(c.repository_id)!=="1475152926"||c.ref!==REF||
+ c.workflow_ref!==REPO+"/.github/workflows/"+workflow+"@"+REF||
  c.runner_environment!=="github-hosted"||!["push","workflow_dispatch"].includes(c.event_name)||
  !Number.isSafeInteger(c.exp)||c.exp<=now||c.exp>now+900||!Number.isSafeInteger(c.nbf)||c.nbf>now+30||
  !/^[a-f0-9]{40}$/.test(c.sha)||!/^\d{1,20}$/.test(c.run_id)||!/^\d{1,10}$/.test(c.run_attempt)||
@@ -146,30 +148,117 @@ async function distribution(request,env,u){
  return reply("uploaded");
 }
 
+
+const ANDROID="android-arm64/developer/";
+const ANDROID_PUBLIC="https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/";
+const ANDROID_FILES={"POSTLAIN-Console.apk":100000000,"latest.json":8192};
+
+async function androidDistribution(request,env,u){
+ if(!env.RELEASES)return reply("distribution unavailable",503);
+ const bucket=env.RELEASES,base="/v2/android/developer/",name=u.pathname.slice(base.length);
+ if(request.method==="GET"){
+  const match=name.match(/^(\d{1,20}\/\d{1,10})\/POSTLAIN-Console\.apk$/);
+  if(!match)return reply("not found",404);
+  if(!await bucket.head(ANDROID+match[1]+"/published"))return reply("not published",404);
+  const object=await bucket.get(ANDROID+name);
+  if(!object)return reply("not found",404);
+  return new Response(object.body,{headers:{"content-type":"application/vnd.android.package-archive",
+   "content-length":String(object.size),"cache-control":"public,max-age=31536000,immutable"}});
+ }
+ if(request.method!=="PUT")return reply("method not allowed",405);
+ let claims;
+ try{claims=await publisher(request,"android");}
+ catch(error){console.error(JSON.stringify({component:"android-publish",reason:String(error.message||error)}));return reply("unauthorized",401);}
+ const prefix=ANDROID+claims.run_id+"/"+claims.run_attempt+"/";
+ if(name==="publish"){
+  const [meta,apk]=await Promise.all([bucket.get(prefix+"latest.json"),bucket.head(prefix+"POSTLAIN-Console.apk")]);
+  if(!meta||!apk||apk.size<1024)return reply("incomplete release",409);
+  let data;
+  try{if(meta.size>8192)throw Error("oversized");data=JSON.parse(await meta.text());}
+  catch{return reply("invalid manifest",409);}
+  const expectedCode=100000+(300+Number(claims.run_number))*100+Number(claims.run_attempt);
+  const expectedName="0.7."+(300+Number(claims.run_number));
+  if(!Number.isSafeInteger(expectedCode)||data.versionCode!==expectedCode||data.versionName!==expectedName||
+   typeof data.sha256!=="string"||!/^[a-f0-9]{64}$/.test(data.sha256)||
+   data.sha256!==apk.customMetadata?.sha256)return reply("manifest mismatch",409);
+  const manifest={protocol:1,channel:"developer",versionCode:expectedCode,versionName:expectedName,
+   apkUrl:ANDROID_PUBLIC+claims.run_id+"/"+claims.run_attempt+"/POSTLAIN-Console.apk",
+   sha256:data.sha256,changelog:String(data.changelog||"POSTLAIN Launcher update").slice(0,600),
+   mandatory:data.mandatory===true,source:"cloudflare-r2",commit:claims.sha,checkedAt:new Date().toISOString()};
+  const latest=ANDROID+"latest.json";
+  for(let i=0;i<4;i++){
+   const old=await bucket.get(latest);
+   if(old){
+    const previous=JSON.parse(await old.text());
+    if(previous.versionCode>manifest.versionCode)return reply("older build",409);
+    if(previous.versionCode===manifest.versionCode)
+     return previous.sha256===manifest.sha256?reply("already published"):reply("version conflict",409);
+   }
+   await bucket.put(prefix+"published","1",{onlyIf:{etagDoesNotMatch:"*"}});
+   const result=await bucket.put(latest,JSON.stringify(manifest),
+    {onlyIf:old?{etagMatches:old.etag}:{etagDoesNotMatch:"*"}});
+   if(result)return reply("published");
+  }
+  return reply("publication conflict",409);
+ }
+ if(!Object.hasOwn(ANDROID_FILES,name))return reply("unknown upload",404);
+ const len=Number(request.headers.get("content-length")),hash=request.headers.get("x-sha256");
+ if(!Number.isSafeInteger(len)||len<1||len>ANDROID_FILES[name]||
+  !/^[a-f0-9]{64}$/.test(hash||"")||!request.body)return reply("invalid upload",400);
+ if(await bucket.head(prefix+"published"))return reply("already published",409);
+ const key=prefix+name;
+ const result=await bucket.put(key,request.body,{sha256:hash,customMetadata:{sha256:hash},
+  onlyIf:{etagDoesNotMatch:"*"}});
+ if(!result){
+  const old=await bucket.head(key);
+  if(old?.size===len&&old.customMetadata?.sha256===hash)return reply("already uploaded");
+  return reply("immutable conflict",409);
+ }
+ return reply("uploaded");
+}
+
+async function getAndroidRelease(env){
+ if(env.RELEASES){
+  const object=await env.RELEASES.get(ANDROID+"latest.json");
+  if(object){
+   if(object.size>8192)throw Error("r2_manifest_oversized");
+   const data=JSON.parse(await object.text());
+   if(!Number.isSafeInteger(data.versionCode)||data.versionCode<1||
+      typeof data.sha256!=="string"||!/^[a-f0-9]{64}$/.test(data.sha256)||
+      typeof data.apkUrl!=="string"||!data.apkUrl.startsWith(ANDROID_PUBLIC)||
+      !/^[0-9]{1,20}\/[0-9]{1,10}\/POSTLAIN-Console\.apk$/.test(data.apkUrl.slice(ANDROID_PUBLIC.length)))
+    throw Error("r2_manifest_invalid");
+   return data;
+  }
+ }
+ return getPublishedRelease();
+}
+
 export default {
  async fetch(request,env,ctx){
   const u=new URL(request.url);
   if(u.pathname.startsWith("/v2/"+WINDOWS))return distribution(request,env,u);
+  if(u.pathname.startsWith("/v2/android/developer/")&&!["/v2/android/developer/release","/v2/android/developer/signal"].includes(u.pathname))return androidDistribution(request,env,u);
   if(request.method!=="GET")return encode({error:"method_not_allowed"},405);
-  if(u.pathname==="/health")return encode({service:"postlain-continuum",status:"ready",protocol:1,releaseSource:"github",cache:"20s",firmwareConfigured:!!env.FIRMWARE&&!!env.FIRMWARE_SIGNING_PKCS8});
+  if(u.pathname==="/health")return encode({service:"postlain-continuum",status:"ready",protocol:1,releaseSource:"cloudflare-r2-primary-github-fallback",cache:"20s",firmwareConfigured:!!env.FIRMWARE&&!!env.FIRMWARE_SIGNING_PKCS8});
   if(u.pathname==="/v1/firmware"){
    try{return await signedFirmware(env);}catch(e){console.error(JSON.stringify({component:"continuum-firmware",error:String(e.message||e)}));return encode({error:"firmware_unavailable"},503);}
   }
   if(u.pathname!=="/v1/release"&&u.pathname!=="/v1/signal"&&u.pathname!=="/v2/android/developer/release"&&u.pathname!=="/v2/android/developer/signal")return encode({error:"not_found"},404);
   try{
    const cache=await caches.open("continuum-release-v1");
-   const key=new Request("https://postlain-continuum.internal/v1/release");
+   const key=new Request("https://postlain-continuum.internal/v2/android-release");
    let response=await cache.match(key);
    if(!response){
-    const manifest=await getPublishedRelease();
+    const manifest=await getAndroidRelease(env);
     if(!Number.isInteger(manifest.versionCode)||manifest.versionCode<1||
        typeof manifest.sha256!=="string"||!/^[a-f0-9]{64}$/.test(manifest.sha256)||
-       manifest.apkUrl!==APK||typeof manifest.versionName!=="string"||manifest.versionName.length>90)throw new Error("invalid_release");
+       !(manifest.apkUrl===APK||manifest.apkUrl.startsWith(ANDROID_PUBLIC)&&/^[0-9]{1,20}\/[0-9]{1,10}\/POSTLAIN-Console\.apk$/.test(manifest.apkUrl.slice(ANDROID_PUBLIC.length)))||typeof manifest.versionName!=="string"||manifest.versionName.length>90)throw new Error("invalid_release");
     // Limit outbound fields. Do not inject unverified executable flags from GitHub.
     const body={
      protocol:1,channel:"developer",versionCode:manifest.versionCode,versionName:manifest.versionName,
      apkUrl:manifest.apkUrl,sha256:manifest.sha256,changelog:String(manifest.changelog||"").slice(0,600),
-     mandatory:manifest.mandatory===true,source:"github-release",checkedAt:new Date().toISOString()
+     mandatory:manifest.mandatory===true,source:manifest.apkUrl===APK?"github-release":"cloudflare-r2",checkedAt:new Date().toISOString()
     };
     response=encode(body);
     ctx.waitUntil(cache.put(key,response.clone()));

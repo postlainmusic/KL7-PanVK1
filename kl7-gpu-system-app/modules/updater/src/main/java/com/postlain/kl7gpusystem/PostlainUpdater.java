@@ -5,6 +5,7 @@ import java.io.*;import java.net.*;import java.security.*;import java.util.Local
 public final class PostlainUpdater {
  private static final String API="https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/release";
  private static final String FALLBACK_API="https://github.com/postlainmusic/KL7-PanVK1/releases/download/console-dev/latest.json";
+ private static final String CLOUDFLARE_APK="https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/";
  private static final long CHECK_INTERVAL_MS=2L*60*1000;
  private static final long BACKOFF_MS=60L*1000;
  private static final long SAFE_RECHECK_MS=3000;
@@ -136,17 +137,18 @@ public final class PostlainUpdater {
   stage(a,"CHECKING");
   IO.execute(()->{try{
    JSONObject manifest;
-   try{manifest=new JSONObject(text(FALLBACK_API));}catch(Exception githubUnavailable){manifest=new JSONObject(text(API));}
+   try{manifest=new JSONObject(text(API));}catch(Exception gatewayUnavailable){manifest=new JSONObject(text(FALLBACK_API));}
    int latest=manifest.getInt("versionCode");
    String versionName=manifest.getString("versionName");
    String link=manifest.getString("apkUrl");
    String sha=manifest.getString("sha256").toLowerCase(Locale.ROOT);
    String changelog=manifest.optString("changelog","");
    boolean mandatory=manifest.optBoolean("mandatory",false);
+   boolean trustedCloudflare=link.startsWith(CLOUDFLARE_APK)&&link.substring(CLOUDFLARE_APK.length()).matches("[0-9]{1,20}/[0-9]{1,10}/POSTLAIN-Console[.]apk");
    if(latest<=0||versionName.isEmpty()||!sha.matches("[a-f0-9]{64}")||
-       !link.equals(ORIGIN+"console-dev/POSTLAIN-Console.apk"))throw new SecurityException("Invalid OTA manifest");
+       !(trustedCloudflare||link.equals(ORIGIN+"console-dev/POSTLAIN-Console.apk")))throw new SecurityException("Invalid OTA manifest");
    String immutable=manifest.optString("immutableApkUrl","");
-   final String downloadLink=immutable.equals(ORIGIN+"console-dev/POSTLAIN-Console-"+latest+"-"+sha.substring(0,16)+".apk")?immutable:link;
+   final String downloadLink=trustedCloudflare?link:immutable.equals(ORIGIN+"console-dev/POSTLAIN-Console-"+latest+"-"+sha.substring(0,16)+".apk")?immutable:link;
    pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()).apply();
    if(latest<=code(a)){stage(a,"UP_TO_DATE");if(manual)show(a,"You have the latest POSTLAIN");return;}
    stage(a,"UPDATE_AVAILABLE");

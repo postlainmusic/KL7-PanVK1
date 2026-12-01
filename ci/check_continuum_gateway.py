@@ -33,7 +33,7 @@ print("CONTINUUM /health: PASS")
 
 release = get_json("/v1/release")
 assert isinstance(release["versionCode"], int) and release["versionCode"] >= 1
-assert release["apkUrl"] == APK
+assert release["apkUrl"] == APK or re.fullmatch(r"https://postlain-continuum\.postlain-music\.workers\.dev/v2/android/developer/\d+/\d+/POSTLAIN-Console\.apk",release["apkUrl"])
 assert re.fullmatch("[a-f0-9]{64}", release["sha256"])
 print("CONTINUUM /v1/release: PASS", release["versionCode"])
 

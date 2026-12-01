@@ -273,7 +273,36 @@ jobs:
             echo "PackageInstaller requires Android approval before installation."
           } > "$DIR/ota-release-notes.md"
 
+      - name: Publish verified Android APK to CONTINUUM R2
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIR=kl7-gpu-system-app/app/build/outputs/apk/debug
+          BASE="https://postlain-continuum.postlain-music.workers.dev/v2/android/developer"
+          get_token() {
+            curl --fail-with-body -fsS --max-time 30 \
+              -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=postlain-continuum-android-publish-v1" \
+              | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])'
+          }
+          for ITEM in POSTLAIN-Console.apk latest.json; do
+            FILE="$DIR/$ITEM"
+            SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
+            TOKEN=$(get_token)
+            echo "::add-mask::$TOKEN"
+            curl --fail-with-body -fsS --retry 2 --max-time 180 \
+              -X PUT -H "Authorization: Bearer $TOKEN" -H "X-SHA256: $SHA" \
+              -T "$FILE" "$BASE/$ITEM"
+          done
+          TOKEN=$(get_token)
+          echo "::add-mask::$TOKEN"
+          curl --fail-with-body -fsS --max-time 60 -X PUT \
+            -H "Authorization: Bearer $TOKEN" "$BASE/publish"
+          python3 ci/check_continuum_gateway.py
+
       - name: Publish OTA release from verified APK
+        continue-on-error: true
         if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
         uses: softprops/action-gh-release@v2
         with:
