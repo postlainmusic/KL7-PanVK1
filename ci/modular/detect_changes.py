@@ -28,7 +28,7 @@ APK = [
 ]
 DRIVER = [
     "meson.build", "meson.options", "src/**", "include/**", "subprojects/**",
-    "ci/gpu/**", ".github/actions/postlain-panvk/**",
+    "ci/gpu/**", "ci/modular/package_module.py", ".github/actions/postlain-panvk/**",
     ".github/workflows/postlain-build.yml",
 ]
 ANALYZER = [

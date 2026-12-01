@@ -409,8 +409,10 @@ final class SystemScreen {
             inventory.setPadding(host.dp(16),host.dp(14),host.dp(16),host.dp(16));
             inventory.setBackground(host.shape(0xff09111e,0xff304257,8));
             body.addView(inventory,new LinearLayout.LayoutParams(-1,-2));
-            host.settingRow(body,"CHECK & REPAIR","Download compatible signed modules",
-                ()->{PostlainModuleManager.check(host,true);host.showInfo("MODULE CENTER","Module verification requested. Check Logs for details.");});
+            host.settingRow(body,"CHECK & REPAIR","Check signed drivers and hardware compatibility",
+                ()->{PostlainModuleManager.check(host,true);host.showInfo("MODULE CENTER",
+                    host.configText("Checking signed modules and driver hardware target. Reopen this page for the result.",
+                        "Đang kiểm tra module và phần cứng GPU. Mở lại trang này để xem kết quả."));});
             host.settingRow(body,"NETWORK POLICY",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile",
                 ()->{PostlainModuleManager.toggleWifiOnly(host);host.openSystemSection("MODULE CENTER");});
         }else if("STORAGE & UPDATES".equals(host.systemSection)){

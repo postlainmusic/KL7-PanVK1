@@ -55,8 +55,12 @@ const body='p'.repeat(1300),sha=createHash('sha256').update(body).digest('hex');
 assert.equal((await req('panvk-kl7/1.0.0.pkg','PUT',body,await token({ref:'refs/heads/other'}))).status,401);
 assert.equal((await req('panvk-kl7/1.0.0.pkg','PUT',body,published)).status,200);
 assert.equal((await req('110/1/panvk-kl7/1.0.0.pkg')).status,404);
-const mod={id:'panvk-kl7',version:'1.0.0',sha256:sha,size:Buffer.byteLength(body),
+const hardware={profile:'tecno-kl7-mali-g57-mc2-v1',manufacturer:'TECNO',device:'KL7',
+ gpu:'Mali-G57 MC2',gpuId:'0x90930010',architecture:'Valhall',kernelInterface:'Mali JM',
+ uapiReference:'r54p1',qualification:'unverified'};
+const mod={id:'panvk-kl7',hardware,version:'1.0.0',sha256:sha,size:Buffer.byteLength(body),
  activation:'restart',kind:'driver',abi:'arm64-v8a',minSdk:34,changelog:'KL7 PanVK'};
+assert.equal((await req('publish','PUT',JSON.stringify({modules:[{...mod,hardware:{...hardware,gpuId:'0x1234'}}]}),published)).status,400);
 assert.equal((await req('publish','PUT',JSON.stringify({modules:[mod]}),published)).status,200);
 const manifest=await(await req('manifest')).json();
 assert.ok(verifySignature('sha256',Buffer.from(manifest.payload,'base64'),publicKey,Buffer.from(manifest.signature,'base64')));

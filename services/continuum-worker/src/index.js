@@ -252,7 +252,14 @@ function validModule(input){
  ["restart","hot"].includes(input.activation)&&
  ["driver","data","runtime","assets"].includes(input.kind)&&
  input.abi==="arm64-v8a"&&input.minSdk===34&&
- typeof input.changelog==="string"&&input.changelog.length<=500;
+ typeof input.changelog==="string"&&input.changelog.length<=500&&
+ (input.id!=="panvk-kl7"||input.kind==="driver"&&validHardware(input.hardware));
+}
+function validHardware(h){
+ return h&&typeof h==="object"&&h.profile==="tecno-kl7-mali-g57-mc2-v1"&&
+ h.manufacturer==="TECNO"&&h.device==="KL7"&&h.gpu==="Mali-G57 MC2"&&
+ h.gpuId==="0x90930010"&&h.architecture==="Valhall"&&
+ h.kernelInterface==="Mali JM"&&h.uapiReference==="r54p1"&&h.qualification==="unverified";
 }
 const moduleUrl=(run,attempt,id,version)=>MODULE_PUBLIC+run+"/"+attempt+"/"+id+"/"+version+".pkg";
 async function signedModules(env,payload){

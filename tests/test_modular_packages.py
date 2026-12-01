@@ -26,6 +26,16 @@ class ModulePackagingTest(unittest.TestCase):
             self.assertEqual(release["sha256"], hashlib.sha256(artifact.read_bytes()).hexdigest())
             self.assertTrue((root / "out" / "analyzer-rules-1.0.12.json").is_file())
 
+    def test_panvk_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "libvulkan_panfrost.so"
+            source.write_bytes(b"ELF fixture only")
+            artifact, release = package("panvk-kl7", "1.0.99", "driver", source, Path(temp) / "out", "Hardware")
+            with zipfile.ZipFile(artifact) as archive:
+                internal = json.loads(archive.read("module.json"))
+            self.assertEqual(internal["hardware"], release["hardware"])
+            self.assertEqual(internal["hardware"]["gpuId"], "0x90930010")
+
     def test_invalid_id_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "data.json"

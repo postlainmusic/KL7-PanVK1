@@ -76,10 +76,16 @@ public final class PostlainModuleManager {
     public static String inventory(Context context){
         JSONObject entries=installed(context);
         String[] ids={"panvk-kl7","analyzer-rules","lingua-en","lingua-vi","theme-postlain"};
-        StringBuilder out=new StringBuilder(status(context)).append("\n\n");
+        StringBuilder out=new StringBuilder(status(context)).append("\n");
+        out.append("Device: ").append(deviceDescription()).append("\n");
+        out.append("PanVK target: Mali-G57 MC2 / 0x90930010; GPU probe NOT VERIFIED\n\n");
         for(String id:ids){
             JSONObject item=entries.optJSONObject(id);
-            if(item==null){out.append(id).append(" · NOT INSTALLED\n");continue;}
+            if(item==null){
+                out.append(id).append(" · NOT INSTALLED");
+                if("panvk-kl7".equals(id))out.append(" · TECNO KL7 target");
+                out.append("\n");continue;
+            }
             File path=new File(item.optString("path",""));
             File data=new File(path,"driver".equals(item.optString("kind"))?"libvulkan_panfrost.so":"data.json");
             out.append(id).append(" · ").append(item.optString("version","unknown"))
@@ -147,15 +153,53 @@ public final class PostlainModuleManager {
             throw new SecurityException("Malformed signed module catalog");
         return manifest;
     }
-    private static boolean supported(JSONObject module){
-        if(Build.VERSION.SDK_INT<module.optInt("minSdk",Integer.MAX_VALUE))return false;
+    private static final String PANVK_PROFILE="tecno-kl7-mali-g57-mc2-v1";
+    private static String hardwareIdentity(String input){
+        return input==null?"":input.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]","");
+    }
+    private static String hardwareStatus(JSONObject module){
+        if(!"panvk-kl7".equals(module.optString("id")))return "SUPPORTED";
+        JSONObject hw=module.optJSONObject("hardware");
+        if(hw==null)return "DRIVER_METADATA_MISSING";
+        if(!PANVK_PROFILE.equals(hw.optString("profile"))||
+           !"TECNO".equals(hw.optString("manufacturer"))||
+           !"KL7".equals(hw.optString("device"))||
+           !"Mali-G57 MC2".equals(hw.optString("gpu"))||
+           !"0x90930010".equalsIgnoreCase(hw.optString("gpuId"))||
+           !"Valhall".equals(hw.optString("architecture"))||
+           !"Mali JM".equals(hw.optString("kernelInterface"))||
+           !"r54p1".equals(hw.optString("uapiReference"))||
+           !"unverified".equals(hw.optString("qualification")))
+           return "DRIVER_METADATA_INVALID";
+        if(!"TECNO".equals(hardwareIdentity(Build.MANUFACTURER)))return "MANUFACTURER_MISMATCH";
+        if(!"KL7".equals(hardwareIdentity(Build.DEVICE))&&
+           !"KL7".equals(hardwareIdentity(Build.PRODUCT))&&
+           !"KL7".equals(hardwareIdentity(Build.MODEL))&&
+           !"TECNOKL7".equals(hardwareIdentity(Build.MODEL))&&
+           !"TECNOSPARK30PRO".equals(hardwareIdentity(Build.MODEL)))
+           return "DEVICE_MISMATCH";
+        // GPU-ID is a target declaration, not proof of GPU or kernel support.
+        return "TARGET_MATCH_NATIVE_GPU_UNVERIFIED";
+    }
+    private static String deviceDescription(){
+        return Build.MANUFACTURER+" "+Build.MODEL+"; device="+Build.DEVICE+
+            "; product="+Build.PRODUCT+"; sdk="+Build.VERSION.SDK_INT;
+    }
+    private static String compatibilityStatus(JSONObject module){
+        if(Build.VERSION.SDK_INT<module.optInt("minSdk",Integer.MAX_VALUE))return "SDK_TOO_OLD";
         boolean arm64=false;
         for(String abi:Build.SUPPORTED_ABIS)if("arm64-v8a".equals(abi))arm64=true;
-        if(!arm64||!"arm64-v8a".equals(module.optString("abi")))return false;
-        if("panvk-kl7".equals(module.optString("id")))
-            return "KL7".equalsIgnoreCase(Build.MODEL)&&
-                "TECNO".equalsIgnoreCase(Build.MANUFACTURER);
-        return !"runtime".equals(module.optString("kind"));
+        if(!arm64||!"arm64-v8a".equals(module.optString("abi")))return "ABI_MISMATCH";
+        if("runtime".equals(module.optString("kind")))return "RUNTIME_NOT_SUPPORTED";
+        return hardwareStatus(module);
+    }
+    private static boolean supported(JSONObject module){
+        String reason=compatibilityStatus(module);
+        if("panvk-kl7".equals(module.optString("id"))){
+            if(reason.startsWith("TARGET_MATCH"))PostlainLogger.info("gpu","DRIVER_TARGET_MATCH",reason+" "+deviceDescription());
+            else PostlainLogger.warn("gpu","DRIVER_TARGET_REJECTED",reason+" "+deviceDescription());
+        }
+        return "SUPPORTED".equals(reason)||"TARGET_MATCH_NATIVE_GPU_UNVERIFIED".equals(reason);
     }
     private static String requireId(JSONObject module)throws Exception{
         String id=module.getString("id"),version=module.getString("version");
@@ -252,6 +296,10 @@ public final class PostlainModuleManager {
                 }
             }
             if(driver){
+                JSONObject outer=module.optJSONObject("hardware");
+                JSONObject inner=internal.optJSONObject("hardware");
+                if(outer==null||inner==null||!outer.toString().equals(inner.toString()))
+                    throw new SecurityException("Driver hardware metadata mismatch");
                 try(FileInputStream elf=new FileInputStream(target)){
                     byte[] header=elf.readNBytes(20);
                     if(header.length!=20||header[0]!=0x7f||header[1]!='E'||header[2]!='L'||header[3]!='F'||
@@ -345,6 +393,9 @@ public final class PostlainModuleManager {
     private static void install(Context context,JSONObject module,File archive,int generation)throws Exception{
         String id=requireId(module),version=module.getString("version");
         File modules=context.getDir("postlain-module-code",Context.MODE_PRIVATE);
+        if("panvk-kl7".equals(id)&&
+           !"TARGET_MATCH_NATIVE_GPU_UNVERIFIED".equals(hardwareStatus(module)))
+            throw new SecurityException("PanVK target rejected: "+hardwareStatus(module));
         File candidate=preparePayload(archive,modules,module);
         File active=new File(modules,id+"-"+version);
         JSONObject all=installed(context),previous=all.optJSONObject(id);
@@ -419,16 +470,22 @@ public final class PostlainModuleManager {
                 if(generation<pref(context).getInt("generation",0))
                     throw new SecurityException("Background manifest rollback");
                 JSONArray modules=manifest.getJSONArray("modules");
-                boolean pending=false;
+                boolean pending=false,driverSeen=false,driverAccepted=false;
+                for(int i=0;i<modules.length();i++)
+                    if("panvk-kl7".equals(modules.getJSONObject(i).optString("id")))driverSeen=true;
                 for(int i=0;i<modules.length();i++){
                     JSONObject module=modules.getJSONObject(i);
                     if(!supported(module))continue;
                     String id=requireId(module);
+                    if("panvk-kl7".equals(id))driverAccepted=true;
                     if(verifiedActive(context,module))continue;
                     stagedArchive(context,module);
                     pending=true;
                 }
-                state(context,pending?"WAITING_FOR_IDLE":"UP_TO_DATE");
+                if(!driverSeen)PostlainLogger.warn("gpu","DRIVER_NOT_PUBLISHED","panvk-kl7 not in signed manifest");
+                if(driverSeen&&!driverAccepted)PostlainLogger.warn("gpu","DRIVER_NOT_ELIGIBLE",deviceDescription());
+                state(context,pending?"WAITING_FOR_IDLE":!driverSeen?"DRIVER_NOT_PUBLISHED":
+                    !driverAccepted?"DRIVER_NOT_ELIGIBLE":"UP_TO_DATE");
             }catch(Exception error){
                 PostlainLogger.error("modules","BACKGROUND_PREFETCH_FAILED",error);
                 state(context,"BACKGROUND_RETRY");
@@ -453,12 +510,18 @@ public final class PostlainModuleManager {
                 if(generation<pref(context).getInt("generation",0))
                     throw new SecurityException("Module catalog generation rollback");
                 JSONArray modules=manifest.getJSONArray("modules");
-                boolean activated=false;
+                boolean activated=false,driverSeen=false,driverAccepted=false,driverReady=false;
+                for(int i=0;i<modules.length();i++)
+                    if("panvk-kl7".equals(modules.getJSONObject(i).optString("id")))driverSeen=true;
                 for(int i=0;i<modules.length();i++){
                     JSONObject module=modules.getJSONObject(i);
                     if(!supported(module))continue;
                     String id=requireId(module);
-                    if(verifiedActive(context,module))continue;
+                    if("panvk-kl7".equals(id))driverAccepted=true;
+                    if(verifiedActive(context,module)){
+                        if("panvk-kl7".equals(id))driverReady=true;
+                        continue;
+                    }
                     state(context,"DOWNLOADING_"+id);
                     File archive=stagedArchive(context,module);
                     if(!PostlainUpdater.isSafeForModuleActivation()){
@@ -467,11 +530,16 @@ public final class PostlainModuleManager {
                     }
                     state(context,"VERIFYING_"+id);
                     install(context,module,archive,generation);
+                    if("panvk-kl7".equals(id))driverReady=true;
                     activated=true;
                 }
                 final boolean changed=activated;
                 pref(context).edit().putLong("last_check",System.currentTimeMillis()).apply();
-                state(context,"UP_TO_DATE");
+                if(!driverSeen)PostlainLogger.warn("gpu","DRIVER_NOT_PUBLISHED","panvk-kl7 not in signed manifest");
+                if(driverSeen&&!driverAccepted)PostlainLogger.warn("gpu","DRIVER_NOT_ELIGIBLE",deviceDescription());
+                state(context,!driverSeen?"DRIVER_NOT_PUBLISHED":
+                    !driverAccepted?"DRIVER_NOT_ELIGIBLE":
+                    !driverReady?"DRIVER_NOT_INSTALLED":"UP_TO_DATE");
                 MAIN.post(()->{
                     if(!activity.isDestroyed()&&PostlainUpdater.isSafeForModuleActivation()){
                         if(changed&&callbackOwner.get()==activity&&activationCallback!=null)

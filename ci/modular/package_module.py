@@ -26,12 +26,22 @@ def package(module_id, version, kind, source, destination, changelog):
     raw = source.read_bytes()
     if kind != "driver":
         json.loads(raw)
+    hardware = None
+    if module_id == "panvk-kl7":
+        if kind != "driver":
+            raise ValueError("PanVK requires driver package")
+        hardware = {"profile": "tecno-kl7-mali-g57-mc2-v1", "manufacturer": "TECNO",
+                    "device": "KL7", "gpu": "Mali-G57 MC2", "gpuId": "0x90930010",
+                    "architecture": "Valhall", "kernelInterface": "Mali JM",
+                    "uapiReference": "r54p1", "qualification": "unverified"}
     meta = {
         "schema": 1, "id": module_id, "version": version, "kind": kind,
         "payload": archive_name, "payloadSha256": hashlib.sha256(raw).hexdigest(),
         "payloadBytes": len(raw), "platform": "android", "abi": "arm64-v8a",
         "minSdk": 34, "activation": "restart" if kind in ("driver", "runtime") else "hot",
     }
+    if hardware:
+        meta["hardware"] = hardware
     destination = pathlib.Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     result = destination / f"{module_id}-{version}.pkg"
@@ -55,6 +65,8 @@ def package(module_id, version, kind, source, destination, changelog):
         "kind": kind, "abi": "arm64-v8a", "minSdk": 34,
         "changelog": changelog[:500],
     }
+    if hardware:
+        release["hardware"] = hardware
     (destination / f"{module_id}-{version}.json").write_text(
         json.dumps(release, sort_keys=True, indent=2) + "\n", encoding="utf-8"
     )
