@@ -307,6 +307,18 @@ final class RuntimeGameHub {
             close();
             RuntimePersonalImporter.pick(host);
         });
+        TextView analyzer=action("ANALYZE GAME DATA",()->{
+            new Thread(()->{
+                try{
+                    PostlainDataAnalyzer.Result result=PostlainDataAnalyzer.scan(host,folder,type);
+                    host.runOnUiThread(()->{if(!closed)host.showInfo("DATA ANALYZER",result.summary());});
+                }catch(Exception error){
+                    PostlainLogger.error("gtav","DATA_ANALYZER_ERROR",error);
+                    host.runOnUiThread(()->{if(!closed)host.showInfo("DATA ANALYZER",
+                        "Scan failed: "+error.getClass().getSimpleName()+". See POSTLAIN Logs.");});
+                }
+            },"Postlain-Game-Data-Analyzer").start();
+        });
         TextView diagnostics=action("OPEN SYSTEM DIAGNOSTICS",()->{
             close();host.showTab("SYSTEM");
         });
