@@ -42,3 +42,9 @@ assert 'Application.getProcessName()' in application
 assert 'endsWith(":postlain_runtime")' in application
 assert 'PostlainLogger.fatal(isRuntime?"runtime":"launcher"' in application
 assert 'runtimeProcess?"runtime":"launcher"' in application
+
+# Private, bounded Android tombstone capture from our own native runtime process.
+assert 'item.getTraceInputStream()' in application
+assert '256*1024' in application
+assert 'NATIVE_TOMBSTONE_CAPTURED' in application
+assert 'postlain-diagnostics/tombstones' in application

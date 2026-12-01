@@ -5,6 +5,11 @@ import android.app.Application;
 import android.app.ApplicationExitInfo;
 import android.os.Build;
 import java.util.List;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.Locale;
 
 /** Initialize error capture before loading the native graphics libraries. */
 public final class PostlainApplication extends Application {
@@ -48,10 +53,53 @@ public final class PostlainApplication extends Application {
                     PostlainLogger.warn(runtimeProcess?"runtime":"launcher",
                         "PREVIOUS_PROCESS_EXIT","Android reason="+reason+
                         " importance="+item.getImportance()+" timestamp="+item.getTimestamp());
+                    if(reason==ApplicationExitInfo.REASON_CRASH_NATIVE)
+                        collectNativeTombstone(item,runtimeProcess?"runtime":"launcher");
                 }
             }
             if(latest>last)getSharedPreferences("postlain_exit_records",MODE_PRIVATE)
                 .edit().putLong("last",latest).apply();
         }catch(RuntimeException ex){PostlainLogger.error("launcher","EXIT_INFO_FAILED",ex);}
+
+    /**
+     * Capture a bounded copy of our own Android native crash trace. Keep raw
+     * tombstones private and transmit only a safe fingerprint through normal
+     * consent-based diagnostics. Android may return a protobuf tombstone.
+     */
+    private void collectNativeTombstone(ApplicationExitInfo item,String component){
+        try(InputStream stream=item.getTraceInputStream()){
+            if(stream==null){
+                PostlainLogger.warn(component,"NATIVE_TOMBSTONE_UNAVAILABLE",
+                    "Android did not supply a crash trace");
+                return;
+            }
+            File directory=new File(getFilesDir(),"postlain-diagnostics/tombstones");
+            if(!directory.isDirectory()&&!directory.mkdirs())return;
+            File file=new File(directory,"crash-"+item.getTimestamp()+"-"+item.getPid()+".bin");
+            MessageDigest digest=MessageDigest.getInstance("SHA-256");
+            long size=0;
+            boolean truncated=false;
+            try(FileOutputStream output=new FileOutputStream(file)){
+                byte[] chunk=new byte[8192];int count;
+                while((count=stream.read(chunk))!=-1){
+                    if(size+count>256*1024){
+                        int remaining=(int)(256*1024-size);
+                        if(remaining>0){output.write(chunk,0,remaining);digest.update(chunk,0,remaining);size+=remaining;}
+                        truncated=true;break;
+                    }
+                    output.write(chunk,0,count);
+                    digest.update(chunk,0,count);
+                    size+=count;
+                }
+            }
+            StringBuilder sha=new StringBuilder(64);
+            for(byte b:digest.digest())sha.append(String.format(Locale.ROOT,"%02x",b&0xff));
+            PostlainLogger.warn(component,"NATIVE_TOMBSTONE_CAPTURED",
+                "Private Android trace bytes="+size+" sha256="+sha+
+                    " truncated="+truncated+" pid="+item.getPid());
+        }catch(Exception failure){
+            PostlainLogger.error(component,"NATIVE_TOMBSTONE_FAILED",failure);
+        }
+    }
     }
 }
