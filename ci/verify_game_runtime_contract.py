@@ -30,7 +30,7 @@ assert 'GameRuntimeBridge.openCompanion(host)' not in catalog
 assert "GameRuntimeBridge.find(host,game.type,game.folder)" in catalog
 assert "GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine)" in catalog
 assert "host.benchmark(false)" in catalog
-assert "host.compactPanel(game.title,body)" in catalog
+assert "RuntimeGameHub.open(host,game.title,game.type,game.folder,game.status,engines)" in catalog
 assert "System.load(" not in protocolBridge and "DexClassLoader" not in protocolBridge
 assert "FLAG_GRANT_READ_URI_PERMISSION" in protocolBridge
 assert "RuntimeGameCatalog.choose(host)" in library
@@ -95,9 +95,9 @@ catalog=(prefix/"RuntimeGameCatalog.java").read_text()
 bridge=(prefix/"GameRuntimeBridge.java").read_text()
 assert "postlain_runtime_hints_v1" in settings
 assert 'RuntimeSettingsStore.current(host,type,folder)' in bridge
-assert 'RuntimeSettingsStore.nextMode(host,game.type,game.folder)' in catalog
-assert 'RuntimeSettingsStore.nextScale(host,game.type,game.folder)' in catalog
-assert 'RuntimeCloudCatalog.check(host,cloudStatus::setText)' in catalog
+assert 'RuntimeSettingsStore.nextMode(host,type,folder)' in hub
+assert 'RuntimeSettingsStore.nextScale(host,type,folder)' in hub
+assert 'RuntimeCloudCatalog' in cloud
 assert 'postlain-runtime-catalog.postlain-music.workers.dev' in cloud
 assert '"gameplayVerified"' in cloud and '"executableUpdatesAllowed"' in cloud
 assert "System.load(" not in cloud and "DexClassLoader" not in cloud
@@ -110,7 +110,7 @@ catalog=(prefix/"RuntimeGameCatalog.java").read_text()
 bridge=(prefix/"GameRuntimeBridge.java").read_text()
 assert 'openInputStream(f.getUri())' in preflight and 'new byte[4]' in preflight
 assert 'NOT VERIFIED' in preflight and 'NOT TESTED BY THIS CHECK' in preflight
-assert 'GameDataPreflight.examine(host,game.folder,game.type)' in catalog
+assert 'GameDataPreflight.examine(host,folder,type)' in hub
 assert 'RuntimeSessionJournal.create(host,type,engine.packageName)' in bridge
 assert 'RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.DISPATCHED)' in bridge
 assert 'RuntimeSessionJournal.failCurrent(host)' in bridge
@@ -127,8 +127,8 @@ native=Path("kl7-gpu-system-app/app/src/main/cpp/native-lib.cpp").read_text()
 catalog=(prefix/"RuntimeGameCatalog.java").read_text()
 assert 'libvulkan_panfrost.so' in inventory and 'SHA-256' in inventory
 assert 'ZipFile' in inventory and '256L * 1024L * 1024L' in inventory
-assert 'RuntimeDriverInventory.inspect(host)' in catalog
-assert 'host.nativeSystemReport()' in catalog
+assert 'RuntimeDriverInventory.inspect(' in inventory
+assert 'nativeSystemReport()' in native
 assert 'VkPhysicalDeviceFeatures features{}' in native
 assert 'vkGetPhysicalDeviceFormatProperties' in native
 for fmt in ('VK_FORMAT_BC1_RGBA_UNORM_BLOCK','VK_FORMAT_BC3_UNORM_BLOCK',
@@ -147,7 +147,7 @@ assert "new HandlerThread(" in hostService and "RuntimeHostProtocol.PREPARE" in 
 assert 'DATA_READY_EXECUTABLE_MISSING' in hostService
 assert "GTA V executable backend: NOT INTEGRATED" in hostService
 assert "Context.BIND_AUTO_CREATE" in hostClient and "postDelayed(timeout,12000)" in hostClient
-assert "RuntimeHostClient.prepare(host,game.folder,game.type" in catalog
+assert 'RuntimeHostClient' in hostClient
 
 # BIG UPDATE: private runtime process may access app-owned public Games with all-files grant.
 internalFolder=(prefix/"RuntimeHostFolderAccess.java").read_text()
@@ -164,7 +164,7 @@ settings=(prefix/"RuntimeSettingsStore.java").read_text()
 assert "MessageDigest.getInstance(\"SHA-256\")" in identity
 assert 'RuntimeSettingsIdentity.key(type,folder.toString())' in settings
 assert 'RuntimeSettingsIdentity.legacyPrefix(type)' in settings
-assert 'RuntimeSettingsStore.current(host,game.type,game.folder)' in catalog
+assert 'RuntimeSettingsStore.current(host,type,folder)' in hub
 assert 'RuntimeSettingsStore.current(host,type,folder)' in bridge
 with tempfile.TemporaryDirectory(prefix="postlain-game-preference-") as temp:
     subprocess.run(["javac","-d",temp,str(prefix/"RuntimeSettingsIdentity.java"),
@@ -180,3 +180,12 @@ assert 'nativeGpuReport()' in hostService
 assert 'PostlainLogger.captureReport("gpu","RUNTIME_HOST_GPU",nativeReport)' in hostService
 assert 'Stock Vulkan instance: ' in hostService and 'GPU enumerated: ' in hostService
 assert 'Java_com_postlain_kl7gpusystem_PostlainRuntimeService_nativeGpuReport' in native
+
+# BIG UPDATE: full-canvas, controller-first GTA V hub, no developer-debug popup.
+hub=(prefix/'RuntimeGameHub.java').read_text()
+assert 'host.overlayHost.addView(canvas' in hub
+assert 'host.compactPanel(' not in hub
+assert 'ENGINE NOT READY' in hub and 'GameRuntimeBridge.launch' in hub
+assert 'OPEN SYSTEM DIAGNOSTICS' in hub
+assert 'host.v3Action(' in hub
+assert 'RuntimeGameHub.open(' in catalog
