@@ -13,6 +13,40 @@
     "heroTop": 245,
     "heroTitleSize": 76,
     "railBottom": 116,
-    "railHeight": 405
+    "railHeight": 405,
+    "railStart": 104,
+    "railTail": 120,
+    "railTopPadding": 62,
+    "railBottomPadding": 58,
+    "railStep": 490
+  },
+  "library": {
+    "paddingLeft": 92,
+    "paddingTop": 118,
+    "paddingRight": 92,
+    "paddingBottom": 94,
+    "headerHeight": 103,
+    "filterHeight": 105,
+    "filterBottomMargin": 21
+  },
+  "system": {
+    "paddingLeft": 92,
+    "paddingTop": 148,
+    "paddingRight": 110,
+    "paddingBottom": 112,
+    "leftWeight": 88,
+    "rightWeight": 172,
+    "dividerLeft": 24,
+    "dividerRight": 40
+  },
+  "cinema": {
+    "paddingLeft": 27,
+    "paddingTop": 109,
+    "paddingRight": 40,
+    "paddingBottom": 82,
+    "sidebarCollapsed": 88,
+    "sidebarExpanded": 255,
+    "contentPaddingLeft": 17,
+    "contentPaddingRight": 3
   }
 }
