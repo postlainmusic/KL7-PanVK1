@@ -46,6 +46,7 @@ final class WindowsAuraHost {
                     String[] fields=line.split("\\t",-1);
                     if(fields[0].equals("READY")){host.ready=true;host.runtime.foreground();host.runtime.enterView(CoreProSessionState.View.HOME);WindowsExperience.cue("startup");host.jobs.execute(()->{host.snapshot();host.status();host.scan();});continue;}
                     if(fields[0].equals("RESTART")){host.restart=WindowsUpdater.available();if(host.restart)break;continue;}
+                    if(fields[0].equals("CRASH")&&fields.length==3){try{WindowsDiagnostics.rendererCrash(decode(fields[1]),decode(fields[2]));}catch(RuntimeException ignored){}continue;}
                     if(fields[0].equals("EXIT"))break;
                     host.jobs.execute(()->host.command(fields));
                 }

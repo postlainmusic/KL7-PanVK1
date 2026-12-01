@@ -61,6 +61,7 @@ final class WindowsDiagnostics {
     static String status() { return status; }
     static void disable() { PREF.putBoolean("enabled", false); status = "Disabled"; }
     static void sendConsented() { if (installed) { PREF.putBoolean("enabled", true); IO.execute(() -> sync(true)); } }
+    static void rendererCrash(String type,String stack) { if(!installed||!type.matches("[A-Za-z0-9_.]{1,180}"))return;try{String safe=stack.replaceAll("[^A-Za-z0-9_.$\\n]","");if(safe.length()>2500)safe=safe.substring(0,2500);log("aura crash "+type);Files.createDirectories(ROOT);Files.writeString(CRASH,report("crash","WPF "+type,safe));}catch(IOException ignored){} }
     static void rendererEvent(String event) { if (installed && event.matches("[a-z_]{1,60}")) log("aura " + event); }
     static void send(JFrame owner, boolean vi) {
         if (!installed) return;

@@ -167,6 +167,13 @@ jobs:
             build/windows-poc/phase03-evidence.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Publish AURA visual evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: postlain-aura-visual-${{ github.sha }}
+          path: build/windows-poc/window-aura-*.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish verified Windows release to CONTINUUM R2
         if: github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4'
         shell: pwsh
