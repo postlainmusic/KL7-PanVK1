@@ -88,10 +88,10 @@ final class WindowsCinema {
             }.execute();
         };
         search.addActionListener(e->run.run());query.addActionListener(e->run.run());category.addActionListener(e->run.run());
-        Runnable play=()->{Video v=results.getSelectedValue();if(v==null)return;try{Desktop.getDesktop().browse(URI.create("https://www.youtube.com/watch?v="+v.id()));}catch(Exception e){status.setText(vi?"Không mở được video":"Unable to open video");}};
+        Runnable play=()->{Video v=results.getSelectedValue();if(v==null)return;try{List<String> queue=new ArrayList<>();for(int i=0;i<model.size();i++)queue.add(model.get(i).id());WindowsPlayer.open("youtube",queue,results.getSelectedIndex());}catch(Exception e){status.setText(vi?"Không mở được video":"Unable to open video");}};
         results.getInputMap().put(KeyStroke.getKeyStroke("ENTER"),"play");results.getActionMap().put("play",new AbstractAction(){public void actionPerformed(java.awt.event.ActionEvent e){play.run();}});
         results.addMouseListener(new java.awt.event.MouseAdapter(){public void mouseClicked(java.awt.event.MouseEvent e){if(e.getClickCount()==2&&results.locationToIndex(e.getPoint())>=0)play.run();}});
-        JButton playButton=new JButton(vi?"Mở video trên YouTube":"Play on YouTube");playButton.addActionListener(e->play.run());lower.add(playButton,BorderLayout.SOUTH);
+        JButton playButton=new JButton(vi?"Phát video":"Play video");playButton.addActionListener(e->play.run());lower.add(playButton,BorderLayout.SOUTH);
         panel.addHierarchyListener(e->{if((e.getChangeFlags()&java.awt.event.HierarchyEvent.SHOWING_CHANGED)!=0&&panel.isShowing()&&generation[0]==0&&!Boolean.getBoolean("postlain.window.fixture"))run.run();});
         return panel;
     }

@@ -42,6 +42,13 @@ if ($LASTEXITCODE) { throw 'Controller bridge configuration failed' }
 & cmake --build $native --config Release
 if ($LASTEXITCODE) { throw 'Controller bridge compilation failed' }
 Copy-Item -LiteralPath (Join-Path $native 'Release/postlain_input.dll') -Destination (Join-Path (Split-Path $exe) 'app')
+$cinema = Join-Path (Split-Path $exe) 'app/cinema'
+& dotnet build (Join-Path $repo 'platform/windows-poc/player/PostlainCinema.csproj') -c Release -o $cinema
+if ($LASTEXITCODE) { throw 'Cinema player compilation failed' }
+$player = Join-Path $cinema 'PostlainCinema.exe'
+if (!(Test-Path $player) -or !(Test-Path (Join-Path $cinema 'web/player.html'))) { throw 'Cinema player package incomplete' }
+$playerTest = Start-Process $player -ArgumentList '--self-test' -Wait -PassThru
+if ($playerTest.ExitCode -ne 0) { throw 'Cinema player startup test failed' }
 $continuum = Join-Path (Split-Path $exe) 'app/continuum'
 New-Item -ItemType Directory -Force -Path $continuum | Out-Null
 Copy-Item (Get-Command gh.exe).Source (Join-Path $continuum 'gh.exe')

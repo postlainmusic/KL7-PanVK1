@@ -71,7 +71,7 @@ final class WindowsCollection {
     void mergeDiscovered(List<WindowsDesktopCatalog.Entry> found, WindowsDesktopCatalog catalog) throws IOException {
         Set<String> existing=new HashSet<>();
         for(int i=entries.size()-1;i>=0;i--){
-            var e=entries.get(i); if((e.source()==WindowsDesktopCatalog.Source.STEAM||e.source()==WindowsDesktopCatalog.Source.EPIC)&&!Files.isRegularFile(e.path())){entries.remove(i);continue;}
+            var e=entries.get(i); if((e.source()==WindowsDesktopCatalog.Source.STEAM||e.source()==WindowsDesktopCatalog.Source.EPIC||e.source()==WindowsDesktopCatalog.Source.GOG)&&!Files.isRegularFile(e.path())){entries.remove(i);continue;}
             existing.add(WindowsGameDiscovery.identity(e));
         }
         for(var e:found){

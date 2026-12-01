@@ -8,7 +8,7 @@ import java.io.IOException;
 final class WindowsGameDiscovery {
     private WindowsGameDiscovery() {}
     static String identity(WindowsDesktopCatalog.Entry e) {
-        return e.source()==WindowsDesktopCatalog.Source.STEAM || e.source()==WindowsDesktopCatalog.Source.EPIC
+        return e.source()==WindowsDesktopCatalog.Source.STEAM || e.source()==WindowsDesktopCatalog.Source.EPIC || e.source()==WindowsDesktopCatalog.Source.GOG
             ? e.source().name()+":"+e.steamAppId().toLowerCase(Locale.ROOT)
             : "path:"+e.path().toAbsolutePath().normalize().toString().toLowerCase(Locale.ROOT);
     }
@@ -35,6 +35,51 @@ final class WindowsGameDiscovery {
             }
         }catch(IOException|SecurityException ignored){}
         return result;
+    }
+
+    static List<WindowsDesktopCatalog.Entry> gogGames() {
+        List<WindowsDesktopCatalog.Entry> result=new ArrayList<>();
+        for(String key:List.of("HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games","HKLM\\SOFTWARE\\GOG.com\\Games","HKCU\\SOFTWARE\\GOG.com\\Games")){
+            Process process=null;
+            try{
+                process=new ProcessBuilder("reg.exe","query",key,"/s").redirectErrorStream(true).start();
+                final Process child=process;
+                var output=java.util.concurrent.CompletableFuture.supplyAsync(()->{
+                    try(var input=child.getInputStream()){return input.readNBytes(1_000_001);}catch(IOException e){return new byte[0];}
+                });
+                if(!process.waitFor(4,java.util.concurrent.TimeUnit.SECONDS)){process.destroyForcibly();continue;}
+                byte[] bytes=output.get(1,java.util.concurrent.TimeUnit.SECONDS);
+                if(process.exitValue()==0&&bytes.length<=1_000_000)result.addAll(parseGog(new String(bytes,java.nio.charset.Charset.defaultCharset())));
+            }catch(Exception ignored){}finally{if(process!=null&&process.isAlive())process.destroyForcibly();}
+        }
+        return result;
+    }
+    static List<WindowsDesktopCatalog.Entry> parseGog(String output){
+        List<WindowsDesktopCatalog.Entry> games=new ArrayList<>();
+        Map<String,String> fields=new HashMap<>();
+        String id="";
+        for(String line:(output+"\nHKEY_END").split("\\R")){
+            String trimmed=line.strip();
+            if(trimmed.startsWith("HKEY_")){
+                addGog(games,id,fields);fields.clear();
+                int slash=trimmed.lastIndexOf('\\');id=slash<0?"":trimmed.substring(slash+1);
+            }else{
+                Matcher m=Pattern.compile("(?i)^\\s*(gameName|path|exe|gameID)\\s+REG_(?:SZ|EXPAND_SZ)\\s+(.+)$").matcher(line);
+                if(m.find())fields.put(m.group(1).toLowerCase(Locale.ROOT),m.group(2).strip());
+            }
+        }
+        return games;
+    }
+    private static void addGog(List<WindowsDesktopCatalog.Entry> games,String id,Map<String,String> fields){
+        try{
+            id=fields.getOrDefault("gameid",id);
+            String name=fields.getOrDefault("gamename","");
+            if(!id.matches("[0-9]{1,20}")||name.isBlank()||name.length()>512||!fields.containsKey("path")||!fields.containsKey("exe"))return;
+            Path root=Path.of(fields.get("path")).toAbsolutePath().normalize();
+            Path exe=root.resolve(fields.get("exe")).normalize();
+            if(exe.startsWith(root)&&Files.isRegularFile(exe)&&exe.toString().toLowerCase(Locale.ROOT).endsWith(".exe"))
+              games.add(new WindowsDesktopCatalog.Entry(name,exe,id,WindowsDesktopCatalog.Source.GOG));
+        }catch(RuntimeException ignored){}
     }
     private static String value(String json,String key) {
         Matcher m=Pattern.compile("\""+Pattern.quote(key)+"\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(json);

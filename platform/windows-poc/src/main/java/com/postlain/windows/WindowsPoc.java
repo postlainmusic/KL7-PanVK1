@@ -204,6 +204,9 @@ public final class WindowsPoc {
             if (!Files.exists(discovered.get(0).path())) throw new IllegalStateException("Removal deleted source");
             var parsedVideo=WindowsCinema.parse("{\"items\":[{\"videoId\":\"abcdefghijk\",\"title\":\"A \\\"title\\\"\",\"channel\":\"Channel\"}]}");
             if(parsedVideo.size()!=1 || !parsedVideo.get(0).title().equals("A \"title\""))throw new IllegalStateException("Cinema data parse failed");
+            Path gogRoot=sandbox.resolve("gog");Files.createDirectories(gogRoot);Files.write(gogRoot.resolve("fixture.exe"),new byte[]{0});
+            String registry="HKEY_LOCAL_MACHINE\\SOFTWARE\\GOG.com\\Games\\123\n    gameName    REG_SZ    Test GOG\n    path    REG_SZ    "+gogRoot+"\n    exe    REG_SZ    fixture.exe\n";
+            if(WindowsGameDiscovery.parseGog(registry).size()!=1)throw new IllegalStateException("GOG manifest recognition failed");
             writer.save(writer.load().withLanguage("system"));
             writer.save(writer.load().withLanguage("vi"));
             ExperiencePreferences reopened = new WindowsExperienceStore(file).load();
@@ -292,8 +295,9 @@ public final class WindowsPoc {
         left.add(brand, BorderLayout.WEST);
         JPanel right = new JPanel(new BorderLayout());
         right.setOpaque(false);
-        right.add(platform, BorderLayout.EAST);
-        int edge = Math.max(brand.getPreferredSize().width, platform.getPreferredSize().width);
+        JLabel presence=new JLabel(" ");presence.setForeground(color(theme.text));presence.setFont(presence.getFont().deriveFont(14f));
+        right.add(presence,BorderLayout.NORTH);right.add(platform, BorderLayout.SOUTH);
+        int edge = Math.max(brand.getPreferredSize().width, Math.max(170,platform.getPreferredSize().width));
         left.setPreferredSize(new java.awt.Dimension(edge, 50));
         right.setPreferredSize(new java.awt.Dimension(edge, 50));
         masthead.add(left, BorderLayout.WEST);
@@ -305,6 +309,7 @@ public final class WindowsPoc {
         javax.swing.Timer noticeTimer = new javax.swing.Timer(500, event -> {
             updateNotice.render(WindowsUpdater.notice());
             platform.setToolTipText(WindowsBuildInfo.label() + " · " + WindowsUpdater.status());
+            presence.setText((WindowsController.connected()?"PAD · ":"")+java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
         });
         if (!Boolean.getBoolean("postlain.window.fixture")) noticeTimer.start();
 
@@ -753,7 +758,7 @@ public final class WindowsPoc {
         Runnable playSelected = () -> {
             Path selected = videos.getSelectedValue();
             if (selected == null) return;
-            try { catalog.openVideo(selected); }
+            try { java.util.List<String> queue=new java.util.ArrayList<>();for(int i=0;i<model.size();i++)queue.add(model.get(i).toString());WindowsPlayer.open("local",queue,videos.getSelectedIndex()); }
             catch (IOException failure) { showLaunchError(window, lingua); }
         };
         play.addActionListener(event -> playSelected.run());
@@ -1372,7 +1377,8 @@ public final class WindowsPoc {
         list.setFixedCellHeight(116);
         list.setCellRenderer((items, value, index, selected, focus) -> {
             Path art = value instanceof WindowsDesktopCatalog.Entry entry && saved != null ? saved.artwork(entry) : null;
-            java.awt.image.BufferedImage image = artwork == null ? null : artwork.image(art, list::repaint);
+            WindowsLocalMedia.Info mediaInfo=value instanceof Path path?WindowsLocalMedia.get(path,list::repaint):null;
+            java.awt.image.BufferedImage image = mediaInfo!=null?mediaInfo.image():artwork == null ? null : artwork.image(art, list::repaint);
             JPanel tile = new JPanel(new BorderLayout(0, 8)) {
                 @Override protected void paintComponent(java.awt.Graphics graphics) {
                     super.paintComponent(graphics);
@@ -1394,12 +1400,13 @@ public final class WindowsPoc {
                     BorderFactory.createCompoundBorder(
                             BorderFactory.createLineBorder(focus ? color(theme.accent) : selected ? new Color(0x6686a9) : new Color(0x00000000,true), focus ? 3 : 1,true),
                             BorderFactory.createEmptyBorder(14, 14, 14, 14))));
-            JLabel kind = new JLabel(value instanceof Path ? "VIDEO" : value instanceof WindowsDesktopCatalog.Entry game ? game.source().name().replace("_"," ") : "PC");
+            JLabel kind = new JLabel(value instanceof Path ? (mediaInfo==null?"VIDEO":mediaInfo.label()) : value instanceof WindowsDesktopCatalog.Entry game ? game.source().name().replace("_"," ") : "PC");
             kind.setForeground(color(theme.accent));
             kind.setFont(kind.getFont().deriveFont(Font.BOLD, 11f));
             JLabel title = new JLabel(value instanceof Path ? ((Path) value).getFileName().toString() : value instanceof WindowsDesktopCatalog.Entry entry ? entry.name() : String.valueOf(value));
             title.setForeground(color(theme.text));
             title.setFont(title.getFont().deriveFont(Font.PLAIN, 19f));
+            if (image!=null && mediaInfo!=null)tile.add(kind,BorderLayout.NORTH);
             if (image == null) { tile.add(kind, BorderLayout.NORTH); JLabel icon = new JLabel(new WindowsAuraIcon(value instanceof Path ? "play" : "library",48), SwingConstants.CENTER); icon.setFont(icon.getFont().deriveFont(40f)); icon.setForeground(color(theme.muted)); tile.add(icon,BorderLayout.CENTER); }
             tile.add(title, BorderLayout.SOUTH);
             return tile;

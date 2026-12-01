@@ -24,7 +24,7 @@ public final class WindowsDesktopCatalog {
         Collections.addAll(VIDEO_EXTENSIONS, ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".m4v", ".webm");
     }
 
-    public enum Source { START_MENU, STEAM, USER_SELECTED, EPIC }
+    public enum Source { START_MENU, STEAM, USER_SELECTED, EPIC, GOG }
 
     public static final class Entry {
         private final String name;
@@ -73,6 +73,7 @@ public final class WindowsDesktopCatalog {
         for (Path root : steamRoots) scanSteam(root, found);
         found.values().removeIf(e -> !installedSteam(e));
         for (Entry e : WindowsGameDiscovery.epicGames()) found.putIfAbsent("epic:"+e.steamAppId(),e);
+        for (Entry e : WindowsGameDiscovery.gogGames()) found.putIfAbsent("gog:"+e.steamAppId(),e);
         return found.values().stream().sorted(Comparator.comparing(Entry::name, String.CASE_INSENSITIVE_ORDER)).limit(MAX_ENTRIES).toList();
     }
     private static boolean installedSteam(Entry e) {
@@ -115,6 +116,8 @@ public final class WindowsDesktopCatalog {
             throw new IOException("Unavailable saved entry");
         if (source == Source.EPIC) {
             if (steamId == null || !steamId.matches("[A-Za-z0-9_-]{1,200}") || !".item".equals(extension(path))) throw new IOException("Invalid Epic entry");
+        } else if (source == Source.GOG) {
+            if (steamId == null || !steamId.matches("[0-9]{1,20}") || !".exe".equals(extension(path))) throw new IOException("Invalid GOG entry");
         } else if (source == Source.STEAM) {
             if (steamId == null || !steamId.matches("[0-9]{1,12}")) throw new IOException("Invalid Steam ID");
         } else if (!java.util.Set.of(".lnk", ".url", ".exe").contains(extension(path)))
@@ -126,6 +129,10 @@ public final class WindowsDesktopCatalog {
         if (entry == null) throw new IOException("No application selected");
         if (!Desktop.isDesktopSupported()) throw new IOException("Windows desktop launching is unavailable");
         Desktop desktop = Desktop.getDesktop();
+        if (entry.source == Source.GOG) {
+            if (!Files.isRegularFile(entry.path)) throw new IOException("GOG game missing");
+            new ProcessBuilder(entry.path.toString()).directory(entry.path.getParent().toFile()).start(); return;
+        }
         if (entry.source == Source.EPIC) {
             if (!Files.isRegularFile(entry.path) || entry.steamAppId == null || !entry.steamAppId.matches("[A-Za-z0-9_-]{1,200}") || !desktop.isSupported(Desktop.Action.BROWSE)) throw new IOException("Epic launch unavailable");
             desktop.browse(URI.create("com.epicgames.launcher://apps/" + entry.steamAppId + "?action=launch&silent=true")); return;
