@@ -43,7 +43,7 @@ public final class PostlainRuntimeService extends Service {
             Uri uri=Uri.parse(folder);
             if(data!=null&&data.getInt(RuntimeHostProtocol.EXTRA_VERSION,-1)==RuntimeHostProtocol.VERSION
                 &&RuntimeHostProtocol.acceptedGameType(type)
-                &&"content".equalsIgnoreCase(uri.getScheme())
+                &&RuntimeHostFolderAccess.allowed(uri)
                 &&trace.matches("[a-fA-F0-9-]{36}")) {
                 GameDataPreflight.Report check=GameDataPreflight.examine(this,uri,type);
                 status=check.complete?"DATA_READY_EXECUTABLE_MISSING":"GAME_DATA_INCOMPLETE";

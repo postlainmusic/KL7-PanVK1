@@ -148,3 +148,12 @@ assert 'DATA_READY_EXECUTABLE_MISSING' in hostService
 assert "GTA V executable backend: NOT INTEGRATED" in hostService
 assert "Context.BIND_AUTO_CREATE" in hostClient and "postDelayed(timeout,12000)" in hostClient
 assert "RuntimeHostClient.prepare(host,game.folder,game.type" in catalog
+
+# BIG UPDATE: private runtime process may access app-owned public Games with all-files grant.
+internalFolder=(prefix/"RuntimeHostFolderAccess.java").read_text()
+assert 'PostlainStorage.hasAllFilesAccess()' in internalFolder
+assert 'getCanonicalFile()' in internalFolder
+assert 'games.getPath()+File.separator' in internalFolder
+assert "RuntimeHostFolderAccess.allowed(folder)" in hostClient
+assert "RuntimeHostFolderAccess.allowed(uri)" in hostService
+assert 'RuntimeEngineProtocol.shareableScheme' in bridge

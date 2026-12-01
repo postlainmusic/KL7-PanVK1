@@ -91,3 +91,7 @@ Game Hub can now scan the system Vulkan device's BC1/BC3/BC5/BC7, ETC2, ASTC sam
 ## Isolated internal Runtime Host IPC
 
 A non-exported Android service now runs in the app's `:postlain_runtime` process with a versioned Messenger IPC contract. The Game Hub can run a bounded, explicit host-process preflight on selected game data. The service reports `DATA_READY_EXECUTABLE_MISSING` rather than inventing a playable state; it never loads or runs third-party executable binaries. The IPC client has a 12-second timeout, logs delivery failures and unbinds safely. Real GTA V execution and device acceptance remain OPEN until a verified, licensable ARM64 backend is integrated.
+
+## In-app file-backed game detection
+
+The non-exported runtime process supports files located inside the user-approved `/storage/emulated/0/POSTLAIN_LAUNCHER/Games` tree, only when Android All Files Access is active and canonical-path containment has been verified. SAF content URIs remain valid. **External** engine handoff still requires SAF content URI grants; no arbitrary `file://` data is exported to another package.

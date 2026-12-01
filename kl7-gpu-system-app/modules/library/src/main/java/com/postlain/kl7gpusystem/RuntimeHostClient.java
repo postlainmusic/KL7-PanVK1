@@ -38,8 +38,8 @@ final class RuntimeHostClient {
         }
 
         void start() {
-            if(folder==null||!"content".equalsIgnoreCase(folder.getScheme())){
-                finish("Select a GTA V folder using Android's SAF folder picker first.");
+            if(!RuntimeHostFolderAccess.allowed(folder)){
+                finish("Select a permitted GTA V folder using SAF or POSTLAIN/Games.");
                 return;
             }
             Intent intent=new Intent();
