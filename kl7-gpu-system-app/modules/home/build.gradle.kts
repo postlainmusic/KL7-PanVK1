@@ -10,6 +10,7 @@ android {
 }
 dependencies {
     implementation(project(":modules:core"))
+    implementation(project(":modules:ui"))
     implementation(project(":modules:background"))
     implementation(project(":modules:artwork"))
 }

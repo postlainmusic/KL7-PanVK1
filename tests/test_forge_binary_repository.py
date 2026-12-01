@@ -42,6 +42,13 @@ class BinaryMavenTests(unittest.TestCase):
         self.assertEqual(len(modules), 13)
         self.assertEqual(len(coords), 16)
 
+    def test_feature_apis_are_directly_declared_by_consumers(self):
+        root = ROOT / "kl7-gpu-system-app/modules"
+        home = (root / "home/build.gradle.kts").read_text()
+        library = (root / "library/build.gradle.kts").read_text()
+        self.assertIn('implementation(project(":modules:ui"))', home)
+        self.assertIn('implementation(project(":modules:updater"))', library)
+
     def test_core_dependency_public_api_is_portable_only(self):
         source = (ROOT / "kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
         for name in ("boot", "background", "audio", "ui", "storage", "updater"):
