@@ -1,5 +1,5 @@
-name: (ANDROID) POSTLAIN
-run-name: (ANDROID) POSTLAIN · ${{ github.ref_name }}
+name: (ANDROID) (APK) Build
+run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
 
 on:
   push:
@@ -11,7 +11,6 @@ on:
       - 'kl7-gpu-system-app/**'
       - 'appicon/**'
       - 'ci/**'
-      - '!ci/gpu/**'
       - '!ci/build_windows_poc.ps1'
       - '!ci/windows_icon.py'
       - 'platform/core/**'

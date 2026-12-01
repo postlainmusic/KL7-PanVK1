@@ -2,17 +2,6 @@ name: (GPU) POSTLAIN
 run-name: (GPU) POSTLAIN · ${{ github.ref_name }}
 
 on:
-  push:
-    branches: [postlain-console-v4]
-    paths:
-      - '.github/workflows/postlain-gpu-driver.yml'
-      - '.github/actions/postlain-panvk/**'
-      - 'meson.build'
-      - 'meson.options'
-      - 'src/**'
-      - 'include/**'
-      - 'subprojects/**'
-      - 'ci/gpu/**'
   workflow_dispatch:
 
 permissions:

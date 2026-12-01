@@ -23,11 +23,8 @@ def fetch_json(url):
 
 APK = [
     "kl7-gpu-system-app/**", "platform/core/**", "platform/experience/**",
-    "design-system/**", "appicon/**", "cloudflare/lingua/**",
+    "design-system/**", "appicon/**",
     ".github/workflows/postlain-build.yml",
-    "ci/verify_*", "ci/test_cinema_worker.mjs",
-    "ci/test_diagnostics_worker.mjs", "ci/lingua_*",
-    "docs/ota/**", "docs/platform/**", "tools/platform_audit.py",
 ]
 DRIVER = [
     "meson.build", "meson.options", "src/**", "include/**", "subprojects/**",
@@ -36,7 +33,8 @@ DRIVER = [
 ]
 ANALYZER = [
     "tools/postlain_analyzer/**", "tests/test_postlain_analyzer.py",
-    "ci/modular/**", "services/continuum-worker/**",
+    "ci/modular/analyzer_rules.json",
+    "ci/modular/package_module.py",
     ".github/workflows/postlain-build.yml",
 ]
 
