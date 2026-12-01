@@ -57,6 +57,8 @@ class CoreFeaturePortTest(unittest.TestCase):
                 self.assertNotIn("ConsoleHost", source.read_text(), str(source))
         self.assertIn("featureDiagnosticsManualReport", contract)
         self.assertIn("featureCorePermissionStatus", contract)
+        for forbidden in ("CoreFeaturePort", "DiagnosticsAgent", "AndroidCoreProBridge", "StoreInstallCoordinator"):
+            self.assertNotIn(forbidden, contract)
 
     def test_cinema_remains_suspended(self):
         settings = (BASE / "settings.gradle.kts").read_text()
