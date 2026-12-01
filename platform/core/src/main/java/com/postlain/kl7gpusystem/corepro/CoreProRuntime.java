@@ -36,14 +36,14 @@ public final class CoreProRuntime {
     }
 
     public synchronized void start() {
-        if (state() != UniversalRuntime.State.NEW) return;
+        if (!com.postlain.foundation.PortableCoreOrchestration.mayStart(state().name())) return;
         refreshResources();
         lifecycle.start();
     }
 
     public synchronized void foreground() {
         if (state() == UniversalRuntime.State.NEW) start();
-        if (state() != UniversalRuntime.State.STARTED && state() != UniversalRuntime.State.BACKGROUND) return;
+        if (!com.postlain.foundation.PortableCoreOrchestration.mayForeground(state().name())) return;
         refreshResources();
         lifecycle.foreground();
     }
@@ -53,7 +53,7 @@ public final class CoreProRuntime {
     }
 
     public synchronized void stop() {
-        if (state() == UniversalRuntime.State.STOPPED) return;
+        if (!com.postlain.foundation.PortableCoreOrchestration.mayStop(state().name())) return;
         media.stop();
         realtime.disable();
         outbox.clear();
@@ -61,7 +61,7 @@ public final class CoreProRuntime {
     }
 
     public synchronized void refresh() {
-        if (state() == UniversalRuntime.State.STOPPED) return;
+        if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
         refreshResources();
         lifecycle.refreshCapabilities();
     }
@@ -78,7 +78,7 @@ public final class CoreProRuntime {
 
     public synchronized void enterView(CoreProSessionState.View view) {
         Objects.requireNonNull(view);
-        if (state() == UniversalRuntime.State.STOPPED) return;
+        if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
         CoreProSessionState next = session.enter(view);
         boolean changed = next != session;
         if (changed) saveSession.accept(next);
@@ -88,7 +88,7 @@ public final class CoreProRuntime {
     }
 
     public synchronized void onCinemaPlayback(boolean playing) {
-        if (state() == UniversalRuntime.State.STOPPED) return;
+        if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
         if (playing) {
             media.begin(CoreProMediaSession.Channel.CINEMA);
             resources.setExperience(CoreProResourcePolicy.Experience.CINEMA);
@@ -99,7 +99,7 @@ public final class CoreProRuntime {
 
     private void updateExperience() {
         resources.setExperience(CoreProResourcePolicy.Experience.valueOf(
-                com.postlain.foundation.PortableSessionPolicy.resourceExperience(session.view().name())));
+                com.postlain.foundation.PortableCoreOrchestration.experienceFor(session.view().name())));
     }
 
     public PlatformIdentity identity() { return lifecycle.identity(); }

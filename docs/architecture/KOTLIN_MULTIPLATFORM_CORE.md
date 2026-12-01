@@ -23,3 +23,10 @@ Pure state machines have moved to `commonMain` with Android-consumed Java ABI br
 ### Standalone graph and queue migration
 
 The `PortableModuleGraph`, `PortableServiceSupervisor`, `PortableContentCache`, `PortableOutbox`, `PortableRetryState`, and `PortableRingBuffer` in Kotlin `commonMain` now supply the corresponding legacy Java facades. Java services and listeners remain compatibility adapters; the Kotlin module has no Android API, threading, network transport or downloaded executable entrypoint. Kotlin tests cover dependency cycles, reverse stop, service failure quarantine, LRU access order, retry deferrals, and bounded queues. Preserve the Java ABI for the existing Android launcher until all callers are migrated.
+
+
+## Second-target verification and CorePro orchestration (2026-12-01)
+
+The KMP core declares `linuxX64()` in addition to the JVM artifact consumed by Android. The quality job runs `:platform-kmp-core:linuxX64Test` against `commonTest`, independently of Android SDK or APK packaging. The Java `CoreProRuntime` ABI remains in place as a host coordinator; its portable lifecycle, refresh, view and playback policy decisions delegate to `PortableCoreOrchestration` in `commonMain`. `StateMigrations` remains a Java API adapter delegating schema migration steps to `PortableMigrations`.
+
+This does not certify every legacy Java orchestration side effect as fully migrated, nor does it replace device qualification. Native Linux compilation must pass in CI before a successful multi-target claim.

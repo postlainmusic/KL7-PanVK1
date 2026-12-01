@@ -18,7 +18,7 @@ WORKFLOW=(ROOT/".github/workflows/postlain-build.yml").read_text()
 
 assert "org.jetbrains.kotlin.multiplatform" in ROOT_BUILD and "org.jetbrains.kotlin.multiplatform" in BUILD
 assert "jvm()" in BUILD and "jvmToolchain(17)" in BUILD
-assert not re.search(r"(?m)^\s*(?:ios\w*|macos\w*|linux\w*|mingw\w*|js|wasmJs|androidTarget)\s*\(", BUILD)
+assert "linuxX64()" in BUILD, "Second independent KMP target missing"
 assert 'include(":platform-kmp-core")' in SETTINGS
 assert 'api(project(":platform-kmp-core"))' in ANDROID_BUILD
 assert POLICY.is_file() and TEST.is_file()
@@ -67,7 +67,7 @@ for portable_source in common_sources:
 assert "implementation(project(\":platform-kmp-core\"))" in (ROOT/"platform/core/build.gradle.kts").read_text(), "Portable core dependency missing"
 
 # A green JVM build alone must never be counted as 100% multi-target validation.
-assert "jvm()" in BUILD and "commonTest" in BUILD
+assert "jvm()" in BUILD and "linuxX64()" in BUILD and "commonTest" in BUILD
 assert not any((MODULE / "src").glob("androidMain")) or (MODULE / "src/androidMain").is_dir()
 # The legacy Java Experience surface must delegate deterministic logic to commonMain.
 experience = ROOT / "platform/experience/src/main/java/com/postlain/experience"
@@ -93,3 +93,9 @@ assert "PortableCatalogParser.parse" in (ROOT / "platform/core/src/main/java/com
 assert "PortableCloudPolicy.trustedOrigin" in (ROOT / "platform/core/src/main/java/com/postlain/platform/CloudBoundary.java").read_text()
 assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableCatalogParserTest.kt").is_file()
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")
+
+# CorePro host orchestration policy is compiled from commonMain and tested on both targets.
+assert (MODULE / "src/commonMain/kotlin/com/postlain/foundation/PortableCoreOrchestration.kt").is_file()
+assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableCoreOrchestrationTest.kt").is_file()
+assert "PortableCoreOrchestration" in runtime
+assert ":platform-kmp-core:linuxX64Test" in WORKFLOW

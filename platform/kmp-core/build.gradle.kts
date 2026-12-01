@@ -1,8 +1,9 @@
 plugins { id("org.jetbrains.kotlin.multiplatform") }
 
 kotlin {
-    // Only JVM bytecode for the Android APK is built today. No desktop application target.
+    // JVM is consumed by Android; linuxX64 compiles/tests Core independently of Android.
     jvm()
+    linuxX64()
     jvmToolchain(17)
     sourceSets {
         commonMain.dependencies { }
@@ -10,8 +11,7 @@ kotlin {
     }
 }
 
-// Java ABI regression suites execute standalone JDK tests, so stage JVM runtime jars
-// instead of falsely treating a Kotlin-compiled jar as self-contained.
+// Keep Java ABI regression classpaths intact.
 tasks.register<Sync>("stagePortableJvmRuntime") {
     from(configurations.named("jvmRuntimeClasspath"))
     into(layout.buildDirectory.dir("portable-jvm-runtime"))

@@ -116,6 +116,8 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       - name: Compile portable Kotlin core before Java regression tests
         run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:stagePortableJvmRuntime
+      - name: Verify independent Linux KMP target and shared tests
+        run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:linuxX64Test
       - name: Test architecture, typed contracts and selective build
         env:
           POSTLAIN_QUALITY_REPORT: ${{ runner.temp }}/postlain-quality.json
