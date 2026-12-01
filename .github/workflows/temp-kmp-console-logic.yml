@@ -32,7 +32,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Compile and test portable Core on JVM and Linux
-        run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmTest :platform-kmp-core:linuxX64Test :platform-kmp-core:jvmJar
+        run: gradle --no-daemon --max-workers=2 -p kl7-gpu-system-app :platform-kmp-core:jvmTest :platform-kmp-core:linuxX64Test :platform-kmp-core:jvmJar
       - name: Quality gates and Java contract regression
         run: python3 ci/quality_gate.py
       - name: Ensure Android API 35 build tools
@@ -51,7 +51,7 @@ jobs:
         run: install -Dm644 appicon/appicon.png kl7-gpu-system-app/app/src/main/res/drawable-nodpi/postlain_master.png
       - name: Compile Home, Library, System, Host and app composition
         run: |
-          gradle --no-daemon -p kl7-gpu-system-app \
+          gradle --no-daemon --max-workers=2 -p kl7-gpu-system-app \
             :modules:home:assembleDebug \
             :modules:library:assembleDebug \
             :modules:system:assembleDebug \
