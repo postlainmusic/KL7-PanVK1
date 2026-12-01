@@ -8,7 +8,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+val prebuiltPortableJar = providers.gradleProperty("POSTLAIN_PREBUILT_CORE_JAR").orNull
+    ?.let { file(it).also { jar -> require(jar.isFile) { "Missing prebuilt portable Core: $jar" } } }
+
 dependencies {
+    // The verified Portable Core JAR is a single Maven runtime owner in FORGE.
+    // Feature adapters only need its types at compile time.
+    if (prebuiltPortableJar != null) compileOnly(files(prebuiltPortableJar))
     implementation(project(":modules:core"))
     implementation(project(":modules:ui"))
     implementation(project(":modules:updater"))

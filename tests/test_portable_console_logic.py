@@ -20,6 +20,13 @@ class PortableConsoleLogicBoundary(unittest.TestCase):
             source = (BASE / module / "src/main/java/com/postlain/kl7gpusystem" / filename).read_text()
             self.assertIn(symbol, source)
 
+    def test_prebuilt_kmp_is_compile_only_in_feature_aars(self):
+        for module in ("home", "library", "system"):
+            gradle = (BASE / module / "build.gradle.kts").read_text()
+            self.assertIn('POSTLAIN_PREBUILT_CORE_JAR', gradle)
+            self.assertIn('compileOnly(files(prebuiltPortableJar))', gradle)
+            self.assertNotIn('implementation(files(prebuiltPortableJar))', gradle)
+
     def test_only_adapter_reads_package_labels_and_preferences(self):
         library = (BASE / "library/src/main/java/com/postlain/kl7gpusystem/LibraryScreen.java").read_text()
         home = (BASE / "home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text()
