@@ -1432,8 +1432,8 @@ public abstract class ConsoleHost extends FeatureHost {
     @Override int featureFrameCount(){return frameCount;}
     @Override long[] featureFrames(){return frames;}
     @Override int featureLateFrames(){return lateFrames;}
-    @Override LruCache<String,Bitmap> featureImages(){return images;}
-    @Override ExecutorService featureArtworkWorker(){return artworkWorker;}
+    @Override android.util.LruCache<String,Bitmap> featureImages(){return images;}
+    @Override java.util.concurrent.ExecutorService featureArtworkWorker(){return artworkWorker;}
     @Override String featurePrefs(){return PREFS;}
     @Override int featureMuted(){return MUTED;}
     @Override int featureTextColor(){return TEXT;}
