@@ -39,6 +39,8 @@ jobs:
         run: python3 ci/verify_console_architecture.py
       - name: Run feature host regression tests
         run: python3 -m unittest discover -s tests -p test_core_feature_port.py -v
+      - name: Install approved application icon for resource linking
+        run: install -Dm644 appicon/appicon.png kl7-gpu-system-app/app/src/main/res/drawable-nodpi/postlain_master.png
       - name: Compile standalone feature AARs and APK Java wiring
         run: |
           gradle --no-daemon --build-cache --parallel \
