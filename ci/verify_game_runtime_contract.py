@@ -217,3 +217,10 @@ assert 'host.overlayHost.setTag(null)' in hub
 # GTA Hub is inset between persistent console header/footer.
 assert 'contentArea.topMargin=py(80)' in hub
 assert 'contentArea.bottomMargin=py(68)' in hub
+
+# Personal imported engine must match the exact audited APK and 64-bit ARM ELF.
+assert 'AUDITED_APK_SHA256' in importer
+assert '40e574286ea7123302807cc7989b66d980943df25861e5db28a780216daaab14' in importer
+assert 'header[4]!=2||header[5]!=1' in importer
+assert '(header[18]&0xff)!=183' in importer
+assert 'archive.getEntry("AndroidManifest.xml")' in importer

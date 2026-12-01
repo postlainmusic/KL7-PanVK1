@@ -25,6 +25,9 @@ import java.util.zip.ZipFile;
 final class RuntimePersonalImporter {
     static final int REQUEST_APK=4931;
     private static final long MAX_APK=200L*1024L*1024L;
+    // This exact baseline was SHA-256 verified from the user-supplied APK.
+    private static final String AUDITED_APK_SHA256=
+        "40e574286ea7123302807cc7989b66d980943df25861e5db28a780216daaab14";
     private static final long MAX_ENTRY=110L*1024L*1024L;
     private static final String[] LIBRARIES={
         "libgtav.so","libfzvulkan.so","libngtr.so","libhook_impl.so",
@@ -89,8 +92,16 @@ final class RuntimePersonalImporter {
                 }
             }
             if(size<1000000)throw new IllegalArgumentException("APK unexpectedly small");
+            StringBuilder hex=new StringBuilder();
+            for(byte b:md.digest())hex.append(String.format(Locale.ROOT,"%02x",b&0xff));
+            if(!AUDITED_APK_SHA256.equals(hex.toString()))
+                throw new IllegalArgumentException(
+                    "Different APK build. Expected the exact NGLauncher version audited for POSTLAIN.");
             JSONObject libraries=new JSONObject();
             try(ZipFile archive=new ZipFile(staging)){
+                if(archive.getEntry("AndroidManifest.xml")==null||
+                   archive.getEntry("classes.dex")==null)
+                    throw new IllegalArgumentException("Not a complete Android APK");
                 for(String library:LIBRARIES) {
                     String entryName="lib/arm64-v8a/"+library;
                     ZipEntry entry=archive.getEntry(entryName);
@@ -98,7 +109,22 @@ final class RuntimePersonalImporter {
                         throw new IllegalArgumentException("Missing required native library: "+library);
                     if(entry.getSize()<64||entry.getSize()>MAX_ENTRY)
                         throw new IllegalArgumentException("Invalid native library size: "+library);
-                    // Hash each member with bounded streaming; never extract a native executable.
+                    // ELF64, little endian, AArch64 e_machine=183.
+                    try(InputStream input=archive.getInputStream(entry)){
+                        byte[] header=new byte[20];
+                        int used=0;
+                        while(used<header.length){
+                            int n=input.read(header,used,header.length-used);
+                            if(n<0)break;
+                            used+=n;
+                        }
+                        if(used!=header.length||header[0]!=0x7f||
+                           header[1]!='E'||header[2]!='L'||header[3]!='F'||
+                           header[4]!=2||header[5]!=1||
+                           (header[18]&0xff)!=183||header[19]!=0)
+                            throw new IllegalArgumentException("Not ARM64 ELF: "+library);
+                    }
+                    // Hash each member with bounded streaming; never extract executable code.
                     try(InputStream input=archive.getInputStream(entry)){
                         libraries.put(library,new JSONObject()
                             .put("sha256",fingerprint(input,MAX_ENTRY))
@@ -106,8 +132,6 @@ final class RuntimePersonalImporter {
                     }
                 }
             }
-            StringBuilder hex=new StringBuilder();
-            for(byte b:md.digest())hex.append(String.format(Locale.ROOT,"%02x",b&0xff));
             if(!staging.setReadOnly())throw new IllegalStateException("Cannot protect imported APK");
             if(!staging.renameTo(target))throw new IllegalStateException("Cannot activate imported APK");
             JSONObject manifest=new JSONObject()
