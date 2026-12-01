@@ -1,4 +1,6 @@
-# POSTLAIN REPOSITORY OPERATING RULES
+# POSTLAIN ENGINEERING STANDARD 2.0
+
+Repository operating rules — owner-approved long-term standard.
 
 **REQUIRED READING.** Read this file in full before inspecting, editing, or automating any work in this repository. This also applies to read-only work. The root `AGENTS.md` points here. Applicable upstream license and contribution requirements still apply.
 
@@ -45,6 +47,17 @@ This file and `AGENTS.md` are the top-level repository operating rules. The foll
 - [Security, privacy, signing and licenses](docs/rules/SECURITY.md)
 - [Evidence, diagnostics and acceptance](docs/rules/ACCEPTANCE.md)
 
+- [AI ENGINEERING](docs/rules/AI_ENGINEERING.md)
+- [CODE QUALITY](docs/rules/CODE_QUALITY.md)
+- [TESTING](docs/rules/TESTING.md)
+- [PERFORMANCE](docs/rules/PERFORMANCE.md)
+- [DEPENDENCIES](docs/rules/DEPENDENCIES.md)
+- [API CONTRACT](docs/rules/API_CONTRACT.md)
+- [RELEASE](docs/rules/RELEASE.md)
+- [DATA](docs/rules/DATA.md)
+- [TECHNICAL DEBT](docs/rules/TECHNICAL_DEBT.md)
+- [DOCUMENTATION](docs/rules/DOCUMENTATION.md)
+
 ### Consolidated non-negotiable practices
 1. Implement **functional behavior**, not fake UI, placeholder engine support or a green build represented as user acceptance. Work to the approved scope; report concrete blockers rather than claiming unsupported completion.
 2. The user's most recent explicit decision takes precedence over older product requirements, while platform limits, licenses and security remain binding. If the new decision conflicts with a repository process rule, update the process rule explicitly and safely first.
@@ -61,3 +74,6 @@ This file and `AGENTS.md` are the top-level repository operating rules. The foll
 - The canonical live branch is `postlain-console-v4`; these documents are the long-lived repo source of truth, independent of any ChatGPT memory summary.
 - Use [the modular implementation status](docs/modular/POSTLAIN_MODULAR_PLATFORM_STATUS.md) and actual code/tests for current capabilities. Planned features are not proven by their inclusion in these rules.
 - Before reporting completion state clearly whether the work is PLANNED, IMPLEMENTED, BUILT, TESTED, VERIFIED, ACCEPTED or RELEASED (see `docs/rules/ACCEPTANCE.md`).
+
+## Mandatory engineering delivery sequence
+Inspect → analyze → design → implement → self-review → preflight → atomic commit → CI verification → qualification → release. Read AI_ENGINEERING, CODE_QUALITY and TESTING for every code change; read RELEASE for publication. Shared core/security/infrastructure changes require all domain standards. For documentation-only changes apply relevant checks without intentionally triggering a build. Owner decides product scope; AI implements and reports evidence. No multi-employee process is required. Rules are normative, not evidence of automated enforcement. Convert applicable requirements into existing CI gates incrementally; never claim a prose rule is an implemented gate.
