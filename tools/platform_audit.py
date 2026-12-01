@@ -16,7 +16,12 @@ def main():
     settings=(APP/"settings.gradle.kts").read_text()
     names=sorted(p.parent.name for p in MODS.glob("*/build.gradle.kts"))
     declared=set(re.findall(r'include\(":modules:([\w-]+)"\)',settings))
-    assert set(names)==declared, "Modules do not match settings.gradle.kts"
+    lifecycle=json.loads((ROOT/"ci/forge/module_lifecycle.json").read_text(encoding="utf-8"))
+    assert lifecycle.get("schema")==1 and lifecycle.get("default")=="ACTIVE"
+    suspended={name for name,state in lifecycle.get("modules",{}).items()
+               if state=="SUSPENDED"}
+    assert suspended=={"cinema"} and suspended<=set(names), "Unexpected suspended modules"
+    assert set(names)-suspended==declared, "Active modules do not match settings.gradle.kts"
     graph={}
     entries={}
     total=bound=pure=0
@@ -26,6 +31,8 @@ def main():
         assert "com.android.library" in gradle
         deps=sorted(set(re.findall(r'project\(":modules:([\w-]+)"\)',gradle)))
         assert set(deps)<=set(names), f"Unknown module dependency {n}"
+        if n not in suspended:
+            assert not (set(deps)&suspended), f"Active module depends on suspended module: {n}"
         graph[n]=deps
         files=sorted(root.rglob("*.java"))
         platform=[]
@@ -61,7 +68,9 @@ def main():
         sdk[k]=int(m.group(1)) if m else None
     assert sdk=={"compileSdk":35,"minSdk":29,"targetSdk":35}, "Update baseline if SDK changes"
     data={"schema":1,"evidence":"STATIC_SOURCE_ONLY","repo":"postlainmusic/KL7-PanVK1",
-          "android":{"modules":len(names),"java_sources":total,"portable_candidates_heuristic":pure,
+          "android":{"modules":len(names),"active_modules":len(declared),
+                     "suspended_modules":sorted(suspended),
+                     "java_sources":total,"portable_candidates_heuristic":pure,
                      "android_bound_heuristic":bound,"console_host_bytes":host.stat().st_size,
                      "permissions_declared":perms,"home_intent_declared":home,"sdk":sdk},
           "graph":graph,"module_inventory":entries,
@@ -70,6 +79,6 @@ def main():
     if args.out:
         out=Path(args.out);out.parent.mkdir(parents=True,exist_ok=True)
         out.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n")
-    print(f"POSTLAIN STATIC AUDIT PASS: {len(names)} modules; {total} Java; portable candidates {pure}; Android-bound {bound}")
+    print(f"POSTLAIN STATIC AUDIT PASS: {len(declared)} ACTIVE / {len(suspended)} SUSPENDED; {total} Java sources inventoried; portable candidates {pure}; Android-bound {bound}")
     print("Cannot infer device acceptance, licensing compliance, production signing or OTA success.")
 if __name__=="__main__":main()

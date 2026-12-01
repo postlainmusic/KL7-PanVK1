@@ -109,10 +109,16 @@ def pom_bytes(coord, deps):
     dependencies = ET.SubElement(project, "dependencies")
     for (dep_group, dep_artifact, dep_version, dep_type), scope in deps:
         dep = ET.SubElement(dependencies, "dependency")
-        for key, value in [
+        # Third-party Android AAR packages must resolve their actual Maven
+        # POM packaging. Never force external AARs to the .jar extension.
+        fields = [
             ("groupId", dep_group), ("artifactId", dep_artifact),
-            ("version", dep_version), ("type", dep_type), ("scope", scope),
-        ]:
+            ("version", dep_version),
+        ]
+        if dep_group == GROUP:
+            fields.append(("type", dep_type))
+        fields.append(("scope", scope))
+        for key, value in fields:
             ET.SubElement(dep, key).text = value
     return ET.tostring(project, encoding="utf-8", xml_declaration=True) + b"\n"
 

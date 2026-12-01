@@ -23,6 +23,14 @@ class BinaryMavenTests(unittest.TestCase):
         self.assertEqual(doc.findtext(".//m:dependency/m:type", namespaces=ns), "aar")
         self.assertEqual(doc.findtext(".//m:dependency/m:scope", namespaces=ns), "runtime")
 
+    def test_external_android_dependency_does_not_force_jar_artifact(self):
+        package = ("com.postlain.forge", "module-library", "a" * 64, "aar")
+        dep = (("androidx.documentfile", "documentfile", "1.1.0", "jar"), "runtime")
+        xml = ET.fromstring(BINARY.pom_bytes(package, [dep]))
+        ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+        self.assertIsNone(xml.find(".//m:dependency/m:type", ns))
+        self.assertEqual(xml.findtext(".//m:dependency/m:scope", namespaces=ns), "runtime")
+
     def test_platform_dependency_closure_changes_fingerprint(self):
         entries = [
             ("platform/kmp-core/src/commonMain/kotlin/PortablePolicy.kt", "blob:A"),
