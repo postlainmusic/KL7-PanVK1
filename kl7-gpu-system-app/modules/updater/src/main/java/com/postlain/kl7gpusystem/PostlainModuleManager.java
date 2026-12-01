@@ -236,6 +236,15 @@ public final class PostlainModuleManager {
                     new JSONObject(new String(data,StandardCharsets.UTF_8));
                 }
             }
+            if(driver){
+                try(FileInputStream elf=new FileInputStream(target)){
+                    byte[] header=elf.readNBytes(20);
+                    if(header.length!=20||header[0]!=0x7f||header[1]!='E'||header[2]!='L'||header[3]!='F'||
+                       header[4]!=2||header[5]!=1||(header[16]&255)!=3||
+                       (header[18]&255)!=183)
+                        throw new SecurityException("PanVK driver must be AArch64 ET_DYN ELF");
+                }
+            }
             if(!target.setReadOnly())throw new IOException("Module payload must be immutable");
             if(!candidate.setReadable(true,true))throw new IOException("Module directory not accessible");
             return candidate;
@@ -395,6 +404,7 @@ public final class PostlainModuleManager {
                 if(generation<pref(context).getInt("generation",0))
                     throw new SecurityException("Module catalog generation rollback");
                 JSONArray modules=manifest.getJSONArray("modules");
+                boolean activated=false;
                 for(int i=0;i<modules.length();i++){
                     JSONObject module=modules.getJSONObject(i);
                     if(!supported(module))continue;
@@ -420,12 +430,15 @@ public final class PostlainModuleManager {
                     }
                     state(context,"VERIFYING_"+id);
                     install(context,module,archive,generation);
+                    activated=true;
                 }
+                final boolean changed=activated;
                 pref(context).edit().putLong("last_check",System.currentTimeMillis()).apply();
                 state(context,"UP_TO_DATE");
                 MAIN.post(()->{
                     if(!activity.isDestroyed()&&PostlainUpdater.isSafeForModuleActivation()){
-                        if(callbackOwner.get()==activity&&activationCallback!=null)activationCallback.run();
+                        if(changed&&callbackOwner.get()==activity&&activationCallback!=null)
+                            activationCallback.run();
                         PostlainUpdateNotice.showPending(activity);
                     }
                 });

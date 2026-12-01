@@ -79,12 +79,27 @@ public final class PostlainUpdateRecovery extends BroadcastReceiver {
   int installed=installedCode(activity);
   int expected=store.getInt("restart_expected_code",0);
   boolean replacing=expected>0 && installed>=expected;
-  if(!replacing)return;
-  if(store.getBoolean("restart_acknowledged",false) && store.getInt("restart_ack_code",0)==installed)return;
+  int seen=store.getInt("last_seen_installed_code",0);
+  if(installed<=0)return;
+  // Android may replace an APK outside the POSTLAIN OTA flow. Never lose the post-update notice.
+  if(!replacing){
+   if(seen>0&&installed>seen){
+    PostlainUpdateNotice.recordApk(activity,seen,installed,"","APK updated externally or through Android.");
+   }
+   store.edit().putInt("last_seen_installed_code",installed).apply();
+   PostlainUpdateNotice.showPending(activity);
+   return;
+  }
+  if(store.getBoolean("restart_acknowledged",false) && store.getInt("restart_ack_code",0)==installed){
+   store.edit().putInt("last_seen_installed_code",installed).apply();
+   PostlainUpdateNotice.showPending(activity);
+   return;
+  }
   PostlainUpdateNotice.recordApk(activity,store.getInt("restart_from_code",0),installed,
    store.getString("pending_version",""),store.getString("pending_changelog",""));
   store.edit().putInt("restart_ack_code",installed).putBoolean("restart_acknowledged",true)
    .putString("restart_state","RELAUNCHED").putString("state","RESTART_CONFIRMED")
+   .putInt("last_seen_installed_code",installed)
    .remove("restart_expected_code").remove("restart_from_code").apply();
   NotificationManager manager=activity.getSystemService(NotificationManager.class);
   if(manager!=null)manager.cancel(NOTIFICATION);
