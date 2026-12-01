@@ -4,6 +4,7 @@
  */
 
 #include "panvk_android.h"
+#include <android/log.h>
 
 #include "panvk_device.h"
 #include "panvk_image.h"
@@ -146,6 +147,13 @@ panvk_android_create_gralloc_image(VkDevice device,
    VK_FROM_HANDLE(panvk_device, dev, device);
    VkResult result;
 
+   /* Android's Vulkan loader may own the swapchain API and hand the HAL
+    * VkNativeBufferANDROID images, bypassing Mesa's wsi_* entrypoints. */
+   __android_log_print(ANDROID_LOG_INFO, "KL7_WSI",
+      "ANB CreateImage extent=%ux%u format=%d native_buffer=%u",
+      pCreateInfo->extent.width, pCreateInfo->extent.height, pCreateInfo->format,
+      vk_find_struct_const(pCreateInfo->pNext, NATIVE_BUFFER_ANDROID) != NULL);
+
    struct panvk_image *img =
       vk_image_create(&dev->vk, pCreateInfo, pAllocator, sizeof(*img));
    if (!img)
@@ -181,6 +189,7 @@ panvk_android_create_gralloc_image(VkDevice device,
    }
 
    *pImage = img_handle;
+   __android_log_print(ANDROID_LOG_INFO, "KL7_WSI", "ANB CreateImage success");
 
    return VK_SUCCESS;
 }
@@ -195,6 +204,8 @@ panvk_android_get_wsi_memory(struct panvk_device *dev,
    VkResult result;
 
    assert(create_info);
+   __android_log_print(ANDROID_LOG_INFO, "KL7_WSI",
+                       "ANB BindImageMemory entering native-buffer path");
 
    const VkNativeBufferANDROID *anb =
       vk_find_struct_const(bind_info->pNext, NATIVE_BUFFER_ANDROID);

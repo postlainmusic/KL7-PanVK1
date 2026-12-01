@@ -21,6 +21,8 @@ def validate(driver):
     needed = re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic)
     if any("libdrm" in library.lower() for library in needed):
         raise RuntimeError("Driver still depends on an external libdrm: " + str(needed))
+    if "liblog.so" not in needed:
+        raise RuntimeError("Android Logcat diagnostics require liblog.so: " + str(needed))
 
     symbols = readelf("--dyn-syms", str(driver))
     unresolved = [
@@ -73,7 +75,7 @@ def main():
         "name": "KL7 PanVK Mali-G57 MC2",
         "description": "Experimental PanVK for TECNO KL7 with Android WSI diagnostics",
         "author": "POSTLAIN",
-        "packageVersion": "0.7.1-dev",
+        "packageVersion": "0.7.2-dev",
         "vendor": "Mesa",
         "driverVersion": "Mesa 26.3.0-devel",
         "minApi": 34,

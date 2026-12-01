@@ -47,6 +47,7 @@
 #include <hardware/gralloc.h>
 #include <hardware/hardware.h>
 #include <hardware/hwvulkan.h>
+#include <android/log.h>
 
 #if ANDROID_API_LEVEL >= 26
 #include <hardware/gralloc1.h>
@@ -110,6 +111,8 @@ vk_android_hal_open(const struct hw_module_t *mod, const char *id,
 {
    assert(mod == &HAL_MODULE_INFO_SYM.common);
    assert(strcmp(id, HWVULKAN_DEVICE_0) == 0);
+   __android_log_print(ANDROID_LOG_INFO, "KL7_WSI",
+                       "Mesa Android Vulkan HAL opened");
 
    hwvulkan_device_t *hal_dev = malloc(sizeof(*hal_dev));
    if (!hal_dev)

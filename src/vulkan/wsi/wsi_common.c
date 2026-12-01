@@ -25,6 +25,7 @@
 #include "wsi_common_entrypoints.h"
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
 #include <android/native_window.h>
+#include <android/log.h>
 #endif
 #include "util/u_debug.h"
 #include "util/macros.h"
@@ -1456,6 +1457,12 @@ wsi_CreateSwapchainKHR(VkDevice _device,
      alloc = &device->alloc;
 
    VkSwapchainCreateInfoKHR info = *pCreateInfo;
+#ifdef VK_USE_PLATFORM_ANDROID_KHR
+   __android_log_print(ANDROID_LOG_INFO, "KL7_WSI",
+      "CreateSwapchainKHR entry surface_platform=%d requested=%u extent=%ux%u",
+      (int)surface->platform, pCreateInfo->minImageCount,
+      pCreateInfo->imageExtent.width, pCreateInfo->imageExtent.height);
+#endif
 
    if (wsi_device->force_swapchain_to_currentExtent) {
       VkSurfaceCapabilities2KHR caps2 = {
@@ -1478,6 +1485,11 @@ wsi_CreateSwapchainKHR(VkDevice _device,
    VkResult result = iface->create_swapchain(surface, _device, wsi_device,
                                              &info, alloc,
                                              &swapchain);
+#ifdef VK_USE_PLATFORM_ANDROID_KHR
+   __android_log_print(result == VK_SUCCESS ? ANDROID_LOG_INFO : ANDROID_LOG_ERROR,
+      "KL7_WSI", "CreateSwapchainKHR result=%d available=%u",
+      result, result == VK_SUCCESS ? swapchain->image_count : 0);
+#endif
    if (result != VK_SUCCESS)
       return result;
 
@@ -2206,10 +2218,12 @@ wsi_GetSwapchainImagesKHR(VkDevice device,
    VkResult result = vk_outarray_status(&images);
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
    /* An insufficient application array MUST return VK_INCOMPLETE. */
-   fprintf(stderr,
-           "KL7_WSI GetSwapchainImagesKHR query=%u capacity=%u available=%u returned=%u result=%d\n",
-           pSwapchainImages == NULL, supplied_count, swapchain->image_count,
-           *pSwapchainImageCount, result);
+   __android_log_print(
+      result == VK_INCOMPLETE ? ANDROID_LOG_WARN : ANDROID_LOG_INFO,
+      "KL7_WSI",
+      "GetSwapchainImagesKHR query=%u capacity=%u available=%u returned=%u result=%d",
+      pSwapchainImages == NULL, supplied_count, swapchain->image_count,
+      *pSwapchainImageCount, result);
 #endif
    return result;
 }

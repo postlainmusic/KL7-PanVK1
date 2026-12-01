@@ -56,6 +56,7 @@ panvk_can_present_on_device(VkPhysicalDevice pdevice, int fd)
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
 #include <android/native_window.h>
 #include <android/hardware_buffer.h>
+#include <android/log.h>
 #include "wsi_common_private.h"
 #include "panvk_android.h"
 #include "panvk_device.h"
@@ -393,13 +394,14 @@ panvk_wsi_android_create_swapchain(
        pCreateInfo->imageExtent.width == 0 || pCreateInfo->imageExtent.height == 0)
       return VK_ERROR_FORMAT_NOT_SUPPORTED;
    if (pCreateInfo->minImageCount > 4) {
-      fprintf(stderr, "KL7_WSI CreateSwapchainKHR requested=%u maximum=4 rejected\n",
+      __android_log_print(ANDROID_LOG_ERROR, "KL7_WSI",
+              "CreateSwapchainKHR requested=%u maximum=4 rejected",
               pCreateInfo->minImageCount);
       return VK_ERROR_INITIALIZATION_FAILED;
    }
    uint32_t num_images = pCreateInfo->minImageCount < 2 ? 2 : pCreateInfo->minImageCount;
-   fprintf(stderr,
-           "KL7_WSI CreateSwapchainKHR requested=%u allocated=%u extent=%ux%u format=%d mode=%d\n",
+   __android_log_print(ANDROID_LOG_INFO, "KL7_WSI",
+           "CreateSwapchainKHR requested=%u allocated=%u extent=%ux%u format=%d mode=%d",
            pCreateInfo->minImageCount, num_images, pCreateInfo->imageExtent.width,
            pCreateInfo->imageExtent.height, pCreateInfo->imageFormat,
            pCreateInfo->presentMode);
@@ -543,6 +545,9 @@ panvk_wsi_android_create_swapchain(
    }
 
    *swapchain_out = &chain->base;
+   __android_log_print(ANDROID_LOG_INFO, "KL7_WSI",
+                       "CreateSwapchainKHR image_ready count=%u",
+                       chain->base.image_count);
    return VK_SUCCESS;
 }
 

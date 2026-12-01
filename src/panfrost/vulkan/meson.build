@@ -207,6 +207,9 @@ endif
 
 if with_platform_android
   libpanvk_files += files('panvk_android.c')
+  # Both Mesa WSI and VK_ANDROID_native_buffer logs must reach logcat.
+  # Link at the final PanVK shared object so static WSI can resolve liblog.
+  panvk_deps += meson.get_compiler('c').find_library('log', required : true)
 endif
 
 libvulkan_panfrost = shared_library(
