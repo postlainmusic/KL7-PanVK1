@@ -20,6 +20,8 @@ import dalvik.system.DexClassLoader;
  */
 public final class GTAVNativeActivity extends NativeActivity {
     private static final String TAG="POSTLAIN_GTAV_NATIVE";
+    static { System.loadLibrary("postlain_runtime_path"); }
+    private static native boolean nativeConfigureGameRoot(String path);
     private ClassLoader runtimeLoader;
     private ResourcesLoader assetsLoader;
     private ResourcesProvider assetsProvider;
@@ -66,6 +68,12 @@ public final class GTAVNativeActivity extends NativeActivity {
 
     @Override protected void onCreate(Bundle state) {
         installPersonalAssets();
+        String gameRoot=getIntent().getStringExtra("com.postlain.runtime.GAME_FOLDER_PATH");
+        if(gameRoot!=null&&!gameRoot.isEmpty()&&!nativeConfigureGameRoot(gameRoot)){
+            Log.e(TAG,"Game data directory cannot be mapped into native runtime");
+            finish();
+            return;
+        }
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN);
         try {

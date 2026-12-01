@@ -16,3 +16,7 @@ find_library(vulkan-lib vulkan)
 find_library(dl-lib dl)
 find_library(android-lib android)
 target_link_libraries(kl7probe ${log-lib} ${vulkan-lib} ${dl-lib} ${android-lib} hardware_compat)
+
+# Personal imported engine only: Android NativeActivity data-root path bridge.
+add_library(postlain_runtime_path SHARED postlain_runtime_path.cpp)
+target_link_libraries(postlain_runtime_path ${log-lib})

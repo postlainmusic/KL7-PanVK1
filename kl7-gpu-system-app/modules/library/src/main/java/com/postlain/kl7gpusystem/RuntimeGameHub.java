@@ -207,6 +207,7 @@ final class RuntimeGameHub {
         currentBody.addView(actions,row);
 
         boolean personal=RuntimePersonalImporter.imported(host)&&
+            "file".equalsIgnoreCase(folder.getScheme())&&
             RuntimeHostFolderAccess.allowed(folder);
         boolean external=!engines.isEmpty()&&
             RuntimeEngineProtocol.shareableScheme(folder.getScheme());

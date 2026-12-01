@@ -259,3 +259,12 @@ assert 'getResources().removeLoaders(assetsLoader)' in nativeActivity
 assert 'intent.setClipData(android.content.ClipData.newUri(' in importer
 assert 'com.postlain.runtime.GAME_FOLDER_PATH' in importer
 assert 'intent.setData(gameFolder);' in importer
+
+# Relative GTA native filesystem access is scoped to a validated POSTLAIN/Games path.
+pathBridge=Path("kl7-gpu-system-app/app/src/main/cpp/postlain_runtime_path.cpp").read_text()
+cmake=Path("kl7-gpu-system-app/app/src/main/cpp/CMakeLists.txt").read_text()
+assert 'nativeConfigureGameRoot(gameRoot)' in nativeActivity
+assert 'postlain_runtime_path SHARED postlain_runtime_path.cpp' in cmake
+assert 'Java_com_thegwchr_fuzzy_GTAVNativeActivity_nativeConfigureGameRoot' in pathBridge
+assert 'chdir(path)' in pathBridge
+assert '"file".equalsIgnoreCase(folder.getScheme())' in hub
