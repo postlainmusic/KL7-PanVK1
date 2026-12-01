@@ -52,4 +52,20 @@ assert "PortableModuleGraph" in (ROOT/"platform/core/src/main/java/com/postlain/
 assert "PortableServiceSupervisor" in (ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProSupervisor.java").read_text()
 assert "PortableOutbox" in (ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProOutbox.java").read_text()
 assert "stagePortableJvmRuntime" in WORKFLOW
+
+# Enforce dependency direction across all commonMain sources, not just one policy file.
+common_sources = sorted((MODULE / "src/commonMain").rglob("*.kt"))
+assert common_sources, "Empty portable commonMain"
+for portable_source in common_sources:
+    code = portable_source.read_text(encoding="utf-8")
+    for forbidden in ("import android.", "import androidx.", "import java.",
+                      "import javax.", "import sun.", "System.loadLibrary",
+                      "java.io.", "java.net.", "android.content.", "android.os."):
+        assert forbidden not in code, (portable_source, forbidden)
+    assert not re.search(r"(?m)^\s*(?:expect|actual)\s+", code), (portable_source, "Unexpected platform-specific declaration")
+assert "implementation(project(\":platform-kmp-core\"))" in (ROOT/"platform/core/build.gradle.kts").read_text(), "Portable core dependency missing"
+
+# A green JVM build alone must never be counted as 100% multi-target validation.
+assert "jvm()" in BUILD and "commonTest" in BUILD
+assert not any((MODULE / "src").glob("androidMain")) or (MODULE / "src/androidMain").is_dir()
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")
