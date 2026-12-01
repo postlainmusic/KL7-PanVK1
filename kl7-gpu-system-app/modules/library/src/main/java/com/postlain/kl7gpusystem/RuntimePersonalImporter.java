@@ -198,9 +198,16 @@ final class RuntimePersonalImporter {
         android.content.Intent intent=new android.content.Intent();
         intent.setClassName(host.getPackageName(),
             "com.thegwchr.fuzzy.GTAVNativeActivity");
-        intent.setData(gameFolder);
+        if("content".equalsIgnoreCase(gameFolder.getScheme())){
+            intent.setData(gameFolder);
+            intent.setClipData(android.content.ClipData.newUri(
+                host.getContentResolver(),"GTA V game data",gameFolder));
+            intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        }else{
+            // Never send file:// URIs between Android processes (StrictMode).
+            intent.putExtra("com.postlain.runtime.GAME_FOLDER_PATH",gameFolder.getPath());
+        }
         intent.putExtra("com.postlain.runtime.GAME_TYPE",gameType);
-        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try{
             PostlainLogger.info("runtime","NATIVE_BOOTSTRAP","Original personal engine NativeActivity requested");
             host.startActivity(intent);

@@ -254,3 +254,8 @@ assert 'RuntimePersonalImporter.launch(host,folder,type)' in hub
 assert 'ResourcesProvider.loadFromApk(descriptor)' in nativeActivity
 assert 'getResources().addLoaders(assetsLoader)' in nativeActivity
 assert 'getResources().removeLoaders(assetsLoader)' in nativeActivity
+
+# Avoid Android FileUriExposedException when launching the isolated NativeActivity.
+assert 'intent.setClipData(android.content.ClipData.newUri(' in importer
+assert 'com.postlain.runtime.GAME_FOLDER_PATH' in importer
+assert 'intent.setData(gameFolder);' in importer
