@@ -301,7 +301,7 @@ jobs:
             -Dprecomp-compiler=system
             -Dmesa-clc=system
             -Dallow-fallback-for=libdrm
-            -Dforce-fallback-for=libdrm
+            --force-fallback-for=libdrm
             -Dlibdrm:default_library=static
           )
           if [ -f build-android/meson-private/coredata.dat ]; then
