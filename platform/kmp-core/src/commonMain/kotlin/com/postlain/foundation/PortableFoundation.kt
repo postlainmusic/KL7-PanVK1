@@ -51,7 +51,7 @@ object PortableCloudPolicy {
     }
 
     @JvmStatic fun requireSignedData(dataOnly: Boolean, cryptoVerified: Boolean) {
-        if (!dataOnly || !cryptoVerified) throw SecurityException("Not verified declarative data")
+        if (!dataOnly || !cryptoVerified) throw IllegalStateException("Not verified declarative data")
     }
 
     @JvmStatic fun requiresInstaller(dataOnly: Boolean): Boolean = !dataOnly

@@ -19,6 +19,8 @@ public final class CloudBoundary {
   }
   public static boolean requiresPlatformInstaller(Payload payload){return com.postlain.foundation.PortableCloudPolicy.requiresInstaller(Objects.requireNonNull(payload)==Payload.SIGNED_DATA);}
   public static void requireSignedData(Payload payload,boolean cryptoVerified){
-    com.postlain.foundation.PortableCloudPolicy.requireSignedData(payload==Payload.SIGNED_DATA,cryptoVerified);
+    // Keep the original Java security exception contract at the host edge.
+    try { com.postlain.foundation.PortableCloudPolicy.requireSignedData(payload==Payload.SIGNED_DATA,cryptoVerified); }
+    catch (IllegalStateException rejected) { throw new SecurityException("Not verified declarative data",rejected); }
   }
 }

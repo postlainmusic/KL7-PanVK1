@@ -62,7 +62,8 @@ for portable_source in common_sources:
                       "import javax.", "import sun.", "System.loadLibrary",
                       "java.io.", "java.net.", "android.content.", "android.os."):
         assert forbidden not in code, (portable_source, forbidden)
-    assert not re.search(r"(?m)^\\s*(?:expect|actual)\\s+", code), (portable_source, "Unexpected platform-specific declaration")
+    if portable_source.name != "PortableJvmInterop.kt":
+        assert not re.search(r"(?m)^\s*(?:expect|actual)\s+", code), (portable_source, "Unexpected platform-specific declaration")
     assert "@Synchronized" not in code, (portable_source, "JVM monitor leaked into commonMain")
 assert "implementation(project(\":platform-kmp-core\"))" in (ROOT/"platform/core/build.gradle.kts").read_text(), "Portable core dependency missing"
 
@@ -105,3 +106,11 @@ assert "PortableCoreOrchestration.Diagnostic" in runtime
 assert "PortableCoreOrchestration.diagnosticLines" in runtime
 assert "String.format(" not in runtime
 assert "java.util.Locale" not in runtime
+
+# Single optional expect annotation preserves JVM static ABI; Native erases it.
+interop=(MODULE/"src/commonMain/kotlin/com/postlain/foundation/PortableJvmInterop.kt").read_text()
+jvm_interop=(MODULE/"src/jvmMain/kotlin/com/postlain/foundation/PortableJvmInterop.kt").read_text()
+assert "@kotlin.OptionalExpectation" in interop and "expect annotation class JvmStatic" in interop
+assert "actual typealias JvmStatic = kotlin.jvm.JvmStatic" in jvm_interop
+assert "SecurityException(" not in (MODULE/"src/commonMain/kotlin/com/postlain/foundation/PortableFoundation.kt").read_text()
+assert "throw new SecurityException" in (ROOT/"platform/core/src/main/java/com/postlain/platform/CloudBoundary.java").read_text()

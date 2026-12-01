@@ -30,7 +30,7 @@ class PortableFoundationTest {
             PortableUpdatePolicy.evaluate(true,true,false,false,false,true,true))
         assertEquals(UpdateDisposition.PROCEED,
             PortableUpdatePolicy.evaluate(true,false,false,false,false,true,true))
-        assertFailsWith<SecurityException>{PortableCloudPolicy.requireSignedData(true,false)}
+        assertFailsWith<IllegalStateException>{PortableCloudPolicy.requireSignedData(true,false)}
     }
     @Test fun presenceIsExplicit() {
         val state=PortablePresenceState()

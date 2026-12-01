@@ -34,3 +34,6 @@ This does not certify every legacy Java orchestration side effect as fully migra
 ### CorePro diagnostic domain presentation
 
 CorePro diagnostic rendering and snapshot layout now run in Kotlin commonMain via `PortableCoreOrchestration.Diagnostic` and `diagnosticLines`. The Java host facade performs only snapshot collection and capability projection. Persistent storage, platform probes, and lifecycle effects remain host adapters. Both common test targets validate the portable diagnostic rules.
+
+### JVM ABI and Native build separation
+JvmStatic is an optional expected annotation declared only in the common JVM interop contract. The JVM target actualizes it with kotlin.jvm.JvmStatic, while Kotlin/Native erases it. Shared Cloud policy rejects invalid data with a portable exception, and the JVM CloudBoundary adapter maps that result back to SecurityException for existing Java callers. CI's Linux compile and shared tests remain the acceptance proof.
