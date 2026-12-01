@@ -339,6 +339,10 @@ final class RuntimeGameHub {
     private ImageView artwork() {
         try {
             File image=new File(PostlainStorage.publicPath(),"Artwork/GTAV.jpg");
+            if(!image.isFile()){
+                image=new File(host.getNoBackupFilesDir(),
+                    "runtime-import/artwork/michael.webp");
+            }
             if(!image.isFile()||image.length()>12*1024*1024)return null;
             BitmapFactory.Options bounds=new BitmapFactory.Options();
             bounds.inJustDecodeBounds=true;

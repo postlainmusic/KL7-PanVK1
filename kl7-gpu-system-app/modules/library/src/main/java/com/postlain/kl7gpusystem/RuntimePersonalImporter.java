@@ -161,6 +161,20 @@ final class RuntimePersonalImporter {
                         throw new IllegalStateException("Cannot stage private library: "+library);
                 }
             }
+            // Keep original artwork in personal private storage. No game art
+            // or copyrighted runtime is committed or redistributed by POSTLAIN.
+            try(ZipFile artworkZip=new ZipFile(staging)){
+                File artDir=new File(folder,"artwork");
+                if(artDir.isDirectory()||artDir.mkdirs()){
+                    extractArtwork(artworkZip,"assets/t2/flat-art/michael.webp",
+                        new File(artDir,"michael.webp"));
+                    extractArtwork(artworkZip,"assets/t2/img/gtav-title.png",
+                        new File(artDir,"title.png"));
+                }
+            }catch(Exception artworkError){
+                PostlainLogger.warn("runtime","ARTWORK_IMPORT",
+                    "Original personal cover unavailable: "+artworkError.getClass().getSimpleName());
+            }
             if(!staging.setReadOnly())throw new IllegalStateException("Cannot protect imported APK");
             if(!staging.renameTo(target))throw new IllegalStateException("Cannot activate imported APK");
             JSONObject manifest=new JSONObject()
@@ -216,6 +230,25 @@ final class RuntimePersonalImporter {
             PostlainLogger.error("runtime","NATIVE_ACTIVITY_FAILED",failure);
             host.showInfo("GAME RUNTIME",
                 "Original engine could not be started: "+failure.getClass().getSimpleName());
+        }
+    }
+
+    private static void extractArtwork(ZipFile archive,String key,File destination)
+            throws Exception {
+        ZipEntry entry=archive.getEntry(key);
+        if(entry==null||entry.isDirectory()||entry.getSize()<1024||
+           entry.getSize()>3L*1024*1024)return;
+        try(InputStream input=archive.getInputStream(entry);
+            OutputStream out=new FileOutputStream(destination)){
+            byte[] buffer=new byte[8192];long count=0;int n;
+            while((n=input.read(buffer))!=-1){
+                count+=n;
+                if(count>3L*1024*1024)
+                    throw new IllegalArgumentException("Original artwork exceeds limit");
+                out.write(buffer,0,n);
+            }
+            if(count!=entry.getSize())
+                throw new IllegalArgumentException("Original artwork is incomplete");
         }
     }
 

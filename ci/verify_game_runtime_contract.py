@@ -279,3 +279,8 @@ assert 'instantiateClassLoader(ClassLoader cl,ApplicationInfo info)' in factory
 assert 'com.thegwchr.fuzzy.GTAVNativeActivity' in factory
 assert 'RuntimeHostFolderAccess.allowed(' in factory
 assert not Path("kl7-gpu-system-app/app/src/main/java/com/thegwchr/fuzzy/GTAVNativeActivity.java").exists()
+
+# Import original GTA V art to private storage; display it automatically without redistribution.
+assert 'assets/t2/flat-art/michael.webp' in importer
+assert 'assets/t2/img/gtav-title.png' in importer
+assert 'runtime-import/artwork/michael.webp' in hub
