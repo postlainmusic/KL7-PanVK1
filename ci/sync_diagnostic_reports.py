@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sync sanitized diagnostic Issue metadata into public repository, never raw logs."""
 import base64,json,os,re,urllib.error,urllib.request
+from diagnostics_contract import validate_index
 REPO="postlainmusic/KL7-PanVK1"
 BRANCH="postlain-console-v4"
 PATH="diagnostics/reports/latest.json"
@@ -23,7 +24,9 @@ def sanitized(issues):
   if m:e["kind"]=m.group(1).lower();reports.append(e)
   elif title.startswith("POSTLAIN DIAG COMMAND | "):commands.append(e)
  reports.sort(key=lambda v:v["issue"],reverse=True);commands.sort(key=lambda v:v["issue"],reverse=True)
- return {"schema":1,"source":"GitHub Issues metadata; latest 100 updated Issues","privacy":"public-safe metadata only; no raw logs, device IDs, Issue bodies or secrets","device_verified":False,"reports":reports[:50],"commands":commands[:20]}
+ result={"schema":2,"source":"GitHub Issues metadata; latest 100 updated Issues","privacy":"public-safe metadata only; no raw logs, device IDs, Issue bodies or secrets","device_evidence_state":"NOT_IN_PUBLIC_INDEX","reports":reports[:50],"commands":commands[:20]}
+ validate_index(result)
+ return result
 def main():
  if not TOKEN:raise SystemExit("GH_TOKEN required")
  desired=sanitized(api("GET","/issues?state=all&per_page=100&sort=updated&direction=desc"))

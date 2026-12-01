@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"tools"))
 from repo_intelligence import analyze
+sys.path.insert(0,str(ROOT/"ci"))
+from diagnostics_contract import validate_index
 data=analyze()
 assert set(data["workflow_files"])=={"postlain-build.yml","postlain-gpu-driver.yml"},data["workflow_files"]
 for p in ("platform/windows-poc","platform/windows-installer","ci/build_windows_poc.ps1","ci/windows_icon.py",".github/workflows/postlain-windows-poc.yml"):
@@ -21,6 +23,6 @@ for module in data["modules"]:assert 'include(":modules:'+module+'")' in setting
 for p in ("AGENTS.md","POSTLAIN_RULES.md","docs/architecture/REPOSITORY_MAP.md","diagnostics/reports/latest.json","diagnostics/reports/README.md"):
  assert (ROOT/p).is_file(),p
 latest=json.loads((ROOT/"diagnostics/reports/latest.json").read_text())
-assert latest["schema"]==1 and latest["device_verified"] is False
+validate_index(latest)
 assert "ci/sync_diagnostic_reports.py" in (ROOT/".github/workflows/postlain-build.yml").read_text()
 print("POSTLAIN Android-only monorepo structure PASS (source-level)")

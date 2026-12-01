@@ -2,7 +2,7 @@
 """Fail-closed foundation gate: portable JDK, architecture and evidence truth."""
 from pathlib import Path
 import json
-import re
+from diagnostics_contract import validate_index
 import subprocess
 import tempfile
 
@@ -29,7 +29,7 @@ assert 'include(":platform-core")' in settings
 assert 'include(":platform-experience")' in settings
 assert 'include(":app")' in settings
 inventory = json.loads((ROOT / "diagnostics/reports/latest.json").read_text())
-assert inventory["device_verified"] is False, "Device acceptance requires physical evidence"
+validate_index(inventory)
 workflow_files = {p.name for p in (ROOT / ".github/workflows").glob("*.yml")}
 assert workflow_files == {"postlain-build.yml", "postlain-gpu-driver.yml"}
 assert not (ROOT / "platform/windows-poc").exists()

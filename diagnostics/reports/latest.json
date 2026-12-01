@@ -1,8 +1,7 @@
 {
-  "schema": 1,
+  "schema": 2,
   "source": "GitHub Issues metadata; latest 100 updated Issues",
   "privacy": "public-safe metadata only; no raw logs, device IDs, Issue bodies or secrets",
-  "device_verified": false,
   "reports": [],
   "commands": [
     {
@@ -17,5 +16,6 @@
       "updated_at": "2026-12-01T07:58:05Z",
       "url": "https://github.com/postlainmusic/KL7-PanVK1/issues/4"
     }
-  ]
+  ],
+  "device_evidence_state": "NOT_IN_PUBLIC_INDEX"
 }

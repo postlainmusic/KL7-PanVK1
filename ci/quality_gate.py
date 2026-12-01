@@ -11,6 +11,8 @@ CHECKS = [
     [sys.executable, "ci/verify_universal_platform.py"],
     [sys.executable, "-m", "unittest", "discover", "-s", "tests",
      "-p", "test_engineering_baseline.py", "-v"],
+    [sys.executable, "-m", "unittest", "discover", "-s", "tests",
+     "-p", "test_diagnostics_contract.py", "-v"],
 ]
 for command in CHECKS:
     print("POSTLAIN QUALITY:", " ".join(command), flush=True)
