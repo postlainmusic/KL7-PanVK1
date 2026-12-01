@@ -42,6 +42,7 @@ MODULE_PATTERNS = {
     "theme-postlain": (
         "ci/modular/theme_postlain.json", PACKAGE_BUILDER,
     ),
+    "experience-postlain": ("ci/modular/experience_postlain.json", PACKAGE_BUILDER),
 }
 MODULE_DEPS = {module_id: () for module_id in MODULE_PATTERNS}
 MODULE_ENDPOINT = "https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/manifest"
@@ -156,6 +157,7 @@ def classify(apk_files, module_files, apk_base, module_base, event="push", ref="
         "analyzer": "analyzer-rules" in selected,
         "lingua": bool(locales),
         "theme": "theme-postlain" in selected,
+        "experience": "experience-postlain" in selected,
         "locales": locales,
         "apk_publish_ok": bool(apk_base),
         "module_publish_ok": bool(module_base),
