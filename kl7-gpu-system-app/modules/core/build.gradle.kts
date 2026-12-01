@@ -19,11 +19,13 @@ dependencies {
     }
     api(project(":platform-core"))
     api(project(":platform-experience"))
-    api(project(":modules:boot"))
-    api(project(":modules:background"))
-    api(project(":modules:audio"))
-    api(project(":modules:ui"))
-    api(project(":modules:storage"))
-    api(project(":modules:updater"))
+    // ConsoleHost still uses feature implementations. Keep the compile edges
+    // until the host is extracted, but do not export them as Core public API.
+    implementation(project(":modules:boot"))
+    implementation(project(":modules:background"))
+    implementation(project(":modules:audio"))
+    implementation(project(":modules:ui"))
+    implementation(project(":modules:storage"))
+    implementation(project(":modules:updater"))
     implementation("androidx.documentfile:documentfile:1.1.0")
 }

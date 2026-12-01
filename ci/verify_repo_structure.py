@@ -38,4 +38,16 @@ assert 'POSTLAIN_FROZEN_CINEMA_AAR' not in workflow
 assert 'project(":modules:cinema")' not in app_gradle
 assert 'CinemaScreen.' not in app_java and 'CinemaPlayer.' not in app_java
 assert 'CinemaAvailability.message(linguaLocaleTag())' in app_java
+# Architectural gate: Core must not export feature implementations as public API.
+core_gradle=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
+for feature in ("boot", "background", "audio", "ui", "storage", "updater"):
+ assert 'api(project(":modules:'+feature+'"))' not in core_gradle
+ assert 'implementation(project(":modules:'+feature+'"))' in core_gradle
+# CI APK must consume checksum-verified Maven binaries, not Gradle source projects.
+assert "POSTLAIN-FORGE-Binary-Maven" in workflow
+assert "POSTLAIN_FORGE_COORDINATES" in workflow
+assert "POSTLAIN_FORGE_MAVEN_REPO" in workflow
+assert "FORGE_BINARY_ONLY" in workflow
+assert "POSTLAIN_FORGE_COORDINATES" in app_gradle
+assert (ROOT/"ci/forge/binary_repository.py").is_file()
 print("POSTLAIN Android-only monorepo structure PASS (source-level)")

@@ -10,5 +10,7 @@ android {
 }
 dependencies {
     implementation(project(":modules:core"))
+    implementation(project(":modules:storage"))
+    implementation(project(":modules:updater"))
     implementation(project(":modules:gpu"))
 }

@@ -105,7 +105,9 @@ class ForgePlannerTest(unittest.TestCase):
         ])
         self.assertIn("home", impact["modules"])
         self.assertGreater(impact["module_count"], 10)
-        self.assertEqual(impact["graph_source"], "real_gradle_project_edges")
+        self.assertEqual(impact["graph_source"], "real_gradle_project_edges_and_forge_lifecycle")
+        self.assertEqual(impact["suspended"], ["cinema"])
+        self.assertNotIn("cinema", impact["modules"])
 
     def test_transitive_dependencies_and_unknown_edge(self):
         graph = {"core": (), "runtime": ("core",), "frontend": ("runtime",)}

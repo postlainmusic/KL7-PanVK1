@@ -1,7 +1,21 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { google(); mavenCentral() }
+    repositories {
+        // Verified, immutable Maven artifacts are used exclusively for CI APK
+        // binary assembly. Android source modules never resolve this repository.
+        val forgeRepo = providers.gradleProperty("POSTLAIN_FORGE_MAVEN_REPO").orNull
+        if (forgeRepo != null) {
+            val directory = file(forgeRepo)
+            require(directory.isDirectory) { "Missing verified POSTLAIN FORGE Maven repository: $directory" }
+            maven {
+                url = uri(directory)
+                content { includeGroup("com.postlain.forge") }
+            }
+        }
+        google()
+        mavenCentral()
+    }
 }
 rootProject.name = "KL7-GPU-SYSTEM"
 include(":app")

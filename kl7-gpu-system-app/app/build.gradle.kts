@@ -47,9 +47,31 @@ android {
 
 dependencies {
     implementation("androidx.documentfile:documentfile:1.1.0")
-    implementation(project(":modules:core"))
-    implementation(project(":modules:home"))
-    implementation(project(":modules:library"))
-    implementation(project(":modules:system"))
-    implementation(project(":modules:data"))
+    val active = listOf(
+        "artwork", "audio", "background", "boot", "core", "data",
+        "gpu", "home", "library", "storage", "system", "ui", "updater"
+    )
+    val binaryCoordinates = providers.gradleProperty("POSTLAIN_FORGE_COORDINATES").orNull
+    if (binaryCoordinates != null) {
+        // Binary-only APK. All 13 first-party Android libraries come from the
+        // verified, source-keyed Maven repository; no module Gradle source tasks.
+        val coordinateFile = file(binaryCoordinates)
+        require(coordinateFile.isFile) { "Missing FORGE coordinates: $coordinateFile" }
+        val props = java.util.Properties().also { properties ->
+            coordinateFile.inputStream().use { properties.load(it) }
+        }
+        active.forEach { module ->
+            val coordinate = requireNotNull(props.getProperty("module.$module")) {
+                "Missing binary coordinate for $module"
+            }
+            implementation(coordinate)
+        }
+    } else {
+        // Local IDE builds retain Gradle's original project-source dependency mode.
+        // Feature modules are explicit application dependencies. Core no longer
+        // exports their types as API, even in local source mode.
+        active.forEach { module ->
+            implementation(project(":modules:$module"))
+        }
+    }
 }

@@ -1,0 +1,53 @@
+"""POSTLAIN binary Maven metadata guards for offline source-keyed assembly."""
+import importlib.util
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "postlain_binary_repo", ROOT / "ci/forge/binary_repository.py"
+)
+BINARY = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(BINARY)
+
+
+class BinaryMavenTests(unittest.TestCase):
+    def test_generated_pom_has_maven_package_type_and_transitive_runtime(self):
+        package = ("com.postlain.forge", "module-home", "a" * 64, "aar")
+        dep = (("com.postlain.forge", "module-core", "b" * 64, "aar"), "runtime")
+        doc = ET.fromstring(BINARY.pom_bytes(package, [dep]))
+        ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+        self.assertEqual(doc.findtext("m:packaging", namespaces=ns), "aar")
+        self.assertEqual(doc.findtext(".//m:dependency/m:type", namespaces=ns), "aar")
+        self.assertEqual(doc.findtext(".//m:dependency/m:scope", namespaces=ns), "runtime")
+
+    def test_platform_dependency_closure_changes_fingerprint(self):
+        entries = [
+            ("platform/kmp-core/src/commonMain/kotlin/PortablePolicy.kt", "blob:A"),
+            ("platform/core/src/main/java/Bridge.java", "blob:B"),
+        ]
+        portable = BINARY.fingerprint_platform("platform-kmp-core", entries, {})
+        bridge = BINARY.fingerprint_platform("platform-core", entries,
+                                              {"platform-kmp-core": portable})
+        changed = BINARY.fingerprint_platform("platform-core", entries,
+                                               {"platform-kmp-core": "c" * 64})
+        self.assertNotEqual(bridge, changed)
+
+    def test_generator_never_includes_suspended_cinema(self):
+        modules, coords = BINARY.coordinates()
+        self.assertNotIn("cinema", modules)
+        self.assertNotIn("cinema", coords)
+        self.assertEqual(len(modules), 13)
+        self.assertEqual(len(coords), 16)
+
+    def test_core_dependency_public_api_is_portable_only(self):
+        source = (ROOT / "kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
+        for name in ("boot", "background", "audio", "ui", "storage", "updater"):
+            self.assertNotIn('api(project(":modules:' + name + '"))', source)
+            self.assertIn('implementation(project(":modules:' + name + '"))', source)
+
+
+if __name__ == "__main__":
+    unittest.main()

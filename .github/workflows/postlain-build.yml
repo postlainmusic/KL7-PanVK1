@@ -115,15 +115,40 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      - name: Restore source-keyed portable Core JVM artifact
+        id: core-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/postlain-portable-core
+          key: postlain-portable-core-v2-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'ci/corepro/**', 'ci/verify_kmp_core.py', 'ci/quality_gate.py', 'tests/**') }}
+      - name: Verify reused Core JVM bundle and export test classpath
+        if: steps.core-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/postlain-portable-core"
+          (cd "$STAGE" && sha256sum --check --strict SHA256SUMS)
+          mapfile -t CORE_JARS < <(find "$STAGE/core" -maxdepth 1 -type f -name '*-jvm.jar')
+          test "${#CORE_JARS[@]}" -eq 1
+          test -s "${CORE_JARS[0]}"
+          test -n "$(find "$STAGE/runtime" -maxdepth 1 -name 'kotlin-stdlib*.jar' -print -quit)"
+          echo "POSTLAIN_PREBUILT_CORE_JAR=${CORE_JARS[0]}" >> "$GITHUB_ENV"
+          mkdir -p platform/kmp-core/build/libs platform/kmp-core/build/portable-jvm-runtime
+          cp "${CORE_JARS[0]}" platform/kmp-core/build/libs/
+          cp "$STAGE/runtime/"*.jar platform/kmp-core/build/portable-jvm-runtime/
+          echo "FORGE: Core JVM source unchanged; reuse verified cache and skip Kotlin compilation."
       - name: Compile portable Kotlin core before Java regression tests
+        if: steps.core-cache.outputs.cache-hit != 'true'
         run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:stagePortableJvmRuntime
       - name: Verify independent Linux KMP target and shared tests
+        if: steps.core-cache.outputs.cache-hit != 'true'
         run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:linuxX64Test
       - name: Test architecture, typed contracts and selective build
         env:
           POSTLAIN_QUALITY_REPORT: ${{ runner.temp }}/postlain-quality.json
         run: python3 ci/quality_gate.py
       - name: Stage quality-tested portable Core JVM bundle
+        if: steps.core-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -138,6 +163,12 @@ jobs:
           test "${#RUNTIME_JARS[@]}" -gt 0
           cp "${RUNTIME_JARS[@]}" "$STAGE/runtime/"
           (cd "$STAGE" && sha256sum core/*.jar runtime/*.jar > SHA256SUMS)
+      - name: Store successful portable Core artifact across CI runs
+        if: steps.core-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/postlain-portable-core
+          key: ${{ steps.core-cache.outputs.cache-primary-key }}
       - name: Upload portable Core JVM artifact for APK assembly
         uses: actions/upload-artifact@v4
         with:
@@ -340,6 +371,25 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      - name: Reuse verified portable Core from cross-run cache
+        uses: actions/cache/restore@v4
+        id: android-core-cache
+        with:
+          path: ${{ runner.temp }}/postlain-portable-core
+          key: postlain-portable-core-v2-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'ci/corepro/**', 'ci/verify_kmp_core.py', 'ci/quality_gate.py', 'tests/**') }}
+      - name: Use verified prebuilt Core for independent Android compilation
+        if: steps.android-core-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/postlain-portable-core"
+          (cd "$STAGE" && sha256sum --check --strict SHA256SUMS)
+          mapfile -t CORE_JARS < <(find "$STAGE/core" -maxdepth 1 -type f -name '*-jvm.jar')
+          test "${#CORE_JARS[@]}" -eq 1
+          test -n "$(find "$STAGE/runtime" -maxdepth 1 -name 'kotlin-stdlib*.jar' -print -quit)"
+          echo "POSTLAIN_PREBUILT_CORE_JAR=${CORE_JARS[0]}" >> "$GITHUB_ENV"
+          mkdir -p platform/kmp-core/build/libs
+          cp "${CORE_JARS[0]}" platform/kmp-core/build/libs/
       - name: Restore previous active Android AAR catalog when available
         shell: bash
         env:
@@ -389,16 +439,36 @@ jobs:
           TASKS=$(python3 ci/forge/android_aar_catalog.py tasks --baseline "$BASELINE")
           if [[ -n "$TASKS" ]]; then
             read -r -a GRADLE_TASKS <<< "$TASKS"
-            gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${GRADLE_TASKS[@]}"
+            CORE_ARG=()
+            if [[ -n "${POSTLAIN_PREBUILT_CORE_JAR:-}" ]]; then
+              CORE_ARG+=("-PPOSTLAIN_PREBUILT_CORE_JAR=$POSTLAIN_PREBUILT_CORE_JAR")
+            fi
+            gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${CORE_ARG[@]}" "${GRADLE_TASKS[@]}"
           else
-            echo "FORGE: all 13 ACTIVE Android modules unchanged; skip Gradle."
+            echo "FORGE: all 13 ACTIVE Android modules unchanged; skip their Gradle tasks."
           fi
           python3 ci/forge/android_aar_catalog.py pack --baseline "$BASELINE" --output build/forge/android-aar
+          CORE_ARG=()
+          KMP_JAR_TASK=(:platform-kmp-core:jvmJar)
+          if [[ -n "${POSTLAIN_PREBUILT_CORE_JAR:-}" ]]; then
+            CORE_ARG+=("-PPOSTLAIN_PREBUILT_CORE_JAR=$POSTLAIN_PREBUILT_CORE_JAR")
+            KMP_JAR_TASK=()
+          fi
+          gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${CORE_ARG[@]}" :platform-core:jar :platform-experience:jar "${KMP_JAR_TASK[@]}"
+          python3 ci/forge/binary_repository.py pack --aars build/forge/android-aar --repo build/forge/android-maven
       - name: Upload verified independent Android AAR catalog
         uses: actions/upload-artifact@v4
         with:
           name: POSTLAIN-Android-AAR-Catalog
           path: build/forge/android-aar/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload source-keyed binary Maven repository for APK assembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-FORGE-Binary-Maven
+          path: build/forge/android-maven/
           retention-days: 14
           if-no-files-found: error
 
@@ -573,6 +643,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/forge/android_aar_catalog.py verify --output "$RUNNER_TEMP/postlain-android-aars"
+      - name: Download independent Maven binary module repository
+        uses: actions/download-artifact@v4
+        with:
+          name: POSTLAIN-FORGE-Binary-Maven
+          path: ${{ runner.temp }}/postlain-android-maven
+      - name: Verify immutable binary Maven metadata and enable binary-only assembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ci/forge/binary_repository.py verify --aars "$RUNNER_TEMP/postlain-android-aars" --repo "$RUNNER_TEMP/postlain-android-maven"
+          echo "POSTLAIN_FORGE_MAVEN_REPO=$RUNNER_TEMP/postlain-android-maven" >> "$GITHUB_ENV"
+          echo "POSTLAIN_FORGE_COORDINATES=$RUNNER_TEMP/postlain-android-maven/coordinates.properties" >> "$GITHUB_ENV"
       - name: Download independently prepared APK assembly assets
         if: github.event_name != 'pull_request'
         uses: actions/download-artifact@v4
@@ -605,7 +687,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/postlain-deps"
           for module in app modules:data; do
-            gradle --no-daemon -p kl7-gpu-system-app ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
+            gradle --no-daemon -p kl7-gpu-system-app -PPOSTLAIN_FORGE_MAVEN_REPO="$POSTLAIN_FORGE_MAVEN_REPO" -PPOSTLAIN_FORGE_COORDINATES="$POSTLAIN_FORGE_COORDINATES" ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
           done
       - name: Upload audit evidence (manual audit)
         if: github.event_name == 'workflow_dispatch'
@@ -680,11 +762,17 @@ jobs:
           python3 ../ci/forge/measure.py --stage android_compile -- \
             gradle --no-daemon --build-cache --parallel --configuration-cache --profile \
             -PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR" \
+            -PPOSTLAIN_FORGE_MAVEN_REPO="$POSTLAIN_FORGE_MAVEN_REPO" \
+            -PPOSTLAIN_FORGE_COORDINATES="$POSTLAIN_FORGE_COORDINATES" \
             -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
             :app:assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
             2>&1 | tee "$RUNNER_TEMP/postlain-gradle-output.log"
-          if grep -E '^> Task :modules:cinema:' "$RUNNER_TEMP/postlain-gradle-output.log"; then
-            echo "::error::CINEMA_SUSPENDED: Cinema source compilation is forbidden"
+          if grep -E '^> Task :(modules|platform-core|platform-experience|platform-kmp-core)(:|$)' "$RUNNER_TEMP/postlain-gradle-output.log"; then
+            echo "::error::FORGE_BINARY_ONLY: APK assembly invoked a source module task"
+            exit 1
+          fi
+          if grep -q 'module-cinema' "$RUNNER_TEMP/postlain-gradle-output.log"; then
+            echo "::error::CINEMA_SUSPENDED: binary repository unexpectedly includes Cinema"
             exit 1
           fi
           python3 ../ci/forge/sbom.py \
