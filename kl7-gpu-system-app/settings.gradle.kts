@@ -10,7 +10,7 @@ include(":modules:core")
 include(":modules:boot")
 include(":modules:background")
 include(":modules:home")
-include(":modules:cinema")
+// Cinema source is preserved but suspended, not part of this Gradle build.
 include(":modules:library")
 include(":modules:system")
 include(":modules:audio")

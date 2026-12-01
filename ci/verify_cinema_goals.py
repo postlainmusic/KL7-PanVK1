@@ -4,6 +4,13 @@ from pathlib import Path
 import re
 
 ROOT=Path(__file__).resolve().parent.parent
+# Historic Cinema feature test. During SUSPENDED, no Cinema feature is built.
+import json
+import sys
+states = json.loads((ROOT / "ci/forge/module_lifecycle.json").read_text(encoding="utf-8"))
+if states["modules"].get("cinema") == "SUSPENDED":
+    print("SKIPPED: Cinema feature contract is suspended; launcher placeholder is validated separately")
+    sys.exit(0)
 CINEMA=ROOT/"kl7-gpu-system-app/modules/cinema/src/main/java/com/postlain/kl7gpusystem"
 BROWSE=(CINEMA/"CinemaWorkspace.java").read_text(encoding="utf-8")
 PLAYER=(CINEMA/"CinemaYouTube.java").read_text(encoding="utf-8")

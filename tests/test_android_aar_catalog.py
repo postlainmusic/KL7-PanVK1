@@ -40,24 +40,21 @@ class AndroidAarCatalogTests(unittest.TestCase):
         self.assertEqual(MODULE.source_fingerprints(graph, entries),
                          MODULE.source_fingerprints(graph, list(reversed(entries))))
 
-    def test_selective_rebuild_skips_unchanged_neighbors(self):
+    def test_selective_rebuild_only_follows_active_dependencies(self):
         graph = {
             "base": {"depends_on": []},
             "consumer": {"depends_on": ["base"]},
             "unrelated": {"depends_on": []},
-            "cinema": {"depends_on": ["base"]},
         }
         entries = [
             ("kl7-gpu-system-app/modules/" + name + "/build.gradle.kts", "blob:" + name)
             for name in graph
         ]
         before = MODULE.source_fingerprints(graph, entries)
-        modified = [
+        after = MODULE.source_fingerprints(graph, [
             (p, value + ":changed" if "/base/" in p else value)
             for p, value in entries
-        ]
-        after = MODULE.source_fingerprints(graph, modified)
-        after["cinema"] = MODULE.FROZEN_CINEMA["source_fingerprint"]
+        ])
         baseline = {
             name: {"source_fingerprint": fingerprint,
                    "depends_on": sorted(graph[name]["depends_on"])}
@@ -65,23 +62,22 @@ class AndroidAarCatalogTests(unittest.TestCase):
         }
         changed = MODULE.changed_modules(graph, after, baseline)
         self.assertEqual(changed, ["base", "consumer"])
-        self.assertNotIn("cinema", changed)
         self.assertNotIn("unrelated", changed)
 
-    def test_frozen_cinema_rejects_unpinned_binary(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "cinema.aar"
-            with zipfile.ZipFile(path, "w") as archive:
-                archive.writestr("AndroidManifest.xml", b"<manifest/>")
-                archive.writestr("classes.jar", b"not-frozen")
-            with self.assertRaisesRegex(ValueError, "CINEMA_LOCKED"):
-                MODULE.check_frozen_cinema_binary(path)
+    def test_cinema_is_suspended_and_excluded_from_active_graph(self):
+        self.assertEqual(MODULE.lifecycle()["cinema"], "SUSPENDED")
+        self.assertNotIn("cinema", MODULE.active_modules())
+        active = MODULE.active_modules()
+        self.assertEqual(len(active), 13)
+        for module in active.values():
+            self.assertNotIn("cinema", module["depends_on"])
 
-    def test_frozen_cinema_source_tree_guard(self):
-        self.assertEqual(
-            MODULE.check_frozen_cinema_source(),
-            MODULE.FROZEN_CINEMA["source_tree"]
-        )
+    def test_cinema_source_is_preserved_without_gradle_inclusion(self):
+        self.assertTrue((ROOT / "kl7-gpu-system-app/modules/cinema/build.gradle.kts").is_file())
+        settings = (ROOT / "kl7-gpu-system-app/settings.gradle.kts").read_text()
+        app = (ROOT / "kl7-gpu-system-app/app/build.gradle.kts").read_text()
+        self.assertNotIn('include(":modules:cinema")', settings)
+        self.assertNotIn('project(":modules:cinema")', app)
 
     def test_archive_is_validated_without_unpacking(self):
         with tempfile.TemporaryDirectory() as temp:

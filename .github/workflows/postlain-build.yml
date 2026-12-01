@@ -340,29 +340,32 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-      - name: Fetch last successful verified AAR catalog
+      - name: Restore previous active Android AAR catalog when available
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BASELINE="$RUNNER_TEMP/postlain-aar-baseline"
-          mapfile -t RUNS < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=postlain-console-v4&status=success&per_page=30" --jq '.workflow_runs[] | select(.event=="push" or .event=="workflow_dispatch") | .id')
+          mkdir -p "$BASELINE"
+          RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=postlain-console-v4&status=success&per_page=30" --jq '.workflow_runs[] | select(.event=="push" or .event=="workflow_dispatch") | .id' || true)
           FOUND=0
-          for RUN in "${RUNS[@]}"; do
+          while IFS= read -r RUN; do
+            [[ -z "$RUN" ]] && continue
             rm -rf "$BASELINE"
             mkdir -p "$BASELINE"
             if gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name POSTLAIN-Android-AAR-Catalog --dir "$BASELINE" >/dev/null 2>&1; then
               if python3 ci/forge/android_aar_catalog.py baseline --output "$BASELINE"; then
-                echo "Verified historical AAR catalog from run $RUN"
+                echo "FORGE: verified prior AAR catalog from run $RUN"
                 FOUND=1
                 break
               fi
             fi
-          done
+          done <<< "$RUNS"
           if [[ "$FOUND" != 1 ]]; then
-            echo "::error::CINEMA_LOCKED: no verified historical Cinema AAR. Never rebuild it without owner authorization."
-            exit 1
+            rm -rf "$BASELINE"
+            mkdir -p "$BASELINE"
+            echo "::notice::No prior verified AAR catalog; compile active modules only. CINEMA stays SUSPENDED."
           fi
       - name: Restore source-keyed Android module compiler cache
         id: module-cache
@@ -374,9 +377,9 @@ jobs:
             platform/core/build
             platform/experience/build
             platform/kmp-core/build
-          key: postlain-android-aar-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
+          key: postlain-android-aar-v3-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
           restore-keys: |
-            postlain-android-aar-v2-${{ runner.os }}-
+            postlain-android-aar-v3-${{ runner.os }}-
       - name: Skip unchanged modules and compile only affected AARs
         shell: bash
         run: |
@@ -388,7 +391,7 @@ jobs:
             read -r -a GRADLE_TASKS <<< "$TASKS"
             gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${GRADLE_TASKS[@]}"
           else
-            echo "FORGE: all 13 unfrozen Android modules unchanged; skip Gradle."
+            echo "FORGE: all 13 ACTIVE Android modules unchanged; skip Gradle."
           fi
           python3 ci/forge/android_aar_catalog.py pack --baseline "$BASELINE" --output build/forge/android-aar
       - name: Upload verified independent Android AAR catalog
@@ -553,8 +556,6 @@ jobs:
           node ci/test_continuum_modules.mjs
           python3 ci/verify_ota_release_hosts.py
           python3 ci/verify_console_architecture.py
-          python3 ci/verify_cinema_goals.py
-          node ci/test_cinema_worker.mjs
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
           javac -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
@@ -567,12 +568,11 @@ jobs:
         with:
           name: POSTLAIN-Android-AAR-Catalog
           path: ${{ runner.temp }}/postlain-android-aars
-      - name: Verify AAR integrity and owner-frozen Cinema binary
+      - name: Verify active AAR integrity and Cinema suspension
         shell: bash
         run: |
           set -euo pipefail
           python3 ci/forge/android_aar_catalog.py verify --output "$RUNNER_TEMP/postlain-android-aars"
-          echo "POSTLAIN_FROZEN_CINEMA_AAR=$RUNNER_TEMP/postlain-android-aars/aars/cinema.aar" >> "$GITHUB_ENV"
       - name: Download independently prepared APK assembly assets
         if: github.event_name != 'pull_request'
         uses: actions/download-artifact@v4
@@ -604,8 +604,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/postlain-deps"
-          for module in app modules:cinema modules:data; do
-            gradle --no-daemon -p kl7-gpu-system-app -PPOSTLAIN_FROZEN_CINEMA_AAR="$POSTLAIN_FROZEN_CINEMA_AAR" ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
+          for module in app modules:data; do
+            gradle --no-daemon -p kl7-gpu-system-app ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
           done
       - name: Upload audit evidence (manual audit)
         if: github.event_name == 'workflow_dispatch'
@@ -644,9 +644,9 @@ jobs:
             platform/core/build
             platform/experience/build
             platform/kmp-core/build
-          key: postlain-android-aar-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
+          key: postlain-android-aar-v3-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
           restore-keys: |
-            postlain-android-aar-v2-${{ runner.os }}-
+            postlain-android-aar-v3-${{ runner.os }}-
       - name: Restore Android app incremental build outputs
         if: github.event_name != 'pull_request'
         id: apk-build-cache
@@ -680,12 +680,11 @@ jobs:
           python3 ../ci/forge/measure.py --stage android_compile -- \
             gradle --no-daemon --build-cache --parallel --configuration-cache --profile \
             -PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR" \
-            -PPOSTLAIN_FROZEN_CINEMA_AAR="$POSTLAIN_FROZEN_CINEMA_AAR" \
             -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
             :app:assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
             2>&1 | tee "$RUNNER_TEMP/postlain-gradle-output.log"
           if grep -E '^> Task :modules:cinema:' "$RUNNER_TEMP/postlain-gradle-output.log"; then
-            echo "::error::CINEMA_LOCKED: a Cinema source task executed during APK assembly"
+            echo "::error::CINEMA_SUSPENDED: Cinema source compilation is forbidden"
             exit 1
           fi
           python3 ../ci/forge/sbom.py \

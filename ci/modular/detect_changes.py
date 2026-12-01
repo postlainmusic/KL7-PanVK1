@@ -197,13 +197,18 @@ def source_fingerprint(module_id, entries=None):
 def android_impact(paths):
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
-    from repo_intelligence import analyze, impacted_modules
+    from repo_intelligence import analyze, impacted_modules, dependency_graph
     topology = analyze()
+    states = json.loads((ROOT / "ci/forge/module_lifecycle.json").read_text(encoding="utf-8"))
+    suspended = {name for name, state in states["modules"].items() if state == "SUSPENDED"}
+    active = {name: item for name, item in topology["modules"].items() if name not in suspended}
+    order, _ = dependency_graph(active)
     return {
-        "modules": impacted_modules(topology["modules"], paths),
-        "module_count": topology["module_count"],
-        "dependency_order": topology["dependency_order"],
-        "graph_source": "real_gradle_project_edges",
+        "modules": impacted_modules(active, paths),
+        "module_count": len(active),
+        "dependency_order": order,
+        "suspended": sorted(suspended),
+        "graph_source": "real_gradle_project_edges_and_forge_lifecycle",
     }
 
 

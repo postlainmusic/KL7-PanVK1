@@ -19,19 +19,23 @@ continuum=(ROOT/"services/continuum-worker/src/index.js").read_text()
 for legacy in ("windows-x64/developer/", "postlain-windows-poc.yml", "POSTLAIN.exe"):
  assert legacy not in continuum,legacy
 settings=(ROOT/"kl7-gpu-system-app/settings.gradle.kts").read_text()
-for module in data["modules"]:assert 'include(":modules:'+module+'")' in settings
+for module in data["modules"]:
+ if module == "cinema":
+  assert 'include(":modules:cinema")' not in settings
+ else:
+  assert 'include(":modules:'+module+'")' in settings
 for p in ("AGENTS.md","POSTLAIN_RULES.md","docs/architecture/REPOSITORY_MAP.md","diagnostics/reports/latest.json","diagnostics/reports/README.md"):
  assert (ROOT/p).is_file(),p
 latest=json.loads((ROOT/"diagnostics/reports/latest.json").read_text())
 validate_index(latest)
 assert "ci/sync_diagnostic_reports.py" in (ROOT/".github/workflows/postlain-build.yml").read_text()
-# Cinema is owner-frozen. CI must consume the pinned AAR instead of compiling source.
-android_workflow = (ROOT/".github/workflows/postlain-build.yml").read_text()
-app_gradle = (ROOT/"kl7-gpu-system-app/app/build.gradle.kts").read_text()
-catalog_source = (ROOT/"ci/forge/android_aar_catalog.py").read_text()
-assert ':modules:cinema:assembleDebug' not in android_workflow
-assert 'POSTLAIN_FROZEN_CINEMA_AAR' in android_workflow
-assert 'POSTLAIN_FROZEN_CINEMA_AAR' in app_gradle
-assert 'CINEMA_LOCKED' in catalog_source
-assert 'android_aar_catalog.py tasks' in android_workflow
+# Suspended Cinema is UI-only and excluded from the APK/Gradle dependency graph.
+workflow=(ROOT/".github/workflows/postlain-build.yml").read_text()
+app_gradle=(ROOT/"kl7-gpu-system-app/app/build.gradle.kts").read_text()
+app_java=(ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
+assert ':modules:cinema:assembleDebug' not in workflow
+assert 'POSTLAIN_FROZEN_CINEMA_AAR' not in workflow
+assert 'project(":modules:cinema")' not in app_gradle
+assert 'CinemaScreen.' not in app_java and 'CinemaPlayer.' not in app_java
+assert 'CinemaAvailability.message(linguaLocaleTag())' in app_java
 print("POSTLAIN Android-only monorepo structure PASS (source-level)")
