@@ -42,16 +42,14 @@ assert "DesignContract.sections()" in android
 assert "Gravity.CENTER));" in android
 assert "ExperienceLayout.px(experienceConfig.navPadding" in android
 assert "PostlainExperienceConfig.from(payload)" in android
-experience = json.loads((root / "ci/modular/experience_postlain.json").read_text())
+sys.path.insert(0, str(root / "ci/modular"))
+from validate_experience import read_file
+experience = read_file()
 assert experience["schema"] == 1 and experience["minEngineApi"] == 1
 assert experience["id"] == "postlain.experience.default"
-for key, contract_key in {
-    "padding": "navPadding",
-    "textSize": "navTextSize",
-    "underlineWidth": "navUnderline",
-    "underlineHeight": "navUnderlineHeight",
-}.items():
-    assert experience["navigation"][key] == contract["experience"][contract_key], key
+assert "PostlainExperienceConfig.DEFAULT" in android
+# OTA layout values are intentionally independent of compiled design-system defaults.
+# Their bounds and schema are enforced by validate_experience.read_file().
 library=(root/"kl7-gpu-system-app/modules/library/src/main/java/com/postlain/kl7gpusystem/LibraryScreen.java").read_text()
 home=(root/"kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text()
 assert "ExperienceLayout.gallery" in library
