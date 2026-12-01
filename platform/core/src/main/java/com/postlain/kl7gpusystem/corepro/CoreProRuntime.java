@@ -35,14 +35,14 @@ public final class CoreProRuntime {
     }
 
     public synchronized void start() {
-        if (!com.postlain.foundation.PortableCoreOrchestration.mayStart(state().name())) return;
+        if (!com.postlain.foundation.PortableCoreCommandPlan.start(state().name()).getRefreshResources()) return;
         refreshResources();
         lifecycle.start();
     }
 
     public synchronized void foreground() {
         if (com.postlain.foundation.PortableCoreOrchestration.mayStart(state().name())) start();
-        if (!com.postlain.foundation.PortableCoreOrchestration.mayForeground(state().name())) return;
+        if (!com.postlain.foundation.PortableCoreCommandPlan.foreground(state().name()).getRefreshResources()) return;
         refreshResources();
         lifecycle.foreground();
     }
@@ -52,17 +52,21 @@ public final class CoreProRuntime {
     }
 
     public synchronized void stop() {
-        if (!com.postlain.foundation.PortableCoreOrchestration.mayStop(state().name())) return;
-        media.stop();
-        realtime.disable();
-        outbox.clear();
+        com.postlain.foundation.PortableCoreCommandPlan.Decision command =
+                com.postlain.foundation.PortableCoreCommandPlan.stop(state().name());
+        if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.NONE) return;
+        if (command.getStopMedia()) media.stop();
+        if (command.getClearRealtime()) realtime.disable();
+        if (command.getClearOutbox()) outbox.clear();
         lifecycle.stop();
     }
 
     public synchronized void refresh() {
-        if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
-        refreshResources();
-        lifecycle.refreshCapabilities();
+        com.postlain.foundation.PortableCoreCommandPlan.Decision command =
+                com.postlain.foundation.PortableCoreCommandPlan.refresh(state().name());
+        if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.NONE) return;
+        if (command.getRefreshResources()) refreshResources();
+        if (command.getRefreshCapabilities()) lifecycle.refreshCapabilities();
     }
 
     private void refreshResources() {
@@ -77,23 +81,26 @@ public final class CoreProRuntime {
 
     public synchronized void enterView(CoreProSessionState.View view) {
         Objects.requireNonNull(view);
-        if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
         CoreProSessionState next = session.enter(view);
-        boolean changed = com.postlain.foundation.PortableCoreOrchestration.mayChangeView(
-                state().name(), session.view().name(), next.view().name());
-        if (changed) saveSession.accept(next);
+        com.postlain.foundation.PortableCoreCommandPlan.Decision command =
+                com.postlain.foundation.PortableCoreCommandPlan.changeView(
+                        state().name(), session.view().name(), next.view().name());
+        if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.NONE) return;
+        if (command.getSaveSession()) saveSession.accept(next);
         session = next;
-        updateExperience();
-        if (changed) events().publish(RuntimeEvents.Type.SESSION_CHANGED, session.view().name());
+        resources.setExperience(CoreProResourcePolicy.Experience.valueOf(command.getExperience()));
+        if (command.getPublishSessionChanged())
+            events().publish(RuntimeEvents.Type.SESSION_CHANGED, session.view().name());
     }
 
     public synchronized void onCinemaPlayback(boolean playing) {
-        if (!com.postlain.foundation.PortableCoreOrchestration.mayRefresh(state().name())) return;
-        if (playing) {
+        com.postlain.foundation.PortableCoreCommandPlan.Decision command =
+                com.postlain.foundation.PortableCoreCommandPlan.cinema(
+                        state().name(), playing, session.view().name());
+        if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.BEGIN_CINEMA) {
             media.begin(CoreProMediaSession.Channel.CINEMA);
-            resources.setExperience(CoreProResourcePolicy.Experience.valueOf(
-                com.postlain.foundation.PortableCoreOrchestration.playbackExperience(true, session.view().name())));
-        } else {
+            resources.setExperience(CoreProResourcePolicy.Experience.valueOf(command.getExperience()));
+        } else if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.PAUSE_CINEMA) {
             media.pause();
         }
     }
