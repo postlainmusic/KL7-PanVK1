@@ -60,6 +60,7 @@ public final class PostlainApplication extends Application {
             if(latest>last)getSharedPreferences("postlain_exit_records",MODE_PRIVATE)
                 .edit().putLong("last",latest).apply();
         }catch(RuntimeException ex){PostlainLogger.error("launcher","EXIT_INFO_FAILED",ex);}
+    }
 
     /**
      * Capture a bounded copy of our own Android native crash trace. Keep raw
@@ -100,6 +101,5 @@ public final class PostlainApplication extends Application {
         }catch(Exception failure){
             PostlainLogger.error(component,"NATIVE_TOMBSTONE_FAILED",failure);
         }
-    }
     }
 }
