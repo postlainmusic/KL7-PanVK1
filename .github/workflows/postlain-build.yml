@@ -1,5 +1,6 @@
 name: (ANDROID) (APK) Build
 run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
+# Re-trigger Android main CI on default branch after one-shot workflow cleanup.
 
 on:
   push:
