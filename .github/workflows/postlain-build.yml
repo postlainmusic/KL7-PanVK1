@@ -281,7 +281,7 @@ jobs:
           DIR=kl7-gpu-system-app/app/build/outputs/apk/debug
           BASE="https://postlain-continuum.postlain-music.workers.dev/v2/android/developer"
           get_token() {
-            curl --fail-with-body -fsS --max-time 30 \
+            curl --fail-with-body -sS --max-time 30 \
               -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
               "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=postlain-continuum-android-publish-v1" \
               | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])'
@@ -291,13 +291,13 @@ jobs:
             SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
             TOKEN=$(get_token)
             echo "::add-mask::$TOKEN"
-            curl --fail-with-body -fsS --retry 2 --max-time 180 \
+            curl --fail-with-body -sS --retry 2 --max-time 180 \
               -X PUT -H "Authorization: Bearer $TOKEN" -H "X-SHA256: $SHA" \
               -T "$FILE" "$BASE/$ITEM"
           done
           TOKEN=$(get_token)
           echo "::add-mask::$TOKEN"
-          curl --fail-with-body -fsS --max-time 60 -X PUT \
+          curl --fail-with-body -sS --max-time 60 -X PUT \
             -H "Authorization: Bearer $TOKEN" "$BASE/publish"
           python3 ci/check_continuum_gateway.py
 
