@@ -1,6 +1,6 @@
 name: (ANDROID) (APK) Build
 run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
-# Re-trigger Android main CI on default branch after one-shot workflow cleanup.
+# POSTLAIN production APK build: verify source-keyed Core/Android FORGE after refactor.
 
 on:
   push:
