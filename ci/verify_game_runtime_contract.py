@@ -56,7 +56,7 @@ assert 'queryIntentActivities' in bridge and 'GET_META_DATA' in bridge
 assert 'META_VERSION' in bridge and 'RuntimeEngineProtocol.supports(' in bridge
 assert 'MATCH_DEFAULT_ONLY' in bridge and 'activity.exported' in bridge
 assert 'FLAG_GRANT_READ_URI_PERMISSION' in bridge and 'ClipData.newUri' in bridge
-assert 'STOCK_ANDROID_VULKAN' in bridge
+assert 'RuntimeDriverQualification.select(' in bridge
 assert 'System.load(' not in bridge and 'DexClassLoader' not in bridge
 assert 'FEATURE_VULKAN_HARDWARE_VERSION' in gpu
 assert 'Actual render, driver compatibility and FPS: NOT TESTED.' in gpu
