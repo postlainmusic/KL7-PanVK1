@@ -69,10 +69,16 @@ final class LibraryScreen {
         LinearLayout.LayoutParams folderButton=new LinearLayout.LayoutParams(host.ux(255),host.uy(65));
         folderButton.leftMargin=host.ux(12);controls.addView(addFolder,folderButton);
         addFolder.setOnClickListener(v->RuntimeGameCatalog.choose(host));
-        if("RECENT".equals(host.featureFilter()))games.sort(Comparator.comparingLong(
-            (ResolveInfo g)->host.getPreferences(host.MODE_PRIVATE).getLong("played_"+g.activityInfo.packageName,0)).reversed());
-        games.removeIf(g->!g.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT)
-            .contains(host.featureSearch().toLowerCase(Locale.ROOT)));
+        List<String> normalizedLabels=new ArrayList<>(games.size());
+        List<Long> playedAt=new ArrayList<>(games.size());
+        for(ResolveInfo game:games){
+            normalizedLabels.add(game.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT));
+            playedAt.add(host.getPreferences(host.MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0));
+        }
+        List<ResolveInfo> visibleGames=new ArrayList<>();
+        for(Integer index:com.postlain.foundation.PortableConsoleLibrary.selectIndices(
+                normalizedLabels,playedAt,host.featureFilter(),host.featureSearch().toLowerCase(Locale.ROOT)))
+            visibleGames.add(games.get(index));
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);scroll.setClipChildren(false);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -84,7 +90,7 @@ final class LibraryScreen {
         int cellW=geometry.cellWidth;
         int cardH=geometry.artworkHeight;
         RuntimeGameCatalog.mount(host,grid,cellW,cardH,geometry.gap);
-        for(ResolveInfo game:games){
+        for(ResolveInfo game:visibleGames){
             String pkg=game.activityInfo.packageName;
             String name=game.loadLabel(host.getPackageManager()).toString();
             LinearLayout cell=new LinearLayout(host);cell.setOrientation(LinearLayout.VERTICAL);

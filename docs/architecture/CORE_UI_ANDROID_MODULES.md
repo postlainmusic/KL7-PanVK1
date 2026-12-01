@@ -33,3 +33,17 @@ Home/Library/System (including Game Hub, artwork and runtime helpers) now compil
 - Gradle app and binary Maven catalog still include `android-host`; Home/Library/System now depend on `ui` and never directly on `android-host`.
 - Source-path checks, topology documentation and active AAR count were updated together.
 - This change requires Android feature module compilation and binary-only APK verification before treating the refactor as built. Do not infer device behavior from static checks.
+
+## Kotlin commonMain feature logic migration (source staged; verification pending)
+
+`PortableConsoleLogic.kt` owns deterministic Home selection restore, Library
+search/recent ordering and System category/title/profile policies. Android Home,
+Library and System now adapt package-manager labels, last-played preferences and
+localized UI state into portable inputs, retaining their Android views, controller
+focus, persistence, permissions, native rendering and SAF entry points.
+
+Java feature sources remain Android presentation/adapter code; this is neither a
+Kotlin rewrite of those Android views nor proof of iOS/macOS/Windows readiness.
+The Java ABI, initial focused-game preference, stable recent ordering and original
+case-insensitive search semantics remain required. Confirm compilation, JVM/Linux
+KMP tests and Android feature integration before any release or device acceptance.

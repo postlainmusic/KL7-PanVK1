@@ -85,11 +85,13 @@ final class HomeScreen {
         final Runnable[] updateOffset={null};
         scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-1));
         HomeCardRenderer.Tile[] tiles=new HomeCardRenderer.Tile[games.size()];
-        int initial=0;
         String preferred=host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).getString("focused_game","");
+        List<String> packageIds=new ArrayList<>(games.size());
+        for(ResolveInfo game:games)packageIds.add(game.activityInfo.packageName);
+        int initial=com.postlain.foundation.PortableConsoleHome.initialIndex(packageIds,preferred);
         for(int i=0;i<games.size();i++){
             final int index=i;ResolveInfo game=games.get(i);
-            String pkg=game.activityInfo.packageName;if(preferred.equals(pkg))initial=i;
+            String pkg=game.activityInfo.packageName;
             Drawable icon=game.loadIcon(host.getPackageManager());
             Drawable banner=game.activityInfo.loadBanner(host.getPackageManager());
             if(banner==null)banner=game.activityInfo.applicationInfo.loadBanner(host.getPackageManager());

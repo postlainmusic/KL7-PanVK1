@@ -89,7 +89,7 @@ final class SystemScreen {
 
     static void v3SystemRight(FeatureHost host,LinearLayout right,String category){
         right.removeAllViews();
-        Section section=Section.valueOf(category);
+        Section section=Section.valueOf(com.postlain.foundation.PortableConsoleSystem.safeCategory(category));
         subheading(host,right,section.label);
         switch(section){
         case APPEARANCE:
@@ -432,16 +432,11 @@ final class SystemScreen {
     }
 
     private static String detailTitle(FeatureHost host){
-        switch(host.featureSystemSection()){
-        case "ADVANCED DIAGNOSTICS":return host.L("system.diagnostics.advanced");
-        case "CONTROLLER":return host.L("system.controllers");
-        case "PERMISSIONS":return host.L("device.permissions");
-        case "DISPLAY":return host.L("device.display");
-        case "ANDROID CONFIGURATION":return host.configText("Android device settings","Cài đặt thiết bị Android");
-        case "MEDIA SOURCES":return host.L("games.folders");
-        case "GRAPHICS & ENGINE":return host.L("system.graphics");
-        default:return host.featureSystemSection();
-        }
+        String section=host.featureSystemSection();
+        if("ANDROID CONFIGURATION".equals(section))
+            return host.configText("Android device settings","Cài đặt thiết bị Android");
+        String key=com.postlain.foundation.PortableConsoleSystem.detailTitleKey(section);
+        return key==null?section:host.L(key);
     }
 
     static void showScaleChoices(FeatureHost host) {
@@ -449,7 +444,7 @@ final class SystemScreen {
         String[] labels={host.configText("Battery saver · lower refresh, less motion","Tiết kiệm pin · tần số thấp, ít hiệu ứng"),
             host.configText("Balanced · system refresh","Cân bằng · tần số hệ thống"),
             host.configText("Smooth display · highest supported refresh","Màn hình mượt · tần số tối đa hỗ trợ")};
-        host.showSystemChoices(host.configText("Device profile","Cấu hình thiết bị"),labels,java.util.Arrays.asList(values).indexOf(host.deviceProfile()),index->{
+        host.showSystemChoices(host.configText("Device profile","Cấu hình thiết bị"),labels,com.postlain.foundation.PortableConsoleSystem.deviceProfileIndex(host.deviceProfile()),index->{
             host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).edit().putString("device_profile",values[index]).remove("console_ui_scale").apply();
             host.applyDeviceConfiguration();host.rebuildSystemWithFocus();
         });
