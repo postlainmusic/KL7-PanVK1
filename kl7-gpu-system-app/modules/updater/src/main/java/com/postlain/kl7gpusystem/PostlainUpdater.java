@@ -3,7 +3,7 @@ import android.app.*;import android.content.*;import android.content.pm.*;import
 import java.io.*;import java.net.*;import java.security.*;import java.util.Locale;import java.util.concurrent.*;import java.util.regex.*;import org.json.*;
 /** Signed GitHub Release updater. Downloaded APK stays in private scoped storage until confirmed installed. */
 public final class PostlainUpdater {
- private static final String API="https://postlain-continuum.postlain-music.workers.dev/v1/release";
+ private static final String API="https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/release";
  private static final String FALLBACK_API="https://github.com/postlainmusic/KL7-PanVK1/releases/download/console-dev/latest.json";
  private static final long CHECK_INTERVAL_MS=2L*60*1000;
  private static final long BACKOFF_MS=60L*1000;

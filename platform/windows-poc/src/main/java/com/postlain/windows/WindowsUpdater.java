@@ -15,6 +15,7 @@ import javax.swing.*;
 final class WindowsUpdater {
     private static final String REPO = "postlainmusic/KL7-PanVK1";
     private static final String BASE = "https://github.com/" + REPO + "/releases/download/";
+    private static final String GATEWAY = "https://postlain-continuum.postlain-music.workers.dev/v2/windows-x64/developer/";
     private static final String SIGNER = REPO + "/.github/workflows/postlain-windows-poc.yml";
     private static final long LIMIT = 200L * 1024 * 1024;
     private static final ScheduledExecutorService IO = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -80,10 +81,33 @@ final class WindowsUpdater {
             staging = Files.createTempDirectory(root, "check-");
             Path manifest = staging.resolve("windows-update.properties");
             Path bundle = staging.resolve("windows-update.bundle.jsonl");
-            download(BASE + "windows-continuum/windows-update.properties", manifest, 8192);
-            download(BASE + "windows-continuum/windows-update.bundle.jsonl", bundle, 2 * 1024 * 1024);
-            phase(Phase.VERIFYING);
-            verify(manifest, bundle);
+            String distribution = null;
+            try {
+                Path pointer = staging.resolve("latest.properties");
+                download(GATEWAY + "latest.properties", pointer, 8192);
+                Properties route = new Properties();
+                try (InputStream in = Files.newInputStream(pointer)) { route.load(in); }
+                String run = route.getProperty("run", ""), attempt = route.getProperty("attempt", "");
+                if (!run.matches("[0-9]{1,20}") || !attempt.matches("[0-9]{1,10}")) throw new IOException("Invalid gateway pointer");
+                distribution = GATEWAY + run + "/" + attempt + "/";
+                download(distribution + "windows-update.properties", manifest, 8192);
+                download(distribution + "windows-update.bundle.jsonl", bundle, 2 * 1024 * 1024);
+                phase(Phase.VERIFYING);
+                verify(manifest, bundle);
+                Properties signed = new Properties();
+                try (InputStream in = Files.newInputStream(manifest)) { signed.load(in); }
+                if (!signed.getProperty("sequence","").equals(route.getProperty("sequence")) ||
+                        !signed.getProperty("commit","").equals(route.getProperty("commit"))) throw new IOException("Gateway pointer mismatch");
+                WindowsDiagnostics.updateEvent("gateway_verified");
+            } catch (Exception gatewayFailure) {
+                distribution = null;
+                Files.deleteIfExists(manifest); Files.deleteIfExists(bundle);
+                download(BASE + "windows-continuum/windows-update.properties", manifest, 8192);
+                download(BASE + "windows-continuum/windows-update.bundle.jsonl", bundle, 2 * 1024 * 1024);
+                phase(Phase.VERIFYING);
+                verify(manifest, bundle);
+                WindowsDiagnostics.updateEvent("github_fallback_verified");
+            }
             Properties properties = new Properties();
             try (InputStream in = Files.newInputStream(manifest)) { properties.load(in); }
             long sequence = Long.parseLong(properties.getProperty("sequence", "0"));
@@ -101,7 +125,13 @@ final class WindowsUpdater {
             if (!Files.isRegularFile(exe) || !hash.equals(digest(exe))) {
                 Files.deleteIfExists(exe);
                 Path temporary = staging.resolve("POSTLAIN.exe");
-                download(BASE + "windows-dev-" + commit.substring(0, 12) + "/POSTLAIN.exe", temporary, LIMIT);
+                try {
+                    download(distribution != null ? distribution + "POSTLAIN.exe" : BASE + "windows-dev-" + commit.substring(0, 12) + "/POSTLAIN.exe", temporary, LIMIT);
+                } catch (Exception downloadFailure) {
+                    if (distribution == null) throw downloadFailure;
+                    Files.deleteIfExists(temporary);
+                    download(BASE + "windows-dev-" + commit.substring(0, 12) + "/POSTLAIN.exe", temporary, LIMIT);
+                }
                 if (!hash.equals(digest(temporary))) throw new IOException("Installer hash mismatch");
                 Files.move(temporary, exe, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -141,7 +171,7 @@ final class WindowsUpdater {
             String host = uri.getHost();
             if (!"https".equals(uri.getScheme()) || host == null ||
                     !(host.equals("github.com") || host.equals("release-assets.githubusercontent.com") ||
-                    host.equals("objects.githubusercontent.com")) || uri.getUserInfo() != null)
+                    host.equals("objects.githubusercontent.com") || host.equals("postlain-continuum.postlain-music.workers.dev")) || uri.getUserInfo() != null)
                 throw new IOException("Untrusted download host");
             HttpResponse<InputStream> response = HTTP.send(HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(120)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());

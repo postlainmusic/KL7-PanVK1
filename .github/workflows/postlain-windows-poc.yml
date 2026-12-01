@@ -30,6 +30,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Validate CONTINUUM distribution contract
+        run: node ci/test_continuum_v2.mjs
       - name: Install icon conversion dependency
         run: python -m pip install Pillow==11.3.0
       - name: Compile shared core and package Windows app image
@@ -129,10 +131,36 @@ jobs:
             build/windows-poc/POSTLAIN-Windows-x64.zip
             build/windows-poc/window-*.png
             build/windows-poc/windows-manifest.json
+            build/windows-poc/windows-update.properties
+            build/windows-poc/windows-update.bundle.jsonl
             build/windows-poc/phase03-evidence.txt
           if-no-files-found: error
           retention-days: 14
-      - name: Publish verified developer EXE
+      - name: Publish verified Windows release to CONTINUUM R2
+        if: github.ref == 'refs/heads/postlain-console-v4'
+        shell: pwsh
+        run: |
+          $base = 'https://postlain-continuum.postlain-music.workers.dev/v2/windows-x64/developer/'
+          function Get-PublishToken {
+            $uri = $env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=postlain-continuum-publish-v2'
+            $response = Invoke-RestMethod -Uri $uri -Headers @{Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN"}
+            Write-Host "::add-mask::$($response.value)"
+            return $response.value
+          }
+          foreach ($file in @('windows-update.properties','windows-update.bundle.jsonl','POSTLAIN.exe')) {
+            $path = "build/windows-poc/$file"
+            $sha = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            $token = Get-PublishToken
+            & curl.exe --fail-with-body --silent --show-error --retry 2 --max-time 180 -X PUT -H "Authorization: Bearer $token" -H "X-SHA256: $sha" -T $path "$base$file"
+            if ($LASTEXITCODE) { throw "CONTINUUM upload failed: $file" }
+          }
+          $token = Get-PublishToken
+          & curl.exe --fail-with-body --silent --show-error --max-time 60 -X PUT -H "Authorization: Bearer $token" "${base}publish"
+          if ($LASTEXITCODE) { throw 'CONTINUUM publication failed' }
+          $pointer = Invoke-RestMethod -Uri "${base}latest.properties"
+          if ($pointer -notmatch "sequence=$env:GITHUB_RUN_NUMBER" -or $pointer -notmatch "commit=$env:GITHUB_SHA") { throw 'CONTINUUM pointer mismatch' }
+      - name: Publish verified developer EXE (legacy GitHub mirror)
+        continue-on-error: true
         if: github.ref == 'refs/heads/postlain-console-v4'
         shell: pwsh
         env:

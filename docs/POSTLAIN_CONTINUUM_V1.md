@@ -34,3 +34,9 @@ Before public distribution, rotate to a securely-held release signing identity a
 ### Live Cloudflare quality gate
 
 The existing GitHub build workflow includes `ci/check_continuum_gateway.py` after release publication, verifying actual /health, /v1/release, /v1/signal, /v1/firmware and the firmware's ECDSA signature using the public key. This is an integration smoke test, not physical Android installation evidence.
+
+## Universal distribution V2 (Windows transition)
+- Android continues using the existing verified APK channel; /v2/android/developer/release and /signal are compatibility aliases over its V1 implementation.
+- Windows uses /v2/windows-x64/developer/latest.properties then immutable run/attempt files in R2. The pointer is untrusted routing metadata; the manifest and bundle are verified against the pinned GitHub workflow identity before use. Installer SHA-256 must match.
+- GitHub Actions publishes the three Windows files to a dedicated private R2 bucket via short-lived GitHub OIDC tokens; the Worker pins repository ID, branch, workflow, issuer, audience, hosted runner, run number and commit. No long-lived publish credential is in the repository. The pointer is advanced only after all files exist and metadata matches, with compare-and-swap. GitHub Release is a legacy compatibility mirror.
+- Build 31 and other pre-V2 installs cannot discover R2; install a verified V2 transition EXE once if the legacy release remains blocked. No downgrade/unsigned install is allowed. Android R2 migration requires a separate signed APK transport and transition; iOS/macOS/Linux are not implemented.
