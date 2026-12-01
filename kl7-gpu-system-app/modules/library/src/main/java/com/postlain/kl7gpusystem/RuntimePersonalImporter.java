@@ -186,6 +186,31 @@ final class RuntimePersonalImporter {
         }finally{if(staging.exists())staging.delete();}
     }
 
+    static void launch(ConsoleHost host,Uri gameFolder,String gameType){
+        if(!imported(host)){
+            host.showInfo("GAME RUNTIME","Import the personal engine APK first.");
+            return;
+        }
+        if(!RuntimeHostFolderAccess.allowed(gameFolder)){
+            host.showInfo("GAME RUNTIME","Grant access to your GTA V game folder.");
+            return;
+        }
+        android.content.Intent intent=new android.content.Intent();
+        intent.setClassName(host.getPackageName(),
+            "com.thegwchr.fuzzy.GTAVNativeActivity");
+        intent.setData(gameFolder);
+        intent.putExtra("com.postlain.runtime.GAME_TYPE",gameType);
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try{
+            PostlainLogger.info("runtime","NATIVE_BOOTSTRAP","Original personal engine NativeActivity requested");
+            host.startActivity(intent);
+        }catch(RuntimeException failure){
+            PostlainLogger.error("runtime","NATIVE_ACTIVITY_FAILED",failure);
+            host.showInfo("GAME RUNTIME",
+                "Original engine could not be started: "+failure.getClass().getSimpleName());
+        }
+    }
+
     static boolean imported(ConsoleHost host) {
         File base=new File(host.getNoBackupFilesDir(),"runtime-import");
         if(!new File(base,"gtav-personal.apk").isFile()||

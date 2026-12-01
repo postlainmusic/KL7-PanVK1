@@ -30,6 +30,7 @@ assert 'GTA_NATIVE_COMPANION' not in protocolBridge
 assert 'GameRuntimeBridge.openCompanion(host)' not in catalog
 assert "GameRuntimeBridge.find(host,game.type,game.folder)" in catalog
 assert 'GameRuntimeBridge.launch(host,title,type,folder,engines.get(0))' in hub
+assert 'RuntimePersonalImporter.launch(host,folder,type)' in hub
 assert 'OPEN SYSTEM DIAGNOSTICS' in hub
 assert "RuntimeGameHub.open(host,game.title,game.type,game.folder,game.status,engines)" in catalog
 assert "System.load(" not in protocolBridge and "DexClassLoader" not in protocolBridge
@@ -237,3 +238,13 @@ assert 'temp.setReadOnly()' in importer
 assert 'temp.renameTo(destination)' in importer
 assert 'file.canWrite()' in importer
 assert 'System.load(' not in importer
+
+# NativeActivity is a real Android input/Surface lifecycle rather than a fake runtime.
+nativeActivity=Path("kl7-gpu-system-app/app/src/main/java/com/thegwchr/fuzzy/GTAVNativeActivity.java").read_text()
+assert 'extends NativeActivity' in nativeActivity
+assert 'new DexClassLoader(source.getAbsolutePath()' in nativeActivity
+assert 'super.onCreate(state)' in nativeActivity
+assert 'android.app.lib_name' in manifest and 'ANativeActivity_onCreate' in manifest
+assert 'android:process=":postlain_runtime"' in manifest
+assert 'com.thegwchr.fuzzy.GTAVNativeActivity' in manifest
+assert 'RuntimePersonalImporter.launch(host,folder,type)' in hub

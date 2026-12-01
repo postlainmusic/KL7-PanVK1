@@ -57,6 +57,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="com.thegwchr.fuzzy.GTAVNativeActivity"
+            android:process=":postlain_runtime"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/AppTheme">
+            <meta-data android:name="android.app.lib_name" android:value="gtav" />
+            <meta-data android:name="android.app.func_name" android:value="ANativeActivity_onCreate" />
+        </activity>
         <service
             android:name=".PostlainRuntimeService"
             android:process=":postlain_runtime"

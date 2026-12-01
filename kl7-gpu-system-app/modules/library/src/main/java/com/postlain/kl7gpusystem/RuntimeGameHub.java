@@ -206,8 +206,11 @@ final class RuntimeGameHub {
         row.topMargin=py(16);
         currentBody.addView(actions,row);
 
-        boolean canPlay=!engines.isEmpty() &&
+        boolean personal=RuntimePersonalImporter.imported(host)&&
+            RuntimeHostFolderAccess.allowed(folder);
+        boolean external=!engines.isEmpty()&&
             RuntimeEngineProtocol.shareableScheme(folder.getScheme());
+        boolean canPlay=personal||external;
         TextView play=host.v3Action("▶  PLAY",canPlay);
         LinearLayout.LayoutParams playParams=new LinearLayout.LayoutParams(px(266),py(61));
         actions.addView(play,playParams);
@@ -216,7 +219,8 @@ final class RuntimeGameHub {
         play.setOnKeyListener(this::handleBack);
         if(canPlay)play.setOnClickListener(v->{
             close();
-            GameRuntimeBridge.launch(host,title,type,folder,engines.get(0));
+            if(personal)RuntimePersonalImporter.launch(host,folder,type);
+            else GameRuntimeBridge.launch(host,title,type,folder,engines.get(0));
         });
         TextView settings=host.v3Action("SETTINGS",false);
         LinearLayout.LayoutParams settingsParams=new LinearLayout.LayoutParams(px(204),py(61));
@@ -241,7 +245,7 @@ final class RuntimeGameHub {
         TextView hint=label(canPlay?
             "Engine handoff available. Gameplay still requires on-device verification.":
             RuntimePersonalImporter.imported(host)?
-                "Original APK imported locally. Native Activity/JNI integration is still required for gameplay.":
+                "Original native runtime is available for experimental launch. GTA V gameplay on KL7 is not verified.":
                 "Your game files are indexed. Import a personal engine APK under Options to prepare the native runtime.",
             18,false,0xff9eb1c4);
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);
