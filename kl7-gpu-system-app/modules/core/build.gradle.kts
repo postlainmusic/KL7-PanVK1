@@ -12,7 +12,9 @@ val prebuiltPortableJar = providers.gradleProperty("POSTLAIN_PREBUILT_CORE_JAR")
     ?.let { file(it).also { jar -> require(jar.isFile) { "Missing prebuilt portable Core: $jar" } } }
 dependencies {
     if (prebuiltPortableJar != null) {
-        api(files(prebuiltPortableJar))
+        // The standalone portable Core is shipped once through its verified FORGE Maven JAR.
+        // Local file implementation/api dependencies are embedded in Android AARs.
+        compileOnly(files(prebuiltPortableJar))
         api("org.jetbrains.kotlin:kotlin-stdlib:2.1.21")
     } else {
         api(project(":platform-kmp-core"))

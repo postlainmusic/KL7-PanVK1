@@ -57,6 +57,15 @@ class BinaryMavenTests(unittest.TestCase):
         self.assertIn('implementation(project(":modules:ui"))', home)
         self.assertIn('implementation(project(":modules:updater"))', library)
 
+    def test_prebuilt_core_is_compile_only_in_android_aars(self):
+        for name in ("core", "ui"):
+            gradle = (ROOT / f"kl7-gpu-system-app/modules/{name}/build.gradle.kts").read_text()
+            self.assertIn("compileOnly(files(prebuiltPortableJar))", gradle)
+            self.assertNotIn("api(files(prebuiltPortableJar))", gradle)
+            self.assertNotIn("implementation(files(prebuiltPortableJar))", gradle)
+        # The separately-versioned Maven JAR owns these classes at APK runtime.
+        self.assertIn("platform-kmp-core", BINARY.JAR_MODULES)
+
     def test_core_dependency_public_api_is_portable_only(self):
         source = (ROOT / "kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
         for name in ("boot", "background", "audio", "ui", "storage", "updater"):

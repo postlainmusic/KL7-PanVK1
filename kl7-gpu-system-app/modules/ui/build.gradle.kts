@@ -17,7 +17,9 @@ dependencies {
     implementation(project(":platform-experience"))
     // PortableCorePolicy is referenced directly by PostlainExperienceConfig.
     if (prebuiltPortableJar != null) {
-        implementation(files(prebuiltPortableJar))
+        // The standalone portable Core is shipped once through its verified FORGE Maven JAR.
+        // Local file implementation/api dependencies are embedded in Android AARs.
+        compileOnly(files(prebuiltPortableJar))
         implementation("org.jetbrains.kotlin:kotlin-stdlib:2.1.21")
     } else {
         implementation(project(":platform-kmp-core"))

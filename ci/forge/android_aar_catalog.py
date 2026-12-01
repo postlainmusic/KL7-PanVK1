@@ -6,6 +6,7 @@ No prebuilt Cinema artifact or Cinema compilation is needed.
 """
 import argparse
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -131,6 +132,15 @@ def validate_aar(path):
                 raise ValueError("Oversized AAR contents")
         if "androidmanifest.xml" not in entries or archive.testzip() is not None:
             raise ValueError("Corrupt or incomplete Android AAR")
+        # The platform-kmp-core Maven JAR is the single runtime owner.
+        # Android Gradle embeds direct local implementation(files(JAR)) into AAR libs/,
+        # which otherwise duplicates Portable Core types at APK dex merge.
+        for item in archive.namelist():
+            if item == "classes.jar" or (item.startswith("libs/") and item.endswith(".jar")):
+                with zipfile.ZipFile(io.BytesIO(archive.read(item))) as nested:
+                    if any(member.startswith("com/postlain/foundation/")
+                           and member.endswith(".class") for member in nested.namelist()):
+                        raise ValueError("Portable KMP Core bundled inside Android AAR: " + str(path))
 
 
 def digest_file(path):
