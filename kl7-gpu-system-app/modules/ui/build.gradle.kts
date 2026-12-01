@@ -9,7 +9,17 @@ android {
     }
 }
 
+val prebuiltPortableJar = providers.gradleProperty("POSTLAIN_PREBUILT_CORE_JAR").orNull
+    ?.let { file(it).also { jar -> require(jar.isFile) { "Missing prebuilt portable Core: $jar" } } }
+
 dependencies {
     api(project(":platform-core"))
     implementation(project(":platform-experience"))
+    // PortableCorePolicy is referenced directly by PostlainExperienceConfig.
+    if (prebuiltPortableJar != null) {
+        implementation(files(prebuiltPortableJar))
+        implementation("org.jetbrains.kotlin:kotlin-stdlib:2.1.21")
+    } else {
+        implementation(project(":platform-kmp-core"))
+    }
 }
