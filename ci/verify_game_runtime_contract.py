@@ -186,7 +186,7 @@ assert 'Java_com_postlain_kl7gpusystem_PostlainRuntimeService_nativeGpuReport' i
 
 # BIG UPDATE: full-canvas, controller-first GTA V hub, no developer-debug popup.
 hub=(prefix/'RuntimeGameHub.java').read_text()
-assert 'host.overlayHost.addView(canvas' in hub
+assert 'host.featureOverlayHost().addView(canvas' in hub
 assert 'host.compactPanel(' not in hub
 assert 'TextView play=host.v3Action("▶  PLAY",canPlay)' in hub and 'GameRuntimeBridge.launch' in hub
 assert 'OPEN SYSTEM DIAGNOSTICS' in hub
@@ -213,8 +213,8 @@ assert 'RuntimePersonalImporter.pick(host)' in hub
 hostCode=Path("kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert 'overlayHost.getTag() instanceof Runnable' in hostCode
 assert 'KEYCODE_BUTTON_L1' in hostCode and 'KEYCODE_BUTTON_R1' in hostCode
-assert 'host.overlayHost.setTag((Runnable)this::close)' in hub
-assert 'host.overlayHost.setTag(null)' in hub
+assert 'host.featureOverlayHost().setTag((Runnable)this::close)' in hub
+assert 'host.featureOverlayHost().setTag(null)' in hub
 
 # GTA Hub is inset between persistent console header/footer.
 assert 'contentArea.topMargin=py(80)' in hub
