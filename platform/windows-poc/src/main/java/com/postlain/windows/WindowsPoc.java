@@ -60,7 +60,7 @@ public final class WindowsPoc {
     private WindowsPoc() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length == 0) WindowsDiagnostics.install();
+        if (args.length == 0) { WindowsDiagnostics.install(); WindowsUpdater.start(); }
         long started = System.nanoTime();
         CoreProRuntime runtime = new CoreProRuntime(new WindowsPlatformHost(),
                 CoreProResourcePolicy.Signals::unknown, new CoreProSessionState(), session -> {});
@@ -199,6 +199,8 @@ public final class WindowsPoc {
         PrismTheme theme = initial.theme();
         WindowsDesktopCatalog desktopCatalog = new WindowsDesktopCatalog();
         JFrame window = new JFrame("POSTLAIN Platform");
+        java.net.URL windowIcon = WindowsPoc.class.getResource("/postlain-brand.png");
+        if (windowIcon != null) window.setIconImage(new javax.swing.ImageIcon(windowIcon).getImage());
         window.getRootPane().putClientProperty("postlain-runtime", runtime);
         window.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         window.getContentPane().setBackground(color(theme.background));
@@ -339,7 +341,7 @@ public final class WindowsPoc {
         window.addWindowListener(new WindowAdapter() {
             @Override public void windowIconified(WindowEvent event) { runtime.background(); }
             @Override public void windowDeiconified(WindowEvent event) { runtime.foreground(); }
-            @Override public void windowClosed(WindowEvent event) { runtime.stop(); }
+            @Override public void windowClosed(WindowEvent event) { runtime.stop(); WindowsUpdater.onExit(); }
         });
         updateLabels.run();
         WindowsController.attach(window, next, previous, back);
@@ -683,10 +685,16 @@ public final class WindowsPoc {
         JButton fullscreen = new JButton();
         fullscreen.setName("button:appearance.fullscreen");
         fullscreen.addActionListener(event -> toggleFullscreen(window));
-        JPanel systemActions = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel systemActions = new JPanel(new GridLayout(1, 3, 10, 0));
         systemActions.setOpaque(false);
         systemActions.add(fullscreen);
         systemActions.add(diagnostics);
+        JButton updates = new JButton("CONTINUUM");
+        updates.addActionListener(event -> {
+            WindowsUpdater.checkNow();
+            JOptionPane.showMessageDialog(window, WindowsUpdater.status(), "POSTLAIN CONTINUUM", JOptionPane.INFORMATION_MESSAGE);
+        });
+        systemActions.add(updates);
         page.add(systemActions, BorderLayout.SOUTH);
         AtomicReference<ExperiencePreferences> current = new AtomicReference<>(initial);
         language.addActionListener(event -> {

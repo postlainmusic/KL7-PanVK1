@@ -1,0 +1,162 @@
+package com.postlain.windows;
+
+import java.io.*;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.Properties;
+import java.util.concurrent.*;
+import javax.swing.*;
+
+final class WindowsUpdater {
+    private static final String REPO = "postlainmusic/KL7-PanVK1";
+    private static final String BASE = "https://github.com/" + REPO + "/releases/download/";
+    private static final String SIGNER = REPO + "/.github/workflows/postlain-windows-poc.yml";
+    private static final long LIMIT = 200L * 1024 * 1024;
+    private static final ScheduledExecutorService IO = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "POSTLAIN-continuum"); t.setDaemon(true); return t;
+    });
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NEVER).build();
+    private static volatile String status = "Checking for updates";
+    private static volatile Ready ready;
+    private static volatile boolean started;
+    private static Path app;
+    private static long installed;
+    private record Ready(Path installer, String sha, long sequence) {}
+    private WindowsUpdater() {}
+
+    static void start() {
+        if (started) return;
+        try {
+            String local = System.getenv("LOCALAPPDATA");
+            if (local == null) return;
+            app = Path.of(local, "POSTLAIN", "app").toRealPath();
+            Path executable = Path.of(System.getProperty("jpackage.app-path",
+                    ProcessHandle.current().info().command().orElse(""))).toRealPath();
+            if (!executable.equals(app.resolve("POSTLAIN-Platform-POC.exe").toRealPath())) return;
+            try (InputStream in = WindowsUpdater.class.getResourceAsStream("/postlain-sequence.txt")) {
+                if (in == null) return;
+                installed = Long.parseLong(new String(in.readNBytes(32), StandardCharsets.UTF_8).strip());
+            }
+            if (installed < 1) return;
+            started = true;
+            IO.scheduleWithFixedDelay(WindowsUpdater::check, 8, 120, TimeUnit.SECONDS);
+        } catch (Exception e) { status = "Updates unavailable for portable build"; }
+    }
+    static String status() { return status; }
+    static void checkNow() { if (started) IO.execute(WindowsUpdater::check); }
+    static boolean available() { return ready != null; }
+    private static void check() {
+        if (!started || ready != null) return;
+        Path staging = null;
+        try {
+            status = "Checking for updates";
+            Path root = app.getParent().resolve("updates");
+            Files.createDirectories(root);
+            staging = Files.createTempDirectory(root, "check-");
+            Path manifest = staging.resolve("windows-update.properties");
+            Path bundle = staging.resolve("windows-update.bundle.jsonl");
+            download(BASE + "windows-continuum/windows-update.properties", manifest, 8192);
+            download(BASE + "windows-continuum/windows-update.bundle.jsonl", bundle, 2 * 1024 * 1024);
+            verify(manifest, bundle);
+            Properties properties = new Properties();
+            try (InputStream in = Files.newInputStream(manifest)) { properties.load(in); }
+            long sequence = Long.parseLong(properties.getProperty("sequence", "0"));
+            String commit = properties.getProperty("commit", "");
+            String hash = properties.getProperty("sha256", "");
+            if (!"1".equals(properties.getProperty("schema")) ||
+                    !"windows-x64".equals(properties.getProperty("platform")) ||
+                    !commit.matches("[a-f0-9]{40}") || !hash.matches("[a-f0-9]{64}"))
+                throw new IOException("Invalid signed update manifest");
+            if (sequence <= installed) { status = "Up to date"; return; }
+            status = "Downloading update";
+            Path exe = staging.resolve("POSTLAIN.exe");
+            download(BASE + "windows-dev-" + commit.substring(0, 12) + "/POSTLAIN.exe", exe, LIMIT);
+            if (!hash.equals(digest(exe))) throw new IOException("Installer hash mismatch");
+            ready = new Ready(exe, hash, sequence);
+            staging = null;
+            status = "Update ready — installs when you close POSTLAIN";
+            WindowsDiagnostics.updateEvent("ready");
+        } catch (Exception e) {
+            status = "Update check unavailable — retrying";
+            WindowsDiagnostics.updateEvent("check_failed");
+        } finally {
+            if (staging != null) cleanup(staging);
+        }
+    }
+    private static void verify(Path manifest, Path bundle) throws Exception {
+        Path verifier = app.resolve("app/continuum/gh.exe");
+        Path roots = app.resolve("app/continuum/trusted_root.jsonl");
+        if (!Files.isRegularFile(verifier) || !Files.isRegularFile(roots)) throw new IOException("Missing verifier");
+        ProcessBuilder pb = new ProcessBuilder(verifier.toString(), "attestation", "verify", manifest.toString(),
+                "--repo", REPO, "--signer-workflow", SIGNER,
+                "--source-ref", "refs/heads/postlain-console-v4", "--deny-self-hosted-runners",
+                "--bundle", bundle.toString(), "--custom-trusted-root", roots.toString());
+        pb.environment().remove("GH_TOKEN"); pb.environment().remove("GITHUB_TOKEN");
+        pb.environment().put("GH_PROMPT_DISABLED", "1");
+        pb.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD);
+        Process process = pb.start();
+        if (!process.waitFor(45, TimeUnit.SECONDS)) { process.destroyForcibly(); throw new IOException("Verification timeout"); }
+        if (process.exitValue() != 0) throw new IOException("Attestation rejected");
+    }
+    private static void download(String url, Path target, long max) throws Exception {
+        URI uri = URI.create(url);
+        for (int redirect = 0; redirect < 5; redirect++) {
+            String host = uri.getHost();
+            if (!"https".equals(uri.getScheme()) || host == null ||
+                    !(host.equals("github.com") || host.equals("release-assets.githubusercontent.com") ||
+                    host.equals("objects.githubusercontent.com")) || uri.getUserInfo() != null)
+                throw new IOException("Untrusted download host");
+            HttpResponse<InputStream> response = HTTP.send(HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(120)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+            try (InputStream body = response.body()) {
+                int code = response.statusCode();
+                if (code >= 300 && code < 400) {
+                    uri = uri.resolve(response.headers().firstValue("Location").orElseThrow());
+                    continue;
+                }
+                if (code != 200) throw new IOException("HTTP " + code);
+                try (OutputStream out = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
+                    byte[] buffer = new byte[65536]; long total = 0; int count;
+                    while ((count = body.read(buffer)) != -1) {
+                        total += count;
+                        if (total > max) throw new IOException("Download too large");
+                        out.write(buffer, 0, count);
+                    }
+                }
+                return;
+            }
+        }
+        throw new IOException("Too many redirects");
+    }
+    private static String digest(Path file) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = Files.newInputStream(file)) {
+            byte[] b = new byte[65536]; int n;
+            while ((n = in.read(b)) != -1) md.update(b, 0, n);
+        }
+        return HexFormat.of().formatHex(md.digest());
+    }
+    static void onExit() {
+        Ready update = ready;
+        if (update == null) return;
+        try {
+            if (update.sequence <= installed || !update.sha.equals(digest(update.installer)))
+                throw new IOException("Update verification failed");
+            new ProcessBuilder(update.installer.toString(), "/VERYSILENT", "/SUPPRESSMSGBOXES",
+                    "/NORESTART", "/CLOSEAPPLICATIONS", "/POSTLAINUPDATE=1",
+                    "/DIR=" + app).start();
+            WindowsDiagnostics.updateEvent("install_started");
+        } catch (Exception e) { WindowsDiagnostics.updateEvent("install_failed"); }
+    }
+    private static void cleanup(Path dir) {
+        try (var paths = Files.walk(dir)) {
+            for (Path p : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(p);
+        } catch (IOException ignored) {}
+    }
+}

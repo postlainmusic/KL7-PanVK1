@@ -7,6 +7,7 @@ on:
       - 'design-system/**'
       - 'appicon/appicon.png'
       - 'ci/build_windows_poc.ps1'
+      - 'ci/windows_icon.py'
       - 'platform/windows-installer/**'
       - 'kl7-gpu-system-app/app/src/main/assets/lingua/**'
       - '.github/workflows/postlain-windows-poc.yml'
@@ -29,8 +30,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install icon conversion dependency
+        run: python -m pip install Pillow==11.3.0
       - name: Compile shared core and package Windows app image
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: ./ci/build_windows_poc.ps1
       - name: Build and test single-file per-user installer
         shell: pwsh
@@ -56,6 +61,31 @@ jobs:
           Compress-Archive -LiteralPath 'build/windows-poc/dist/POSTLAIN-Platform-POC' -DestinationPath $archive
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
           @{ schema = 1; platform = 'windows-x64'; channel = 'developer'; commit = $env:GITHUB_SHA; file = 'POSTLAIN-Windows-x64.zip'; sha256 = $hash } | ConvertTo-Json | Set-Content 'build/windows-poc/windows-manifest.json'
+      - name: Create signed-update manifest
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash build/windows-poc/POSTLAIN.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          @('schema=1','platform=windows-x64',"sequence=$env:GITHUB_RUN_NUMBER","commit=$env:GITHUB_SHA","sha256=$hash") | Set-Content build/windows-poc/windows-update.properties -Encoding ascii
+      - name: Attest update manifest
+        id: update-attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: build/windows-poc/windows-update.properties
+      - name: Test offline update verification
+        shell: pwsh
+        env:
+          BUNDLE_PATH: ${{ steps.update-attestation.outputs.bundle-path }}
+        run: |
+          Copy-Item -LiteralPath $env:BUNDLE_PATH build/windows-poc/windows-update.bundle.jsonl
+          $root = 'build/windows-poc/dist/POSTLAIN-Platform-POC/app/continuum/trusted_root.jsonl'
+          $verifyArgs = @('--repo',$env:GITHUB_REPOSITORY,'--signer-workflow',"$env:GITHUB_REPOSITORY/.github/workflows/postlain-windows-poc.yml",'--source-ref','refs/heads/postlain-console-v4','--deny-self-hosted-runners','--bundle','build/windows-poc/windows-update.bundle.jsonl','--custom-trusted-root',$root)
+          gh attestation verify build/windows-poc/windows-update.properties @verifyArgs
+          if ($LASTEXITCODE) { throw 'Offline manifest verification failed' }
+          Copy-Item build/windows-poc/windows-update.properties build/windows-poc/tampered.properties
+          Add-Content build/windows-poc/tampered.properties 'tampered=1'
+          gh attestation verify build/windows-poc/tampered.properties @verifyArgs
+          if ($LASTEXITCODE -eq 0) { throw 'Tampered manifest was accepted' }
+          exit 0
       - name: Attest the preview archive
         uses: actions/attest-build-provenance@v2
         with:
@@ -93,8 +123,15 @@ jobs:
           $tag = 'windows-dev-' + $env:GITHUB_SHA.Substring(0,12)
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --target $env:GITHUB_SHA --prerelease --latest=false --title "POSTLAIN Windows Developer $tag" --notes 'Unsigned developer preview. Per-user installer; no automatic Windows OTA.' --repo $env:GITHUB_REPOSITORY
+            gh release create $tag --target $env:GITHUB_SHA --prerelease --latest=false --title "POSTLAIN Windows Developer $tag" --notes 'Unsigned developer preview. Per-user installer; Continuum verifies signed update manifests.' --repo $env:GITHUB_REPOSITORY
             if ($LASTEXITCODE) { throw 'Release creation failed' }
           }
           gh release upload $tag build/windows-poc/POSTLAIN.exe build/windows-poc/POSTLAIN.exe.sha256 --clobber --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE) { throw 'EXE release upload failed' }
+          gh release view windows-continuum --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-continuum --target $env:GITHUB_SHA --prerelease --latest=false --title 'POSTLAIN Windows Continuum' --notes 'Signed manifest for Windows developer update channel.' --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE) { throw 'Update channel creation failed' }
+          }
+          gh release upload windows-continuum build/windows-poc/windows-update.properties build/windows-poc/windows-update.bundle.jsonl --clobber --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { throw 'Update channel upload failed' }

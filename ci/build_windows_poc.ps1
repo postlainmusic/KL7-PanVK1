@@ -15,6 +15,11 @@ $sourcePaths = @($core.FullName) + @($poc.FullName)
 & javac --release 17 -encoding UTF-8 -d $classes @sourcePaths
 if ($LASTEXITCODE -ne 0) { throw 'JDK 17 compilation failed.' }
 $catalogs = Join-Path $repo 'kl7-gpu-system-app/app/src/main/assets'
+$icon = Join-Path $buildRoot 'POSTLAIN.ico'
+python (Join-Path $repo 'ci/windows_icon.py') (Join-Path $repo 'appicon/appicon.png') $icon
+if ($LASTEXITCODE) { throw 'Canonical icon conversion failed' }
+$sequence = if ($env:GITHUB_RUN_NUMBER) { $env:GITHUB_RUN_NUMBER } else { '0' }
+[IO.File]::WriteAllText((Join-Path $classes 'postlain-sequence.txt'), $sequence)
 $commit = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { 'development' }
 Set-Content -LiteralPath (Join-Path $classes 'postlain-build.txt') -Value $commit -Encoding utf8
 Copy-Item -LiteralPath (Join-Path $repo 'appicon/appicon.png') -Destination (Join-Path $classes 'postlain-brand.png')
@@ -22,7 +27,7 @@ Copy-Item -LiteralPath (Join-Path $repo 'appicon/appicon.png') -Destination (Joi
 if ($LASTEXITCODE -ne 0) { throw 'POC JAR packaging failed.' }
 $jpackageArgs = @('--type', 'app-image', '--dest', $dist, '--name', 'POSTLAIN-Platform-POC',
   '--input', $jars, '--main-jar', 'postlain-windows-poc.jar',
-  '--main-class', 'com.postlain.windows.WindowsPoc', '--app-version', '0.5.0', '--vendor', 'POSTLAIN')
+  '--icon', $icon, '--main-class', 'com.postlain.windows.WindowsPoc', '--app-version', '0.5.0', '--vendor', 'POSTLAIN')
 & jpackage @jpackageArgs
 if ($LASTEXITCODE -ne 0) { throw 'jpackage app-image creation failed.' }
 $exe = Join-Path $dist 'POSTLAIN-Platform-POC/POSTLAIN-Platform-POC.exe'
@@ -33,6 +38,14 @@ if ($LASTEXITCODE) { throw 'Controller bridge configuration failed' }
 & cmake --build $native --config Release
 if ($LASTEXITCODE) { throw 'Controller bridge compilation failed' }
 Copy-Item -LiteralPath (Join-Path $native 'Release/postlain_input.dll') -Destination (Join-Path (Split-Path $exe) 'app')
+$continuum = Join-Path (Split-Path $exe) 'app/continuum'
+New-Item -ItemType Directory -Force -Path $continuum | Out-Null
+Copy-Item (Get-Command gh.exe).Source (Join-Path $continuum 'gh.exe')
+$roots = & gh attestation trusted-root
+if ($LASTEXITCODE -ne 0 -or !$roots) { throw 'Trusted root retrieval failed' }
+$roots | Set-Content (Join-Path $continuum 'trusted_root.jsonl') -Encoding utf8
+Copy-Item $icon (Join-Path (Split-Path $exe) 'POSTLAIN.ico')
+
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru -Wait
 $timer.Stop()

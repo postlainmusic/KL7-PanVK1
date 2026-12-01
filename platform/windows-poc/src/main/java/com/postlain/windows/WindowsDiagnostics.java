@@ -56,6 +56,7 @@ final class WindowsDiagnostics {
     static void section(String section) {
         if (installed && section.matches("HOME|CINEMA|LIBRARY|SYSTEM")) log("section " + section);
     }
+    static void updateEvent(String event) { if (installed) log("continuum " + event); }
     static boolean enabled() { return PREF.getBoolean("enabled", false); }
     static String status() { return status; }
     static void disable() { PREF.putBoolean("enabled", false); status = "Disabled"; }
