@@ -31,3 +31,28 @@ Nhánh KL7 PanVK hiện đã có triển khai Android WSI native cho đường M
 **Giới hạn quan trọng:** present hiện chờ GPU hoàn tất, lock AHardwareBuffer, copy pixel sang buffer ANativeWindow rồi post. Đây là bước xác minh Vulkan surface/swapchain, chưa phải zero-copy hay tối ưu hiệu năng.
 
 Thiết kế tham khảo được port từ dự án mã nguồn mở `zenithblue-oss/panvk-kbase-android`, sau đó chỉnh cho source JM/KBase của repo này. Việc dự án tham khảo chạy trên G615 CSF không chứng minh tương thích runtime trên KL7.
+
+## Android Vulkan loader compatibility (2026-12-01)
+
+The TECNO KL7 GTA V native port reaches Android's Vulkan loader and successfully
+creates ten `VkNativeBufferANDROID` images at 1352x600. Android's
+`vkGetSwapchainImagesKHR` then returns `VK_INCOMPLETE` (5) when the caller's
+image array is smaller than the real swapchain image count. This result follows
+Vulkan's enumeration contract; it is not a GPU driver initialization error.
+
+The opt-in `kl7_swapchain_compat.h` application helper performs a count query,
+dynamically sizes storage, retries boundedly if the count changes, and preserves
+the real status and indices. The POSTLAIN Android Vulkan surface probe now uses
+it. A host regression test simulates ten images and buffer growth between calls.
+
+**Integration boundary:** A standalone AdrenoTools driver ZIP cannot replace
+`vkGetSwapchainImagesKHR` in Android's system `libvulkan.so`. The GTA V port
+(`com.thegwchr.fuzzy`) and its Vulkan renderer are not in this repository.
+The helper only fixes applications that compile/use it; it does **not** fix GTA
+through a driver ZIP, patch the system loader, or alter real swapchain image
+indices. For that specific GTA crash, the game/launcher renderer must use
+dynamic-sized enumeration or its own explicitly supported in-process layer.
+Never return fake success for a truncated list or map unowned image indices.
+
+References: Android AOSP `vulkan/libvulkan/swapchain.cpp` and Vulkan
+`vkGetSwapchainImagesKHR` specification.

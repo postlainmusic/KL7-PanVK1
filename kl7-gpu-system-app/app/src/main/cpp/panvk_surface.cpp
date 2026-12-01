@@ -1,4 +1,5 @@
 #include "panvk_surface.h"
+#include "kl7_swapchain_compat.h"
 
 #include <algorithm>
 #include <chrono>
@@ -213,15 +214,15 @@ runPanvkSurfaceProbe(PFN_vkGetInstanceProcAddr gipa,
     if (result != VK_SUCCESS)
         return fail("vkCreateSwapchainKHR", result);
 
-    uint32_t swapImageCount = 0;
-    result = getSwapchainImages(device, swapchain, &swapImageCount, nullptr);
-    if (result != VK_SUCCESS || swapImageCount == 0)
-        return fail("vkGetSwapchainImagesKHR(count)", result);
-    std::vector<VkImage> images(swapImageCount);
-    result = getSwapchainImages(device, swapchain, &swapImageCount, images.data());
+    std::vector<VkImage> images;
+    uint32_t enumerationAttempts = 0;
+    result = kl7::getSwapchainImages(getSwapchainImages, device, swapchain,
+                                     images, &enumerationAttempts);
     if (result != VK_SUCCESS)
-        return fail("vkGetSwapchainImagesKHR(data)", result);
-    images.resize(swapImageCount);
+        return fail("vkGetSwapchainImagesKHR(enumerate)", result);
+    const uint32_t swapImageCount = static_cast<uint32_t>(images.size());
+    out << "Swapchain image enumeration: " << swapImageCount
+        << " images, " << enumerationAttempts << " attempt(s)\\n";
 
     views.resize(swapImageCount, VK_NULL_HANDLE);
     framebuffers.resize(swapImageCount, VK_NULL_HANDLE);
