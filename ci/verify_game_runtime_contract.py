@@ -241,8 +241,10 @@ assert 'file.canWrite()' in importer
 assert 'System.load(' not in importer
 
 # NativeActivity is a real Android input/Surface lifecycle rather than a fake runtime.
-nativeActivity=Path("kl7-gpu-system-app/app/src/main/java/com/thegwchr/fuzzy/GTAVNativeActivity.java").read_text()
-assert 'extends NativeActivity' in nativeActivity
+factory=Path("kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/PostlainComponentFactory.java").read_text()
+application=Path("kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/PostlainApplication.java").read_text()
+assert 'com.thegwchr.fuzzy.GTAVNativeActivity' in factory
+assert 'super.instantiateActivity(runtime,name,intent)' in factory
 assert 'new DexClassLoader(source(info).getAbsolutePath()' in factory
 assert 'super.instantiateActivity(runtime,name,intent)' in factory
 assert 'android.app.lib_name' in manifest and 'ANativeActivity_onCreate' in manifest
