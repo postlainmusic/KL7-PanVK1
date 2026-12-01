@@ -2,7 +2,59 @@ name: (ANDROID) (APK) Build
 run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
 
 on:
+  push:
+    branches: [postlain-console-v4]
+    tags: ['v*']
+    paths:
+      - '.github/workflows/postlain-build.yml'
+      - '.github/actions/postlain-panvk/**'
+      - 'kl7-gpu-system-app/**'
+      - 'appicon/**'
+      - 'ci/**'
+      - 'tests/**'
+      - 'platform/core/**'
+      - 'platform/kmp-core/**'
+      - 'platform/experience/**'
+      - 'design-system/**'
+      - 'docs/ota/**'
+      - 'docs/platform/**'
+      - 'tools/platform_audit.py'
+      - 'cloudflare/lingua/**'
+      - 'meson.build'
+      - 'meson.options'
+      - 'src/**'
+      - 'include/**'
+      - 'subprojects/**'
+      - 'tools/postlain_analyzer/**'
+      - 'services/continuum-worker/**'
+      - 'AGENTS.md'
+      - 'POSTLAIN_RULES.md'
+      - 'docs/rules/**'
+  pull_request:
+    branches: [postlain-console-v4]
+    paths:
+      - 'kl7-gpu-system-app/**'
+      - 'platform/core/**'
+      - 'platform/kmp-core/**'
+      - 'platform/experience/**'
+      - 'ci/**'
+      - 'tests/**'
+      - 'cloudflare/lingua/**'
+      - 'meson.build'
+      - 'meson.options'
+      - 'src/**'
+      - 'include/**'
+      - 'subprojects/**'
+      - 'design-system/**'
+      - '.github/actions/postlain-panvk/**'
+      - '.github/workflows/postlain-build.yml'
+      - 'AGENTS.md'
+      - 'POSTLAIN_RULES.md'
+      - 'docs/rules/**'
   workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+    - cron: '13 2 * * 0'
 
 permissions:
   contents: read
