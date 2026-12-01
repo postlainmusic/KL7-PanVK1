@@ -3,8 +3,10 @@
 ## POSTLAIN repository instructions — required reading
 
 Before inspecting, editing, or automating work in this repository, read
-[`POSTLAIN_RULES.md`](POSTLAIN_RULES.md) in full. This is mandatory for every
-POSTLAIN task, including read-only review. `postlain-console-v4` is the only
+[`POSTLAIN_RULES.md`](POSTLAIN_RULES.md) in full and the relevant domain files under
+[`docs/rules/`](docs/rules/). This is mandatory for every POSTLAIN task,
+including read-only review. For shared platform/core/security changes, read
+all six domain rule files. Keep current status separate from planned features. `postlain-console-v4` is the only
 permitted branch. Never create or recreate any branch, locally or on GitHub.
 Run authorized updates directly on that branch and preserve its history.
 

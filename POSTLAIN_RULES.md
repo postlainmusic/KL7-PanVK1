@@ -30,3 +30,30 @@
 2. Confirm the repository has exactly the PC, Android, and GPU workflow files.
 3. Review repository branches, PRs and incomplete builds. Delete only confidently redundant branches.
 4. Report any branch or workflow retained because it contains unique work or is still in use.
+
+## POSTLAIN master-rule index (mandatory)
+This file and `AGENTS.md` are the top-level repository operating rules. The following domain documents govern all work in their areas. Read every document relevant to the task before editing, and all of them when changing shared core, infrastructure, security, or platform architecture. These files are **requirements and acceptance criteria**, not claims that features are already implemented.
+
+- [Architecture and modular platform](docs/rules/ARCHITECTURE.md)
+- [GitHub, builds and CI/CD](docs/rules/BUILD.md)
+- [Console, Cinema, design, controller, Theme and Lingua](docs/rules/DESIGN.md)
+- [GPU, Game Runtime and Data Analyzer](docs/rules/GPU_RUNTIME.md)
+- [Security, privacy, signing and licenses](docs/rules/SECURITY.md)
+- [Evidence, diagnostics and acceptance](docs/rules/ACCEPTANCE.md)
+
+### Consolidated non-negotiable practices
+1. Implement **functional behavior**, not fake UI, placeholder engine support or a green build represented as user acceptance. Work to the approved scope; report concrete blockers rather than claiming unsupported completion.
+2. The user's most recent explicit decision takes precedence over older product requirements, while platform limits, licenses and security remain binding. If the new decision conflicts with a repository process rule, update the process rule explicitly and safely first.
+3. Single branch, no disposable branches/workflows, no unreviewed deletions, no redundant test commits. One focused commit per coherent change. Preserve and reconcile concurrent upstream changes.
+4. Preserve `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/` unconditionally during migrations and updates. Test any deletion of legacy POSTLAIN-owned data on a disposable fixture. Never touch unrelated user files.
+5. Core APK and signed modules have distinct update/activation rules. Check real GPU/device compatibility and safe fallback. No `dlopen`-means-gameplay, no silent APK install/relaunch promises.
+6. POSTLAIN must own its GAME RUNTIME implementation; NGLauncher is a reference, not a substituting external launcher. Do not copy unlicensed third-party code.
+7. Maintain one unified cinematic POSTLAIN console identity, approved metallic P, accessible controller navigation, theme awareness, English-default language architecture and truthful device screenshots.
+8. Every feature integrates protected diagnostics and clear error reports. Real TECNO KL7 end-to-end evidence is required before marking device features VERIFIED/ACCEPTED.
+9. CI stays scoped to the three workflows above; the Windows workflow stays manual-only and is not a request to resume PC releases.
+10. No dev credentials as production trust, no exfiltration or unsafe remote commands, no removal of unfinished issues/feedback.
+
+### Status and source of truth
+- The canonical live branch is `postlain-console-v4`; these documents are the long-lived repo source of truth, independent of any ChatGPT memory summary.
+- Use [the modular implementation status](docs/modular/POSTLAIN_MODULAR_PLATFORM_STATUS.md) and actual code/tests for current capabilities. Planned features are not proven by their inclusion in these rules.
+- Before reporting completion state clearly whether the work is PLANNED, IMPLEMENTED, BUILT, TESTED, VERIFIED, ACCEPTED or RELEASED (see `docs/rules/ACCEPTANCE.md`).
