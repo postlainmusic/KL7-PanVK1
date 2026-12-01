@@ -202,24 +202,30 @@ jobs:
         run: |
           set -euo pipefail
           DIR=kl7-gpu-system-app/app/build/outputs/apk/debug
+          rm -f "$DIR"/POSTLAIN-Console-*.apk
           cp "$DIR/app-debug.apk" "$DIR/POSTLAIN-Console.apk"
           (cd "$DIR" && sha256sum POSTLAIN-Console.apk > POSTLAIN-Console.apk.sha256)
           python3 - <<'PY'
-          import hashlib,json,os,pathlib
+          import hashlib,json,os,pathlib,shutil
           folder=pathlib.Path("kl7-gpu-system-app/app/build/outputs/apk/debug")
           apk=folder/"POSTLAIN-Console.apk"
           tag=(os.environ["GITHUB_REF"].removeprefix("refs/tags/") if os.environ["GITHUB_REF"].startswith("refs/tags/v") else "console-dev")
           assert tag=="console-dev" or tag.startswith("v")
           digest=hashlib.sha256(apk.read_bytes()).hexdigest()
+          versioned=f"POSTLAIN-Console-{os.environ['APP_VERSION_CODE']}-{digest[:16]}.apk"
+          shutil.copyfile(apk,folder/versioned)
           manifest={
            "versionCode":int(os.environ["APP_VERSION_CODE"]),
            "versionName":os.environ["APP_VERSION_NAME"],
            "apkUrl":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/POSTLAIN-Console.apk",
            "sha256":digest,
+           "immutableApkUrl":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{versioned}",
            "changelog":"CONTINUUM: Cloudflare release gateway, safe automatic update, fullscreen progress, signed APK verification and signed A/B firmware flags",
            "mandatory":False,
           }
-          (folder/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n")
+          (folder/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n")
+          assert json.loads((folder/"latest.json").read_text())==manifest
+          assert hashlib.sha256((folder/versioned).read_bytes()).hexdigest()==digest
           print(f"POSTLAIN OTA manifest: versionCode={manifest['versionCode']} tag={tag} sha256={digest}")
           PY
           {
@@ -242,6 +248,7 @@ jobs:
           draft: false
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           files: |
+            kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console-*.apk
             kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console.apk
             kl7-gpu-system-app/app/build/outputs/apk/debug/POSTLAIN-Console.apk.sha256
             kl7-gpu-system-app/app/build/outputs/apk/debug/latest.json

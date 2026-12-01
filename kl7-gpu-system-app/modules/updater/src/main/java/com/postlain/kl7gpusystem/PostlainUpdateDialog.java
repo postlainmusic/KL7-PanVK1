@@ -205,6 +205,7 @@ final class PostlainUpdateDialog {
  }
  void error(String text,Runnable retry){
   setState("Update interrupted",text,false);
+  halo.setLabel("FAILED");
   if(locked){locked=false;dialog.setCancelable(true);}
   primary.setVisibility(View.VISIBLE);secondary.setVisibility(View.VISIBLE);
   secondary.setText("CLOSE");secondary.setOnClickListener(v->dialog.dismiss());

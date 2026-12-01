@@ -113,6 +113,7 @@ public final class PostlainUpdater {
   URL u=new URL(link);
   for(int i=0;i<7;i++){if(!"https".equalsIgnoreCase(u.getProtocol()))throw new SecurityException("HTTPS only");
    HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setInstanceFollowRedirects(false);
+   c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache");
    c.setConnectTimeout(12000);c.setReadTimeout(60000);c.setRequestProperty("User-Agent","POSTLAIN-Console");
    int status=c.getResponseCode();
    if(status>=300&&status<400){String next=c.getHeaderField("Location");c.disconnect();if(next==null)throw new IOException("No redirect");u=new URL(u,next);continue;}
@@ -131,7 +132,7 @@ public final class PostlainUpdater {
   stage(a,"CHECKING");
   IO.execute(()->{try{
    JSONObject manifest;
-   try{manifest=new JSONObject(text(API));}catch(Exception cloudUnavailable){manifest=new JSONObject(text(FALLBACK_API));}
+   try{manifest=new JSONObject(text(FALLBACK_API));}catch(Exception githubUnavailable){manifest=new JSONObject(text(API));}
    int latest=manifest.getInt("versionCode");
    String versionName=manifest.getString("versionName");
    String link=manifest.getString("apkUrl");
@@ -140,6 +141,8 @@ public final class PostlainUpdater {
    boolean mandatory=manifest.optBoolean("mandatory",false);
    if(latest<=0||versionName.isEmpty()||!sha.matches("[a-f0-9]{64}")||
        !link.equals(ORIGIN+"console-dev/POSTLAIN-Console.apk"))throw new SecurityException("Invalid OTA manifest");
+   String immutable=manifest.optString("immutableApkUrl","");
+   final String downloadLink=immutable.equals(ORIGIN+"console-dev/POSTLAIN-Console-"+latest+"-"+sha.substring(0,16)+".apk")?immutable:link;
    pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()).apply();
    if(latest<=code(a)){stage(a,"UP_TO_DATE");if(manual)show(a,"You have the latest POSTLAIN");return;}
    stage(a,"UPDATE_AVAILABLE");
@@ -151,9 +154,9 @@ public final class PostlainUpdater {
     if(manual){
       if(activeUi!=null&&activeUi.isShowing())return;
       activeUi=PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
-       ui->download(a,latest,link,sha,ui));
+       ui->download(a,latest,downloadLink,sha,ui));
     }else{
-      applyWhenSafe(a,latest,versionName,changelog,mandatory,link,sha);
+      applyWhenSafe(a,latest,versionName,changelog,mandatory,downloadLink,sha);
     }
    });
   }catch(Exception e){
@@ -202,7 +205,11 @@ public final class PostlainUpdater {
     });
    }catch(SecurityException security){
     stage(a,"VERIFICATION_FAILED");
-    MAIN.post(()->{if(ui!=null)ui.error("Update integrity check failed. No APK installed.",()->download(a,latest,url,expected,ui));});
+    android.util.Log.w("POSTLAIN_OTA","Verification failed for build "+latest,security);
+    apk.delete();
+    MAIN.post(()->{if(ui!=null)ui.error("Update verification failed: "+security.getMessage()+". No APK installed.",()->{
+     if(ui!=null)ui.dismiss();activeUi=null;pref(a).edit().putLong(KEY_CHECKED_AT,0L).apply();check(a,true);
+    });});
    }catch(Exception failure){
     stage(a,"RETRY_SCHEDULED");
     MAIN.post(()->{
