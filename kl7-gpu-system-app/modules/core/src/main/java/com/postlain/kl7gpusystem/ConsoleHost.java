@@ -274,28 +274,46 @@ public abstract class ConsoleHost extends Activity {
 
 
     abstract void showAndroidAppPicker();
-    android.app.Dialog panel(String heading,View content){
+    android.app.Dialog panel(String heading,View content){return panel(heading,content,false);}
+    android.app.Dialog compactPanel(String heading,View content){return panel(heading,content,true);}
+    private android.app.Dialog panel(String heading,View content,boolean compact){
+        View origin=getCurrentFocus();
         android.app.Dialog dialog=new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(ux(36),uy(23),ux(36),uy(20));
-        body.setBackground(v3Glass(0xd147607b,0xf1142338,0x80afcee9,20));
+        body.setBackground(v3Glass(0xef18293e,0xf10a1425,0x607ea5c9,16));
         TextView title=cinematicText(heading,38,false);
         body.addView(title,new LinearLayout.LayoutParams(-1,uy(86)));
-        body.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        if(compact){
+            ScrollView scroll=new ScrollView(this){
+                @Override protected void onMeasure(int width,int height){
+                    int limit=Math.round(getResources().getDisplayMetrics().heightPixels*.48f);
+                    super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(limit,View.MeasureSpec.AT_MOST));
+                }
+            };
+            scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+            body.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
+        }else body.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         TextView close=v3Action(L("system.close"),false);
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(ux(210),uy(65));
         cp.gravity=Gravity.RIGHT;cp.topMargin=uy(19);body.addView(close,cp);
         close.setOnClickListener(v->{cue(2);dialog.dismiss();});
         dialog.setContentView(body);
+        dialog.setOnDismissListener(d->{if(origin!=null&&origin.isAttachedToWindow()&&!origin.isInTouchMode())origin.requestFocus();});
+        dialog.setOnKeyListener((d,key,event)->{
+            if(key==KeyEvent.KEYCODE_BUTTON_B){if(event.getAction()==KeyEvent.ACTION_UP)dialog.dismiss();return true;}
+            if(key==KeyEvent.KEYCODE_BUTTON_A){View focused=dialog.getCurrentFocus();if(event.getAction()==KeyEvent.ACTION_UP&&focused!=null&&focused.isClickable())focused.performClick();return true;}
+            return false;
+        });
         Window w=dialog.getWindow();
         if(w!=null)w.setBackgroundDrawableResource(android.R.color.transparent);
         dialog.setOnShowListener(d->{
             Window window=dialog.getWindow();
             if(window!=null){
-                window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels*.70f),
-                    Math.round(getResources().getDisplayMetrics().heightPixels*.87f));
+                window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels*(compact?.56f:.70f)),
+                    compact?WindowManager.LayoutParams.WRAP_CONTENT:Math.round(getResources().getDisplayMetrics().heightPixels*.87f));
                 window.getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
@@ -978,7 +996,9 @@ public abstract class ConsoleHost extends Activity {
 
     abstract void settingRow(LinearLayout parent,String heading,String detail,Runnable action);
     void showInfo(String title,String message){
-        ScrollView scroll=new ScrollView(this);scroll.addView(text(message,14,TEXT,false));panel(title,scroll).show();
+        TextView detail=cinematicText(message,25,false);
+        detail.setTextColor(0xffd3e0ee);
+        compactPanel(title,detail).show();
     }
 
     abstract void showMediaSources();

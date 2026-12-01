@@ -75,16 +75,18 @@ public final class AndroidLinguaController {
                 .putString(KEY, value.language()).apply();
     }
     public boolean available(String tag){return runtime.hasCatalog(tag);}
-    public String regionalPreference(){return preferences.getString(REGION,"system");}
+    public String regionalPreference(){return "system";}
     public String regionalLocale(){
-        String choice=regionalPreference();
-        String tag="system".equals(choice)?Locale.getDefault().toLanguageTag():choice;
-        try{return LinguaRuntime.canonical(tag);}
-        catch(IllegalArgumentException invalid){return "en";}
+        android.os.LocaleList locales=android.content.res.Resources.getSystem().getConfiguration().getLocales();
+        if(android.os.Build.VERSION.SDK_INT>=33){
+            android.app.LocaleManager manager=app.getSystemService(android.app.LocaleManager.class);
+            if(manager!=null) locales=manager.getSystemLocales();
+        }
+        Locale locale=locales.isEmpty()?Locale.getDefault():locales.get(0);
+        return locale.toLanguageTag();
     }
     public void chooseRegion(String tag){
-        if(!"system".equals(tag))tag=LinguaRuntime.canonical(tag);
-        preferences.edit().putString(REGION,tag).apply();
+        preferences.edit().remove(REGION).apply();
         runtime.notifyChanged();
     }
     public String formattedNumber(long value){return numberFormat().format(value);}

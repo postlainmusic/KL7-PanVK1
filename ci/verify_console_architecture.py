@@ -95,7 +95,7 @@ assert "scrollOffset[0]" in home_screen
 assert "ExperienceFocus.edgeFirst" in home_screen and "ExperienceFocus.edgeFirst" in windows
 assert "ExperienceFocus.move" in home_screen
 assert "tile.slot.getLeft()+tile.slot.getWidth()/2" not in home_screen
-assert "ui->download(a,latest,downloadLink,sha,ui)" in updater
+assert "download(a,latest,downloadLink,sha,ui)" in updater
 assert "ui.progress(bytes,total,speed)" in updater
 assert "if(ui!=null)" in updater
 print("POSTLAIN edge-push navigation and verified auto-download: PASS")

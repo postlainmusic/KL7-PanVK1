@@ -12,6 +12,7 @@ public final class PostlainUpdater {
  private static volatile PostlainUpdateDialog activeUi;
  private static volatile boolean foreground=false;
  private static volatile boolean installRequested=false;
+ private static volatile boolean manualRequested=false;
  private static volatile boolean inPlayback=false;
  private static volatile boolean outsideLauncher=false;
  private static volatile boolean ready=false;
@@ -40,7 +41,7 @@ public final class PostlainUpdater {
  public static String version(Context c){try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception ex){return "unknown";}}
  public static boolean enabled(Context c){return pref(c).getBoolean("enabled",true);}
  public static void toggle(Context c){
-  boolean on=!enabled(c);pref(c).edit().putBoolean("enabled",on).putLong(KEY_CHECKED_AT,0L).apply();
+  boolean on=!enabled(c);if(!on)manualRequested=false;pref(c).edit().putBoolean("enabled",on).putLong(KEY_CHECKED_AT,0L).apply();
   if(c instanceof Activity){Activity a=(Activity)c;if(on){foreground(a,true);check(a,false);}else{MAIN.removeCallbacks(LOOP);if(activeUi!=null){activeUi.dismiss();activeUi=null;}}}
  }
  public static void cleanup(Context c){int pending=pref(c).getInt("pending",0);String filename=pref(c).getString("file","");
@@ -64,7 +65,7 @@ public final class PostlainUpdater {
   }
  }
  public static void stop(Activity a){if(activeActivity==a){activeActivity=null;foreground=false;MAIN.removeCallbacks(LOOP);activeUi=null;}}
- private static boolean safe(Activity a){return enabled(a)&&foreground&&ready&&!a.isDestroyed()&&!a.isFinishing()&&!inPlayback&&!outsideLauncher;}
+ private static boolean safe(Activity a){return (enabled(a)||manualRequested)&&foreground&&ready&&!a.isDestroyed()&&!a.isFinishing()&&!inPlayback&&!outsideLauncher;}
  private static void resumePrepared(Activity a){
   if(!safe(a)||installRequested)return;
   int pending=pref(a).getInt("pending",0);
@@ -73,7 +74,10 @@ public final class PostlainUpdater {
   if(!name.matches("postlain-[0-9]+[.]apk"))return;
   File folder=a.getExternalFilesDir("updates");
   File apk=folder==null?null:new File(folder,name);
-  if(apk==null||!apk.isFile())return;
+  if(apk==null||!apk.isFile()){
+   pref(a).edit().remove("pending").remove("file").putLong(KEY_CHECKED_AT,0L).apply();
+   stage(a,"UPDATE_AVAILABLE");check(a,manualRequested);return;
+  }
   installRequested=true;
   IO.execute(()->{
    try{
@@ -91,7 +95,7 @@ public final class PostlainUpdater {
    }catch(Exception fail){
     installRequested=false;
     pref(a).edit().remove("pending").remove("file").apply();
-    MAIN.post(()->{if(activeUi!=null)activeUi.error("Cached update verification failed",()->check(a,true));});
+    MAIN.post(()->{if(activeUi!=null)activeUi.error("Cached update verification failed",()->{activeUi.dismiss();activeUi=null;check(a,true);});else check(a,true);});
    }
   });
  }
@@ -128,7 +132,7 @@ public final class PostlainUpdater {
   if(!enabled(a)&&!manual)return;
   if(!manual&&(!foreground||!ready))return;
   if(!manual&&now-pref(a).getLong(KEY_CHECKED_AT,0L)<CHECK_INTERVAL_MS)return;
-  if(busy){if(manual)show(a,"Already checking updates");return;}busy=true;
+  if(busy||installRequested||(activeUi!=null&&activeUi.isShowing())){if(manual)show(a,"Update already in progress");return;}busy=true;
   stage(a,"CHECKING");
   IO.execute(()->{try{
    JSONObject manifest;
@@ -148,13 +152,13 @@ public final class PostlainUpdater {
    stage(a,"UPDATE_AVAILABLE");
    pref(a).edit().putString("pending_version",versionName).apply();
    if(pref(a).getInt("pending",0)>=latest){
-     MAIN.post(()->resumePrepared(a));return;
+     MAIN.post(()->{if(manual)manualRequested=true;resumePrepared(a);});return;
    }
    MAIN.post(()->{if(a.isDestroyed()||a.isFinishing())return;
     if(manual){
       if(activeUi!=null&&activeUi.isShowing())return;
       activeUi=PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
-       ui->download(a,latest,downloadLink,sha,ui));
+       ui->{manualRequested=true;download(a,latest,downloadLink,sha,ui);});
     }else{
       applyWhenSafe(a,latest,versionName,changelog,mandatory,downloadLink,sha);
     }
@@ -208,7 +212,7 @@ public final class PostlainUpdater {
     android.util.Log.w("POSTLAIN_OTA","Verification failed for build "+latest,security);
     apk.delete();
     MAIN.post(()->{if(ui!=null)ui.error("Update verification failed: "+security.getMessage()+". No APK installed.",()->{
-     if(ui!=null)ui.dismiss();activeUi=null;pref(a).edit().putLong(KEY_CHECKED_AT,0L).apply();check(a,true);
+     if(ui!=null)ui.dismiss();activeUi=null;manualRequested=false;pref(a).edit().putLong(KEY_CHECKED_AT,0L).apply();check(a,true);
     });});
    }catch(Exception failure){
     stage(a,"RETRY_SCHEDULED");
@@ -221,7 +225,7 @@ public final class PostlainUpdater {
  }
  private static void scheduleAutoResume(Activity a,int latest,String url,String expected,PostlainUpdateDialog ui){
   MAIN.postDelayed(()->{
-   if(a.isDestroyed()||a.isFinishing()||!enabled(a)||code(a)>=latest)return;
+   if(a.isDestroyed()||a.isFinishing()||(!enabled(a)&&!manualRequested)||code(a)>=latest)return;
    if(!safe(a)){scheduleAutoResume(a,latest,url,expected,ui);return;}
    download(a,latest,url,expected,ui);
   },45000);
@@ -295,6 +299,7 @@ public final class PostlainUpdater {
    if(activeUi!=null)activeUi.error("Android installation did not complete.",()->retry(a));
    show(a,"Installation incomplete. APK kept for retry.");
   }else {
+   manualRequested=false;
    stage(a,"INSTALL_CONFIRMED");
    PostlainUpdateRecovery.installerReportedSuccess(a);
   }

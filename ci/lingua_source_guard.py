@@ -30,8 +30,10 @@ assert 'updater.loadCached()' in bridge
 assert 'lingua.startRemoteUpdate()' in host
 assert 'lingua.shutdown()' in host
 assert 'host::showLanguagePicker' in system
-assert 'host::selectRegion' in system
-assert 'host::chooseMediaAudio' in system
-assert 'host::chooseMediaSubtitle' in system
+assert 'host::selectRegion' not in system
+assert 'host::chooseMediaAudio' not in system
+assert 'host::chooseMediaSubtitle' not in system
 assert 'host.showSystemChoices(' in system
+assert "getSystemLocales()" in bridge
+assert "region.getDisplayCountry(ui)" in system
 print("LINGUA UI WIRING + REGION/MEDIA PREFERENCES + PERSISTENCE SOURCE GUARDS: PASS")

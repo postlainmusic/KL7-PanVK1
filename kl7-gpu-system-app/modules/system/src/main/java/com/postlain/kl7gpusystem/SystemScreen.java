@@ -105,11 +105,9 @@ final class SystemScreen {
             Locale region=Locale.forLanguageTag(host.linguaRegionTag());
             addPicker(host,right,"language.interface","system".equals(host.interfaceLanguage())
                 ?host.L("language.system"):ui.getDisplayName(ui),host::showLanguagePicker);
-            addPicker(host,right,"language.region","system".equals(host.linguaRegionPreference())
-                ?host.L("language.region.system"):region.getDisplayCountry(ui),host::selectRegion);
-            subheading(host,right,"system.group.playback");
-            mediaLanguage(host,right,"media.audio",host.linguaAudioPreference(),host::chooseMediaAudio);
-            mediaLanguage(host,right,"media.subtitle",host.linguaSubtitlePreference(),host::chooseMediaSubtitle);
+            host.v3Option(right,host.L("language.region"),
+                region.getCountry().isEmpty()?region.getDisplayName(ui):region.getDisplayCountry(ui),
+                host.L("language.region.system"),null);
             break;
         case DEVICE:
             host.v3Option(right,host.L("controller.devices"),"›","",()->host.openSystemSection("CONTROLLER"));
@@ -128,20 +126,14 @@ final class SystemScreen {
             break;
         case SUPPORT:
             host.v3Option(right,host.L("updates.version"),PostlainUpdater.version(host),
-                host.L("updates.build")+" "+PostlainUpdater.code(host)+" · "+host.L("updates.development"),()->
-                    host.showInfo("POSTLAIN VERSION",PostlainUpdater.version(host)+" · build "+PostlainUpdater.code(host)));
+                host.L("updates.build")+" "+PostlainUpdater.code(host),null);
+            TextView updateStatus=host.addSystemOption(right,host.L("updates.check"),"","",
+                ()->PostlainUpdater.check(host,true));
+            observeUpdateStatus(host,updateStatus);
+            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
+                "",()->{PostlainUpdater.toggle(host);host.refreshSystemSetting(right);});
             host.v3Option(right,host.L("system.storage.folder"),PostlainStorage.ready(host)?host.L("state.connected"):host.L("status.setup"),
                 PostlainStorage.status(host),()->PostlainStorage.request(host));
-            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
-                host.L("updates.auto_description"),()->{
-                    PostlainUpdater.toggle(host);host.refreshSystemSetting(right);
-                });
-            TextView updateStatus=host.addSystemOption(right,host.L("updates.status"),"","",null);
-            observeUpdateStatus(host,updateStatus);
-            host.v3Option(right,host.L("updates.firmware"), "GEN "+host.firmware.generation(),
-                host.L("updates.signed_configuration")+": "+host.firmware.state(),()->host.showInfo("FIRMWARE","Generation "+host.firmware.generation()+" · "+host.firmware.state()));
-            host.v3Option(right,host.L("updates.check"),host.L("status.check"),host.L("updates.query_sources"),()->PostlainUpdater.check(host,true));
-            host.v3Option(right,host.L("updates.retry"),host.L("status.retry"),host.L("updates.retry_description"),()->PostlainUpdater.retry(host));
             subheading(host,right,"system.diagnostics");
             host.v3Option(right,host.L("diag.remote"),host.diagnostics.enabled()?host.L("status.on"):host.L("status.off"),
                 host.L("desc.remote"),()->{
@@ -153,8 +145,13 @@ final class SystemScreen {
                         host.refreshSystemSetting(right);
                     });
                 });
-            host.v3Option(right,host.L("diag.connection"),host.diagnostics.status(),"",
-                ()->host.showInfo(host.L("system.diagnostics"),host.diagnostics.detailStatus()));
+            TextView connection=host.addSystemOption(right,host.L("diag.connection"),host.diagnostics.status(),"",
+                ()->showDiagnostics(host));
+            connection.post(new Runnable(){
+                public void run(){if(connection.isAttachedToWindow()){
+                    connection.setText(host.diagnostics.status());connection.postDelayed(this,1000);
+                }}
+            });
             host.v3Option(right,host.L("system.report.send"),"›","",()->confirmDiagnostics(host,()->sendReport(host)));
             host.v3Option(right,host.L("system.diagnostics.advanced"),"›","",
                 ()->host.openSystemSection("ADVANCED DIAGNOSTICS"));
@@ -195,39 +192,49 @@ final class SystemScreen {
         ((View)status.getParent()).setTag(key);
     }
 
-    private static void mediaLanguage(ConsoleHost host,LinearLayout parent,String label,String current,
-                                      java.util.function.Consumer<String> apply){
-        String[] codes={"auto","en","vi"};
-        String[] names={host.L("media.auto"),host.L("language.en"),host.L("language.vi")};
-        int selection=Math.max(0,Arrays.asList(codes).indexOf(current));
-        addPicker(host,parent,label,names[selection],()->host.showSystemChoices(
-            host.L(label),names,selection,index->apply.accept(codes[index])));
+    private static void showDiagnostics(ConsoleHost host){
+        LinearLayout content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);
+        TextView status=host.cinematicText(host.diagnostics.status(),32,true);
+        content.addView(status,new LinearLayout.LayoutParams(-1,-2));
+        TextView detail=host.cinematicText(host.diagnostics.detailStatus(),23,false);
+        detail.setTextColor(0xffb9c8dc);detail.setPadding(0,host.uy(12),0,host.uy(16));
+        content.addView(detail,new LinearLayout.LayoutParams(-1,-2));
+        if(host.diagnostics.enabled()){
+            TextView check=host.v3Action(host.L("status.check"),true);
+            content.addView(check,new LinearLayout.LayoutParams(-1,host.uy(72)));
+            check.setOnClickListener(v->host.diagnostics.checkNow());
+        }
+        android.app.Dialog dialog=host.compactPanel(host.L("system.diagnostics"),content);
+        dialog.show();
+        status.post(new Runnable(){public void run(){if(dialog.isShowing()){
+            status.setText(host.diagnostics.status());detail.setText(host.diagnostics.detailStatus());
+            status.postDelayed(this,1000);
+        }}});
     }
-
     private static void confirmDiagnostics(ConsoleHost host,Runnable confirm){
-        new android.app.AlertDialog.Builder(host)
-            .setTitle(host.L("system.diagnostics"))
-            .setMessage(host.L("system.diagnostics.consent"))
-            .setNegativeButton(host.L("ui.cancel"),null)
-            .setPositiveButton(host.L("system.diagnostics.allow"),(dialog,which)->confirm.run())
-            .show();
+        LinearLayout content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);
+        TextView message=host.cinematicText(host.L("system.diagnostics.consent"),23,false);
+        content.addView(message,new LinearLayout.LayoutParams(-1,-2));
+        TextView allow=host.v3Action(host.L("system.diagnostics.allow"),true);
+        LinearLayout.LayoutParams row=new LinearLayout.LayoutParams(-1,host.uy(72));row.topMargin=host.uy(20);
+        content.addView(allow,row);
+        android.app.Dialog dialog=host.compactPanel(host.L("system.diagnostics"),content);
+        allow.setOnClickListener(v->{dialog.dismiss();confirm.run();});
+        dialog.show();
     }
-
     private static void sendReport(ConsoleHost host){
-        android.app.AlertDialog progress=new android.app.AlertDialog.Builder(host)
-            .setTitle(host.L("system.report.send"))
-            .setMessage(host.L("system.report.sending"))
-            .setPositiveButton(android.R.string.ok,null)
-            .show();
+        TextView message=host.cinematicText(host.L("system.report.sending"),25,false);
+        android.app.Dialog progress=host.compactPanel(host.L("system.report.send"),message);
+        progress.show();
         host.diagnostics.manualReport(result->{
             if(progress.isShowing()){
-                String message=switch(result){
+                String key=switch(result){
                     case SENT->"system.report.sent";
                     case PAIRING_REQUIRED->"system.report.pairing";
                     case THROTTLED->"system.report.recent";
                     case FAILED->"system.report.failed";
                 };
-                progress.setMessage(host.L(message));
+                message.setText(host.L(key));
             }
         });
     }
@@ -363,7 +370,7 @@ final class SystemScreen {
             host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),()->PostlainStorage.request(host));
             host.settingRow(body,"AUTO UPDATE",PostlainUpdater.enabled(host)?"Enabled":"Disabled",()->{PostlainUpdater.toggle(host);host.showTab("SYSTEM");});
             host.settingRow(body,host.L("updates.check"),host.L("updates.download_verified"),()->PostlainUpdater.check(host,true));
-            host.settingRow(body,host.L("updates.retry"),host.L("updates.verified_apk"),()->PostlainUpdater.retry(host));
+
         }else if("ABOUT POSTLAIN".equals(host.systemSection)){
             TextView about=host.text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,host.TEXT,false);
             about.setPadding(0,host.dp(14),0,host.dp(14));body.addView(about);

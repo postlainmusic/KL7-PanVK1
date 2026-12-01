@@ -43,7 +43,7 @@ public final class DiagnosticsAgent {
     private volatile String status="NOT CHECKED";
     private volatile String lastSuccessfulCheck="NEVER";
     private volatile int pairingIssue=0;
-    private boolean running=false;
+    private volatile boolean running=false;
     private String deviceId, deviceSecret;
     private ViewTreeObserver.OnGlobalFocusChangeListener focusListener;
     private Thread.UncaughtExceptionHandler previousCrashHandler;
@@ -53,15 +53,23 @@ public final class DiagnosticsAgent {
     public boolean enabled(){return prefs().getBoolean("enabled",false);}
     private SharedPreferences prefs(){return host.getSharedPreferences(PREF,0);}
     public String status(){
-        return (enabled()?"ON":"OFF")+" · "+status+(pairingIssue>0?" · Pair #"+pairingIssue:"");
+        if(!enabled())return "Off";
+        if("NOT CHECKED".equals(status)||"DISABLED".equals(status))return "Connecting…";
+        if("APPROVED".equals(status))return "Connected";
+        if("PENDING".equals(status))return "Awaiting approval";
+        return status;
     }
     public String detailStatus(){
-        return status()+"\nLast successful gateway response: "+lastSuccessfulCheck+
-                "\nRemote access requires owner-approved GitHub pairing.";
+        if(!enabled())return "Remote diagnostics are off. Enable them to pair this device and send reports.";
+        return (pairingIssue>0?"GitHub pairing #"+pairingIssue+"\n":"")+
+                "Last successful check: "+lastSuccessfulCheck+
+                ("PENDING".equals(status)?"\nThe project owner must approve pairing.":"");
     }
     public String deviceId(){return deviceId==null?"Not initialized":deviceId;}
 
     void install(){
+        pairingIssue=prefs().getInt("pairing_issue",0);
+        lastSuccessfulCheck=prefs().getString("last_success","NEVER");
         deviceId=prefs().getString("device_id","");
         deviceSecret=prefs().getString("device_secret","");
         if(deviceId.isEmpty()||deviceSecret.length()!=64){
@@ -114,7 +122,7 @@ public final class DiagnosticsAgent {
     }
     public void setEnabled(boolean value){
         prefs().edit().putBoolean("enabled",value).apply();
-        if(value)resume();else{pause();status="DISABLED";}
+        if(value){resume();checkNow();}else{pause();status="DISABLED";}
     }
     private void event(String kind,String value){
         if(!enabled())return;
@@ -142,23 +150,41 @@ public final class DiagnosticsAgent {
         return name.length()>55?name.substring(0,55):name;
     }
 
+    public void checkNow(){
+        if(!enabled()||!running)return;
+        ui.removeCallbacks(poller);
+        ui.post(poller);
+    }
+    private void recordSuccess(){
+        lastSuccessfulCheck=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date());
+        prefs().edit().putInt("pairing_issue",pairingIssue).putString("last_success",lastSuccessfulCheck).apply();
+    }
     private void poll(){
         if(!running||!enabled())return;
         if(!busy.compareAndSet(false,true)){ui.postDelayed(poller,30000);return;}
         io.execute(()->{
             try{
+                if(!enabled()||!running)return;
                 if(!prefs().getBoolean("enrolled",false)){
                     JSONObject request=new JSONObject().put("id",deviceId).put("secret",deviceSecret)
-                        .put("build",host.getPackageName());
+                        .put("build",PostlainUpdater.version(host)+" / "+PostlainUpdater.code(host)).put("platform","android");
                     JSONObject reply=call("POST","/v1/enroll",request,false);
                     pairingIssue=reply.optInt("issue",0);
                     prefs().edit().putBoolean("enrolled",true).apply();
                     status=reply.optString("status","PENDING").toUpperCase(java.util.Locale.ROOT);
-                    lastSuccessfulCheck=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date());
+                    recordSuccess();
                 }else{
+                    JSONObject answer=call("GET","/v1/commands",null,true);
+                    status=answer.optString("status","UNKNOWN").toUpperCase(java.util.Locale.ROOT);
+                    pairingIssue=answer.optInt("issue",pairingIssue);
+                    recordSuccess();
+                    if(!"APPROVED".equals(status)||!enabled()||!running)return;
                     String waiting=prefs().getString("pending_result","");
+                    int completedIssue=0;
                     if(!waiting.isEmpty()){
-                        call("POST","/v1/result",new JSONObject(waiting),true);
+                        JSONObject result=new JSONObject(waiting);
+                        completedIssue=result.optInt("issue");
+                        call("POST","/v1/result",result,true);
                         prefs().edit().remove("pending_result").apply();
                     }
                     String crash=prefs().getString("pending_crash","");
@@ -166,26 +192,26 @@ public final class DiagnosticsAgent {
                         call("POST","/v1/report",new JSONObject(crash),true);
                         prefs().edit().remove("pending_crash").apply();
                     }
-                    JSONObject answer=call("GET","/v1/commands",null,true);
-                    status=answer.optString("status","UNKNOWN").toUpperCase(java.util.Locale.ROOT);
-                    lastSuccessfulCheck=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date());
-                    pairingIssue=answer.optInt("issue",pairingIssue);
                     JSONArray commands=answer.optJSONArray("commands");
                     if(commands!=null&&commands.length()>0){
                         JSONObject cmd=commands.getJSONObject(0);
                         int issue=cmd.optInt("issue");
-                        if(issue>0 && issue!=prefs().getInt("executing_issue",0)){
+                        if(issue>0 && issue!=completedIssue && issue!=prefs().getInt("executing_issue",0)){
                             prefs().edit().putInt("executing_issue",issue).apply();
-                            ui.post(()->execute(cmd));
+                            ui.post(()->{if(enabled()&&running)execute(cmd);else prefs().edit().remove("executing_issue").apply();});
                         }
                     }
                 }
             }catch(Exception ex){
-                status="CONNECTION FAILED ("+ex.getClass().getSimpleName()+")";
-                android.util.Log.w("POSTLAIN_DIAG","Network diagnostics unavailable: "+ex.getClass().getSimpleName());
+                String reason=String.valueOf(ex.getMessage());
+                if(reason.startsWith("HTTP_401_")){prefs().edit().putBoolean("enrolled",false).apply();status="Pairing required";}
+                else if(reason.startsWith("HTTP_409_"))status="Device slot occupied";
+                else if(reason.startsWith("HTTP_403_"))status="Approval required";
+                else status="Connection failed";
+                android.util.Log.w("POSTLAIN_DIAG","Network diagnostics failed: "+(reason.startsWith("HTTP_")?reason:ex.getClass().getSimpleName()));
             }finally{
                 busy.set(false);
-                if(running)ui.postDelayed(poller,30000);
+                if(running){ui.removeCallbacks(poller);ui.postDelayed(poller,30000);}
             }
         });
     }
@@ -347,7 +373,7 @@ public final class DiagnosticsAgent {
     enum ReportResult { SENT, PAIRING_REQUIRED, THROTTLED, FAILED }
 
     void manualReport(java.util.function.Consumer<ReportResult> completed){
-        if(!prefs().getBoolean("enrolled",false)){
+        if(!enabled()||!prefs().getBoolean("enrolled",false)){
             completed.accept(ReportResult.PAIRING_REQUIRED);
             return;
         }
@@ -356,6 +382,7 @@ public final class DiagnosticsAgent {
             io.execute(()->{
                 ReportResult outcome;
                 try{
+                    if(!enabled()){ui.post(()->completed.accept(ReportResult.PAIRING_REQUIRED));return;}
                     String response=call("POST","/v1/report",report,true).optString("status");
                     if("stored".equals(response))outcome=ReportResult.SENT;
                     else if("throttled".equals(response))outcome=ReportResult.THROTTLED;

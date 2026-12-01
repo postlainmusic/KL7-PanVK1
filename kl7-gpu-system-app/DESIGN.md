@@ -46,14 +46,14 @@ Quick Access is an overlay, never a fifth destination.
 ## SYSTEM
 SYSTEM has five Android settings groups in this order:
 - Appearance & Sound — interface scale, motion and launcher audio.
-- Language & Region — interface language, region and media language preferences.
+- Language & Region — interface language and read-only device region; audio and subtitle tracks belong to the active player when available.
 - Device & Controllers — Android permissions, launcher mode, display and connected controllers.
 - Library & Sources — select Android games and manage authorized media folders. Artwork belongs to the individual game.
-- Updates & Support — build, update controls and diagnostics. GPU reports and benchmarks live under Advanced diagnostics.
+- Updates & Support — current build, one check/update action, automatic updates and diagnostics. GPU reports and benchmarks live under Advanced diagnostics.
 
 Keep the group list compact beside the selected group's settings. Distinguish focus from selection. Pickers show the current value and return focus to the invoking row when closed. Keep users in source settings after adding or removing a media folder.
 
-Remote diagnostics require opt-in. Show the result after the report request completes. Persist configurable settings and distinguish experimental capabilities. Windows uses the same group names for the controls it supports.
+Compact information and consent panels use the shared ConsoleHost panel, with content-sized height, readable text, controller focus restoration and a single clear action. Large pickers and reports remain scrollable. Remote diagnostics require opt-in. Show the result after the report request completes. Persist configurable settings and distinguish experimental capabilities. Windows uses the same group names for the controls it supports.
 
 ## Controller contract
 - D-pad and analog navigation move focus predictably.

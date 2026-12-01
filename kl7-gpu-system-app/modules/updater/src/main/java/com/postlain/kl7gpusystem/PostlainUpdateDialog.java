@@ -85,7 +85,7 @@ final class PostlainUpdateDialog {
   accent.setBackground(gradient(new int[]{0xffa5caff,0xff567aa9,0x005878ba},px(4),0));
   place(glass,accent,px(3),ch-px(120),Gravity.TOP|Gravity.LEFT,0,px(60),0,0);
 
-  TextView eyebrow=label("P O S T L A I N   /   C O N T I N U U M",20,0xffb0caf4,true);
+  TextView eyebrow=label("POSTLAIN  /  UPDATE",20,0xffb0caf4,true);
   place(glass,eyebrow,cw-px(320),px(40),Gravity.TOP|Gravity.LEFT,54,35,0,0);
   TextView ver=label("BUILD  "+latest,20,0xffc5d5f0,false);
   ver.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
@@ -96,29 +96,29 @@ final class PostlainUpdateDialog {
   title=label("System update",72,0xfff5f8ff,true);
   title.setLetterSpacing(-.025f);
   place(glass,title,Math.round(cw*.60f),px(104),Gravity.TOP|Gravity.LEFT,54,129,0,0);
-  detail=label("VERSION "+versionName+"    /    "+current+"  →  "+latest,25,0xffb3c6e3,false);
+  detail=label("Version "+versionName,25,0xffb3c6e3,false);
   place(glass,detail,Math.round(cw*.62f),px(50),Gravity.TOP|Gravity.LEFT,56,232,0,0);
-  status=label(changelog.isEmpty()?"Preparing secure delivery":changelog,24,0xffd0ddf4,false);
+  status=label("Ready to update",24,0xffd0ddf4,false);
   status.setMaxLines(2);
   place(glass,status,Math.round(cw*.59f),px(72),Gravity.TOP|Gravity.LEFT,56,304,0,0);
 
   halo=new Halo(a);
   place(glass,halo,px(298),px(298),Gravity.RIGHT|Gravity.CENTER_VERTICAL,0,10,px(115),0);
 
-  metric=label("ESTABLISHING SECURE CONNECTION",21,0xffa5c2e9,false);
+  metric=label("Connecting…",21,0xffa5c2e9,false);
   place(glass,metric,cw-px(110),px(40),Gravity.BOTTOM|Gravity.LEFT,55,0,0,150);
   bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
   bar.setMax(1000);bar.setProgress(0);
   bar.setProgressTintList(ColorStateList.valueOf(0xffa3cbff));
   bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x7760779e));
   place(glass,bar,cw-px(110),px(9),Gravity.BOTTOM|Gravity.LEFT,55,0,0,130);
-  steps=label("01   DOWNLOAD     /     02   VERIFY     /     03   INSTALL",19,0xff93a9c9,false);
+  steps=label("",19,0xff93a9c9,false);
   steps.setLetterSpacing(.08f);
   place(glass,steps,cw-px(110),px(42),Gravity.BOTTOM|Gravity.LEFT,56,0,0,45);
 
   LinearLayout actions=new LinearLayout(a);
   actions.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-  secondary=action("LATER",false);primary=action("DOWNLOAD & INSTALL",true);
+  secondary=action("LATER",false);primary=action("UPDATE NOW",true);
   actions.addView(secondary,new LinearLayout.LayoutParams(px(180),px(56)));
   LinearLayout.LayoutParams main=new LinearLayout.LayoutParams(px(280),px(56));
   main.leftMargin=px(14);actions.addView(primary,main);
@@ -154,7 +154,7 @@ final class PostlainUpdateDialog {
   PostlainUpdateDialog ui=new PostlainUpdateDialog(a,current,latest,versionName,changelog,mandatory);
   ui.locked=true;
   ui.primary.setVisibility(View.GONE);ui.secondary.setVisibility(View.GONE);
-  ui.setState("Preparing update","Retrieving signed POSTLAIN software…",true);
+  ui.setState("Updating POSTLAIN","Preparing download…",true);
   ui.fullScreen();return ui;
  }
  static PostlainUpdateDialog show(Activity a,int current,int latest,String versionName,String changelog,boolean mandatory,
@@ -182,8 +182,8 @@ final class PostlainUpdateDialog {
    bar.setProgress(Math.round(ratio*1000));
    halo.value(ratio,"DOWNLOADING");
   }
-  title.setText("Installing the future");
-  status.setText("Downloading verified POSTLAIN software");
+  title.setText("Updating POSTLAIN");
+  status.setText("Downloading update…");
  }
  void reconnecting(int attempt,long delay){
   if(activity.isDestroyed()||!dialog.isShowing())return;
@@ -200,7 +200,7 @@ final class PostlainUpdateDialog {
  }
  void installing(){
   setState("Installing update","Applying the verified package through Android.",false);
-  steps.setText("01   DOWNLOAD ✓     /     02   VERIFY ✓     /     03   INSTALL");
+  steps.setText("");
   halo.value(1f,"INSTALLING");
  }
  void error(String text,Runnable retry){

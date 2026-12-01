@@ -83,7 +83,7 @@ public final class WelcomeExperience {
             FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,Math.round(55*unit),Gravity.BOTTOM);
             pp.bottomMargin=Math.round(57*unit);
             scene.addView(prompt,pp);
-            warning=label(a,resolver.apply("boot.warning"),28*unit,0.02f);
+            warning=label(a,resolver.apply("boot.warning").replace("\\n","\n"),28*unit,0.02f);
             warning.setPadding(Math.round(105*unit),0,Math.round(105*unit),0);
             scene.addView(warning,new FrameLayout.LayoutParams(-1,-1));
             for(View v:new View[]{brand,console,greeting,prompt,warning})v.setAlpha(0f);
