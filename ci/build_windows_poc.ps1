@@ -50,8 +50,8 @@ if (!(Test-Path $player) -or !(Test-Path (Join-Path $cinema 'web/player.html')))
 Copy-Item -LiteralPath (Join-Path $repo 'appicon/appicon.png') -Destination (Join-Path $cinema 'postlain-brand.png')
 $auraTest = Start-Process $player -ArgumentList @('--shell-fixture', ('"' + $buildRoot + '"')) -PassThru
 if (!$auraTest.WaitForExit(30000)) { $auraTest.Kill(); throw 'AURA renderer fixture timed out' }
-if ($auraTest.ExitCode -ne 0) { throw 'AURA renderer fixture failed' }
-foreach ($section in @('home','cinema','library','system','search-keyboard','cinema-locked','home-empty','control-center')) {
+if ($auraTest.ExitCode -ne 0) { $fixtureError = Join-Path $buildRoot 'window-aura-fixture-error.txt'; if (Test-Path $fixtureError) { Get-Content $fixtureError | Write-Host }; throw 'AURA renderer fixture failed' }
+foreach ($section in @('home','cinema','library','system','search-keyboard','cinema-locked','home-empty','control-center','home-selected','library-large','library-favorites','pc-info','home-4k-layout','library-ultrawide-layout')) {
   $file = Join-Path $buildRoot "window-aura-$section.png"
   if (!(Test-Path $file) -or (Get-Item $file).Length -lt 10000) { throw "Missing AURA screenshot: $section" }
 }

@@ -209,6 +209,16 @@ public final class WindowsPoc {
             Path gogRoot=sandbox.resolve("gog");Files.createDirectories(gogRoot);Files.write(gogRoot.resolve("fixture.exe"),new byte[]{0});
             String registry="HKEY_LOCAL_MACHINE\\SOFTWARE\\GOG.com\\Games\\123\n    gameName    REG_SZ    Test GOG\n    path    REG_SZ    "+gogRoot+"\n    exe    REG_SZ    fixture.exe\n";
             if(WindowsGameDiscovery.parseGog(registry).size()!=1)throw new IllegalStateException("GOG manifest recognition failed");
+            Path customSteam=sandbox.resolve("custom-steam");Files.createDirectories(customSteam.resolve("steamapps"));Files.write(customSteam.resolve("steam.exe"),new byte[]{0});
+            if(!customSteam.toAbsolutePath().normalize().equals(WindowsGameDiscovery.parseSteamRegistry("    SteamPath    REG_SZ    "+customSteam)))throw new IllegalStateException("Steam registry location recognition failed");
+            Path epicRoot=sandbox.resolve("epic");Files.createDirectories(epicRoot);
+            Path epicManifest=epicRoot.resolve("fixture.item");
+            String epicInstall=gogRoot.toString().replace("\\","\\\\");
+            Files.writeString(epicManifest,"{\"DisplayName\":\"Test Epic\",\"AppName\":\"fixture\",\"InstallLocation\":\""+epicInstall+"\",\"LaunchExecutable\":\"fixture.exe\"}");
+            var epic=WindowsGameDiscovery.epicGames(epicRoot);
+            if(epic.size()!=1||!gogRoot.resolve("fixture.exe").toAbsolutePath().normalize().equals(new WindowsDesktopCatalog().confirmedExecutable(epic.get(0))))throw new IllegalStateException("Epic manifest executable recognition failed");
+            Files.writeString(epicManifest,"{\"AppName\":\"fixture\",\"InstallLocation\":\""+epicInstall+"\",\"LaunchExecutable\":\"../outside.exe\"}");
+            if(WindowsGameDiscovery.epicExecutable(epicManifest,"fixture")!=null)throw new IllegalStateException("Epic path containment failed");
             writer.save(writer.load().withLanguage("system"));
             writer.save(writer.load().withLanguage("vi"));
             ExperiencePreferences reopened = new WindowsExperienceStore(file).load();

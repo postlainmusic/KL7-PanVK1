@@ -76,7 +76,9 @@ final class WindowsCollection {
         }
         for(var e:found){
             String key=WindowsGameDiscovery.identity(e);
-            if(hidden.contains(key)||!existing.add(key)||entries.size()>=250)continue;
+            if(hidden.contains(key))continue;
+            if(!existing.add(key)) { for(int i=0;i<entries.size();i++){var current=entries.get(i);if(WindowsGameDiscovery.identity(current).equals(key)&&artwork(current)==null){Path art=catalog.automaticArtwork(e);if(art!=null)artwork.put(current.path(),art);break;}}continue; }
+            if(entries.size()>=250)continue;
             Path art=catalog.automaticArtwork(e);if(art!=null)artwork.put(e.path(),art);
             entries.addElement(e);
         }

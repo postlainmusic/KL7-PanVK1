@@ -25,11 +25,8 @@ final class WindowsGameDiscovery {
                 try {
                     if(Files.size(file)>1_000_000)continue;
                     String json=Files.readString(file);
-                    String name=value(json,"DisplayName"), id=value(json,"AppName"), install=value(json,"InstallLocation"), executable=value(json,"LaunchExecutable");
-                    if(name.isBlank()||name.length()>512||!id.matches("[A-Za-z0-9_-]{1,200}")||install.isBlank()||executable.isBlank())continue;
-                    if(Pattern.compile("\"bIsIncompleteInstall\"\\s*:\\s*true",Pattern.CASE_INSENSITIVE).matcher(json).find())continue;
-                    Path dir=Path.of(install).toAbsolutePath().normalize(), exe=dir.resolve(executable).normalize();
-                    if(!exe.startsWith(dir)||!Files.isRegularFile(exe)||!exe.toString().toLowerCase(Locale.ROOT).endsWith(".exe"))continue;
+                    String name=value(json,"DisplayName"), id=value(json,"AppName");
+                    if(name.isBlank()||name.length()>512||!id.matches("[A-Za-z0-9_-]{1,200}")||epicExecutable(file,id)==null)continue;
                     result.add(new WindowsDesktopCatalog.Entry(name,file.toAbsolutePath().normalize(),id,WindowsDesktopCatalog.Source.EPIC));
                 }catch(IOException|RuntimeException ignored){}
             }
@@ -37,6 +34,39 @@ final class WindowsGameDiscovery {
         return result;
     }
 
+    static Path epicExecutable(Path manifest,String appId) {
+        try {
+            if(!Files.isRegularFile(manifest)||Files.size(manifest)>1_000_000)return null;
+            String json=Files.readString(manifest);
+            if(!Objects.equals(appId,value(json,"AppName"))||Pattern.compile("\"bIsIncompleteInstall\"\\s*:\\s*true",Pattern.CASE_INSENSITIVE).matcher(json).find())return null;
+            String install=value(json,"InstallLocation"), executable=value(json,"LaunchExecutable");
+            if(install.isBlank()||executable.isBlank())return null;
+            Path dir=Path.of(install).toAbsolutePath().normalize(), exe=dir.resolve(executable).normalize();
+            return exe.startsWith(dir)&&Files.isRegularFile(exe)&&exe.toString().toLowerCase(Locale.ROOT).endsWith(".exe")?exe:null;
+        }catch(IOException|RuntimeException ignored){return null;}
+    }
+
+    static Path steamRegistryRoot() {
+        Process process=null;
+        try {
+            process=new ProcessBuilder("reg.exe","query","HKCU\\Software\\Valve\\Steam","/v","SteamPath").redirectErrorStream(true).start();
+            final Process child=process;
+            var output=java.util.concurrent.CompletableFuture.supplyAsync(()->{
+                try(var input=child.getInputStream()){return input.readNBytes(8193);}catch(IOException e){return new byte[0];}
+            });
+            if(!process.waitFor(3,java.util.concurrent.TimeUnit.SECONDS))return null;
+            byte[] bytes=output.get(1,java.util.concurrent.TimeUnit.SECONDS);
+            if(process.exitValue()!=0||bytes.length>8192)return null;
+            return parseSteamRegistry(new String(bytes,java.nio.charset.Charset.defaultCharset()));
+        } catch(Exception ignored){return null;}finally{if(process!=null&&process.isAlive())process.destroyForcibly();}
+    }
+    static Path parseSteamRegistry(String output){
+        for(String line:output.split("\\R")){
+            Matcher matcher=Pattern.compile("(?i)^\\s*SteamPath\\s+REG_SZ\\s+(.+)$").matcher(line);
+            if(matcher.find())try{Path root=Path.of(matcher.group(1).strip()).toAbsolutePath().normalize();if(Files.isRegularFile(root.resolve("steam.exe"))&&Files.isDirectory(root.resolve("steamapps")))return root;}catch(RuntimeException ignored){}
+        }
+        return null;
+    }
     static List<WindowsDesktopCatalog.Entry> gogGames() {
         List<WindowsDesktopCatalog.Entry> result=new ArrayList<>();
         for(String key:List.of("HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games","HKLM\\SOFTWARE\\GOG.com\\Games","HKCU\\SOFTWARE\\GOG.com\\Games")){

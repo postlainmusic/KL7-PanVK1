@@ -99,6 +99,16 @@ public final class WindowsDesktopCatalog {
         return null;
     }
 
+    /** Only manifest-confirmed or explicitly selected executables; never guess based on process name. */
+    Path confirmedExecutable(Entry entry) {
+        if(entry==null)return null;
+        if(entry.source()==Source.EPIC)return WindowsGameDiscovery.epicExecutable(entry.path(),entry.steamAppId());
+        Path path=entry.path();
+        if((entry.source()==Source.GOG||entry.source()==Source.USER_SELECTED)&&Files.isRegularFile(path)&&".exe".equals(extension(path)))
+            return path.toAbsolutePath().normalize();
+        return null;
+    }
+
     public Entry userSelected(Path path) throws IOException {
         if (path == null || !Files.isRegularFile(path)) throw new IOException("Selected file is unavailable");
         String extension = extension(path);
@@ -186,6 +196,7 @@ public final class WindowsDesktopCatalog {
         addSteamRoot(roots, System.getenv("ProgramFiles(x86)"));
         addSteamRoot(roots, System.getenv("ProgramFiles"));
         addEnvPath(roots, "LOCALAPPDATA", "Programs", "Steam");
+        Path registered=WindowsGameDiscovery.steamRegistryRoot();if(registered!=null)roots.add(registered);
         return roots;
     }
 
