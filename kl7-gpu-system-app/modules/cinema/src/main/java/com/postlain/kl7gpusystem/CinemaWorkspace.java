@@ -127,16 +127,16 @@ final class CinemaWorkspace {
    shell.setOrientation(LinearLayout.HORIZONTAL);
    // The shell keeps the global POSTLAIN navigation outside the workspace.
    // A compact rail gives the cinematic hero the space formerly lost to a 1:2 sidebar.
-   shell.setPadding(host.ux(27),host.uy(109),host.ux(40),host.uy(82));
+   shell.setPadding(host.ux(host.experienceConfig.cinemaPaddingLeft),host.uy(host.experienceConfig.cinemaPaddingTop),host.ux(host.experienceConfig.cinemaPaddingRight),host.uy(host.experienceConfig.cinemaPaddingBottom));
    shell.setClipChildren(false);
    root.addView(shell,new FrameLayout.LayoutParams(-1,-1));
    sidebar=new LinearLayout(host);
    sidebar.setOrientation(LinearLayout.VERTICAL);
    sidebar.setPadding(host.ux(4),0,host.ux(10),0);
-   shell.addView(sidebar,new LinearLayout.LayoutParams(host.ux(88),-1));
+   shell.addView(sidebar,new LinearLayout.LayoutParams(host.ux(host.experienceConfig.cinemaSidebarCollapsed),-1));
    content=new LinearLayout(host);
    content.setOrientation(LinearLayout.VERTICAL);
-   content.setPadding(host.ux(17),0,host.ux(3),0);
+   content.setPadding(host.ux(host.experienceConfig.cinemaContentPaddingLeft),0,host.ux(host.experienceConfig.cinemaContentPaddingRight),0);
    content.setClipChildren(false);
    shell.addView(content,new LinearLayout.LayoutParams(0,-1,1f));
    loadRecent();
@@ -207,7 +207,7 @@ final class CinemaWorkspace {
    if(closed||sidebarExpanded==expanded)return;
    sidebarExpanded=expanded;
    ViewGroup.LayoutParams params=sidebar.getLayoutParams();
-   params.width=host.ux(expanded?255:88);
+   params.width=host.ux(expanded?host.experienceConfig.cinemaSidebarExpanded:host.experienceConfig.cinemaSidebarCollapsed);
    sidebar.setLayoutParams(params);
    for(Map.Entry<String,TextView> entry:navItems.entrySet()){
     String label=sectionLabel(entry.getKey());
