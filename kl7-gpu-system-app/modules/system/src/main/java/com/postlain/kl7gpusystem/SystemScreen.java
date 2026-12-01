@@ -138,6 +138,12 @@ final class SystemScreen {
             observeUpdateStatus(host,updateStatus);
             host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
                 "",()->{PostlainUpdater.toggle(host);host.refreshSystemSetting(right);});
+            host.v3Option(right,"MODULAR PLATFORM",PostlainModuleManager.status(host),
+                "Check, download and repair signed components",()->PostlainModuleManager.check(host,true));
+            host.v3Option(right,"MODULE NETWORK",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile data",
+                "Network policy for independent components",()->{
+                    PostlainModuleManager.toggleWifiOnly(host);host.refreshSystemSetting(right);
+                });
             host.v3Option(right,host.L("system.storage.folder"),PostlainStorage.ready(host)?host.L("state.connected"):host.L("status.setup"),
                 PostlainStorage.status(host),()->PostlainStorage.request(host));
             subheading(host,right,"system.diagnostics");
@@ -402,6 +408,9 @@ final class SystemScreen {
             host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),()->PostlainStorage.request(host));
             host.settingRow(body,"AUTO UPDATE",PostlainUpdater.enabled(host)?"Enabled":"Disabled",()->{PostlainUpdater.toggle(host);host.showTab("SYSTEM");});
             host.settingRow(body,host.L("updates.check"),host.L("updates.download_verified"),()->PostlainUpdater.check(host,true));
+            host.settingRow(body,"MODULE STATUS",PostlainModuleManager.status(host),()->PostlainModuleManager.check(host,true));
+            host.settingRow(body,"MODULE NETWORK",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile",
+                ()->{PostlainModuleManager.toggleWifiOnly(host);host.showTab("SYSTEM");});
 
         }else if("ABOUT POSTLAIN".equals(host.systemSection)){
             TextView about=host.text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,host.TEXT,false);

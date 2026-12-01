@@ -18,7 +18,7 @@ public final class PostlainUpdater {
  private static volatile boolean outsideLauncher=false;
  private static volatile boolean ready=false;
  private static final Runnable LOOP=new Runnable(){public void run(){Activity activity=activeActivity;
-  if(activity!=null&&foreground&&enabled(activity)){check(activity,false);MAIN.postDelayed(this,CHECK_INTERVAL_MS);}
+  if(activity!=null&&foreground&&enabled(activity)){check(activity,false);PostlainModuleManager.check(activity,false);MAIN.postDelayed(this,CHECK_INTERVAL_MS);}
  }};
  private static Activity activeActivity;
  private static final String KEY_CHECKED_AT="checked_at";
@@ -56,6 +56,7 @@ public final class PostlainUpdater {
    PostlainUpdateRecovery.recoveredInForeground(a);
    outsideLauncher=false;
    PostlainUpdateNotice.showPending(a);
+   PostlainModuleManager.check(a,false);
    MAIN.removeCallbacks(LOOP);MAIN.postDelayed(LOOP,10000);
    if(ready){resumePrepared(a);check(a,false);}
   }else MAIN.removeCallbacks(LOOP);
@@ -65,10 +66,15 @@ public final class PostlainUpdater {
   if(!playback&&!leftLauncher&&ready&&foreground){
     MAIN.postDelayed(()->{if(!a.isDestroyed()&&foreground&&ready){
        PostlainUpdateNotice.showPending(a);resumePrepared(a);check(a,false);
+       PostlainModuleManager.check(a,true);
       }},SAFE_RECHECK_MS);
   }
  }
  public static void stop(Activity a){if(activeActivity==a){activeActivity=null;foreground=false;MAIN.removeCallbacks(LOOP);activeUi=null;}}
+ public static boolean isSafeForModuleActivation(){
+  Activity a=activeActivity;
+  return a!=null&&foreground&&ready&&!a.isDestroyed()&&!a.isFinishing()&&!inPlayback&&!outsideLauncher;
+ }
  private static boolean safe(Activity a){return (enabled(a)||manualRequested)&&foreground&&ready&&!a.isDestroyed()&&!a.isFinishing()&&!inPlayback&&!outsideLauncher;}
  private static void resumePrepared(Activity a){
   if(!safe(a)||installRequested)return;

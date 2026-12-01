@@ -20,12 +20,14 @@ final class PostlainDownloadSession {
  private static final String CLOUDFLARE_HOST="postlain-continuum.postlain-music.workers.dev";
  private static final Pattern CLOUDFLARE_PATH=Pattern.compile(
   "^/v2/android/developer/[0-9]{1,20}/[0-9]{1,10}/POSTLAIN-Console[.]apk$");
+ private static final Pattern MODULE_PATH=Pattern.compile(
+  "^/v3/android/developer/modules/[0-9]{1,20}/[0-9]{1,10}/[a-z][a-z0-9-]{2,63}/[0-9A-Za-z.-]{1,64}[.]pkg$");
  private static boolean trusted(URL url){
   if(!"https".equalsIgnoreCase(url.getProtocol())||url.getUserInfo()!=null||
      (url.getPort()!=-1&&url.getPort()!=443))return false;
   String host=url.getHost().toLowerCase(Locale.ROOT);
   if(host.equals(CLOUDFLARE_HOST))
-   return CLOUDFLARE_PATH.matcher(url.getPath()).matches()&&
+   return (CLOUDFLARE_PATH.matcher(url.getPath()).matches()||MODULE_PATH.matcher(url.getPath()).matches())&&
       url.getQuery()==null&&url.getRef()==null;
   return host.equals("github.com")||host.equals("release-assets.githubusercontent.com")
     ||host.equals("objects.githubusercontent.com")||host.equals("github-releases.githubusercontent.com");

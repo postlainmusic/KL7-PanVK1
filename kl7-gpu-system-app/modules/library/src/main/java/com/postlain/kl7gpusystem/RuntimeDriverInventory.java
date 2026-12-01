@@ -41,6 +41,18 @@ final class RuntimeDriverInventory {
         StringBuilder output=new StringBuilder("POSTLAIN GPU DRIVER INVENTORY\n");
         output.append("Hardware: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
         output.append("Drivers are not installed or executed by this check.\n");
+        String modular=PostlainModuleManager.driverDirectory(context);
+        if(modular!=null){
+            try(InputStream input=new FileInputStream(new File(modular,NAME))){
+                output.append("PanVK source: signed POSTLAIN private module\\n");
+                output.append("PanVK SHA-256: ").append(digest(input)).append("\\n");
+                output.append("PanVK GTA V qualification: NOT VERIFIED\\n");
+                output.append("Stock Android Vulkan remains available.\\n");
+                return output.toString();
+            }catch(Exception error){
+                PostlainLogger.error("gpu","MODULAR_DRIVER_INVENTORY",error);
+            }
+        }
         ApplicationInfo application=context.getApplicationInfo();
         File nativeFile=new File(application.nativeLibraryDir,NAME);
         try {
