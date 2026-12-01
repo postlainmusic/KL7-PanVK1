@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import hashlib
+import json
 import pathlib
 import re
 import subprocess
@@ -67,10 +68,31 @@ def main():
     for required in (readme, manifest):
         if not required.is_file():
             raise RuntimeError("Missing package asset: " + str(required))
+    metadata = {
+        "schemaVersion": 1,
+        "name": "KL7 PanVK Mali-G57 MC2",
+        "description": "Experimental PanVK for TECNO KL7 with Android WSI diagnostics",
+        "author": "POSTLAIN",
+        "packageVersion": "0.7.1-dev",
+        "vendor": "Mesa",
+        "driverVersion": "Mesa 26.3.0-devel",
+        "minApi": 34,
+        "libraryName": driver.name,
+    }
+    metadata_path = dist / "meta.json"
+    metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     write_zip(dist / "kl7-panvk-launcher.zip", [
         (driver, driver.name),
         (readme, "README.txt"),
+        (metadata_path, "meta.json"),
     ])
+    with zipfile.ZipFile(dist / "kl7-panvk-launcher.zip") as package:
+        embedded = json.loads(package.read("meta.json"))
+        if embedded["libraryName"] not in package.namelist():
+            raise RuntimeError("AdrenoTools driver filename missing from ZIP")
+        if embedded["schemaVersion"] != 1:
+            raise RuntimeError("Invalid AdrenoTools schema")
+    print("PASS: AdrenoTools manifest and shared library verified")
     write_zip(dist / "kl7-panvk-android-arm64.zip", [
         (driver, "kl7-panvk-android-arm64/lib64/" + driver.name),
         (manifest, "kl7-panvk-android-arm64/share/vulkan/icd.d/" + manifest.name),

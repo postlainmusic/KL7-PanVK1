@@ -2192,6 +2192,9 @@ wsi_GetSwapchainImagesKHR(VkDevice device,
 {
    MESA_TRACE_FUNC();
    VK_FROM_HANDLE(wsi_swapchain, swapchain, _swapchain);
+#ifdef VK_USE_PLATFORM_ANDROID_KHR
+   const uint32_t supplied_count = *pSwapchainImageCount;
+#endif
    VK_OUTARRAY_MAKE_TYPED(VkImage, images, pSwapchainImages, pSwapchainImageCount);
 
    for (uint32_t i = 0; i < swapchain->image_count; i++) {
@@ -2200,7 +2203,15 @@ wsi_GetSwapchainImagesKHR(VkDevice device,
       }
    }
 
-   return vk_outarray_status(&images);
+   VkResult result = vk_outarray_status(&images);
+#ifdef VK_USE_PLATFORM_ANDROID_KHR
+   /* An insufficient application array MUST return VK_INCOMPLETE. */
+   fprintf(stderr,
+           "KL7_WSI GetSwapchainImagesKHR query=%u capacity=%u available=%u returned=%u result=%d\n",
+           pSwapchainImages == NULL, supplied_count, swapchain->image_count,
+           *pSwapchainImageCount, result);
+#endif
+   return result;
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL

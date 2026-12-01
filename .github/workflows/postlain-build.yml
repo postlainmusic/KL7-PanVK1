@@ -377,6 +377,10 @@ jobs:
           path: dist/kl7-panvk-android-arm64
           key: kl7-panvk-driver-v4-staticdrm-android34-ndk27.2-kbase-${{ hashFiles('meson.build', 'meson.options', 'src/**', 'include/**', 'subprojects/**') }}
 
+      - name: Verify KL7 Android WSI contract
+        shell: bash
+        run: python3 ci/gpu/test_wsi_contract.py
+
       - name: Audit and package standalone PanVK
         shell: bash
         run: python3 ci/gpu/package_driver.py dist/kl7-panvk-android-arm64 dist

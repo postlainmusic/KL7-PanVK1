@@ -15,6 +15,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 #if defined(HAVE_PAN_KMOD_KBASE)
 #include "lib/kmod/kbase_kmod.h"
@@ -391,9 +392,17 @@ panvk_wsi_android_create_swapchain(
          (VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR | VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)) ||
        pCreateInfo->imageExtent.width == 0 || pCreateInfo->imageExtent.height == 0)
       return VK_ERROR_FORMAT_NOT_SUPPORTED;
-   if (pCreateInfo->minImageCount > 4)
+   if (pCreateInfo->minImageCount > 4) {
+      fprintf(stderr, "KL7_WSI CreateSwapchainKHR requested=%u maximum=4 rejected\n",
+              pCreateInfo->minImageCount);
       return VK_ERROR_INITIALIZATION_FAILED;
+   }
    uint32_t num_images = pCreateInfo->minImageCount < 2 ? 2 : pCreateInfo->minImageCount;
+   fprintf(stderr,
+           "KL7_WSI CreateSwapchainKHR requested=%u allocated=%u extent=%ux%u format=%d mode=%d\n",
+           pCreateInfo->minImageCount, num_images, pCreateInfo->imageExtent.width,
+           pCreateInfo->imageExtent.height, pCreateInfo->imageFormat,
+           pCreateInfo->presentMode);
 
     struct panvk_android_swapchain *chain = vk_zalloc2(
        &dev->alloc, pAllocator, sizeof(*chain), 8,
