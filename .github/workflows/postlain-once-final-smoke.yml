@@ -65,6 +65,7 @@ jobs:
           PY
           python3 ci/verify_postlain_storage.py
           python3 ci/verify_console_architecture.py
+      # One-time retry following corrected Maven verify(repo, aars) CLI dispatch.
       - name: Verify source-keyed AAR and Maven repository without recompilation
         shell: bash
         run: |
