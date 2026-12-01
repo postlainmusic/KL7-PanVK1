@@ -206,3 +206,10 @@ assert '"executableReady",false' in importer
 assert 'System.load(' not in importer and 'DexClassLoader' not in importer
 assert 'RuntimePersonalImporter.onResult(this,requestCode,resultCode,data)' in activity
 assert 'RuntimePersonalImporter.pick(host)' in hub
+
+# Controller input must be consumed by the Game Hub instead of global tabs.
+hostCode=Path("kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+assert 'overlayHost.getTag() instanceof Runnable' in hostCode
+assert 'KEYCODE_BUTTON_L1' in hostCode and 'KEYCODE_BUTTON_R1' in hostCode
+assert 'host.overlayHost.setTag((Runnable)this::close)' in hub
+assert 'host.overlayHost.setTag(null)' in hub

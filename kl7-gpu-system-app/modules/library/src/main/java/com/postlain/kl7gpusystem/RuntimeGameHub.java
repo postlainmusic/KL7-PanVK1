@@ -70,6 +70,7 @@ final class RuntimeGameHub {
         if(host.overlayHost==null)return;
         previousFocus=host.getCurrentFocus();
         host.overlayHost.removeAllViews();
+        host.overlayHost.setTag((Runnable)this::close);
         host.overlayHost.setVisibility(View.VISIBLE);
         host.overlayHost.setClickable(true);
         host.overlayHost.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
@@ -78,8 +79,8 @@ final class RuntimeGameHub {
         canvas.setFocusableInTouchMode(true);
         canvas.setBackground(fill(0xff07101c,0xff13263b,0));
         canvas.setOnKeyListener(this::handleBack);
-        overview();
         canvas.requestFocus();
+        overview();
         // The folder scan is automatic. Never expose verbose diagnostic text in the Hub.
         new Thread(()->{
             GameDataPreflight.Report report=GameDataPreflight.examine(host,folder,type);
@@ -107,6 +108,7 @@ final class RuntimeGameHub {
         closed=true;
         if(host.overlayHost!=null) {
             host.overlayHost.removeView(canvas);
+            host.overlayHost.setTag(null);
             if(host.overlayHost.getChildCount()==0)host.overlayHost.setVisibility(View.GONE);
         }
         if(previousFocus!=null&&previousFocus.isAttachedToWindow())previousFocus.requestFocus();
@@ -229,7 +231,7 @@ final class RuntimeGameHub {
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);
         hp.topMargin=py(12);
         currentBody.addView(hint,hp);
-        play.requestFocus();
+        if(canPlay)play.requestFocus();else settings.requestFocus();
     }
 
     private void settings() {

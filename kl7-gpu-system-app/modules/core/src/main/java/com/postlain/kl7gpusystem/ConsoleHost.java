@@ -720,6 +720,8 @@ public abstract class ConsoleHost extends Activity {
         }
     }
     void showTab(String name){
+        if(overlayHost!=null&&overlayHost.getTag() instanceof Runnable)
+            ((Runnable)overlayHost.getTag()).run();
         firmware.activateIfIdle();
         diagnostics.tab(name);
         PostlainLogger.info("launcher","TAB_OPEN",name);
@@ -1233,6 +1235,28 @@ public abstract class ConsoleHost extends Activity {
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         diagnostics.key(event);
+        // Full-canvas runtime Hub owns controller input. Do not let L1/R1
+        // navigate away or B dispatch to the HOME tab while the Hub is open.
+        if(overlayHost!=null&&overlayHost.getVisibility()==View.VISIBLE&&
+            overlayHost.getTag() instanceof Runnable){
+            int code=event.getKeyCode();
+            if(code==KeyEvent.KEYCODE_BACK||code==KeyEvent.KEYCODE_BUTTON_B||
+               code==KeyEvent.KEYCODE_ESCAPE){
+                if(event.getAction()==KeyEvent.ACTION_UP)
+                    ((Runnable)overlayHost.getTag()).run();
+                return true;
+            }
+            if(code==KeyEvent.KEYCODE_BUTTON_A||
+               code==KeyEvent.KEYCODE_DPAD_CENTER||code==KeyEvent.KEYCODE_ENTER){
+                View current=getCurrentFocus();
+                if(current!=null&&current.isEnabled()&&current.isClickable()){
+                    if(event.getAction()==KeyEvent.ACTION_UP)current.performClick();
+                    return true;
+                }
+            }
+            if(code==KeyEvent.KEYCODE_BUTTON_L1||code==KeyEvent.KEYCODE_BUTTON_R1)
+                return true;
+        }
         if(WelcomeExperience.handleKey(event))return true;
         if("SYSTEM".equals(tab)&&!quickOpen&&event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_A
             &&!getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
