@@ -96,7 +96,17 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Test architecture, typed contracts and selective build
+        env:
+          POSTLAIN_QUALITY_REPORT: ${{ runner.temp }}/postlain-quality.json
         run: python3 ci/quality_gate.py
+      - name: Preserve measured quality-gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Source-Quality-Evidence
+          path: ${{ runner.temp }}/postlain-quality.json
+          if-no-files-found: warn
+          retention-days: 30
 
   driver:
     if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.driver == 'true'

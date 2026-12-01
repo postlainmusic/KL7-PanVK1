@@ -17,7 +17,15 @@
 | Shared storage migration | `PostlainStorage.java` | Source and CI contract; destructive migration on actual device **not yet accepted** |
 | Android periodic background check | `PostlainModuleBackgroundJob.java` | Uses JobScheduler with 15-minute minimum; actual scheduling device telemetry pending |
 | Grouped persistent popup | `PostlainUpdateNotice.java` and `PostlainUpdateRecovery.java` | Compiles; physical controller and restart acceptance pending |
-| PC build policy | `.github/workflows/postlain-windows-poc.yml` | Manual dispatch only; workflow remains for Windows provenance |
+| PC build policy | `.github/workflows/postlain-build.yml` and `.github/workflows/postlain-gpu-driver.yml` | First-party Windows workflow retired; Android and GPU are the only active pipelines |
+
+## Foundation Rebuild 2.0 evidence checkpoint
+
+- [Run 46646818482](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46646818482) passed the independent quality job, APK, and module jobs for commit `4aa3f8e`.
+- [Run 46647592339](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46647592339) passed APK and source gates for commit `c87d872`; unrelated module builds correctly skipped.
+- The Android Module Manager now stores and revalidates activated payload SHA-256 for data access and driver directory eligibility. Modules installed with older metadata lacking `payloadSha256` require repair or re-download; device recovery remains unqualified.
+- Room database v1 schema export and real-frame P99 were integrated. Source build PASS is not migration or performance acceptance.
+- Public diagnostic issue index schema 2 is metadata only and never asserts KL7 verification.
 
 ## On-device storage contract
 

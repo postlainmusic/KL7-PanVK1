@@ -23,7 +23,7 @@ Device diagnostics → authenticated Cloudflare relay → GitHub Issues → publ
 Upstream Mesa/PanVK → signed standalone driver (not embedded APK)
 ```
 
-Module graph must be acyclic, Android-only implementations may not leak into portable Java core, features must not import the app module, and contracts should be stable. Generate inventory with `tools/repo_intelligence.py`; enforce with `ci/verify_repo_structure.py`.
+Module graph must be acyclic, Android-only implementations may not leak into portable Java core, features must not import the app module, and contracts should be stable. Generate an Android module DAG and reverse-impact inventory with `tools/repo_intelligence.py --changed <paths>`; enforce with `ci/verify_repo_structure.py`. The static graph is not Android integration testing. Independent source-quality CI runs when engineering rules or relevant source change, even if APK output is skipped.
 
 ## PC retirement and vendor safety
 

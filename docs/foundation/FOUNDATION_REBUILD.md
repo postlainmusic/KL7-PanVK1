@@ -1,6 +1,6 @@
 # POSTLAIN FOUNDATION REBUILD
 
-Status: **IMPLEMENTED (foundation contracts and automated source gate only)**. Not a completed multiplatform migration, not an accepted device release.
+Status: **ACTIVE R&D REBUILD**. JDK contracts and independent quality source gate passed [CI #46646818482](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46646818482). Module integrity, P99 and Room export compiled in [CI #46647592339](https://github.com/postlainmusic/KL7-PanVK1/actions/runs/46647592339). Neither is device acceptance or a completed multiplatform migration.
 
 ## Executive architecture decision
 
@@ -23,8 +23,8 @@ The Android KL7 product remains the sole active build. The existing Java 17 plat
 
 | Gate | Evidence required | Current state |
 | --- | --- | --- |
-| G01 Portable API and version negotiation | JDK 17 compilation and negative contract tests | IMPLEMENTED, CI result pending |
-| G02 Android APK regression | Actual workflow artifact and Android packaging tests | NOT VERIFIED FOR THIS CHANGE |
+| G01 Portable API and version negotiation | JDK 17 compilation and negative contract tests | CI PASS #46646818482 and #46647592339 |
+| G02 Android APK regression | Actual workflow artifact and Android packaging tests | APK CI PASS #46647592339; physical APK acceptance pending |
 | G03 Module dependency isolation | Graph check + integration and failure injection | Existing static checks only; full integration pending |
 | G04 Android game runtime | POSTLAIN-owned binary executes game code and renders frames | NOT VERIFIED |
 | G05 Native GPU qualification | Actual PanVK selected and rendered on KL7, fallback measured | NOT VERIFIED |
