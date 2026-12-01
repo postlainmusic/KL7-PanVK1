@@ -33,14 +33,17 @@ jobs:
           gradle-version: '8.9'
       - name: Verify module dependency direction
         run: python3 ci/verify_repo_structure.py
+      - name: Validate static platform module graph
+        run: python3 tools/platform_audit.py
       - name: Verify console host and presentation contracts
         run: python3 ci/verify_console_architecture.py
       - name: Run feature host regression tests
         run: python3 -m unittest discover -s tests -p test_core_feature_port.py -v
-      - name: Compile standalone Home Library System AARs
+      - name: Compile standalone feature AARs and APK Java wiring
         run: |
           gradle --no-daemon --build-cache --parallel \
             -p kl7-gpu-system-app \
             :modules:home:assembleDebug \
             :modules:library:assembleDebug \
-            :modules:system:assembleDebug
+            :modules:system:assembleDebug \
+            :app:compileDebugJavaWithJavac
