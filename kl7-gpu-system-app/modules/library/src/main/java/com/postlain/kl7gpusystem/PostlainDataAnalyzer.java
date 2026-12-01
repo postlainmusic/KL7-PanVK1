@@ -116,7 +116,7 @@ final class PostlainDataAnalyzer {
         report.put("gameplayVerified",false).put("engineVerified",false);
         report.put("note","Read-only inventory. RPF payload decoding not implemented.");
         File base=PostlainStorage.hasAllFilesAccess()?
-            new File(PostlainStorage.publicPath(),"Analyzer/Reports"):
+            new File(PostlainStorage.publicDataPath(),"Analyzer/Reports"):
             new File(context.getExternalFilesDir(null),"Analyzer/Reports");
         if(!base.isDirectory()&&!base.mkdirs())throw new java.io.IOException("Cannot create reports directory");
         File target=new File(base,"gtav-analysis-"+System.currentTimeMillis()+".json");

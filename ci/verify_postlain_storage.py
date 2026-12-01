@@ -21,10 +21,17 @@ assert 'directory.mkdirs()' in storage and 'folder.mkdirs()' in storage
 assert 'public static void onResume(Context c)' in storage
 assert 'root!=null&&root.isDirectory()&&root.canWrite()' in storage
 assert 'getPersistedUriPermissions()' in storage
-for name in ["Artwork","Games","Cinema","Music","Themes","Drivers","Cache",
-             "Config","Updates","Backups","Logs","Runtime","Profiles","Saves",
-             "Mods","Languages","Media","Screenshots"]:
+for name in ["Analyzer","Artwork","Backups","Cache","Cinema","Config","Drivers",
+             "Languages","Logs","Manifests","Media","Mods","Modules","Music",
+             "Profiles","Runtimes","Saves","Screenshots","Themes","Updates"]:
     assert '"'+name+'"' in storage, name
 assert 'deleteRecursive' not in storage and 'deleteOnExit' not in storage
+assert 'SCHEMA_MARKER=".postlain-storage-v2"' in storage
+assert 'publicDataPath()' in storage and 'new File(publicPath(),"launcherdata")' in storage
+assert 'if("Games".equals(entry.getName())||"launcherdata".equals(entry.getName()))continue;' in storage
+assert 'Protected Games path encountered' in storage
+assert 'Files.isSymbolicLink' in storage
+assert 'migrateSharedStorage(directory)' in storage
+assert '"Games".equals(name)' in storage
 assert 'MANAGE_EXTERNAL_STORAGE' not in host
 print("POSTLAIN exact shared-storage root, permission gate, directory repair and SAF fallback: PASS")

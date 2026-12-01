@@ -15,6 +15,10 @@ import android.util.Log;
 import android.widget.Toast;
 import androidx.documentfile.provider.DocumentFile;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -23,10 +27,11 @@ public final class PostlainStorage {
     public static final String NAME="POSTLAIN_LAUNCHER";
     private static final String TAG="PostlainStorage";
     private static final String[] CHILDREN={
-        "Artwork","Games","Cinema","Music","Themes","Drivers","Cache",
-        "Config","Updates","Backups","Logs","Runtime","Runtimes","Profiles",
-        "Saves","Mods","Languages","Media","Screenshots"
+        "Analyzer","Artwork","Backups","Cache","Cinema","Config","Drivers",
+        "Languages","Logs","Manifests","Media","Mods","Modules","Music",
+        "Profiles","Runtimes","Saves","Screenshots","Themes","Updates"
     };
+    private static final String SCHEMA_MARKER=".postlain-storage-v2";
     private static final ExecutorService WORKER=Executors.newSingleThreadExecutor(r->{
         Thread t=new Thread(r,"Postlain-Storage");
         t.setDaemon(true);
@@ -48,6 +53,66 @@ public final class PostlainStorage {
             Environment.isExternalStorageManager();
     }
 
+    public static File publicDataPath(){
+        return new File(publicPath(),"launcherdata");
+    }
+
+    private static boolean inside(File file,File parent)throws IOException{
+        String base=parent.getCanonicalPath()+File.separator;
+        return file.getCanonicalPath().startsWith(base);
+    }
+
+    private static void removeOld(File entry,File root,File games)throws IOException{
+        if(!inside(entry,root))throw new IOException("Storage deletion escaped POSTLAIN root");
+        String gamePath=games.getCanonicalPath();
+        String current=entry.getCanonicalPath();
+        if(current.equals(gamePath)||current.startsWith(gamePath+File.separator))
+            throw new IOException("Protected Games path encountered");
+        if(Files.isSymbolicLink(entry.toPath()))throw new IOException("Symbolic link cannot be migrated");
+        if(entry.isDirectory()){
+            File[] files=entry.listFiles();
+            if(files==null)throw new IOException("Directory cannot be listed: "+entry.getName());
+            for(File child:files)removeOld(child,root,games);
+        }
+        if(!entry.delete())throw new IOException("Cannot delete legacy entry: "+entry.getName());
+    }
+
+    private static boolean migrateSharedStorage(File root){
+        File data=new File(root,"launcherdata");
+        File marker=new File(data,SCHEMA_MARKER);
+        if(marker.isFile())return true;
+        try{
+            File games=new File(root,"Games");
+            if(Files.isSymbolicLink(root.toPath())||Files.isSymbolicLink(games.toPath())||
+               Files.isSymbolicLink(data.toPath()))
+                throw new IOException("Unsafe storage link");
+            if(!root.getCanonicalPath().equals(publicPath().getCanonicalPath()))
+                throw new IOException("Unexpected POSTLAIN root");
+            if(!games.exists()&&!games.mkdirs())throw new IOException("Cannot create protected Games");
+            if(!games.isDirectory())throw new IOException("Games is not a directory");
+            File[] entries=root.listFiles();
+            if(entries==null)throw new IOException("Cannot enumerate POSTLAIN root");
+            for(File entry:entries){
+                if("Games".equals(entry.getName())||"launcherdata".equals(entry.getName()))continue;
+                removeOld(entry,root,games);
+            }
+            if(data.exists()&&!data.isDirectory())throw new IOException("launcherdata is not a directory");
+            if(!data.exists()&&!data.mkdirs())throw new IOException("Cannot create launcherdata");
+            File[] old=data.listFiles();
+            if(old==null)throw new IOException("Cannot inspect launcherdata");
+            for(File entry:old)removeOld(entry,root,games);
+            try(FileOutputStream out=new FileOutputStream(marker)){
+                out.write("storage=2\nprotected=Games\n".getBytes(StandardCharsets.UTF_8));
+                out.getFD().sync();
+            }
+            Log.i(TAG,"Storage schema v2 migrated; Games preserved");
+            return true;
+        }catch(IOException|SecurityException failure){
+            Log.e(TAG,"Storage migration stopped without touching Games",failure);
+            return false;
+        }
+    }
+
     private static boolean ensurePublicFolders(){
         if(!hasAllFilesAccess())return false;
         if(!Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())){
@@ -59,9 +124,12 @@ public final class PostlainStorage {
             Log.w(TAG,"Unable to create writable root "+directory.getAbsolutePath());
             return false;
         }
+        if(!migrateSharedStorage(directory))return false;
+        File data=publicDataPath();
+        if(!(data.isDirectory()||data.mkdirs())||!data.canWrite())return false;
         boolean complete=true;
         for(String child:CHILDREN){
-            File folder=new File(directory,child);
+            File folder=new File(data,child);
             if(!(folder.isDirectory()||folder.mkdirs())||!folder.canWrite()){
                 Log.w(TAG,"Unable to create writable directory "+folder.getAbsolutePath());
                 complete=false;
@@ -115,10 +183,16 @@ public final class PostlainStorage {
     private static void ensureLegacyFolders(Context c){
         DocumentFile directory=legacyRoot(c);
         if(directory==null)return;
+        DocumentFile games=directory.findFile("Games");
+        if(games==null)directory.createDirectory("Games");
+        else if(!games.isDirectory())return;
+        DocumentFile data=directory.findFile("launcherdata");
+        if(data==null)data=directory.createDirectory("launcherdata");
+        if(data==null||!data.isDirectory())return;
         for(String child:CHILDREN){
-            DocumentFile existing=directory.findFile(child);
+            DocumentFile existing=data.findFile(child);
             if(existing==null){
-                if(directory.createDirectory(child)==null)Log.w(TAG,"Failed to create "+child);
+                if(data.createDirectory(child)==null)Log.w(TAG,"Failed to create "+child);
             }else if(!existing.isDirectory()){
                 Log.w(TAG,"Cannot use "+child+" because a file already exists");
             }
@@ -154,16 +228,20 @@ public final class PostlainStorage {
     }
 
     public static DocumentFile folder(Context c,String name){
-        boolean known=false;
+        boolean games="Games".equals(name),known=games;
         for(String child:CHILDREN)if(child.equals(name)){known=true;break;}
         if(!known)return null;
         if(hasAllFilesAccess()){
-            File file=new File(publicPath(),name);
             if(!ensurePublicFolders())return null;
+            File file=games?new File(publicPath(),"Games"):new File(publicDataPath(),name);
             return file.isDirectory()?DocumentFile.fromFile(file):null;
         }
         DocumentFile directory=legacyRoot(c);
         if(directory==null)return null;
+        if(!games){
+            directory=directory.findFile("launcherdata");
+            if(directory==null||!directory.isDirectory())return null;
+        }
         DocumentFile existing=directory.findFile(name);
         if(existing!=null)return existing.isDirectory()?existing:null;
         return directory.createDirectory(name);

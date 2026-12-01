@@ -350,7 +350,7 @@ final class RuntimeGameHub {
     /** Optional user-owned poster. Never substitute random or fake GTA artwork. */
     private ImageView artwork() {
         try {
-            File image=new File(PostlainStorage.publicPath(),"Artwork/GTAV.jpg");
+            File image=new File(PostlainStorage.publicDataPath(),"Artwork/GTAV.jpg");
             if(!image.isFile()){
                 image=new File(host.getNoBackupFilesDir(),
                     "runtime-import/artwork/michael.webp");

@@ -102,7 +102,7 @@ public final class PostlainLogger {
     private static File publicDir(){
         if(!PostlainStorage.hasAllFilesAccess()||
             !Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState()))return null;
-        File folder=new File(PostlainStorage.publicPath(),"Logs");
+        File folder=new File(PostlainStorage.publicDataPath(),"Logs");
         return (folder.isDirectory()||folder.mkdirs())&&folder.canWrite()?folder:null;
     }
     private static String name(JSONObject entry){
@@ -232,7 +232,7 @@ public final class PostlainLogger {
         });
     }
     public static String location(){
-        return "POSTLAIN_LAUNCHER/Logs (when storage access is granted); "+
+        return "POSTLAIN_LAUNCHER/launcherdata/Logs (when storage access is granted); "+
             "private journal enabled"+(storageFailure.isEmpty()?"":"; last I/O="+storageFailure);
     }
 }

@@ -16,7 +16,7 @@ assert 'PostlainLogger.initialize(this)' in app
 assert 'Thread.setDefaultUncaughtExceptionHandler' in app
 assert 'getHistoricalProcessExitReasons' in app
 assert 'REASON_CRASH_NATIVE' in app and 'REASON_ANR' in app
-assert 'PostlainStorage.publicPath(),"Logs"' in storage
+assert 'PostlainStorage.publicDataPath(),"Logs"' in storage
 assert 'app.getFilesDir(),"postlain-diagnostics"' in storage
 assert 'MAX_LOG' in storage and 'pending.jsonl' in storage
 assert 'pendingBatch' in storage and 'acknowledge(JSONArray sent)' in storage
