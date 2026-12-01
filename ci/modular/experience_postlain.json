@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "postlain.experience.default",
+  "minEngineApi": 1,
+  "navigation": {
+    "padding": 30,
+    "textSize": 24,
+    "underlineWidth": 38,
+    "underlineHeight": 3
+  },
+  "home": {
+    "heroLeft": 125,
+    "heroTop": 245,
+    "heroTitleSize": 76,
+    "railBottom": 116,
+    "railHeight": 405
+  }
+}
