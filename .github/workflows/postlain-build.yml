@@ -21,6 +21,13 @@ on:
       - 'docs/platform/**'
       - 'tools/platform_audit.py'
       - 'cloudflare/lingua/**'
+      - 'meson.build'
+      - 'meson.options'
+      - 'src/**'
+      - 'include/**'
+      - 'subprojects/**'
+      - 'tools/postlain_analyzer/**'
+      - 'services/continuum-worker/**'
   pull_request:
     branches: [postlain-console-v4]
     paths:
@@ -29,6 +36,11 @@ on:
       - 'platform/experience/**'
       - 'ci/**'
       - 'cloudflare/lingua/**'
+      - 'meson.build'
+      - 'meson.options'
+      - 'src/**'
+      - 'include/**'
+      - 'subprojects/**'
       - 'design-system/**'
       - '.github/actions/postlain-panvk/**'
       - '.github/workflows/postlain-build.yml'
@@ -44,8 +56,107 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  detect:
     if: github.event_name != 'schedule'
+    name: (ANDROID) Detect independent changes
+    runs-on: ubuntu-24.04
+    outputs:
+      apk: ${{ steps.plan.outputs.apk }}
+      driver: ${{ steps.plan.outputs.driver }}
+      analyzer: ${{ steps.plan.outputs.analyzer }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compute changed components and unpublished dependencies
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/modular/detect_changes.py
+
+  driver:
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.driver == 'true'
+    needs: [detect]
+    name: (ANDROID) Build GPU driver module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Read required operating and GPU rules
+        run: cat AGENTS.md POSTLAIN_RULES.md .github/workflows/postlain-build.yml .github/actions/postlain-panvk/action.yml
+      - name: Compile and package standalone PanVK driver
+        uses: ./.github/actions/postlain-panvk
+        with:
+          target: GPU
+      - name: Assemble versioned POSTLAIN driver package
+        shell: bash
+        run: |
+          python3 ci/modular/package_module.py --id panvk-kl7 --kind driver \
+            --version "1.0.${GITHUB_RUN_NUMBER}" \
+            --file dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so \
+            --output build/modular --changelog "PanVK driver build ${GITHUB_SHA:0:12}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-PanVK-Module
+          path: build/modular/
+          if-no-files-found: error
+          retention-days: 14
+
+  analyzer:
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request' && needs.detect.outputs.analyzer == 'true'
+    needs: [detect]
+    name: (ANDROID) Build data analyzer module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test analyzer and modular package contract
+        run: |
+          python3 -m unittest discover -s tests -p 'test_postlain_analyzer.py' -v
+          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
+          node ci/test_continuum_modules.mjs
+      - name: Package versioned recognition catalog
+        run: |
+          python3 ci/modular/package_module.py --id analyzer-rules --kind data \
+            --version "1.0.${GITHUB_RUN_NUMBER}" \
+            --file ci/modular/analyzer_rules.json --output build/modular \
+            --changelog "Game recognition rules for build ${GITHUB_SHA:0:12}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Analyzer-Module
+          path: build/modular/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-modules:
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && (needs.driver.result == 'success' || needs.analyzer.result == 'success') && !contains(needs.*.result, 'failure') }}
+    needs: [detect, driver, analyzer]
+    name: (ANDROID) Verify and publish updated modules
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: POSTLAIN-*-Module
+          path: build/module-artifacts
+          merge-multiple: true
+      - name: Verify and publish signed module catalog
+        shell: bash
+        run: |
+          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
+          node ci/test_continuum_modules.mjs
+          python3 ci/modular/publish_modules.py build/module-artifacts
+
+  build:
+    needs: [detect]
+    if: github.event_name != 'schedule' && needs.detect.outputs.apk == 'true'
     name: (ANDROID) Build, verify and package APK
     permissions:
       contents: write
@@ -93,6 +204,8 @@ jobs:
           python3 ci/verify_game_runtime_contract.py
           python3 ci/verify_postlain_logging_contract.py
           python3 ci/verify_postlain_storage.py
+          python3 -m unittest discover -s tests -p 'test_modular_packages.py' -v
+          node ci/test_continuum_modules.mjs
           python3 ci/verify_ota_release_hosts.py
           python3 ci/verify_console_architecture.py
           python3 ci/verify_cinema_goals.py
@@ -104,25 +217,23 @@ jobs:
       - name: Verify deployed LINGUA signatures and catalog parity
         if: github.event_name != 'pull_request'
         run: node ci/test_lingua_live.mjs
-      - name: Build and verify PanVK for the APK
-        if: github.event_name != 'pull_request'
-        id: panvk
-        uses: ./.github/actions/postlain-panvk
-        with:
-          target: ANDROID
-
-      - name: Prepare PanVK libraries inside APK
+      - name: Compile stock Vulkan benchmark shaders without PanVK driver
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
-          JNI=kl7-gpu-system-app/app/src/main/jniLibs/arm64-v8a
-          mkdir -p "$JNI"
-          cp dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so "$JNI/"
-          rm -f "$JNI/libdrm.so"
-          echo "===== APK PRIVATE DRIVER PAYLOAD ====="
-          ls -lh "$JNI"
-          for so in "$JNI"/*.so; do readelf -d "$so" | grep NEEDED || true; done
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools spirv-tools
+          mkdir -p kl7-gpu-system-app/app/src/main/assets
+          glslangValidator -V --target-env vulkan1.1 -S comp -o kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv kl7-gpu-system-app/shaders/panvk_compute.comp
+          glslangValidator -V --target-env vulkan1.1 -S vert -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv kl7-gpu-system-app/shaders/kl7_scene.vert
+          glslangValidator -V --target-env vulkan1.1 -S frag -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv kl7-gpu-system-app/shaders/kl7_scene.frag
+          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
+          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
+      - name: Enforce no bundled PanVK in APK
+        if: github.event_name != 'pull_request'
+        run: |
+          test ! -e kl7-gpu-system-app/app/src/main/jniLibs/arm64-v8a/libvulkan_panfrost.so
 
       - name: Set up Gradle
         if: github.event_name != 'pull_request'
@@ -189,10 +300,10 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
-          echo "PanVK driver cache: ${{ steps.panvk.outputs.driver-cache-hit == 'true' && 'HIT, skip native compilation' || 'MISS, compile native driver' }}"
+          echo "PanVK is a separate independent module: excluded from APK."
           echo "APK build-output cache: ${{ steps.apk-build-cache.outputs.cache-hit == 'true' && 'EXACT HIT' || 'PARTIAL/FRESH; Gradle task cache still available' }}"
 
-      - name: Build KL7 GPU SYSTEM APK with bundled PanVK
+      - name: Build POSTLAIN Core APK without bundled PanVK
         if: github.event_name != 'pull_request'
         working-directory: kl7-gpu-system-app
         run: gradle --no-daemon --build-cache --parallel -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" assembleDebug
@@ -205,6 +316,7 @@ jobs:
           APK=kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
           unzip -t "$APK" >/dev/null
+          if unzip -Z1 "$APK" | grep -q "libvulkan_panfrost.so"; then echo "::error::PanVK must never be bundled in APK"; exit 1; fi
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK" | tee "$APK.sha256"
           echo "APK size: $(du -h "$APK" | cut -f1)"
@@ -222,10 +334,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh attestation verify kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/postlain-build.yml"
-
-      - name: Report native compiler cache statistics
-        if: github.event_name != 'pull_request' && steps.panvk.outputs.driver-cache-hit != 'true'
-        run: ccache --show-stats
 
       - name: Upload KL7 GPU SYSTEM APK
         if: github.event_name != 'pull_request'
