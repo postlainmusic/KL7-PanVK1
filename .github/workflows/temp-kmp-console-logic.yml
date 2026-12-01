@@ -31,10 +31,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Quality gates and Java contract regression
-        run: python3 ci/quality_gate.py
       - name: Compile and test portable Core on JVM and Linux
         run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmTest :platform-kmp-core:linuxX64Test :platform-kmp-core:jvmJar
+      - name: Quality gates and Java contract regression
+        run: python3 ci/quality_gate.py
       - name: Ensure Android API 35 build tools
         shell: bash
         run: |
