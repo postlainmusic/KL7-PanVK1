@@ -40,7 +40,18 @@ assert java.read_text() == expected, "Design contract changed: run python3 ci/ve
 android = (root / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 assert "DesignContract.sections()" in android
 assert "Gravity.CENTER));" in android
-assert "ExperienceLayout.navPadding" in android
+assert "ExperienceLayout.px(experienceConfig.navPadding" in android
+assert "PostlainExperienceConfig.from(payload)" in android
+experience = json.loads((root / "ci/modular/experience_postlain.json").read_text())
+assert experience["schema"] == 1 and experience["minEngineApi"] == 1
+assert experience["id"] == "postlain.experience.default"
+for key, contract_key in {
+    "padding": "navPadding",
+    "textSize": "navTextSize",
+    "underlineWidth": "navUnderline",
+    "underlineHeight": "navUnderlineHeight",
+}.items():
+    assert experience["navigation"][key] == contract["experience"][contract_key], key
 library=(root/"kl7-gpu-system-app/modules/library/src/main/java/com/postlain/kl7gpusystem/LibraryScreen.java").read_text()
 home=(root/"kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text()
 assert "ExperienceLayout.gallery" in library
