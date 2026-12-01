@@ -16,6 +16,8 @@
         <package android:name="vieon.phim.tv" />
         <package android:name="com.vieon.tv" />
         <package android:name="com.android.vending" />
+        <!-- Runtime package visibility only. Do not copy third-party native libraries. -->
+        <package android:name="com.thegwchr.fuzzy" />
         <!-- Discover only external engines explicitly implementing POSTLAIN Runtime V1. -->
         <intent>
             <action android:name="com.postlain.runtime.action.RUN_GAME_V1" />

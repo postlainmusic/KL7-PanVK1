@@ -257,70 +257,57 @@ final class RuntimeGameCatalog {
         },"Postlain-Game-Discovery").start();
     }
 
+
     private static void details(ConsoleHost host,Game game){
-        List<GameRuntimeBridge.Engine> engines=GameRuntimeBridge.find(host,game.type,game.folder);
-        boolean shareable=RuntimeEngineProtocol.shareableScheme(game.folder.getScheme());
+        boolean engine=RuntimeEngineBridge.available(host);
+        boolean gpu=RuntimeEngineBridge.vulkanAvailable(host);
+        boolean supported="GTA_V_NATIVE_DATA".equals(game.type);
         LinearLayout body=new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(host.ux(6),host.uy(8),host.ux(6),host.uy(4));
-
-        TextView state=host.cinematicText(game.status,23,true);
-        state.setTextColor(0xffdbeeff);
-        state.setSingleLine(false);
-        body.addView(state,new LinearLayout.LayoutParams(-1,-2));
-
-        String engineState=engines.isEmpty()
-            ? "ENGINE: NO COMPATIBLE RUNTIME DETECTED"
-            : "ENGINE: "+engines.size()+" COMPATIBLE RUNTIME"+(engines.size()==1?"":"S");
-        TextView readiness=host.cinematicText(engineState,21,true);
-        readiness.setTextColor(engines.isEmpty()?0xffffbf8f:0xffa5e9ce);
-        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
-        rp.topMargin=host.uy(15);
-        body.addView(readiness,rp);
-
-        String guidance=shareable
-            ? "Imported folder: Android SAF read-only access."
-            : "Folder is indexed from storage. Use IMPORT FOLDER to grant a safe "+
-              "Android document-tree URI before launching an external runtime.";
-        TextView access=host.cinematicText(guidance,20,false);
-        access.setSingleLine(false);
-        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);
-        ap.topMargin=host.uy(12);
-        body.addView(access,ap);
-
-        TextView graphics=host.cinematicText(RuntimeGpuProbe.summary(host),19,false);
-        graphics.setSingleLine(false);
-        LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,-2);
-        gp.topMargin=host.uy(14);
-        body.addView(graphics,gp);
-
-        if(engines.isEmpty()){
-            TextView notice=host.cinematicText(
-                "Game archives are not executable. Install a compatible, authorized "+
-                "Android ARM64 engine that implements POSTLAIN Runtime V1. "+
-                "Bundled PanVK cannot replace a missing game engine.",20,false);
-            notice.setSingleLine(false);
-            LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);
-            np.topMargin=host.uy(17);
-            body.addView(notice,np);
-        }else{
-            TextView notice=host.cinematicText(
-                "Select an engine to grant read-only access to this game folder. "+
-                "Launching the engine does not prove that gameplay or rendering works.",19,false);
-            notice.setSingleLine(false);
-            body.addView(notice,new LinearLayout.LayoutParams(-1,-2));
-        }
+        body.setPadding(host.ux(6),host.uy(6),host.ux(6),host.uy(5));
+        String state;
+        if("GTA_V_INCOMPLETE".equals(game.type))state="Missing required game archives";
+        else if("GTA_V_WINDOWS_DATA".equals(game.type))state="Windows engine required; no native Android runner";
+        else if(!supported)state="No compatible native runtime adapter";
+        else if(!engine)state="Compatible native engine not installed";
+        else if(!gpu)state="Android Vulkan hardware not reported";
+        else state="Companion engine available; actual gameplay not verified";
+        TextView status=host.cinematicText(game.type+"  ·  "+game.status+"\n"+
+            "Runtime: "+(engine?"NGLauncher installed":"Not installed")+"\n"+
+            "GPU: "+RuntimeEngineBridge.vulkanDescription(host)+"\n"+
+            state,20,false);
+        status.setTextColor(0xffd8e6f5);
+        status.setPadding(host.ux(8),0,host.ux(8),host.uy(15));
+        body.addView(status,new LinearLayout.LayoutParams(-1,-2));
         android.app.Dialog dialog=host.compactPanel(game.title,body);
-        for(GameRuntimeBridge.Engine engine:engines){
-            TextView action=host.v3Action("LAUNCH WITH "+engine.label.toUpperCase(Locale.ROOT),true);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,host.uy(62));
-            bp.topMargin=host.uy(14);
-            body.addView(action,bp);
-            action.setOnClickListener(v->{
-                dialog.dismiss();
-                GameRuntimeBridge.launch(host,game.title,game.type,game.folder,engine);
-            });
-        }
+        TextView play=host.v3Action("OPEN NATIVE GAME ENGINE",true);
+        addAction(host,body,play);
+        play.setOnClickListener(v->{
+            if(!supported||!engine||!gpu){host.showInfo("GAME RUNTIME",state);return;}
+            dialog.dismiss();
+            RuntimeEngineBridge.launch(host);
+        });
+        TextView stock=host.v3Action("TEST STOCK VULKAN GPU",false);
+        addAction(host,body,stock);
+        stock.setOnClickListener(v->{dialog.dismiss();host.benchmark(false);});
+        TextView setup=host.v3Action("RUNTIME SETUP",false);
+        addAction(host,body,setup);
+        setup.setOnClickListener(v->host.showInfo("RUNTIME SETUP",
+            "The native companion must be installed separately and granted its "+
+            "own game-folder permissions. POSTLAIN cannot inject another app's "+
+            "native engine or replace its Vulkan driver on Android without root."));
+        TextView note=host.cinematicText(
+            "GPU test checks POSTLAIN's Vulkan surface, not GTA V FPS. "+
+            "Opening a companion is not proof that the game starts.",17,false);
+        note.setTextColor(0xffaabdd1);
+        note.setPadding(host.ux(8),host.uy(10),host.ux(8),host.uy(7));
+        body.addView(note,new LinearLayout.LayoutParams(-1,-2));
         dialog.show();
+    }
+
+    private static void addAction(ConsoleHost host,LinearLayout body,TextView button){
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,host.uy(56));
+        layout.bottomMargin=host.uy(10);
+        body.addView(button,layout);
     }
 }
