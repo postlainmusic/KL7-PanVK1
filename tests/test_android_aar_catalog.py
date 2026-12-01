@@ -1,5 +1,6 @@
 """Behavioral boundaries of the POSTLAIN FORGE Android AAR catalog."""
 import importlib.util
+import io
 import tempfile
 import unittest
 import zipfile
@@ -83,10 +84,25 @@ class AndroidAarCatalogTests(unittest.TestCase):
     def test_archive_is_validated_without_unpacking(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "safe.aar"
+            jar = io.BytesIO()
+            with zipfile.ZipFile(jar, "w") as nested:
+                nested.writestr("com/postlain/kl7gpusystem/Safe.class", b"placeholder")
             with zipfile.ZipFile(path, "w") as archive:
                 archive.writestr("AndroidManifest.xml", b"<manifest/>")
-                archive.writestr("classes.jar", b"placeholder")
+                archive.writestr("classes.jar", jar.getvalue())
             MODULE.validate_aar(path)
+
+    def test_reject_portable_core_embedded_in_android_library(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "bundled-core.aar"
+            jar = io.BytesIO()
+            with zipfile.ZipFile(jar, "w") as nested:
+                nested.writestr("com/postlain/foundation/PortableCorePolicy.class", b"class")
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("AndroidManifest.xml", b"<manifest/>")
+                archive.writestr("libs/portable-core.jar", jar.getvalue())
+            with self.assertRaisesRegex(ValueError, "Portable KMP Core bundled"):
+                MODULE.validate_aar(path)
 
     def test_reject_traversal_and_duplicate_entries(self):
         with tempfile.TemporaryDirectory() as temp:
