@@ -373,11 +373,9 @@ public abstract class ConsoleHost extends Activity {
         lastExperienceVersion=version;
         if(nav!=null){
             View current=getCurrentFocus();
+            int index=(current!=null&&current.getParent()==nav)?nav.indexOfChild(current):-1;
             buildNav();
-            if(current!=null&&current.getParent()==nav){
-                int index=com.postlain.platform.DesignContract.sections().indexOf(tab);
-                if(index>=0&&index<nav.getChildCount())nav.getChildAt(index).requestFocus();
-            }
+            if(index>=0&&index<nav.getChildCount())nav.getChildAt(index).requestFocus();
         }
         if(stage!=null&&"HOME".equals(tab)){
             View hero=stage.findViewWithTag("postlain-home-hero");
