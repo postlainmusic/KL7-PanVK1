@@ -95,6 +95,16 @@ final class RuntimeGameHub {
                     "GAME FILES NEED ATTENTION  ·  OPEN OPTIONS");
             });
         },"Postlain-Game-Hub-Preflight").start();
+        // Auto-diagnostics runs away from the presentation. No debug buttons in Play.
+        if(RuntimeHostFolderAccess.allowed(folder)) {
+            RuntimeHostClient.prepare(host,folder,type,reply->
+                PostlainLogger.info("runtime","GAME_HUB_HOST_CHECK",
+                    reply.contains("runtime host is responsive")?
+                    "HOST_RESPONDED_PLAYABILITY_UNVERIFIED":"HOST_UNAVAILABLE"));
+        }
+        RuntimeCloudCatalog.check(host,result->
+            PostlainLogger.info("runtime","GAME_HUB_CATALOG",
+                result.startsWith("Cloud catalog: online")?"ONLINE":"OFFLINE"));
         PostlainLogger.info("runtime","GAME_HUB_OPEN",type);
     }
 
@@ -230,7 +240,9 @@ final class RuntimeGameHub {
         currentBody.addView(meta,mp);
         TextView hint=label(canPlay?
             "Engine handoff available. Gameplay still requires on-device verification.":
-            "Your game files are indexed. The GTA V execution backend must be integrated before Play becomes available.",
+            RuntimePersonalImporter.imported(host)?
+                "Original APK imported locally. Native Activity/JNI integration is still required for gameplay.":
+                "Your game files are indexed. Import a personal engine APK under Options to prepare the native runtime.",
             18,false,0xff9eb1c4);
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);
         hp.topMargin=py(12);

@@ -224,3 +224,9 @@ assert '40e574286ea7123302807cc7989b66d980943df25861e5db28a780216daaab14' in imp
 assert 'header[4]!=2||header[5]!=1' in importer
 assert '(header[18]&0xff)!=183' in importer
 assert 'archive.getEntry("AndroidManifest.xml")' in importer
+
+# Automatic runtime/catalog diagnostics are not exposed as debug buttons in the Game Hub.
+assert 'RuntimeHostClient.prepare(host,folder,type,reply->' in hub
+assert 'RuntimeCloudCatalog.check(host,result->' in hub
+assert 'CHECK PACKAGED PANVK DRIVER' not in hub
+assert 'SCAN STOCK VULKAN TEXTURE FORMATS' not in hub
