@@ -16,7 +16,8 @@ def require(predicate, message):
         raise AssertionError(message)
 
 # GOAL 01: immersive, single-native browse layer, real discovery and correct art.
-require("host.ux(88)" in BROWSE and "host.ux(expanded?255:88)" in BROWSE,
+require("host.experienceConfig.cinemaSidebarCollapsed" in BROWSE and
+        "host.experienceConfig.cinemaSidebarExpanded" in BROWSE,
         "Sidebar must be a compact, expandable focus rail")
 require("host.uy(305)" in BROWSE and "GradientDrawable.Orientation.LEFT_RIGHT" in BROWSE,
         "Hero must use a wide cinematic artwork and legible gradient")
@@ -41,7 +42,7 @@ require('choose("Explore")' in BROWSE and 'clearResults()' in BROWSE,
 require('thumbnailHeight+host.uy(29+29)' in BROWSE and
         'thumbnailHeight+host.uy(33+28)' in BROWSE,
         "Card heights must include image, text and padding at actual screen scale")
-require('host.uy(82)' in BROWSE, "Content must clear global controller footer")
+require("host.experienceConfig.cinemaPaddingBottom" in BROWSE, "Content must clear global controller footer")
 require('cinema.section.explore' in BROWSE and 'cinema.section.library' in BROWSE,
         "CINEMA top-level labels must be localized")
 require('GradientDrawable.Orientation.TL_BR' in BROWSE,
