@@ -14,6 +14,11 @@ final class RuntimeSettingsStore {
 
     private RuntimeSettingsStore(){}
 
+    static GtaRuntimeProfile forAndroid(GtaRuntimeProfile.Mode mode){
+        return GtaRuntimeProfile.forDeviceIdentifiers(
+            Build.MANUFACTURER,Build.MODEL,Build.DEVICE,Build.PRODUCT,mode);
+    }
+
     private static SharedPreferences data(Context context) {
         return context.getSharedPreferences(NAME,Context.MODE_PRIVATE);
     }
@@ -50,7 +55,7 @@ final class RuntimeSettingsStore {
 
     static GtaRuntimeProfile current(Context context,String type,Uri folder) {
         GtaRuntimeProfile.Mode requestedMode=mode(context,type,folder);
-        GtaRuntimeProfile requested=GtaRuntimeProfile.forAndroid(requestedMode);
+        GtaRuntimeProfile requested=forAndroid(requestedMode);
         if(requestedMode!=GtaRuntimeProfile.Mode.CUSTOM)return requested;
         SharedPreferences p=data(context);
         String root=group(type,folder);

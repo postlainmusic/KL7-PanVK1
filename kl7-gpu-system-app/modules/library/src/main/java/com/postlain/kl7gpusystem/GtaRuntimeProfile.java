@@ -23,12 +23,6 @@ final class GtaRuntimeProfile {
         this.deviceKey = key;
     }
 
-    static GtaRuntimeProfile forAndroid(Mode requested) {
-        return forDeviceIdentifiers(
-            android.os.Build.MANUFACTURER,android.os.Build.MODEL,
-            android.os.Build.DEVICE,android.os.Build.PRODUCT,requested);
-    }
-
     static GtaRuntimeProfile forDeviceIdentifiers(String manufacturer,String model,
                                                   String device,String product,Mode requested) {
         String maker=manufacturer==null?"":manufacturer.trim().toUpperCase(Locale.ROOT);

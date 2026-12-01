@@ -193,8 +193,8 @@ assert 'RuntimeGameHub.open(' in catalog
 
 # KL7 model aliases must be derived consistently for local settings and catalog.
 assert 'forDeviceIdentifiers(' in profiles.read_text()
-assert 'GtaRuntimeProfile.forAndroid(requestedMode)' in settings
-assert 'GtaRuntimeProfile.forAndroid(GtaRuntimeProfile.Mode.ADAPTIVE)' in cloud
+assert 'forAndroid(requestedMode)' in settings
+assert 'RuntimeSettingsStore.forAndroid(GtaRuntimeProfile.Mode.ADAPTIVE)' in cloud
 
 # Personal APK import is local-only, archive-validated and never downloads/executables.
 importer=(prefix/"RuntimePersonalImporter.java").read_text()
