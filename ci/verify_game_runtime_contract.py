@@ -248,3 +248,8 @@ assert 'android.app.lib_name' in manifest and 'ANativeActivity_onCreate' in mani
 assert 'android:process=":postlain_runtime"' in manifest
 assert 'com.thegwchr.fuzzy.GTAVNativeActivity' in manifest
 assert 'RuntimePersonalImporter.launch(host,folder,type)' in hub
+
+# Real NativeActivity receives user-provided APK assets using public API 30 loader.
+assert 'ResourcesProvider.loadFromApk(descriptor)' in nativeActivity
+assert 'getResources().addLoaders(assetsLoader)' in nativeActivity
+assert 'getResources().removeLoaders(assetsLoader)' in nativeActivity

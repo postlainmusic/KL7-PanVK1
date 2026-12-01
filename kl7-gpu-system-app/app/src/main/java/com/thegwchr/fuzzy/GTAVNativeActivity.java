@@ -1,7 +1,10 @@
 package com.thegwchr.fuzzy;
 
 import android.app.NativeActivity;
+import android.content.res.loader.ResourcesLoader;
+import android.content.res.loader.ResourcesProvider;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.util.Log;
 import android.view.WindowManager;
 import java.io.File;
@@ -18,6 +21,8 @@ import dalvik.system.DexClassLoader;
 public final class GTAVNativeActivity extends NativeActivity {
     private static final String TAG="POSTLAIN_GTAV_NATIVE";
     private ClassLoader runtimeLoader;
+    private ResourcesLoader assetsLoader;
+    private ResourcesProvider assetsProvider;
 
     @Override public ClassLoader getClassLoader() {
         if(runtimeLoader!=null)return runtimeLoader;
@@ -44,7 +49,23 @@ public final class GTAVNativeActivity extends NativeActivity {
         return super.getClassLoader();
     }
 
+    private void installPersonalAssets() {
+        File apk=new File(new File(getNoBackupFilesDir(),"runtime-import"),"gtav-personal.apk");
+        if(!apk.isFile()||apk.canWrite())return;
+        try(ParcelFileDescriptor descriptor=ParcelFileDescriptor.open(
+                apk,ParcelFileDescriptor.MODE_READ_ONLY)){
+            assetsProvider=ResourcesProvider.loadFromApk(descriptor);
+            assetsLoader=new ResourcesLoader();
+            assetsLoader.addProvider(assetsProvider);
+            getResources().addLoaders(assetsLoader);
+            Log.i(TAG,"Original personal APK assets mapped for NativeActivity");
+        }catch(Exception failure){
+            Log.w(TAG,"Optional native assets mapping unavailable",failure);
+        }
+    }
+
     @Override protected void onCreate(Bundle state) {
+        installPersonalAssets();
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN);
         try {
@@ -55,6 +76,19 @@ public final class GTAVNativeActivity extends NativeActivity {
         }catch(RuntimeException|UnsatisfiedLinkError failure) {
             Log.e(TAG,"Original native engine failed to initialize",failure);
             finish();
+        }
+    }
+    @Override protected void onDestroy(){
+        try{super.onDestroy();}
+        finally{
+            if(assetsLoader!=null){
+                try{getResources().removeLoaders(assetsLoader);}
+                catch(RuntimeException ignored){}
+            }
+            if(assetsProvider!=null){
+                try{assetsProvider.close();}
+                catch(RuntimeException ignored){}
+            }
         }
     }
 }
