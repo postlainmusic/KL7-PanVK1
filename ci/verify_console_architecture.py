@@ -116,8 +116,9 @@ print("POSTLAIN clean-artwork Home and integrated Game Hub: PASS")
 assert "homeRail.setAlpha(1f)" in home_screen
 assert "host.overlayHost.setAlpha(1f)" in home_screen
 assert "homeFooter.bringToFront()" in h
-assert "railTail=host.ux(120)" in home_screen
-assert "rail.setPadding(railStart,host.uy(62),railTail" in home_screen
+assert "railTail=host.ux(host.experienceConfig.homeRailTail)" in home_screen
+assert "rail.setPadding(railStart,host.uy(host.experienceConfig.homeRailTopPadding),railTail" in home_screen
+assert "host.experienceConfig.homeRailStep" in home_screen
 print("POSTLAIN Hub exit and rail boundary state: PASS")
 
 # Full-bleed Hub and a single, crisp persistent controller bar.
