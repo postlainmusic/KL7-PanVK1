@@ -13,7 +13,9 @@ assert "DesignContract.sections()" in h
 android_bridge=(r/"modules/core/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidCoreProBridge.java").read_text()
 navigator=Path("platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProExperienceNavigator.java").read_text()
 assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_bridge
-assert all(x in navigator for x in ("NEXT_SECTION","PREVIOUS_SECTION","BACK"))
+portable_nav=Path("platform/kmp-core/src/commonMain/kotlin/com/postlain/foundation/PortableCorePro.kt").read_text()
+assert "PortableNavigationReducer.reduce" in navigator
+assert all(x in portable_nav for x in ("NEXT_SECTION","PREVIOUS_SECTION","BACK"))
 assert "KEYCODE_BUTTON_L1" in h and "KEYCODE_BUTTON_R1" in h
 assert 'CoreProInputContract.Source.CONTROLLER' in h
 assert 'CoreProInputContract.Action.NEXT_SECTION' in h

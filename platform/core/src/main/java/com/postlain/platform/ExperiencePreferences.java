@@ -13,7 +13,7 @@ public final class ExperiencePreferences {
 
     public ExperiencePreferences(String language, String themeId) {
         this.language = SYSTEM.equals(language) ? SYSTEM : LinguaRuntime.canonical(language);
-        if (themeId == null || !themeId.matches("[a-z0-9._-]{1,64}")) {
+        if (!com.postlain.foundation.PortableAppearance.themeIdValid(themeId)) {
             throw new IllegalArgumentException("Invalid theme ID");
         }
         this.themeId = themeId;

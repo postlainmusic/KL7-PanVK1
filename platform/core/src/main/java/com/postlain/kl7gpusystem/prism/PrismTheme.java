@@ -10,7 +10,7 @@ public final class PrismTheme {
     public PrismTheme(String id, int background, int text, int muted, int accent,
                       String fontFamily, String lightFontFamily, String mediumFontFamily,
                       boolean motion, boolean sounds) {
-        if(id==null || !id.matches("[a-z0-9._-]{1,64}")) throw new IllegalArgumentException("theme id");
+        if(!com.postlain.foundation.PortableAppearance.themeIdValid(id)) throw new IllegalArgumentException("theme id");
         if(fontFamily==null || lightFontFamily==null || mediumFontFamily==null)
             throw new IllegalArgumentException("font");
         this.id=id; this.background=background; this.text=text; this.muted=muted; this.accent=accent;
@@ -23,12 +23,7 @@ public final class PrismTheme {
     }
     /** Compatibility adapter for legacy shared semantic colors, not arbitrary artwork colors. */
     public int resolveLegacyColor(int color) {
-        switch(color) {
-            case 0xff03060c: return background;
-            case 0xfff2f6fc: return text;
-            case 0xff97a4b7: return muted;
-            case 0xff7ebeff: return accent;
-            default: return color;
-        }
+        return com.postlain.foundation.PortableAppearance.resolveLegacyColor(
+            color,background,text,muted,accent);
     }
 }

@@ -13,3 +13,9 @@ KMP 2.1.21 compiles `platform/kmp-core/src/commonMain/kotlin` into a JVM artifac
 
 ## Validation
 `python3 ci/verify_kmp_core.py`, `python3 ci/quality_gate.py` and Gradle `:platform-kmp-core:jvmTest`.
+
+## Expanded portable Core migration (2026-12-01)
+
+Pure state machines have moved to `commonMain` with Android-consumed Java ABI bridges. Implemented Kotlin domain logic covers Experience activation/schema, Foundation/capability validation, Cloud handshake, consent-safe presence, resource/update budgets, realtime backoff, frame percentiles, media session, navigation/session restore, handoff windows, bounded event histories, revisioned snapshots, runtime lifecycle, state rollback guards, theme color remapping, and locale validation. The previous Java classes retain their public API for the Android client and JDK contract suites, but delegate relevant decisions to the portable Kotlin modules.
+
+**Not yet migrated:** remaining complex Java domain orchestration (ModuleRegistry, CoreProSupervisor/CoreProRuntime), catalog parsing, host-specific files/cryptography, plus platform implementations. The remaining Java code is explicitly not counted as complete KMP migration. KMP module still builds JVM for Android only. Physical KL7 qualification is separate from CI.

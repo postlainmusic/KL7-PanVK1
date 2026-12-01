@@ -20,7 +20,7 @@ public final class LinguaRuntime {
     }
 
     public static String canonical(String tag){
-        if(tag==null || tag.length()>128 || !tag.matches("[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*"))
+        if(!com.postlain.foundation.PortableLanguagePolicy.validLocaleTag(tag))
             throw new IllegalArgumentException("Invalid BCP47 tag");
         try {
             Locale locale=new Locale.Builder().setLanguageTag(tag).build();
@@ -44,9 +44,7 @@ public final class LinguaRuntime {
         if(entries==null)throw new IllegalArgumentException("Missing catalog");
         Map<String,String> copy=new LinkedHashMap<>();
         for(Map.Entry<String,String> e:entries.entrySet()){
-            if(e.getKey()==null || !e.getKey().matches("[a-z][a-z0-9]*(?:[._][a-z0-9]+)*") ||
-                e.getValue()==null || e.getValue().trim().isEmpty() ||
-                e.getValue().length()>8192 || e.getValue().matches("(?s).*[\\u202a-\\u202e\\u2066-\\u2069].*"))
+            if(!com.postlain.foundation.PortableLanguagePolicy.validCatalogEntry(e.getKey(),e.getValue()))
                 throw new IllegalArgumentException("Invalid catalog entry");
             copy.put(e.getKey(),e.getValue());
         }
@@ -71,8 +69,7 @@ public final class LinguaRuntime {
     public synchronized Locale locale(){return Locale.forLanguageTag(selected);}
     public synchronized boolean isRtl(){
         String script=locale().getScript();
-        if(!script.isEmpty())return Arrays.asList("Arab","Hebr","Thaa","Nkoo","Adlm","Syrc","Rohg").contains(script);
-        return Arrays.asList("ar","he","fa","ur","ps","dv","yi","sd").contains(locale().getLanguage());
+        return com.postlain.foundation.PortableLanguagePolicy.isRtl(script,locale().getLanguage());
     }
 
     public synchronized String text(String id){

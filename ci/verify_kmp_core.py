@@ -30,4 +30,19 @@ assert "PortableCorePolicy.activationDecision" in ANDROID_HOST
 assert '"platform/kmp-core/**"' in FORGE
 assert ":platform-kmp-core:jvmTest" in WORKFLOW
 assert "'platform/kmp-core/src/**'" in WORKFLOW
+for file in ("PortableFoundation.kt","PortableCorePro.kt","PortableRuntimeState.kt","PortableAppearance.kt"):
+    assert (MODULE/"src/commonMain/kotlin/com/postlain/foundation"/file).is_file(), file
+for file in ("PortableFoundationTest.kt","PortableCoreProTest.kt","PortableRuntimeStateTest.kt","PortableAppearanceTest.kt"):
+    assert (MODULE/"src/commonTest/kotlin/com/postlain/foundation"/file).is_file(), file
+for java_name,portable_name in (
+    ("CoreProResourcePolicy.java","PortableResourcePolicy.evaluate"),
+    ("CoreProFrameTimeline.java","PortableFrameTimeline"),
+    ("CoreProMediaSession.java","PortableMediaState"),
+    ("CoreProSessionState.java","PortableSessionPolicy"),
+    ("CoreProExperienceNavigator.java","PortableNavigationReducer"),
+    ("CoreProRealtimeState.java","PortableRealtimeState"),
+):
+    java=(ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/corepro"/java_name).read_text()
+    assert portable_name in java, (java_name,portable_name)
+assert "stagePortableJvmRuntime" in WORKFLOW
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")
