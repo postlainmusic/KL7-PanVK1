@@ -23,6 +23,14 @@ public final class BundledCatalogs {
     private BundledCatalogs() {}
 
     public static void register(LinguaRuntime runtime, String tag, InputStream input) throws IOException {
+        runtime.register(tag, read(tag, input));
+    }
+
+    public static void registerSystemMessages(LinguaRuntime runtime, String tag, InputStream input) throws IOException {
+        runtime.registerBundledMessages(tag, read(tag, input));
+    }
+
+    private static Map<String, String> read(String tag, InputStream input) throws IOException {
         if (input == null) throw new IOException("Missing bundled catalog: " + tag);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] chunk = new byte[4096];
@@ -34,7 +42,7 @@ public final class BundledCatalogs {
         String json = StandardCharsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes.toByteArray())).toString();
-        runtime.register(tag, new Parser(json).parse());
+        return new Parser(json).parse();
     }
 
     private static final class Parser {

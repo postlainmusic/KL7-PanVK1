@@ -5,8 +5,8 @@ BASE=Path("kl7-gpu-system-app/app/src/main/assets/lingua")
 KEY=re.compile(r"[a-z][a-z0-9]*(?:[._][a-z0-9]+)*\Z")
 CONTROL=re.compile("[\u202a-\u202e\u2066-\u2069]")
 ARGS=re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*|[0-9]+)(?:\s*[,}])")
-def load(tag):
-    data=json.loads((BASE/(tag+".json")).read_text(encoding="utf-8"))
+def load(tag, directory=BASE):
+    data=json.loads((directory/(tag+".json")).read_text(encoding="utf-8"))
     assert isinstance(data,dict)
     for k,v in data.items():
         assert KEY.fullmatch(k),k
@@ -14,6 +14,11 @@ def load(tag):
     return data
 def validate(tag):
     en,vi=load("en"),load("vi")
+    system_en,system_vi=load("en",BASE/"system"),load("vi",BASE/"system")
+    assert system_en.keys()==system_vi.keys(),"System locale key mismatch"
+    assert all(key.startswith("system.") and key not in en for key in system_en),"Invalid System catalog key"
+    en.update(system_en)
+    vi.update(system_vi)
     assert len(en)>=90, "Baseline below expected coverage"
     assert en.keys()==vi.keys(),"Locale key mismatch"
     import pathlib

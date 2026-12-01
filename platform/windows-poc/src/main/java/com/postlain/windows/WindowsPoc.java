@@ -73,6 +73,9 @@ public final class WindowsPoc {
             try (InputStream input = WindowsPoc.class.getResourceAsStream("/lingua/" + tag + ".json")) {
                 BundledCatalogs.register(lingua, tag, input);
             }
+            try (InputStream input = WindowsPoc.class.getResourceAsStream("/lingua/system/" + tag + ".json")) {
+                BundledCatalogs.registerSystemMessages(lingua, tag, input);
+            }
         }
         if (args.length == 2 && "--smoke-test".equals(args[0])) {
             try {

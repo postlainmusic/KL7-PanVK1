@@ -55,6 +55,11 @@ public final class AndroidLinguaController {
         }catch(Exception e){
             Log.e("PostlainLingua","Bundled "+tag+" catalog rejected: "+e.getClass().getSimpleName());
         }
+        try(InputStream in=context.getAssets().open("lingua/system/"+tag+".json")){
+            BundledCatalogs.registerSystemMessages(runtime, tag, in);
+        }catch(Exception e){
+            Log.e("PostlainLingua","Bundled System messages rejected for "+tag+": "+e.getClass().getSimpleName());
+        }
     }
 
     public LinguaRuntime runtime(){return runtime;}

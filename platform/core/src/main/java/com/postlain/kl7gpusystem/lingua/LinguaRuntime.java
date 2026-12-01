@@ -7,6 +7,7 @@ import java.util.*;
 public final class LinguaRuntime {
     public static final String DEFAULT="en";
     private final Map<String,Map<String,String>> catalogs=new LinkedHashMap<>();
+    private final Map<String,Map<String,String>> bundledMessages=new LinkedHashMap<>();
     private String selected=DEFAULT;
     private long revision;
     private final java.util.Set<Listener> listeners=new java.util.concurrent.CopyOnWriteArraySet<>();
@@ -32,7 +33,14 @@ public final class LinguaRuntime {
     }
 
     public synchronized void register(String tag,Map<String,String> entries){
-        tag=canonical(tag);
+        catalogs.put(canonical(tag),validatedEntries(entries));
+        changed();
+    }
+    public synchronized void registerBundledMessages(String tag,Map<String,String> entries){
+        bundledMessages.put(canonical(tag),validatedEntries(entries));
+        changed();
+    }
+    private static Map<String,String> validatedEntries(Map<String,String> entries){
         if(entries==null)throw new IllegalArgumentException("Missing catalog");
         Map<String,String> copy=new LinkedHashMap<>();
         for(Map.Entry<String,String> e:entries.entrySet()){
@@ -42,8 +50,7 @@ public final class LinguaRuntime {
                 throw new IllegalArgumentException("Invalid catalog entry");
             copy.put(e.getKey(),e.getValue());
         }
-        catalogs.put(tag,Collections.unmodifiableMap(copy));
-        changed();
+        return Collections.unmodifiableMap(copy);
     }
     public synchronized java.util.List<String> catalogTags(){
         java.util.ArrayList<String> tags=new java.util.ArrayList<>(catalogs.keySet());
@@ -57,9 +64,7 @@ public final class LinguaRuntime {
     }
     public synchronized void notifyChanged(){changed();}
     public synchronized boolean hasMessage(String id){
-        Map<String,String> exact=catalogs.get(selected);
-        if(exact!=null&&exact.containsKey(id))return true;
-        return catalogs.get(DEFAULT)!=null&&catalogs.get(DEFAULT).containsKey(id);
+        return messageFor(selected,id)!=null||messageFor(DEFAULT,id)!=null;
     }
     public synchronized String selected(){return selected;}
     public synchronized long revision(){return revision;}
@@ -72,19 +77,25 @@ public final class LinguaRuntime {
 
     public synchronized String text(String id){
         if(id==null)return "";
-        Map<String,String> exact=catalogs.get(selected);
-        if(exact!=null && exact.containsKey(id))return exact.get(id);
+        String message=messageFor(selected,id);
+        if(message!=null)return message;
         Locale loc=locale();
         String script=loc.getScript();
         if(!script.isEmpty()){
-            String key=loc.getLanguage()+"-"+script;
-            Map<String,String> byScript=catalogs.get(key);
-            if(byScript!=null && byScript.containsKey(id))return byScript.get(id);
+            message=messageFor(loc.getLanguage()+"-"+script,id);
+            if(message!=null)return message;
         }
-        Map<String,String> byLanguage=catalogs.get(loc.getLanguage());
-        if(byLanguage!=null && byLanguage.containsKey(id))return byLanguage.get(id);
-        Map<String,String> english=catalogs.get(DEFAULT);
-        return english==null?id:english.getOrDefault(id,id);
+        message=messageFor(loc.getLanguage(),id);
+        if(message!=null)return message;
+        message=messageFor(DEFAULT,id);
+        return message==null?id:message;
+    }
+    private String messageFor(String tag,String id){
+        Map<String,String> catalog=catalogs.get(tag);
+        String message=catalog==null?null:catalog.get(id);
+        if(message!=null)return message;
+        Map<String,String> bundled=bundledMessages.get(tag);
+        return bundled==null?null:bundled.get(id);
     }
 
     /** Deliberately no automatic English-string translation: it corrupts user/game content. */
@@ -95,8 +106,7 @@ public final class LinguaRuntime {
         String pattern=text(id);
         try{return new MessageFormat(pattern,locale()).format(args);}
         catch(IllegalArgumentException broken){
-            Map<String,String> english=catalogs.get(DEFAULT);
-            String fallback=english==null?null:english.get(id);
+            String fallback=messageFor(DEFAULT,id);
             if(fallback!=null && !fallback.equals(pattern)){
                 try{return new MessageFormat(fallback,Locale.ENGLISH).format(args);}
                 catch(IllegalArgumentException ignored){}

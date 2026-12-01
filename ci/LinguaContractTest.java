@@ -39,6 +39,13 @@ public final class LinguaContractTest {
         r.select("ar");ok(r.isRtl());
         r.select("he-IL");ok(r.isRtl());
         r.select("vi");ok(!r.isRtl());
+        r.registerBundledMessages("en",Map.of("system.close","Close"));
+        r.registerBundledMessages("vi",Map.of("system.close","Đóng"));
+        r.register("vi",Map.of("nav.home","TRANG CHỦ"));
+        ok("Đóng".equals(r.text("system.close")));
+        r.register("vi",Map.of("system.close","Đóng cửa sổ"));
+        ok("Đóng cửa sổ".equals(r.text("system.close")));
+        r.select("fr");ok("Close".equals(r.text("system.close")));
         System.out.println("LINGUA CONTRACT PASS");
     }
 }
