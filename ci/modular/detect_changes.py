@@ -46,10 +46,10 @@ def matching(paths, patterns):
 
 
 def last_apk_commit():
-    url = "https://api.github.com/repos/postlainmusic/KL7-PanVK1/releases/tags/console-dev"
+    url = "https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/release"
     try:
         release = fetch_json(url)
-        result = release.get("target_commitish", "")
+        result = release.get("commit", "")
         if len(result) == 40 and all(ch in "0123456789abcdef" for ch in result):
             sh("merge-base", "--is-ancestor", result, "HEAD")
             return result

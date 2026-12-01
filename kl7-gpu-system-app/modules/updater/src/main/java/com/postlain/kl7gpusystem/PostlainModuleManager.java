@@ -141,7 +141,7 @@ public final class PostlainModuleManager {
             "[0-9]{1,20}/[0-9]{1,10}/"+id+"/"+java.util.regex.Pattern.quote(version)+"\\.pkg"))
             throw new SecurityException("Untrusted module artifact URL");
         if(!module.getString("sha256").matches("[a-f0-9]{64}")||
-           module.getLong("size")<1024||module.getLong("size")>MAX_PACKAGE)
+           module.getLong("size")<256||module.getLong("size")>MAX_PACKAGE)
             throw new SecurityException("Invalid module artifact metadata");
         return id;
     }

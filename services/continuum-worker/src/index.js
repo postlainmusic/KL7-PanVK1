@@ -248,7 +248,7 @@ const moduleReply=(data,status=200)=>new Response(JSON.stringify(data),{status,h
 function validModule(input){
  return input&&typeof input==="object"&&MODULE_ID.test(input.id||"")&&
  MODULE_VERSION.test(input.version||"")&&MODULE_HASH.test(input.sha256||"")&&
- Number.isSafeInteger(input.size)&&input.size>1024&&input.size<=MODULE_MAX&&
+ Number.isSafeInteger(input.size)&&input.size>=256&&input.size<=MODULE_MAX&&
  ["restart","hot"].includes(input.activation)&&
  ["driver","data","runtime","assets"].includes(input.kind)&&
  input.abi==="arm64-v8a"&&input.minSdk===34&&
@@ -356,7 +356,7 @@ async function moduleDistribution(request,env,u){
  if(!m||!MODULE_ID.test(m[1])||!MODULE_VERSION.test(m[2]))
   return moduleReply({error:"invalid_module_path"},400);
  const length=Number(request.headers.get("content-length")),hash=request.headers.get("x-sha256");
- if(!Number.isSafeInteger(length)||length<1024||length>MODULE_MAX||
+ if(!Number.isSafeInteger(length)||length<256||length>MODULE_MAX||
     !MODULE_HASH.test(hash||"")||!request.body)return moduleReply({error:"invalid_upload"},400);
  if(await bucket.head(prefix+"published"))return moduleReply({error:"release_immutable"},409);
  const key=prefix+m[1]+"/"+m[2]+".pkg";
@@ -396,7 +396,9 @@ export default {
     const body={
      protocol:1,channel:"developer",versionCode:manifest.versionCode,versionName:manifest.versionName,
      apkUrl:manifest.apkUrl,sha256:manifest.sha256,changelog:String(manifest.changelog||"").slice(0,600),
-     mandatory:manifest.mandatory===true,source:manifest.apkUrl===APK?"github-release":"cloudflare-r2",checkedAt:new Date().toISOString()
+     mandatory:manifest.mandatory===true,source:manifest.apkUrl===APK?"github-release":"cloudflare-r2",
+     commit:typeof manifest.commit==="string"&&/^[a-f0-9]{40}$/.test(manifest.commit)?manifest.commit:"",
+     checkedAt:new Date().toISOString()
     };
     response=encode(body);
     ctx.waitUntil(cache.put(key,response.clone()));
