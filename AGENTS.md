@@ -15,7 +15,7 @@ relevant GitHub diagnostic Issues. No report does not mean device PASS.
 Consult `docs/architecture/REPOSITORY_MAP.md` before structural edits.
 
 Before a build, read the build rules in `POSTLAIN_RULES.md` and the relevant
-workflow file in full. Keep exactly two active workflows, labelled `(ANDROID)` and `(GPU)`.
+workflow file in full. Keep exactly two permanent workflows, labelled `(ANDROID)` and `(GPU)`. Necessary temporary test-only workflows are allowed under POSTLAIN_RULES.md and must be deleted immediately after PASS.
 PC-specific product code/CI is retired. Keep the JDK 17 core portable.
 
 ## Upstream Mesa contribution rules

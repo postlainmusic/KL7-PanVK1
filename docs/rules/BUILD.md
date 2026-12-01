@@ -11,9 +11,11 @@ Status: mandatory operating protocol, reflecting existing root rules as of 2026-
 - Never report implementation, a green workflow, published artifact or manual on-device operation as interchangeable milestones.
 
 ## Workflow contract
-Keep exactly these two active workflow files. Do not add temporary workflows:
+Keep exactly these two permanent workflow files by default:
 - `(ANDROID) POSTLAIN`: `.github/workflows/postlain-build.yml`, main APK + selective Android module jobs.
 - `(GPU) POSTLAIN`: `.github/workflows/postlain-gpu-driver.yml`, standalone native driver pipeline.
+
+When necessary, a scoped test-only `temp-<purpose>.yml` or `.yaml` workflow may be added on the default branch. Use minimal permissions, no schedule or publication, retry the same workflow on failure, preserve PASS evidence, and delete the file immediately after PASS before the next regular build or task completion. Report blocked cleanup. No temporary branches.
 
 Prefix workflow/run/job display names with their respective platform labels. The PC product/CI path was retired by explicit owner direction. Keep only platform-neutral contracts for future platforms.
 
@@ -28,7 +30,7 @@ Read in full: `AGENTS.md`, `POSTLAIN_RULES.md`, the workflow being used and `.gi
 
 ## Delivery cleanup
 1. Verify current default branch includes intended commit; no silent overwrite of concurrent changes.
-2. Confirm precisely the established two workflows still exist and only the requested CI ran.
+2. Confirm precisely the established two permanent workflows remain after successful temporary-test cleanup and only the requested CI ran.
 3. Inspect outstanding PRs, failures and Issues for relevant regressions. Retain uniquely necessary artifacts.
 4. Report exactly: changed files, commit SHA, build/test result, artifact, device-test gaps, known risks and next required validation.
 5. Documentation-only changes should not intentionally trigger APK/build jobs unless workflow path filters require it.

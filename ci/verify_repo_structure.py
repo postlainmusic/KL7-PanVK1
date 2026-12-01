@@ -8,7 +8,12 @@ from repo_intelligence import analyze
 sys.path.insert(0,str(ROOT/"ci"))
 from diagnostics_contract import validate_index
 data=analyze()
-assert set(data["workflow_files"])=={"postlain-build.yml","postlain-gpu-driver.yml"},data["workflow_files"]
+permanent_workflows = {"postlain-build.yml", "postlain-gpu-driver.yml"}
+workflow_files = set(data["workflow_files"])
+assert permanent_workflows <= workflow_files, workflow_files
+# Temporary test workflows are allowed during testing, not as permanent pipelines.
+import re
+assert all(re.fullmatch(r"temp-[a-z0-9][a-z0-9-]*\.ya?ml", name) for name in workflow_files - permanent_workflows), workflow_files
 for p in ("platform/windows-poc","platform/windows-installer","ci/build_windows_poc.ps1","ci/windows_icon.py",".github/workflows/postlain-windows-poc.yml"):
  assert not (ROOT/p).exists(),p
 for p in ("ci/verify_ui_sync.py","ci/verify_universal_platform.py","ci/verify_console_architecture.py","ci/platform/CoreProHostContractTest.java"):

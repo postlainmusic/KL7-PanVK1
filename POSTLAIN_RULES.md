@@ -14,9 +14,10 @@ Repository operating rules — owner-approved long-term standard.
 
 ## Build and workflow rules (mandatory)
 - Before any build, test build, packaging, or publication task, people and AI agents must read `AGENTS.md`, `POSTLAIN_RULES.md`, and the relevant workflow file below in full. For Android or GPU builds, also read `.github/actions/postlain-panvk/action.yml`.
-- Keep exactly two active workflow files. Put platform checks, build jobs, and release jobs in the matching file. Do not add workflows for individual checks, rollouts, or temporary jobs.
+- Keep exactly two permanent workflow files by default. Put routine platform checks, build jobs, and release jobs in the matching file. Temporary test-only workflows are permitted only when necessary under the exception below.
   - `(ANDROID) POSTLAIN`: `.github/workflows/postlain-build.yml`
   - `(GPU) POSTLAIN`: `.github/workflows/postlain-gpu-driver.yml`
+- Temporary workflow exception: use `temp-<purpose>.yml` (or `.yaml`) on the existing default branch only, for scoped tests or smoke checks that cannot reasonably use the permanent workflows. Use minimal permissions, no release/publication jobs, and no schedule. If a test fails, fix and retry the same workflow; preserve the successful run evidence and delete the temporary file immediately after PASS, before the next regular build or task completion. Report any blocked cleanup explicitly; never leave a temporary workflow as a permanent pipeline.
 - Prefix every workflow, run, and job display name with its own platform label. For manual builds use **Run workflow** on the matching Actions entry. Publication runs only on eligible pushes. The Android production-tag signing guard still applies.
 - The owner retired PC-specific code and CI on 2026-12-01. Retain platform-neutral JDK contracts and Android/GPU provenance. Preserve caches, signing, artifacts and the Android build-number offset.
 
@@ -28,7 +29,7 @@ Repository operating rules — owner-approved long-term standard.
 
 ## Required end-of-task cleanup
 1. Confirm default branch contains the finished commits.
-2. Confirm the repository has exactly the Android and GPU workflow files.
+2. Confirm the repository has exactly the Android and GPU workflow files after successful temporary-test cleanup.
 3. Review repository branches, PRs and incomplete builds. Delete only confidently redundant branches.
 4. Report any branch or workflow retained because it contains unique work or is still in use.
 
@@ -61,13 +62,13 @@ This file and `AGENTS.md` are the top-level repository operating rules. The foll
 ### Consolidated non-negotiable practices
 1. Implement **functional behavior**, not fake UI, placeholder engine support or a green build represented as user acceptance. Work to the approved scope; report concrete blockers rather than claiming unsupported completion.
 2. The user's most recent explicit decision takes precedence over older product requirements, while platform limits, licenses and security remain binding. If the new decision conflicts with a repository process rule, update the process rule explicitly and safely first.
-3. Single branch, no disposable branches/workflows, no unreviewed deletions, no redundant test commits. One focused commit per coherent change. Preserve and reconcile concurrent upstream changes.
+3. Single branch, no disposable branches; temporary test workflows only under the build-rule exception; no unreviewed deletions, no redundant test commits. One focused commit per coherent change. Preserve and reconcile concurrent upstream changes.
 4. Preserve `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/` unconditionally during migrations and updates. Test any deletion of legacy POSTLAIN-owned data on a disposable fixture. Never touch unrelated user files.
 5. Core APK and signed modules have distinct update/activation rules. Check real GPU/device compatibility and safe fallback. No `dlopen`-means-gameplay, no silent APK install/relaunch promises.
 6. POSTLAIN must own its GAME RUNTIME implementation; NGLauncher is a reference, not a substituting external launcher. Do not copy unlicensed third-party code.
 7. Maintain one unified cinematic POSTLAIN console identity, approved metallic P, accessible controller navigation, theme awareness, English-default language architecture and truthful device screenshots.
 8. Every feature integrates protected diagnostics and clear error reports. Real TECNO KL7 end-to-end evidence is required before marking device features VERIFIED/ACCEPTED.
-9. CI stays scoped to the Android and GPU workflows only. No new PC code or workflows until separately authorized.
+9. Permanent CI stays scoped to the Android and GPU workflows; necessary temporary test workflows follow the exception above. No new PC code or workflows until separately authorized.
 10. No dev credentials as production trust, no exfiltration or unsafe remote commands, no removal of unfinished issues/feedback.
 
 ### Status and source of truth
