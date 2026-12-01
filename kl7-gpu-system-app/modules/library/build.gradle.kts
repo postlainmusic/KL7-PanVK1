@@ -10,4 +10,5 @@ android {
 }
 dependencies {
     implementation(project(":modules:core"))
+    implementation("androidx.documentfile:documentfile:1.1.0")
 }

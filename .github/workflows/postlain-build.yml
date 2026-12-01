@@ -87,6 +87,7 @@ jobs:
           java -cp /tmp/postlain-lingua-build LinguaContractTest
           java -cp /tmp/postlain-lingua-build LinguaPackContractTest
           node ci/test_lingua_worker.mjs
+          python3 ci/verify_game_runtime_contract.py
           python3 ci/verify_console_architecture.py
           python3 ci/verify_cinema_goals.py
           node ci/test_cinema_worker.mjs

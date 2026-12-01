@@ -65,6 +65,11 @@ final class LibraryScreen {
             d.show();
         });
         add.setOnClickListener(v->host.showAndroidAppPicker());
+        TextView addFolder=host.v3Action(host.configText("IMPORT FOLDER","NHẬP THƯ MỤC"),false);
+        LinearLayout.LayoutParams folderButton=new LinearLayout.LayoutParams(host.ux(255),host.uy(65));
+        folderButton.leftMargin=host.ux(12);controls.addView(addFolder,folderButton);
+        addFolder.setOnClickListener(v->RuntimeGameCatalog.choose(host));
+        RuntimeGameCatalog.mount(host,page);
         if("RECENT".equals(host.filter))games.sort(Comparator.comparingLong(
             (ResolveInfo g)->host.getPreferences(host.MODE_PRIVATE).getLong("played_"+g.activityInfo.packageName,0)).reversed());
         games.removeIf(g->!g.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT)

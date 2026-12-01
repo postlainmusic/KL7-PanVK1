@@ -21,6 +21,10 @@ public final class MainActivity extends ConsoleHost {
     @Override boolean dismissGameHubDrawer() { return GameHub.dismissDrawer(this); }
     @Override boolean isGameHubShowing() { return GameHub.isOpen(this); }
     @Override void library() { LibraryScreen.render(this); }
+    @Override protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        RuntimeGameCatalog.onFolderResult(this,requestCode,resultCode,data);
+    }
     @Override void cinema() {
         if(CinemaAvailability.ENABLED){CinemaScreen.render(this);return;}
         android.widget.TextView message=cinematicText(CinemaAvailability.message(linguaLocaleTag()),34,false);
