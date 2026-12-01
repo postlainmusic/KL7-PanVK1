@@ -1,0 +1,29 @@
+name: (TEMP) POSTLAIN Core one-shot build
+run-name: (TEMP) Core smoke check
+on:
+  push:
+    branches: [postlain-console-v4]
+    paths:
+      - '.github/workflows/postlain-core-once.yml'
+permissions:
+  contents: read
+jobs:
+  core:
+    name: (TEMP) Kotlin JVM Linux and Java core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify KMP JVM and Linux common tests
+        run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:linuxX64Test :platform-kmp-core:stagePortableJvmRuntime
+      - name: Validate core ABI and structure
+        run: |
+          python3 ci/verify_kmp_core.py
+          python3 ci/verify_repo_structure.py
