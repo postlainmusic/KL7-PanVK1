@@ -1050,7 +1050,7 @@ public abstract class ConsoleHost extends Activity {
                 width[0]=0;
                 probeRunning=true;
                 Surface target=holder.getSurface();
-                String selected=PostlainModuleManager.driverDirectory(this);
+                String selected=PostlainModuleManager.driverDirectory(ConsoleHost.this);
                 String dir=selected!=null?selected:getApplicationInfo().nativeLibraryDir;
                 new Thread(()->{
                     String result;
