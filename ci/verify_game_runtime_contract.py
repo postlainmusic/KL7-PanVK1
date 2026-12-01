@@ -10,11 +10,19 @@ assert "takePersistableUriPermission" in catalog
 assert "getPersistedUriPermissions" in catalog
 assert "ENGINE REQUIRED" in catalog
 assert "new Thread(" in catalog and "runOnUiThread" in catalog
-assert "saved.remove(item.uri)" in catalog
+assert "MAX_DEPTH=4" in catalog
+assert "MAX_DIRECTORIES=1200" in catalog
+assert "PostlainStorage.publicPath()" in catalog
+assert "recognize(folder,files,dirs)" in catalog
+assert "manifest.containsKey(\"common.rpf\")" in catalog
+assert "manifest.containsKey(\"androida.rpf\")" in catalog
+assert "gameFolder" in catalog
+assert "GTA_V_NATIVE_DATA" in catalog
+assert "saved.add(uri.toString())" in catalog
 assert "DexClassLoader" not in catalog
 assert "System.load(" not in catalog
 assert "RuntimeGameCatalog.choose(host)" in library
-assert "RuntimeGameCatalog.mount(host,page)" in library
+assert "RuntimeGameCatalog.mount(host,grid,cellW,cardH,geometry.gap)" in library
 assert "RuntimeGameCatalog.onFolderResult(this,requestCode,resultCode,data)" in activity
 assert 'androidx.documentfile:documentfile:1.1.0' in gradle
 print("POSTLAIN folder game import and safe unsupported-engine gate: PASS")

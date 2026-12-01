@@ -69,15 +69,10 @@ final class LibraryScreen {
         LinearLayout.LayoutParams folderButton=new LinearLayout.LayoutParams(host.ux(255),host.uy(65));
         folderButton.leftMargin=host.ux(12);controls.addView(addFolder,folderButton);
         addFolder.setOnClickListener(v->RuntimeGameCatalog.choose(host));
-        RuntimeGameCatalog.mount(host,page);
         if("RECENT".equals(host.filter))games.sort(Comparator.comparingLong(
             (ResolveInfo g)->host.getPreferences(host.MODE_PRIVATE).getLong("played_"+g.activityInfo.packageName,0)).reversed());
         games.removeIf(g->!g.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT)
             .contains(host.search.toLowerCase(Locale.ROOT)));
-        if(games.isEmpty()){
-            TextView empty=host.cinematicText(host.search.isEmpty()?host.L("library.empty"):host.L("library.no_results"),30,false);
-            empty.setGravity(Gravity.CENTER);page.addView(empty,new LinearLayout.LayoutParams(-1,0,1));return;
-        }
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);scroll.setClipChildren(false);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -88,6 +83,7 @@ final class LibraryScreen {
         grid.setClipToPadding(false);scroll.addView(grid);
         int cellW=geometry.cellWidth;
         int cardH=geometry.artworkHeight;
+        RuntimeGameCatalog.mount(host,grid,cellW,cardH,geometry.gap);
         for(ResolveInfo game:games){
             String pkg=game.activityInfo.packageName;
             String name=game.loadLabel(host.getPackageManager()).toString();

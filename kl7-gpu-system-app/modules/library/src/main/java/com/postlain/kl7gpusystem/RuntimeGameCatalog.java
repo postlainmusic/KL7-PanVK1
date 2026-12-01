@@ -3,193 +3,277 @@ package com.postlain.kl7gpusystem;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.UriPermission;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.view.Gravity;
-import android.widget.HorizontalScrollView;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.documentfile.provider.DocumentFile;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 final class RuntimeGameCatalog {
-    private static final int REQUEST_FOLDER = 4928;
-    private static final String PREFS = "postlain_game_folders";
-    private static final String KEY = "tree_uris";
+    private static final int REQUEST_FOLDER=4928;
+    private static final String PREFS="postlain_game_folders";
+    private static final String KEY="tree_uris";
+    private static final int MAX_DEPTH=4;
+    private static final int MAX_DIRECTORIES=1200;
+    private static final int MAX_GAMES=200;
+    private static final int MAX_CHILDREN=384;
+
     private RuntimeGameCatalog(){}
 
     static void choose(ConsoleHost host){
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try { host.startActivityForResult(intent, REQUEST_FOLDER); }
-        catch (RuntimeException error) {
-            host.showInfo("GAME IMPORT", host.configText(
-                    "Android cannot open the folder picker.", "Không mở được trình chọn thư mục."));
-        }
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{host.startActivityForResult(intent,REQUEST_FOLDER);}
+        catch(RuntimeException error){host.showInfo("GAME IMPORT",
+            host.configText("Android cannot open the folder picker.",
+                "Không mở được trình chọn thư mục."));}
     }
 
     static boolean onFolderResult(ConsoleHost host,int code,int result,Intent data){
-        if(code != REQUEST_FOLDER)return false;
-        if(result != Activity.RESULT_OK || data == null || data.getData() == null)return true;
-        Uri uri = data.getData();
-        int flags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
-        if(flags == 0){
-            host.showInfo("GAME IMPORT", "Folder read access was not granted.");
+        if(code!=REQUEST_FOLDER)return false;
+        if(result!=Activity.RESULT_OK||data==null||data.getData()==null)return true;
+        Uri uri=data.getData();
+        int flags=data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        if(flags==0){
+            host.showInfo("GAME IMPORT","Folder read access was not granted.");
             return true;
         }
-        try { host.getContentResolver().takePersistableUriPermission(uri, flags); }
-        catch (SecurityException error){
-            host.showInfo("GAME IMPORT", "Android did not persist the folder permission.");
+        try{host.getContentResolver().takePersistableUriPermission(uri,flags);}
+        catch(SecurityException error){
+            host.showInfo("GAME IMPORT","Android did not persist the folder permission.");
             return true;
         }
         new Thread(()->{
             String failure=null;
-            try {
+            try{
                 DocumentFile folder=DocumentFile.fromTreeUri(host,uri);
-                if(folder == null || !folder.isDirectory() || !folder.canRead())
+                if(folder==null||!folder.isDirectory()||!folder.canRead())
                     throw new IllegalArgumentException("Selected folder is not accessible");
-                if(folder.listFiles().length==0)
-                    throw new IllegalArgumentException("Selected folder is empty");
-                Set<String> saved = new HashSet<>(
-                    host.getSharedPreferences(PREFS,0).getStringSet(KEY,new HashSet<>()));
+                Set<String> saved=new HashSet<>(
+                    host.getSharedPreferences(PREFS,0).getStringSet(KEY,Collections.emptySet()));
                 saved.add(uri.toString());
                 host.getSharedPreferences(PREFS,0).edit().putStringSet(KEY,saved).apply();
-            } catch (RuntimeException error) {
+            }catch(RuntimeException error){
                 failure=error.getMessage()==null?"Import failed":error.getMessage();
             }
-            String message=failure;
+            final String problem=failure;
             host.runOnUiThread(()->{
-                if(host.isFinishing() || host.isDestroyed())return;
-                if(message!=null)host.showInfo("GAME IMPORT",message);
+                if(host.isFinishing()||host.isDestroyed())return;
+                if(problem!=null)host.showInfo("GAME IMPORT",problem);
                 else if("LIBRARY".equals(host.tab))host.showTab("LIBRARY");
             });
-        },"Postlain-Folder-Import").start();
+        },"Postlain-Game-Import").start();
         return true;
     }
 
-    private static boolean hasReadPermission(ConsoleHost host,Uri uri){
-        for(UriPermission permission:host.getContentResolver().getPersistedUriPermissions()){
-            if(permission.isReadPermission() && uri.equals(permission.getUri()))return true;
-        }
+    private static boolean canReadTree(ConsoleHost host,Uri uri){
+        for(UriPermission permission:host.getContentResolver().getPersistedUriPermissions())
+            if(permission.isReadPermission()&&uri.equals(permission.getUri()))return true;
         return false;
     }
 
-    static void mount(ConsoleHost host,LinearLayout page){
-        LinearLayout section=new LinearLayout(host);
-        section.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams area=new LinearLayout.LayoutParams(-1,host.uy(170));
-        area.bottomMargin=host.uy(12);
-        page.addView(section,area);
-        TextView heading=host.cinematicText(
-            host.configText("FOLDER GAMES","GAME TỪ THƯ MỤC"),24,true);
-        section.addView(heading,new LinearLayout.LayoutParams(-1,host.uy(35)));
-        HorizontalScrollView shelf=new HorizontalScrollView(host);
-        shelf.setHorizontalScrollBarEnabled(false);
-        section.addView(shelf,new LinearLayout.LayoutParams(-1,host.uy(125)));
-        LinearLayout cards=new LinearLayout(host);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        shelf.addView(cards);
-        TextView loading=host.cinematicText(
-            host.configText("Reading game folders…","Đang đọc thư mục game…"),20,false);
-        cards.addView(loading);
-        new Thread(()->{
-            List<FolderItem> entries=new ArrayList<>();
-            Set<String> saved=host.getSharedPreferences(PREFS,0)
-                .getStringSet(KEY,new HashSet<>());
-            for(String raw:saved){
-                try {
-                    Uri uri=Uri.parse(raw);
-                    boolean allowed=hasReadPermission(host,uri);
-                    DocumentFile folder=allowed?DocumentFile.fromTreeUri(host,uri):null;
-                    String name=folder!=null?folder.getName():null;
-                    if(name==null || name.trim().isEmpty())name="Unavailable folder";
-                    entries.add(new FolderItem(raw,name,allowed&&folder!=null&&folder.isDirectory()));
-                } catch(RuntimeException ignored) {
-                    entries.add(new FolderItem(raw,"Unavailable folder",false));
-                }
+    private static List<DocumentFile> roots(ConsoleHost host){
+        ArrayList<DocumentFile> roots=new ArrayList<>();
+        if(PostlainStorage.hasAllFilesAccess()){
+            java.io.File games=new java.io.File(PostlainStorage.publicPath(),"Games");
+            if(games.isDirectory())roots.add(DocumentFile.fromFile(games));
+        }else{
+            DocumentFile games=PostlainStorage.folder(host,"Games");
+            if(games!=null&&games.isDirectory())roots.add(games);
+        }
+        Set<String> selected=host.getSharedPreferences(PREFS,0)
+            .getStringSet(KEY,Collections.emptySet());
+        for(String raw:selected){
+            try{
+                Uri uri=Uri.parse(raw);
+                if(!canReadTree(host,uri))continue;
+                DocumentFile folder=DocumentFile.fromTreeUri(host,uri);
+                if(folder!=null&&folder.isDirectory()&&folder.canRead())roots.add(folder);
+            }catch(RuntimeException ignored){}
+        }
+        return roots;
+    }
+
+    private static final class Game {
+        final String id,title,type,status;
+        final Uri folder;
+        final boolean recognized;
+        Game(String id,String title,String type,String status,Uri folder,boolean recognized){
+            this.id=id;this.title=title;this.type=type;this.status=status;
+            this.folder=folder;this.recognized=recognized;
+        }
+    }
+
+    private static final class Pending {
+        final DocumentFile folder;
+        final int depth;
+        Pending(DocumentFile folder,int depth){this.folder=folder;this.depth=depth;}
+    }
+
+    private static String baseName(String name){
+        if(name==null)return "";
+        String n=name.toLowerCase(Locale.ROOT);
+        return n;
+    }
+
+    private static Game recognize(DocumentFile folder,Map<String,DocumentFile> files,
+                                  Map<String,DocumentFile> directories){
+        DocumentFile data=directories.get("game");
+        if(data==null)data=folder;
+        Map<String,DocumentFile> manifest=files;
+        if(data!=folder){
+            manifest=new HashMap<>();
+            for(DocumentFile file:data.listFiles())if(file.getName()!=null)
+                manifest.put(baseName(file.getName()),file);
+        }
+        boolean main=manifest.containsKey("common.rpf");
+        boolean android=manifest.containsKey("androida.rpf");
+        boolean archive=main||android;
+        boolean gtaData=main&&android;
+        boolean gameFolder=baseName(folder.getName()).equals("game");
+        boolean update=false;
+        DocumentFile updateDir=data==folder?directories.get("update"):null;
+        if(updateDir==null&&data!=folder)
+            for(DocumentFile file:data.listFiles())if(file.isDirectory()&&
+                "update".equals(baseName(file.getName())))updateDir=file;
+        if(updateDir!=null){
+            for(DocumentFile file:updateDir.listFiles()){
+                if("update.rpf".equals(baseName(file.getName()))){update=true;break;}
             }
-            entries.sort((a,b)->a.name.compareToIgnoreCase(b.name));
+        }
+        if(gtaData){
+            String state=update?"DATA DETECTED · ENGINE REQUIRED":
+                "DATA DETECTED · UPDATE MISSING";
+            return new Game(folder.getUri().toString(),"Grand Theft Auto V",
+                "GTA_V_NATIVE_DATA",state,folder.getUri(),true);
+        }
+        boolean winExe=files.containsKey("gta5.exe")||files.containsKey("playgtav.exe");
+        boolean windowsData=files.containsKey("x64a.rpf")||directories.containsKey("x64");
+        if(winExe&&windowsData)
+            return new Game(folder.getUri().toString(),"Grand Theft Auto V",
+                "GTA_V_WINDOWS_DATA","WINDOWS RUNTIME REQUIRED",folder.getUri(),true);
+        if(archive && (gameFolder || files.containsKey("common.rpf") || files.containsKey("androida.rpf")))
+            return new Game(folder.getUri().toString(),"GTA V · Incomplete data",
+                "GTA_V_INCOMPLETE","GAME FILES MISSING",folder.getUri(),true);
+        return null;
+    }
+
+    private static List<Game> discover(ConsoleHost host){
+        ArrayList<Game> games=new ArrayList<>();
+        Set<String> visited=new HashSet<>();
+        ArrayList<Pending> queue=new ArrayList<>();
+        for(DocumentFile root:roots(host))queue.add(new Pending(root,0));
+        int position=0;
+        int scanned=0;
+        while(position<queue.size()&&scanned<MAX_DIRECTORIES&&games.size()<MAX_GAMES){
+            Pending item=queue.get(position++);
+            DocumentFile folder=item.folder;
+            if(folder==null||!folder.isDirectory()||!folder.canRead())continue;
+            String key=folder.getUri().toString();
+            if(!visited.add(key))continue;
+            scanned++;
+            DocumentFile[] children;
+            try{children=folder.listFiles();}
+            catch(RuntimeException error){continue;}
+            if(children.length>MAX_CHILDREN)continue;
+            Map<String,DocumentFile> files=new HashMap<>();
+            Map<String,DocumentFile> dirs=new HashMap<>();
+            for(DocumentFile child:children){
+                String name=baseName(child.getName());
+                if(child.isDirectory())dirs.put(name,child);
+                else if(child.isFile())files.put(name,child);
+            }
+            Game game=recognize(folder,files,dirs);
+            if(game!=null){
+                games.add(game);
+                continue;
+            }
+            if(item.depth>=MAX_DEPTH)continue;
+            for(DocumentFile child:dirs.values()){
+                String name=baseName(child.getName());
+                if(name.equals("cache")||name.equals("logs")||name.equals("saves")||
+                    name.equals("mods")||name.equals("screenshots")||
+                    name.equals("updates")||name.equals("drivers"))continue;
+                queue.add(new Pending(child,item.depth+1));
+            }
+        }
+        games.sort(Comparator.comparing(g->g.title.toLowerCase(Locale.ROOT)));
+        return games;
+    }
+
+    static void mount(ConsoleHost host,GridLayout grid,int cellWidth,int cardHeight,int gap){
+        new Thread(()->{
+            List<Game> games=discover(host);
             host.runOnUiThread(()->{
-                if(host.isDestroyed()||host.isFinishing()||!section.isAttachedToWindow())return;
-                cards.removeAllViews();
-                if(entries.isEmpty()){
-                    TextView empty=host.cinematicText(host.configText(
-                        "Use IMPORT FOLDER to add game data","Chọn NHẬP THƯ MỤC để thêm dữ liệu game"),21,false);
-                    empty.setTextColor(0xffaebfd5);
-                    cards.addView(empty);
-                    return;
-                }
-                boolean any=false;
-                for(FolderItem item:entries){
-                    if(!item.name.toLowerCase(Locale.ROOT)
+                if(host.isDestroyed()||host.isFinishing()||!grid.isAttachedToWindow())return;
+                for(Game game:games){
+                    if(!game.title.toLowerCase(Locale.ROOT)
                         .contains(host.search.toLowerCase(Locale.ROOT)))continue;
-                    any=true;
-                    LinearLayout card=new LinearLayout(host);
-                    card.setOrientation(LinearLayout.VERTICAL);
-                    card.setGravity(Gravity.CENTER_VERTICAL);
-                    card.setPadding(host.ux(16),host.uy(8),host.ux(12),host.uy(8));
-                    card.setFocusable(true);
-                    card.setClickable(true);
-                    card.setBackground(host.v3Glass(0x3b47617d,0x30203044,0,10));
-                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(host.ux(325),host.uy(110));
-                    lp.rightMargin=host.ux(14);
-                    cards.addView(card,lp);
-                    TextView name=host.cinematicText(item.name,24,true);
-                    card.addView(name,new LinearLayout.LayoutParams(-1,host.uy(52)));
-                    TextView status=host.cinematicText(item.available?
-                        host.configText("ENGINE REQUIRED","CẦN ENGINE"):
-                        host.configText("ACCESS LOST","MẤT QUYỀN"),17,false);
-                    status.setTextColor(item.available?0xffc9d8ec:0xffffa7a7);
-                    card.addView(status);
-                    card.setOnClickListener(v->details(host,item));
-                    card.setOnFocusChangeListener((v,focused)->{
-                        if(focused)host.cue(0);
-                        card.setBackground(host.v3Glass(focused?0x6688a8c5:0x3b47617d,
-                            0x30203044,focused?0xffe4f1ff:0,10));
+                    LinearLayout cell=new LinearLayout(host);
+                    cell.setOrientation(LinearLayout.VERTICAL);
+                    cell.setFocusable(true);
+                    cell.setClickable(true);
+                    GridLayout.LayoutParams gp=new GridLayout.LayoutParams();
+                    gp.width=cellWidth;
+                    gp.height=cardHeight+host.uy(35);
+                    gp.setMargins(gap/2,host.uy(12),gap-gap/2,host.uy(13));
+                    grid.addView(cell,gp);
+                    FrameLayout card=new FrameLayout(host);
+                    GradientDrawable background=new GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        new int[]{0xff294968,0xff0a1327});
+                    background.setCornerRadius(host.ux(22));
+                    card.setBackground(background);
+                    cell.addView(card,new LinearLayout.LayoutParams(-1,cardHeight));
+                    TextView title=host.cinematicText(game.title,27,true);
+                    title.setSingleLine(false);
+                    title.setMaxLines(3);
+                    title.setGravity(Gravity.CENTER);
+                    title.setPadding(host.ux(14),0,host.ux(14),0);
+                    card.addView(title,new FrameLayout.LayoutParams(-1,-1));
+                    TextView type=host.cinematicText("Runtime · "+game.status,16,false);
+                    type.setTextColor(0xffc4d4e8);
+                    type.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    cell.addView(type,new LinearLayout.LayoutParams(-1,host.uy(35)));
+                    cell.setOnClickListener(v->details(host,game));
+                    cell.setOnFocusChangeListener((v,focus)->{
+                        if(focus)host.cue(0);
+                        cell.animate().scaleX(focus?1.055f:1f)
+                            .scaleY(focus?1.055f:1f)
+                            .setDuration(host.v3MotionEnabled()?220:0).start();
                     });
                 }
-                if(!any){
-                    TextView empty=host.cinematicText(host.configText(
-                        "No matching folder games","Không có thư mục game phù hợp"),21,false);
-                    cards.addView(empty);
-                }
             });
-        },"Postlain-Folder-Catalog").start();
+        },"Postlain-Game-Discovery").start();
     }
 
-    private static void details(ConsoleHost host,FolderItem item){
-        LinearLayout panel=new LinearLayout(host);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        TextView description=host.cinematicText(host.configText(
-            "This folder is registered. Playing non-APK game data requires a compatible native engine. No engine is installed by this importer.",
-            "Đã thêm thư mục. Cần engine native tương thích để chơi game không phải APK. Tính năng nhập chưa cài engine."),22,false);
-        description.setSingleLine(false);
-        description.setMaxLines(8);
-        panel.addView(description,new LinearLayout.LayoutParams(-1,host.uy(160)));
-        TextView remove=host.v3Action(host.configText(
-            "REMOVE FROM LIBRARY","XÓA KHỎI THƯ VIỆN"),false);
-        panel.addView(remove,new LinearLayout.LayoutParams(-1,host.uy(70)));
-        android.app.Dialog dialog=host.panel(item.name,panel);
-        remove.setOnClickListener(v->{
-            Set<String> saved=new HashSet<>(host.getSharedPreferences(PREFS,0)
-                .getStringSet(KEY,new HashSet<>()));
-            saved.remove(item.uri);
-            host.getSharedPreferences(PREFS,0).edit().putStringSet(KEY,saved).apply();
-            dialog.dismiss();
-            if("LIBRARY".equals(host.tab))host.showTab("LIBRARY");
-        });
-        dialog.show();
-    }
-
-    private static final class FolderItem {
-        final String uri,name;
-        final boolean available;
-        FolderItem(String uri,String name,boolean available){
-            this.uri=uri;this.name=name;this.available=available;
-        }
+    private static void details(ConsoleHost host,Game game){
+        LinearLayout body=new LinearLayout(host);
+        body.setOrientation(LinearLayout.VERTICAL);
+        TextView text=host.cinematicText(
+            game.title+"\n"+game.type+"\n"+game.status+"\n"+
+            host.configText("POSTLAIN recognized these game files, but a compatible "+
+                "game engine is required to run them.",
+                "POSTLAIN đã nhận diện file game nhưng cần engine tương thích "+
+                "để thực thi."),21,false);
+        text.setSingleLine(false);
+        text.setMaxLines(12);
+        body.addView(text,new LinearLayout.LayoutParams(-1,host.uy(240)));
+        host.panel(game.title,body).show();
     }
 }
