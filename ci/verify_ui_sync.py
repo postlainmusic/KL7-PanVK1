@@ -76,6 +76,7 @@ for section, java_source, markers in (
 ):
     assert section in experience, section
     for marker in markers:
-        assert "experienceConfig."+marker in java_source, (section, marker)
+        field_prefix = "featureExperienceConfig()." if section in ("home", "library", "system") else "experienceConfig."
+        assert field_prefix+marker in java_source, (section, marker)
 assert set(contract["platforms"])=={"android"}
 print("ANDROID UI AND SHARED EXPERIENCE TOKENS: PASS (source-level)")

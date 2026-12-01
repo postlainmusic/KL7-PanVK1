@@ -69,8 +69,8 @@ print("POSTLAIN MODULE BOUNDARIES: PASS")
 # Native non-modal Home Game Hub and separate options drawer.
 hub_path = r / "modules/home/src/main/java/com/postlain/kl7gpusystem/GameHub.java"
 hub = hub_path.read_text(encoding="utf-8")
-assert 'showHub(ConsoleHost' in hub and 'showOptions(ConsoleHost' in hub
-assert 'confirmRemoval(ConsoleHost' in hub and 'dismissDrawer(ConsoleHost' in hub
+assert 'showHub(FeatureHost' in hub and 'showOptions(FeatureHost' in hub
+assert 'confirmRemoval(FeatureHost' in hub and 'dismissDrawer(FeatureHost' in hub
 assert 'postlain-gamehub' in hub and 'postlain-options-drawer' in hub
 assert 'GameHub.showHub(host,game)' in (Path("kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text(encoding="utf-8"))
 
@@ -133,19 +133,19 @@ print("POSTLAIN clean-artwork Home and integrated Game Hub: PASS")
 
 # Hub exit invariants: state reset is synchronous and prompts sit above overlays.
 assert "homeRail.setAlpha(1f)" in home_screen
-assert "host.overlayHost.setAlpha(1f)" in home_screen
+assert "host.featureOverlayHost().setAlpha(1f)" in home_screen
 assert "homeFooter.bringToFront()" in h
-assert "railTail=host.ux(host.experienceConfig.homeRailTail)" in home_screen
-assert "rail.setPadding(railStart,host.uy(host.experienceConfig.homeRailTopPadding),railTail" in home_screen
-assert "host.experienceConfig.homeRailStep" in home_screen
+assert "railTail=host.ux(host.featureExperienceConfig().homeRailTail)" in home_screen
+assert "rail.setPadding(railStart,host.uy(host.featureExperienceConfig().homeRailTopPadding),railTail" in home_screen
+assert "host.featureExperienceConfig().homeRailStep" in home_screen
 print("POSTLAIN Hub exit and rail boundary state: PASS")
 
 # Full-bleed Hub and a single, crisp persistent controller bar.
 assert 'new FrameLayout.LayoutParams(-1,h.uy(690),Gravity.BOTTOM)' in hub
 assert 'FrostedGlass.attach(hub,glassSnapshot)' not in hub
 assert 'TextView help=txt(h,' not in hub
-assert 'homeFooter).setText' in hub
-assert 'homeFooter).setText' in home_screen
+assert 'featureHomeFooter()).setText' in hub
+assert 'featureHomeFooter()).setText' in home_screen
 assert 'reflection.setAlpha(0f)' in card
 print("POSTLAIN full-width Hub and one-footer contract: PASS")
 
