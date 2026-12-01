@@ -44,10 +44,10 @@ final class RuntimeDriverInventory {
         String modular=PostlainModuleManager.driverDirectory(context);
         if(modular!=null){
             try(InputStream input=new FileInputStream(new File(modular,NAME))){
-                output.append("PanVK source: signed POSTLAIN private module\\n");
-                output.append("PanVK SHA-256: ").append(digest(input)).append("\\n");
-                output.append("PanVK GTA V qualification: NOT VERIFIED\\n");
-                output.append("Stock Android Vulkan remains available.\\n");
+                output.append("PanVK source: signed POSTLAIN private module\n");
+                output.append("PanVK SHA-256: ").append(digest(input)).append("\n");
+                output.append("PanVK GTA V qualification: NOT VERIFIED\n");
+                output.append("Stock Android Vulkan remains available.\n");
                 return output.toString();
             }catch(Exception error){
                 PostlainLogger.error("gpu","MODULAR_DRIVER_INVENTORY",error);
