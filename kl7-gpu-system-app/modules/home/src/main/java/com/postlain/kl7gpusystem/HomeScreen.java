@@ -32,11 +32,11 @@ final class HomeScreen {
         LinearLayout hero=new LinearLayout(host);
         hero.setTag("postlain-home-hero");hero.setOrientation(LinearLayout.VERTICAL);
         FrameLayout.LayoutParams heroParams=new FrameLayout.LayoutParams(host.ux(1100),host.uy(420),Gravity.TOP|Gravity.LEFT);
-        heroParams.leftMargin=host.ux(125);heroParams.topMargin=host.uy(245);scene.addView(hero,heroParams);
+        heroParams.leftMargin=host.ux(com.postlain.experience.ExperienceScene.HERO_LEFT);heroParams.topMargin=host.uy(com.postlain.experience.ExperienceScene.HERO_TOP);scene.addView(hero,heroParams);
         TextView eyebrow=host.cinematicText(host.L("home.selected"),22,false);
         eyebrow.setTextColor(0xffaabfdf);eyebrow.setLetterSpacing(.24f);
         hero.addView(eyebrow,new LinearLayout.LayoutParams(-1,host.uy(52)));
-        TextView title=host.cinematicText(host.L("home.collection"),76,false);
+        TextView title=host.cinematicText(host.L("home.collection"),com.postlain.experience.ExperienceScene.HERO_TITLE_SIZE,false);
         title.setLetterSpacing(.13f);title.setShadowLayer(host.ux(22),0,host.uy(3),0x8b050915);
         hero.addView(title,new LinearLayout.LayoutParams(-1,host.uy(112)));
         TextView meta=host.cinematicText(host.L("home.platform"),27,false);
@@ -69,8 +69,8 @@ final class HomeScreen {
         scroll.setFillViewport(false);
         // D-pad / analog owns edge-push scrolling, not ScrollView focus-follow or touch flings.
         scroll.setSmoothScrollingEnabled(true);
-        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,host.uy(405),Gravity.BOTTOM);
-        sp.bottomMargin=host.uy(116);scene.addView(scroll,sp);
+        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,host.uy(com.postlain.experience.ExperienceScene.RAIL_HEIGHT),Gravity.BOTTOM);
+        sp.bottomMargin=host.uy(com.postlain.experience.ExperienceScene.RAIL_BOTTOM);scene.addView(scroll,sp);
         LinearLayout rail=new LinearLayout(host);rail.setGravity(Gravity.CENTER_VERTICAL);
         rail.setClipChildren(false);rail.setClipToPadding(false);
         final int railStart=host.ux(104);

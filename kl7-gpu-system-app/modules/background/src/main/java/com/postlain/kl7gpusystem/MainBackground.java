@@ -41,11 +41,11 @@ final class MainBackground extends FrameLayout {
         addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(host);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{0xe3060d1b,0xa50a1630,0x1006101e}));
+            com.postlain.experience.ExperienceScene.horizontalShade()));
         addView(shade,new FrameLayout.LayoutParams(-1,-1));
         View bottom=new View(host);
         bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-            new int[]{0xe6070a19,0x50122036,0x000a1020}));
+            com.postlain.experience.ExperienceScene.bottomShade()));
         addView(bottom,new FrameLayout.LayoutParams(-1,-1));
         atmosphere=new HomeGlass(host,motion,true);addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
 

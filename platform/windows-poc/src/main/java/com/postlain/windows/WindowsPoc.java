@@ -189,6 +189,13 @@ public final class WindowsPoc {
                 throw new IllegalStateException("Windows game or local media discovery failed");
             }
             WindowsExperienceStore writer = new WindowsExperienceStore(file);
+            WindowsCollection selectedCollection = new WindowsCollection(writer.collectionPath());
+            selectedCollection.add(discovered.get(0));
+            WindowsCollection reopenedCollection = new WindowsCollection(writer.collectionPath());
+            reopenedCollection.load();
+            if (reopenedCollection.entries.size() != 1) throw new IllegalStateException("Collection persistence failed");
+            reopenedCollection.remove(reopenedCollection.entries.get(0));
+            if (!Files.exists(discovered.get(0).path())) throw new IllegalStateException("Removal deleted source");
             writer.save(writer.load().withLanguage("system"));
             writer.save(writer.load().withLanguage("vi"));
             ExperiencePreferences reopened = new WindowsExperienceStore(file).load();
@@ -248,7 +255,8 @@ public final class WindowsPoc {
         window.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         window.getContentPane().setBackground(color(theme.background));
 
-        JPanel shell = new Atmosphere(theme);
+        Atmosphere shell = new Atmosphere(theme);
+        window.getRootPane().putClientProperty("postlain-atmosphere", shell);
         shell.setLayout(new BorderLayout(0, 22));
         shell.setBackground(color(theme.background));
         shell.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
@@ -303,10 +311,13 @@ public final class WindowsPoc {
         Map<CoreProSessionState.View, JPanel> pageMap =
                 new EnumMap<>(CoreProSessionState.View.class);
         AtomicReference<Runnable> openLibrary = new AtomicReference<>(() -> {});
-        DefaultListModel<WindowsDesktopCatalog.Entry> collection = new DefaultListModel<>();
-        pageMap.put(CoreProSessionState.View.HOME, homePage(theme, lingua, openLibrary, collection, desktopCatalog, window));
+        WindowsCollection savedCollection = new WindowsCollection(store.collectionPath());
+        savedCollection.load();
+        DefaultListModel<WindowsDesktopCatalog.Entry> collection = savedCollection.entries;
+        WindowsArtwork artwork = new WindowsArtwork();
+        pageMap.put(CoreProSessionState.View.HOME, homePage(theme, lingua, openLibrary, collection, desktopCatalog, window, savedCollection, artwork));
         pageMap.put(CoreProSessionState.View.CINEMA, cinemaPage(theme, lingua, desktopCatalog, window));
-        pageMap.put(CoreProSessionState.View.LIBRARY, libraryPage(theme, lingua, desktopCatalog, window, collection));
+        pageMap.put(CoreProSessionState.View.LIBRARY, libraryPage(theme, lingua, desktopCatalog, window, collection, savedCollection, artwork));
         AtomicReference<Runnable> refreshLabels = new AtomicReference<>(() -> {});
         JPanel systemPage = systemPage(theme, lingua, store, initial, window, refreshLabels);
         pageMap.put(CoreProSessionState.View.SYSTEM, systemPage);
@@ -420,7 +431,7 @@ public final class WindowsPoc {
     private static JPanel homePage(PrismTheme theme, LinguaRuntime lingua,
                                     AtomicReference<Runnable> openLibrary,
                                     DefaultListModel<WindowsDesktopCatalog.Entry> collection,
-                                    WindowsDesktopCatalog catalog, JFrame window) {
+                                    WindowsDesktopCatalog catalog, JFrame window, WindowsCollection saved, WindowsArtwork artwork) {
         JPanel page = new JPanel(new BorderLayout(0, 18));
         page.setOpaque(false);
         JPanel hero = new JPanel(new java.awt.GridBagLayout());
@@ -433,29 +444,32 @@ public final class WindowsPoc {
         eyebrow.setForeground(color(theme.accent));
         eyebrow.setFont(eyebrow.getFont().deriveFont(Font.BOLD, 14f));
         JLabel heading = new JLabel();
-        heading.setName("heading:nav.library");
+        heading.setName("heading:home.collection");
         heading.setForeground(color(theme.text));
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 42f));
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, (float) com.postlain.experience.ExperienceScene.HERO_TITLE_SIZE));
+        hero.addComponentListener(new ComponentAdapter(){ @Override public void componentResized(ComponentEvent event){ heading.setFont(heading.getFont().deriveFont(Font.BOLD,Math.max(30f,Math.min(76f,hero.getWidth()/25f)))); } });
         JLabel detail = new JLabel();
         detail.setName("copy:home.empty");
         detail.setForeground(color(theme.muted));
         detail.setFont(detail.getFont().deriveFont(16f));
-        JButton library = actionButton(theme, lingua, "nav.library");
+        JButton library = actionButton(theme, lingua, "home.add");
         library.addActionListener(event -> openLibrary.get().run());
         JButton launch = actionButton(theme, lingua, "home.play");
         launch.setEnabled(false);
         JList<WindowsDesktopCatalog.Entry> rail = new JList<>(collection);
-        styleGrid(rail, theme);
+        styleGrid(rail, theme, saved, artwork);
         rail.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         rail.setLayoutOrientation(JList.HORIZONTAL_WRAP);
         rail.setVisibleRowCount(1);
-        rail.setFixedCellWidth(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_SLOT_WIDTH, .48));
-        rail.setFixedCellHeight(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_CARD_HEIGHT, .48));
+        rail.setFixedCellWidth(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_SLOT_WIDTH, .72));
+        rail.setFixedCellHeight(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_CARD_HEIGHT, .8));
         Runnable sync = () -> {
             WindowsDesktopCatalog.Entry selected = rail.getSelectedValue();
-            heading.setName(selected == null ? "heading:nav.library" : null);
+            heading.setName(selected == null ? "heading:home.collection" : null);
             detail.setName(selected == null ? "copy:home.empty" : null);
-            heading.setText(selected == null ? lingua.text("nav.library") : selected.name());
+            heading.setText(selected == null ? lingua.text("home.collection") : selected.name());
+            Atmosphere scene = (Atmosphere) window.getRootPane().getClientProperty("postlain-atmosphere");
+            scene.setArtwork(saved.artwork(selected), artwork);
             detail.setText(selected == null ? lingua.text("home.empty") : selected.source().name().replace('_', ' '));
             launch.setEnabled(selected != null);
             launch.setVisible(selected != null);
@@ -474,17 +488,18 @@ public final class WindowsPoc {
         JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 12, 0));
         actions.setOpaque(false);
         actions.add(launch); actions.add(library);
+        eyebrow.setAlignmentX(Component.LEFT_ALIGNMENT); heading.setAlignmentX(Component.LEFT_ALIGNMENT); detail.setAlignmentX(Component.LEFT_ALIGNMENT); actions.setAlignmentX(Component.LEFT_ALIGNMENT);
         copy.add(eyebrow); copy.add(Box.createVerticalStrut(12)); copy.add(heading);
         copy.add(Box.createVerticalStrut(10)); copy.add(detail);
         copy.add(Box.createVerticalStrut(24)); copy.add(actions);
         java.awt.GridBagConstraints g = new java.awt.GridBagConstraints();
         g.weightx = 1; g.anchor = java.awt.GridBagConstraints.WEST;
-        g.insets = new java.awt.Insets(24, 28, 24, 28);
+        g.insets = new java.awt.Insets(24, com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceScene.HERO_LEFT,.8), 24, 28);
         hero.add(copy, g);
         page.add(hero, BorderLayout.CENTER);
         JScrollPane railScroll = new JScrollPane(rail);
         styleScroll(railScroll, theme);
-        railScroll.setPreferredSize(new java.awt.Dimension(100, 132));
+        railScroll.setPreferredSize(new java.awt.Dimension(100, 208));
         railScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
         railScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         rail.putClientProperty("postlain-rail", Boolean.TRUE);
@@ -502,13 +517,15 @@ public final class WindowsPoc {
             @Override public void actionPerformed(java.awt.event.ActionEvent event) { launch.doClick(); }
         });
         page.add(railScroll, BorderLayout.SOUTH);
+        if (!collection.isEmpty()) rail.setSelectedIndex(0);
         sync.run();
+        window.getRootPane().putClientProperty("postlain-home-refresh", sync);
         return page;
     }
 
     private static JPanel libraryPage(PrismTheme theme, LinguaRuntime lingua,
                                       WindowsDesktopCatalog catalog, JFrame window,
-                                      DefaultListModel<WindowsDesktopCatalog.Entry> model) {
+                                      DefaultListModel<WindowsDesktopCatalog.Entry> model, WindowsCollection saved, WindowsArtwork artwork) {
         JPanel page = new JPanel(new BorderLayout(0, 14));
         page.setOpaque(false);
         page.setBorder(BorderFactory.createEmptyBorder(12, 28, 12, 28));
@@ -518,7 +535,34 @@ public final class WindowsPoc {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 25f));
         page.add(title, BorderLayout.NORTH);
 
-        JList<WindowsDesktopCatalog.Entry> games = new JList<>(model);
+        DefaultListModel<WindowsDesktopCatalog.Entry> filtered = new DefaultListModel<>();
+        JList<WindowsDesktopCatalog.Entry> games = new JList<>(filtered);
+        javax.swing.JTextField search = new javax.swing.JTextField();
+        search.setToolTipText(lingua.text("library.search_hint"));
+        search.getAccessibleContext().setAccessibleName(lingua.text("library.search"));
+        search.setBackground(color(theme.background)); search.setForeground(color(theme.text)); search.setCaretColor(color(theme.text));
+        search.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(color(theme.muted)),BorderFactory.createEmptyBorder(8,12,8,12)));
+        JPanel filterHeader = new JPanel(new BorderLayout(18,0)); filterHeader.setOpaque(false);
+        filterHeader.add(title,BorderLayout.CENTER); filterHeader.add(search,BorderLayout.EAST);
+        search.setPreferredSize(new java.awt.Dimension(260,36)); page.add(filterHeader,BorderLayout.NORTH);
+        Runnable filter = () -> {
+            var selected = games.getSelectedValue();
+            String query = search.getText().strip().toLowerCase(Locale.ROOT);
+            filtered.clear();
+            for(int i=0;i<model.size();i++) if(model.get(i).name().toLowerCase(Locale.ROOT).contains(query)) filtered.addElement(model.get(i));
+            if(selected!=null) games.setSelectedValue(selected,true);
+        };
+        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+            public void insertUpdate(javax.swing.event.DocumentEvent e){filter.run();}
+            public void removeUpdate(javax.swing.event.DocumentEvent e){filter.run();}
+            public void changedUpdate(javax.swing.event.DocumentEvent e){filter.run();}
+        });
+        model.addListDataListener(new javax.swing.event.ListDataListener(){
+            public void intervalAdded(javax.swing.event.ListDataEvent e){filter.run();}
+            public void intervalRemoved(javax.swing.event.ListDataEvent e){filter.run();}
+            public void contentsChanged(javax.swing.event.ListDataEvent e){filter.run();}
+        });
+        filter.run();
         games.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         games.getAccessibleContext().setAccessibleName(lingua.text("system.games"));
         games.setCellRenderer(new DefaultListCellRenderer() {
@@ -529,15 +573,22 @@ public final class WindowsPoc {
                 return super.getListCellRendererComponent(list, text, index, selected, focused);
             }
         });
-        styleGrid(games, theme);
+        styleGrid(games, theme, saved, artwork);
         JScrollPane scroll = new JScrollPane(games);
         adaptiveGallery(games, scroll);
         styleScroll(scroll, theme);
         page.add(scroll, BorderLayout.CENTER);
 
         JLabel status = new JLabel();
-        status.setName("message:library.empty");
+        status.setName(model.isEmpty()?"message:library.empty":"count:library.count");
+        status.putClientProperty("postlain-count", model.size());
         status.setForeground(color(theme.muted));
+        model.addListDataListener(new javax.swing.event.ListDataListener(){
+            private void update(){status.setName(model.isEmpty()?"message:library.empty":"count:library.count");status.putClientProperty("postlain-count",model.size());updateLabel(status,lingua);}
+            public void intervalAdded(javax.swing.event.ListDataEvent e){update();}
+            public void intervalRemoved(javax.swing.event.ListDataEvent e){update();}
+            public void contentsChanged(javax.swing.event.ListDataEvent e){update();}
+        });
         JButton scan = actionButton(theme, lingua, "status.check");
         JButton add = actionButton(theme, lingua, "library.add");
         JButton launch = actionButton(theme, lingua, "home.play");
@@ -576,7 +627,7 @@ public final class WindowsPoc {
                             for (WindowsDesktopCatalog.Entry entry : picker.getSelectedValuesList()) {
                                 boolean duplicate = false;
                                 for (int i = 0; i < model.size(); i++) if (model.get(i).path().equals(entry.path())) duplicate = true;
-                                if (!duplicate) model.addElement(entry);
+                                if (!duplicate) saved.add(entry);
                             }
                         }
                         status.setText(model.isEmpty() ? lingua.text("library.empty")
@@ -598,16 +649,44 @@ public final class WindowsPoc {
             if (chooser.showOpenDialog(window) != JFileChooser.APPROVE_OPTION) return;
             try {
                 WindowsDesktopCatalog.Entry entry = catalog.userSelected(chooser.getSelectedFile().toPath());
-                model.addElement(entry);
-                games.setSelectedIndex(model.size() - 1);
+                saved.add(entry);
+                games.setSelectedValue(entry, true);
                 status.setText(lingua.format("library.count", model.size()));
             } catch (IOException failure) {
                 showLaunchError(window, lingua);
             }
         });
-        JPanel actions = new JPanel(new GridLayout(1, 3, 10, 0));
+        JButton cover = new ConsoleButton(theme, false);
+        cover.setName("button:games.artwork");
+        cover.setText(lingua.text("games.artwork"));
+        cover.addActionListener(event -> {
+            var selected = games.getSelectedValue();
+            if (selected == null) return;
+            JFileChooser chooser = new JFileChooser();
+            chooser.setFileFilter(new FileNameExtensionFilter("Images", "png", "jpg", "jpeg", "bmp"));
+            if (chooser.showOpenDialog(window) != JFileChooser.APPROVE_OPTION) return;
+            Path file = chooser.getSelectedFile().toPath();
+            try {
+                WindowsArtwork.read(file);
+                saved.setArtwork(selected, file);
+                games.repaint();
+                Object refresh = window.getRootPane().getClientProperty("postlain-home-refresh");
+                if (refresh instanceof Runnable action) action.run();
+            } catch (IOException failure) { showLaunchError(window, lingua); }
+        });
+        JButton remove = new ConsoleButton(theme, false);
+        remove.setName("button:library.remove");
+        remove.setText(lingua.text("library.remove"));
+        remove.addActionListener(event -> {
+            var selected = games.getSelectedValue();
+            if (selected == null) return;
+            if (JOptionPane.showConfirmDialog(window, selected.name(), lingua.text("library.remove"),
+                    JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+            try { saved.remove(selected); } catch (IOException failure) { showLaunchError(window, lingua); }
+        });
+        JPanel actions = new JPanel(new GridLayout(1, 5, 10, 0));
         actions.setOpaque(false);
-        actions.add(scan); actions.add(add); actions.add(launch);
+        actions.add(scan); actions.add(add); actions.add(cover); actions.add(remove); actions.add(launch);
         JPanel footer = new JPanel(new BorderLayout(0, 8));
         footer.setOpaque(false);
         footer.add(status, BorderLayout.NORTH);
@@ -638,7 +717,7 @@ public final class WindowsPoc {
                 return super.getListCellRendererComponent(list, text, index, selected, focused);
             }
         });
-        styleGrid(videos, theme);
+        styleGrid(videos, theme, null, null);
         JScrollPane scroll = new JScrollPane(videos);
         adaptiveGallery(videos, scroll);
         styleScroll(scroll, theme);
@@ -927,6 +1006,9 @@ public final class WindowsPoc {
                                     PrismTheme theme, CoreProSessionState.View destination) {
         if (destination == null || destination == CoreProSessionState.View.PHONE) return;
         active.set(destination);
+        java.awt.Window parent = SwingUtilities.getWindowAncestor(pages);
+        if (parent instanceof JFrame frame && frame.getRootPane().getClientProperty("postlain-atmosphere") instanceof Atmosphere scene) scene.home = destination == CoreProSessionState.View.HOME;
+        if (parent != null) parent.repaint();
         runtime.enterView(destination);
         WindowsDiagnostics.section(destination.name());
         ((java.awt.CardLayout) pages.getLayout()).show(pages, destination.name());
@@ -1062,7 +1144,11 @@ public final class WindowsPoc {
 
     private static final class Atmosphere extends JPanel {
         private final PrismTheme theme;
+        private Path selected;
+        private WindowsArtwork artwork;
+        boolean home = true;
         Atmosphere(PrismTheme theme) { this.theme = theme; }
+        void setArtwork(Path path, WindowsArtwork cache) { selected = path; artwork = cache; repaint(); }
         @Override protected void paintComponent(java.awt.Graphics graphics) {
             java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
             try {
@@ -1073,6 +1159,24 @@ public final class WindowsPoc {
                 g.setPaint(new java.awt.RadialGradientPaint(w * .74f, h * .28f, Math.max(w, h) * .65f,
                         new float[]{0, 1}, new Color[]{new Color(0x325c7b9a, true), new Color(0x00000000, true)}));
                 g.fillRect(0, 0, w, h);
+                if (home && artwork != null && selected != null) WindowsArtwork.cover(g, artwork.image(selected, this::repaint), 0,0,w,h);
+                int[] shade = com.postlain.experience.ExperienceScene.horizontalShade();
+                g.setPaint(new java.awt.LinearGradientPaint(0,0,w,0,new float[]{0,.52f,1},new Color[]{color(shade[0]),color(shade[1]),color(shade[2])}));
+                g.fillRect(0,0,w,h);
+                int[] bottom = com.postlain.experience.ExperienceScene.bottomShade();
+                g.setPaint(new java.awt.LinearGradientPaint(0,h,0,0,new float[]{0,.45f,1},new Color[]{color(bottom[0]),color(bottom[1]),color(bottom[2])}));
+                g.fillRect(0,0,w,h);
+                if (selected == null || !home) {
+                    g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                    for (int i=0;i<9;i++) {
+                        g.setColor(new Color(118,166,224,12+i*2));
+                        java.awt.geom.Path2D wave = new java.awt.geom.Path2D.Double();
+                        wave.moveTo(w*.23,h*(.83+i*.012));
+                        wave.curveTo(w*.50,h*(.46+i*.017),w*.76,h*(.95-i*.018),w*1.04,h*(.54+i*.012));
+                        g.setStroke(new java.awt.BasicStroke(1.2f));
+                        g.draw(wave);
+                    }
+                }
             } finally { g.dispose(); }
         }
     }
@@ -1142,7 +1246,7 @@ public final class WindowsPoc {
         });
     }
 
-    private static <T> void styleGrid(JList<T> list, PrismTheme theme) {
+    private static <T> void styleGrid(JList<T> list, PrismTheme theme, WindowsCollection saved, WindowsArtwork artwork) {
         list.setOpaque(false);
         list.setBackground(color(theme.background));
         list.setForeground(color(theme.text));
@@ -1153,7 +1257,20 @@ public final class WindowsPoc {
         list.setFixedCellWidth(208);
         list.setFixedCellHeight(116);
         list.setCellRenderer((items, value, index, selected, focus) -> {
-            JPanel tile = new JPanel(new BorderLayout(0, 8));
+            Path art = value instanceof WindowsDesktopCatalog.Entry entry && saved != null ? saved.artwork(entry) : null;
+            java.awt.image.BufferedImage image = artwork == null ? null : artwork.image(art, list::repaint);
+            JPanel tile = new JPanel(new BorderLayout(0, 8)) {
+                @Override protected void paintComponent(java.awt.Graphics graphics) {
+                    super.paintComponent(graphics);
+                    if (image == null) return;
+                    java.awt.Graphics2D g = (java.awt.Graphics2D)graphics.create();
+                    try {
+                        WindowsArtwork.cover(g,image,5,5,getWidth()-10,getHeight()-10);
+                        g.setPaint(new java.awt.GradientPaint(0,0,new Color(0x40000000,true),0,getHeight(),new Color(0xe0000000,true)));
+                        g.fillRect(5,5,getWidth()-10,getHeight()-10);
+                    } finally { g.dispose(); }
+                }
+            };
             tile.setOpaque(true);
             tile.setBackground(selected ? new Color(0x294766) : new Color(0x182637));
             tile.setBorder(BorderFactory.createCompoundBorder(
@@ -1167,7 +1284,7 @@ public final class WindowsPoc {
             JLabel title = new JLabel(value instanceof Path ? ((Path) value).getFileName().toString() : String.valueOf(value));
             title.setForeground(color(theme.text));
             title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
-            tile.add(kind, BorderLayout.NORTH);
+            if (image == null) tile.add(kind, BorderLayout.NORTH);
             tile.add(title, BorderLayout.SOUTH);
             return tile;
         });

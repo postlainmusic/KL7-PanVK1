@@ -22,6 +22,8 @@ final class WindowsExperienceStore {
         return new WindowsExperienceStore(base.resolve("POSTLAIN").resolve("experience.cfg"));
     }
 
+    Path collectionPath() { return path.resolveSibling(path.getFileName() + ".collection"); }
+
     ExperiencePreferences load() throws IOException {
         try (InputStream input = Files.newInputStream(path)) {
             byte[] data = input.readNBytes(201);

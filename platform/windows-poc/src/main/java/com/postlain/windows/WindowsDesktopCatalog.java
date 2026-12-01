@@ -42,6 +42,7 @@ public final class WindowsDesktopCatalog {
         public String name() { return name; }
         public Path path() { return path; }
         public Source source() { return source; }
+        String steamAppId() { return steamAppId; }
         @Override public String toString() { return name; }
     }
 
@@ -77,6 +78,16 @@ public final class WindowsDesktopCatalog {
         int dot = file.lastIndexOf('.');
         String name = dot > 0 ? file.substring(0, dot) : file;
         return new Entry(name, path.toAbsolutePath().normalize(), null, Source.USER_SELECTED);
+    }
+
+    static Entry restore(String name, Path path, String steamId, Source source) throws IOException {
+        if (name == null || name.isBlank() || name.length() > 512 || path == null || !Files.isRegularFile(path))
+            throw new IOException("Unavailable saved entry");
+        if (source == Source.STEAM) {
+            if (steamId == null || !steamId.matches("[0-9]{1,12}")) throw new IOException("Invalid Steam ID");
+        } else if (!java.util.Set.of(".lnk", ".url", ".exe").contains(extension(path)))
+            throw new IOException("Invalid shortcut");
+        return new Entry(name, path.toAbsolutePath().normalize(), steamId, source);
     }
 
     public void launch(Entry entry) throws IOException {

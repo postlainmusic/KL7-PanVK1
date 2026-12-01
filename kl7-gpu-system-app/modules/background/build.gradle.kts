@@ -9,4 +9,4 @@ android {
     }
 }
 
-dependencies { api(project(":modules:artwork")) }
+dependencies { api(project(":modules:artwork")); implementation(project(":platform-experience")) }
