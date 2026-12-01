@@ -79,7 +79,7 @@ assert 'TECNO_KL7' in profiles.read_text()
 assert 'PANVK_UNQUALIFIED_NO_DEVICE_EVIDENCE' in qualification.read_text()
 assert 'EXTRA_SESSION_ID' in protocol
 assert 'EXTRA_PROFILE_MODE' in protocol and 'EXTRA_RENDER_SCALE' in protocol
-assert 'GtaRuntimeProfile.forDevice(' in bridge
+assert 'RuntimeSettingsStore.current(host,type)' in bridge
 assert 'RuntimeDriverQualification.select(' in bridge
 assert 'postlain-runtime-catalog-v1' in Path("services/runtime-catalog-worker/src/index.mjs").read_text()
 with tempfile.TemporaryDirectory(prefix="postlain-bigupdate-runtime-") as temp:
