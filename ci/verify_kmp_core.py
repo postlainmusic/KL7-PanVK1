@@ -68,4 +68,10 @@ assert "implementation(project(\":platform-kmp-core\"))" in (ROOT/"platform/core
 # A green JVM build alone must never be counted as 100% multi-target validation.
 assert "jvm()" in BUILD and "commonTest" in BUILD
 assert not any((MODULE / "src").glob("androidMain")) or (MODULE / "src/androidMain").is_dir()
+# The legacy Java Experience surface must delegate deterministic logic to commonMain.
+experience = ROOT / "platform/experience/src/main/java/com/postlain/experience"
+for filename in ("ExperienceFocus.java", "ExperienceLayout.java"):
+    assert "PortableExperience." in (experience / filename).read_text(), filename
+assert "implementation(project(\":platform-kmp-core\"))" in (ROOT / "platform/experience/build.gradle.kts").read_text()
+assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableExperienceTest.kt").is_file()
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")
