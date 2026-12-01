@@ -21,8 +21,21 @@ public final class DesignContract {
     }
 }
 ''' % (contract["revision"], ", ".join(json.dumps(s) for s in shell["sections"]))
+tokens = root / "platform/experience/src/main/java/com/postlain/experience/ExperienceTokens.java"
+def token_name(key):
+    return re.sub(r"([A-Z])", r"_\1", key).upper()
+token_source = """package com.postlain.experience;
+
+/** Generated from design-system/contract.json; do not edit. */
+public final class ExperienceTokens {
+    private ExperienceTokens() {}
+""" + "".join("    public static final %s %s = %s;\n" % (
+    "int" if isinstance(value, int) else "double", token_name(key), value)
+    for key, value in contract["experience"].items()) + "}\n"
 if "--generate" in sys.argv:
     java.write_text(expected)
+    tokens.write_text(token_source)
+assert tokens.read_text() == token_source, "Experience token drift: run --generate"
 assert java.read_text() == expected, "Design contract changed: run python3 ci/verify_ui_sync.py --generate"
 android = (root / "kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
 windows = (root / "platform/windows-poc/src/main/java/com/postlain/windows/WindowsPoc.java").read_text()
@@ -32,6 +45,11 @@ assert "masthead.add(nav, BorderLayout.CENTER)" in windows
 assert "shell.add(footer, BorderLayout.SOUTH)" in windows
 assert 'getResource("/postlain-brand.png")' in windows
 assert "postlain-brand.png" in (root / "ci/build_windows_poc.ps1").read_text()
+assert "ExperienceLayout.navPadding" in android and "ExperienceLayout.navPadding" in windows
+assert "ExperienceLayout.gallery" in windows
+assert "ExperienceLayout.gallery" in (root / "kl7-gpu-system-app/modules/library/src/main/java/com/postlain/kl7gpusystem/LibraryScreen.java").read_text()
+assert "ExperienceTokens.HOME_SLOT_WIDTH" in windows
+assert "ExperienceTokens.HOME_SLOT_WIDTH" in (root / "kl7-gpu-system-app/modules/home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.java").read_text()
 print("UI_SYNC_CONTRACT=PASS (source-level shell checks, not visual parity)")
 for platform, data in contract["platforms"].items():
     print(platform + ": " + data["status"])

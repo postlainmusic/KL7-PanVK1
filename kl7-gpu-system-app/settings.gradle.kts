@@ -24,3 +24,6 @@ include(":modules:artwork")
 // Shared JDK-only platform contracts; not an Android SDK module.
 include(":platform-core")
 project(":platform-core").projectDir = file("../platform/core")
+
+include(":platform-experience")
+project(":platform-experience").projectDir = file("../platform/experience")

@@ -17,7 +17,7 @@ assert "navigateInput(" in h and "CoreProExperienceNavigator.reduce" in android_
 assert "CoreProExperienceNavigator.reduce" in windows
 assert all(x in navigator for x in ("NEXT_SECTION","PREVIOUS_SECTION","BACK"))
 for behavior in ('"control TAB"', '"control shift TAB"', '"ESCAPE"', 'masthead.add(nav, BorderLayout.CENTER)',
-                 'new GridLayout(1, 4', 'requestFocusInWindow()', 'setAccessibleName'):
+                 'ExperienceLayout.navGap', 'requestFocusInWindow()', 'setAccessibleName'):
     assert behavior in windows, ("Windows responsive/focus input", behavior)
 assert "KEYCODE_BUTTON_L1" in h and "KEYCODE_BUTTON_R1" in h
 assert 'CoreProInputContract.Source.CONTROLLER' in h

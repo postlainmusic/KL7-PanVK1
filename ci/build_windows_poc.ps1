@@ -11,7 +11,9 @@ New-Item -ItemType Directory -Force -Path $classes, $jars, $dist | Out-Null
 $core = Get-ChildItem (Join-Path $repo 'platform/core/src/main/java') -Filter '*.java' -Recurse
 $poc = Get-ChildItem (Join-Path $repo 'platform/windows-poc/src/main/java') -Filter '*.java' -Recurse
 if ($core.Count -lt 10 -or $poc.Count -lt 2) { throw 'Universal Core or Windows POC sources are incomplete.' }
-$sourcePaths = @($core.FullName) + @($poc.FullName)
+$experience = Get-ChildItem (Join-Path $repo 'platform/experience/src/main/java') -Filter '*.java' -Recurse
+if ($experience.Count -lt 2) { throw 'Shared Experience sources missing' }
+$sourcePaths = @($core.FullName) + @($experience.FullName) + @($poc.FullName)
 & javac --release 17 -encoding UTF-8 -d $classes @sourcePaths
 if ($LASTEXITCODE -ne 0) { throw 'JDK 17 compilation failed.' }
 $catalogs = Join-Path $repo 'kl7-gpu-system-app/app/src/main/assets'

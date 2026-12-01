@@ -10,6 +10,7 @@ android {
 }
 dependencies {
     api(project(":platform-core"))
+    api(project(":platform-experience"))
     api(project(":modules:boot"))
     api(project(":modules:background"))
     api(project(":modules:audio"))

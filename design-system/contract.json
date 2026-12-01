@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "1.0.0",
+  "revision": "1.1.0",
   "shell": {
     "sections": [
       "HOME",
@@ -33,7 +33,7 @@
     },
     "windows": {
       "status": "preview",
-      "ui": "independent JVM desktop",
+      "ui": "native desktop renderer consuming shared Experience layout",
       "extensions": [
         "Steam discovery",
         "desktop input"
@@ -49,5 +49,22 @@
       "ui": "independent",
       "extensions": []
     }
+  },
+  "experience": {
+    "referenceWidth": 1920,
+    "referenceHeight": 1080,
+    "navPadding": 30,
+    "navGap": 12,
+    "navUnderline": 38,
+    "navUnderlineHeight": 3,
+    "navTextSize": 24,
+    "galleryMinWidth": 390,
+    "galleryGap": 24,
+    "galleryMaxColumns": 6,
+    "galleryAspect": 0.47,
+    "homeCardWidth": 400,
+    "homeCardHeight": 220,
+    "homeSlotWidth": 490,
+    "homeSlotHeight": 320
   }
 }

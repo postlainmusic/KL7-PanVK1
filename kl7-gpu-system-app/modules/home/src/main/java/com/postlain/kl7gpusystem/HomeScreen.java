@@ -95,8 +95,8 @@ final class HomeScreen {
             final Drawable gameBanner=banner;
             String artwork=host.getSharedPreferences(host.PREFS,host.MODE_PRIVATE).getString("hero_art_"+pkg,"");
             final int tint=HomeColorEngine.edge(icon);
-            HomeCardRenderer.Tile tile=HomeCardRenderer.build(host,game,icon,banner,artwork,host.ux(400),host.uy(220));
-            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(490),host.uy(320)));
+            HomeCardRenderer.Tile tile=HomeCardRenderer.build(host,game,icon,banner,artwork,host.ux(com.postlain.experience.ExperienceTokens.HOME_CARD_WIDTH),host.uy(com.postlain.experience.ExperienceTokens.HOME_CARD_HEIGHT));
+            tiles[i]=tile;rail.addView(tile.slot,new LinearLayout.LayoutParams(host.ux(com.postlain.experience.ExperienceTokens.HOME_SLOT_WIDTH),host.uy(com.postlain.experience.ExperienceTokens.HOME_SLOT_HEIGHT)));
             FrameLayout card=tile.card;card.setId(View.generateViewId());card.setNextFocusUpId(play.getId());
             host.homeCards.add(card);
             card.setOnFocusChangeListener((view,focused)->{

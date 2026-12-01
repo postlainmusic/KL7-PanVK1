@@ -270,7 +270,8 @@ public final class WindowsPoc {
 
         JPanel body = new JPanel(new BorderLayout(20, 0));
         body.setOpaque(false);
-        JPanel nav = new JPanel(new GridLayout(1, 4, 12, 0));
+        JPanel nav = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER,
+                com.postlain.experience.ExperienceLayout.navGap(.65), 0));
         nav.setOpaque(false);
         nav.getAccessibleContext().setAccessibleName("POSTLAIN sections");
         JPanel pages = new JPanel(new java.awt.CardLayout());
@@ -312,7 +313,8 @@ public final class WindowsPoc {
             button.setOpaque(false);
             button.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(new Color(0x334d6482, true), 1),
-                    BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+                    BorderFactory.createEmptyBorder(12, com.postlain.experience.ExperienceLayout.navPadding(.65),
+                            12, com.postlain.experience.ExperienceLayout.navPadding(.65))));
             button.getAccessibleContext().setAccessibleName(lingua.text(navKey(view)));
             button.setAction(new AbstractAction(lingua.text(navKey(view))) {
                 @Override public void actionPerformed(java.awt.event.ActionEvent event) {
@@ -398,7 +400,7 @@ public final class WindowsPoc {
         eyebrow.setForeground(color(theme.accent));
         eyebrow.setFont(eyebrow.getFont().deriveFont(Font.BOLD, 14f));
         JLabel heading = new JLabel();
-        heading.setName("heading:boot.welcome");
+        heading.setName("heading:nav.library");
         heading.setForeground(color(theme.text));
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 42f));
         JLabel detail = new JLabel();
@@ -414,15 +416,16 @@ public final class WindowsPoc {
         rail.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         rail.setLayoutOrientation(JList.HORIZONTAL_WRAP);
         rail.setVisibleRowCount(1);
-        rail.setFixedCellWidth(216);
-        rail.setFixedCellHeight(104);
+        rail.setFixedCellWidth(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_SLOT_WIDTH, .48));
+        rail.setFixedCellHeight(com.postlain.experience.ExperienceLayout.px(com.postlain.experience.ExperienceTokens.HOME_CARD_HEIGHT, .48));
         Runnable sync = () -> {
             WindowsDesktopCatalog.Entry selected = rail.getSelectedValue();
-            heading.setName(selected == null ? "heading:boot.welcome" : null);
+            heading.setName(selected == null ? "heading:nav.library" : null);
             detail.setName(selected == null ? "copy:home.empty" : null);
-            heading.setText(selected == null ? lingua.text("boot.welcome") : selected.name());
+            heading.setText(selected == null ? lingua.text("nav.library") : selected.name());
             detail.setText(selected == null ? lingua.text("home.empty") : selected.source().name().replace('_', ' '));
             launch.setEnabled(selected != null);
+            launch.setVisible(selected != null);
         };
         rail.addListSelectionListener(event -> sync.run());
         collection.addListDataListener(new javax.swing.event.ListDataListener() {
@@ -479,6 +482,7 @@ public final class WindowsPoc {
         });
         styleGrid(games, theme);
         JScrollPane scroll = new JScrollPane(games);
+        adaptiveGallery(games, scroll);
         styleScroll(scroll, theme);
         page.add(scroll, BorderLayout.CENTER);
 
@@ -587,6 +591,7 @@ public final class WindowsPoc {
         });
         styleGrid(videos, theme);
         JScrollPane scroll = new JScrollPane(videos);
+        adaptiveGallery(videos, scroll);
         styleScroll(scroll, theme);
         page.add(scroll, BorderLayout.CENTER);
 
@@ -1015,7 +1020,7 @@ public final class WindowsPoc {
             this.theme = theme;
             this.navigation = navigation;
             setForeground(color(theme.text));
-            setFont(getFont().deriveFont(Font.BOLD, navigation ? 15f : 14f));
+            setFont(getFont().deriveFont(Font.BOLD, navigation ? (float) com.postlain.experience.ExperienceLayout.navTextSize(.65) : 14f));
             setRolloverEnabled(true);
             setOpaque(false);
             setContentAreaFilled(false);
@@ -1045,7 +1050,9 @@ public final class WindowsPoc {
                 }
                 if (navigation && active) {
                     g.setColor(color(theme.accent));
-                    g.fillRoundRect(w / 4, h - 5, w / 2, 3, 3, 3);
+                    int line = com.postlain.experience.ExperienceLayout.navUnderline(.75);
+                    int thickness = com.postlain.experience.ExperienceLayout.navUnderlineHeight(.85);
+                    g.fillRoundRect((w - line) / 2, h - 5, line, thickness, thickness, thickness);
                 }
             } finally { g.dispose(); }
             super.paintComponent(graphics);
@@ -1056,6 +1063,19 @@ public final class WindowsPoc {
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+    }
+
+    private static void adaptiveGallery(JList<?> list, JScrollPane scroll) {
+        scroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) {
+                int width = scroll.getViewport().getExtentSize().width;
+                if (width <= 0) return;
+                com.postlain.experience.ExperienceLayout.Gallery geometry =
+                        com.postlain.experience.ExperienceLayout.gallery(width, .55);
+                list.setFixedCellWidth(geometry.cellWidth + geometry.gap);
+                list.setFixedCellHeight(geometry.artworkHeight + geometry.gap + 30);
+            }
+        });
     }
 
     private static <T> void styleGrid(JList<T> list, PrismTheme theme) {

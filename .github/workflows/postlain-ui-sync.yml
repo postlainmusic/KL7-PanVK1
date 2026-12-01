@@ -6,6 +6,9 @@ on:
       - 'design-system/**'
       - 'platform/**'
       - 'kl7-gpu-system-app/modules/core/**'
+      - 'kl7-gpu-system-app/modules/library/**'
+      - 'kl7-gpu-system-app/modules/home/**'
+      - 'ci/platform/ExperienceLayoutContractTest.java'
       - 'appicon/**'
       - 'ci/verify_ui_sync.py'
       - 'ci/build_windows_poc.ps1'
@@ -23,4 +26,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python3 ci/verify_ui_sync.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python3 ci/verify_ui_sync.py
+          mkdir -p /tmp/postlain-experience
+          javac --release 17 -d /tmp/postlain-experience platform/experience/src/main/java/com/postlain/experience/*.java ci/platform/ExperienceLayoutContractTest.java
+          java -cp /tmp/postlain-experience ExperienceLayoutContractTest

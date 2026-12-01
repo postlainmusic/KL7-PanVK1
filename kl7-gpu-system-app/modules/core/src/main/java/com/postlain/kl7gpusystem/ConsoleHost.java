@@ -456,9 +456,11 @@ public abstract class ConsoleHost extends Activity {
             LinearLayout entry=new LinearLayout(this);
             entry.setGravity(Gravity.CENTER);
             entry.setOrientation(LinearLayout.VERTICAL);
-            entry.setPadding(ux(30),0,ux(30),0);
+            double navScale=getResources().getDisplayMetrics().widthPixels/(double)com.postlain.experience.ExperienceTokens.REFERENCE_WIDTH;
+            int navPadding=com.postlain.experience.ExperienceLayout.navPadding(navScale);
+            entry.setPadding(navPadding,0,navPadding,0);
             String key="nav."+n.toLowerCase(java.util.Locale.ROOT);
-            TextView name=cinematicText(L(key),24,n.equals(tab));
+            TextView name=cinematicText(L(key),com.postlain.experience.ExperienceTokens.NAV_TEXT_SIZE,n.equals(tab));
             name.setMaxLines(2);name.setSingleLine(false);
             name.setTextColor(n.equals(tab)?Color.WHITE:0xffa5b2c4);
             name.setLetterSpacing(.10f);
@@ -466,7 +468,7 @@ public abstract class ConsoleHost extends Activity {
             entry.addView(name,new LinearLayout.LayoutParams(-2,0,1f));
             View underline=new View(this);
             underline.setBackgroundColor(n.equals(tab)?0xffb1d6ff:Color.TRANSPARENT);
-            LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(ux(38),Math.max(1,uy(3)));
+            LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(com.postlain.experience.ExperienceLayout.navUnderline(navScale),com.postlain.experience.ExperienceLayout.navUnderlineHeight(getResources().getDisplayMetrics().heightPixels/(double)com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT));
             line.bottomMargin=dp(6);
             entry.addView(underline,line);
             entry.setFocusable(true);

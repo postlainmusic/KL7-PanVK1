@@ -1,7 +1,7 @@
-# POSTLAIN UI SYNC
+# POSTLAIN EXPERIENCE
 
-The contract is shared design data, not a rendering engine. Android and Windows render independently. PRISM owns semantic theme colors; LINGUA owns localization. The canonical brand asset remains appicon/appicon.png. The Android product contract is in kl7-gpu-system-app/DESIGN.md. No driver, package identity or OTA signing changes are required.
+Source of truth: contract.json -> generated ExperienceTokens -> platform-neutral ExperienceLayout -> Android and Windows native views. CORE PRO+ remains separate. PRISM and LINGUA continue to own theme and language. Platform-specific services remain native. Run python3 ci/verify_ui_sync.py --generate after changes to the contract.
 
-Run python3 ci/verify_ui_sync.py --generate after changing the shell contract, then python3 ci/verify_ui_sync.py. Source verification does not certify visual parity. Windows preview remains a preview: HOME, CINEMA, LIBRARY and SYSTEM content parity, native desktop optimization, device screenshots and interaction acceptance are outstanding. iOS/macOS are planned, not implemented.
+Implemented: shared navigation sizing, HOME rail metrics and adaptive library grid geometry; both hosts compile the same Java module. Windows navigation is centered and content-sized. The Windows preview is not yet production parity; player, artwork, persistent collection, adaptive screen composition and full visual/physical input validation remain outstanding. Future platform renderers are not implemented. No Cloudflare protocol or signing changes are needed for layout changes.
 
-For shared UI changes, update the contract and both independent clients, capture comparable screenshots with the same fixture, locale, theme and viewport, and review focus/keyboard/controller behavior. Platform-only changes may remain local. Do not mark a release synchronized without actual evidence. Windows builds run on changes to its sources, shared platform, canonical logo or localization assets. Android build and distribution remain governed by existing workflows.
+Shared Experience paths trigger Android and Windows build. Windows-only source and packaging changes do not trigger Android builds unless another shared/Android path changes. UI sync runs source and executable geometry tests. Visual acceptance still requires comparable actual renders at multiple viewports.

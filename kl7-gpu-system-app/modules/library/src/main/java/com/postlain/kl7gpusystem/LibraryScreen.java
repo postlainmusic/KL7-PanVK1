@@ -76,18 +76,20 @@ final class LibraryScreen {
         ScrollView scroll=new ScrollView(host);scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);scroll.setClipChildren(false);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        GridLayout grid=new GridLayout(host);grid.setColumnCount(4);grid.setClipChildren(false);
+        int available=Math.max(1,host.getResources().getDisplayMetrics().widthPixels-host.ux(184));
+        double scale=host.getResources().getDisplayMetrics().heightPixels/(double)com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT;
+        com.postlain.experience.ExperienceLayout.Gallery geometry=com.postlain.experience.ExperienceLayout.gallery(available,scale);
+        GridLayout grid=new GridLayout(host);grid.setColumnCount(geometry.columns);grid.setClipChildren(false);
         grid.setClipToPadding(false);scroll.addView(grid);
-        int available=host.getResources().getDisplayMetrics().widthPixels-host.ux(184);
-        int cellW=(available-host.ux(24)*4)/4;
-        int cardH=Math.round(cellW*.47f);
+        int cellW=geometry.cellWidth;
+        int cardH=geometry.artworkHeight;
         for(ResolveInfo game:games){
             String pkg=game.activityInfo.packageName;
             String name=game.loadLabel(host.getPackageManager()).toString();
             LinearLayout cell=new LinearLayout(host);cell.setOrientation(LinearLayout.VERTICAL);
             cell.setFocusable(true);cell.setFocusableInTouchMode(true);cell.setClickable(true);
             GridLayout.LayoutParams gp=new GridLayout.LayoutParams();
-            gp.width=cellW;gp.height=cardH+host.uy(35);gp.setMargins(host.ux(12),host.uy(12),host.ux(12),host.uy(13));
+            gp.width=cellW;gp.height=cardH+host.uy(35);gp.setMargins(geometry.gap/2,host.uy(12),geometry.gap-geometry.gap/2,host.uy(13));
             grid.addView(cell,gp);
             FrameLayout card=new FrameLayout(host);card.setClipChildren(false);
             android.graphics.drawable.Drawable appIcon=game.loadIcon(host.getPackageManager());
