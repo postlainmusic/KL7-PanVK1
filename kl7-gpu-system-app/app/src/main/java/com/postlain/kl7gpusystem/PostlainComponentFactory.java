@@ -25,6 +25,7 @@ public final class PostlainComponentFactory extends AppComponentFactory {
     private static boolean ready(ApplicationInfo info) {
         File apk=source(info),libs=libraries(info);
         return apk.isFile()&&apk.canRead()&&!apk.canWrite()&&
+            new File(libs,"libngtr.so").isFile()&&
             new File(libs,"libgtav.so").isFile()&&
             new File(libs,"libfzvulkan.so").isFile();
     }

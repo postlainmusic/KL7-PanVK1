@@ -284,3 +284,8 @@ assert not Path("kl7-gpu-system-app/app/src/main/java/com/thegwchr/fuzzy/GTAVNat
 assert 'assets/t2/flat-art/michael.webp' in importer
 assert 'assets/t2/img/gtav-title.png' in importer
 assert 'runtime-import/artwork/michael.webp' in hub
+
+# The user-provided NGLauncher AndroidManifest.xml identifies ngtr as
+# NativeActivity entry; libgtav.so is an internal game engine dependency.
+assert 'android.app.lib_name" android:value="ngtr"' in manifest
+assert 'new File(libs,"libngtr.so").isFile()' in factory
