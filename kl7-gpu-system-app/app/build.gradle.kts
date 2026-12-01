@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins { id("com.android.application") }
 
 android {
@@ -57,9 +59,8 @@ dependencies {
         // verified, source-keyed Maven repository; no module Gradle source tasks.
         val coordinateFile = file(binaryCoordinates)
         require(coordinateFile.isFile) { "Missing FORGE coordinates: $coordinateFile" }
-        val props = java.util.Properties().also { properties ->
-            coordinateFile.inputStream().use { properties.load(it) }
-        }
+        val props = Properties()
+        coordinateFile.inputStream().use { props.load(it) }
         active.forEach { module ->
             val coordinate = requireNotNull(props.getProperty("module.$module")) {
                 "Missing binary coordinate for $module"
