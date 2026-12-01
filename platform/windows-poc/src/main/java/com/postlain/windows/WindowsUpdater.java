@@ -27,7 +27,15 @@ final class WindowsUpdater {
     private static volatile Notice notice = new Notice(Phase.INACTIVE, -1);
     static Notice notice() { return notice; }
     private static void phase(Phase phase) { notice = new Notice(phase, -1); }
-    private static volatile String status = "Checking for updates";
+    private static volatile String status = "Updates not initialized";
+    private static volatile long latestVerified;
+    private static volatile String failure = "";
+    static long latestVerified() { return latestVerified; }
+    static String failure() { return failure; }
+    private static void unavailable(String reason) {
+        failure = reason; status = "Updates unavailable: " + reason;
+        WindowsDiagnostics.updateEvent("unavailable_" + reason);
+    }
     private static volatile Ready ready;
     private static volatile boolean started;
     private static Path app;
@@ -39,29 +47,27 @@ final class WindowsUpdater {
         if (started) return;
         try {
             String local = System.getenv("LOCALAPPDATA");
-            if (local == null) return;
+            if (local == null) { unavailable("missing-localappdata"); return; }
             app = Path.of(local, "POSTLAIN", "app").toRealPath();
             Path executable = Path.of(System.getProperty("jpackage.app-path",
                     ProcessHandle.current().info().command().orElse(""))).toRealPath();
-            if (!executable.equals(app.resolve("POSTLAIN-Platform-POC.exe").toRealPath())) return;
-            try (InputStream in = WindowsUpdater.class.getResourceAsStream("/postlain-sequence.txt")) {
-                if (in == null) return;
-                installed = Long.parseLong(new String(in.readNBytes(32), StandardCharsets.UTF_8).strip());
-            }
-            if (installed < 1) return;
+            if (!executable.equals(app.resolve("POSTLAIN-Platform-POC.exe").toRealPath())) { unavailable("portable-or-custom-path"); return; }
+            installed = WindowsBuildInfo.SEQUENCE;
+            if (installed < 1) { unavailable("missing-build-sequence"); return; }
             started = true;
             phase(Phase.CHECKING);
             IO.scheduleWithFixedDelay(WindowsUpdater::check, 8, 120, TimeUnit.SECONDS);
-        } catch (Exception e) { status = "Updates unavailable for portable build"; }
+        } catch (Exception e) { unavailable("install-path-unavailable"); }
     }
     static String status() { return status; }
-    static void checkNow() { if (started) IO.execute(WindowsUpdater::check); }
+    static void checkNow() { if (started) IO.execute(WindowsUpdater::check); else start(); }
     static boolean available() { return ready != null; }
     private static void check() {
         if (!started || ready != null) return;
         Path staging = null;
         try {
             status = "Checking for updates";
+            failure = "";
             phase(Phase.CHECKING);
             Path root = app.getParent().resolve("updates");
             Files.createDirectories(root);
@@ -81,6 +87,7 @@ final class WindowsUpdater {
                     !"windows-x64".equals(properties.getProperty("platform")) ||
                     !commit.matches("[a-f0-9]{40}") || !hash.matches("[a-f0-9]{64}"))
                 throw new IOException("Invalid signed update manifest");
+            latestVerified = sequence;
             if (sequence <= installed) { status = "Up to date"; phase(Phase.UP_TO_DATE); return; }
             status = "Downloading update";
             phase(Phase.DOWNLOADING);
@@ -94,9 +101,10 @@ final class WindowsUpdater {
             phase(Phase.READY);
             WindowsDiagnostics.updateEvent("ready");
         } catch (Exception e) {
-            status = "Update check unavailable — retrying";
+            failure = notice.phase().name().toLowerCase(java.util.Locale.ROOT) + "-" + e.getClass().getSimpleName();
+            status = "Update check unavailable — retrying (" + failure + ")";
             phase(Phase.RETRYING);
-            WindowsDiagnostics.updateEvent("check_failed");
+            WindowsDiagnostics.updateEvent("check_failed_" + failure);
         } finally {
             if (staging != null) cleanup(staging);
         }

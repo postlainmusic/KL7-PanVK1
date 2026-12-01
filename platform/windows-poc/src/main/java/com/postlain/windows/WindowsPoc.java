@@ -91,6 +91,10 @@ public final class WindowsPoc {
                         .filter(x -> x instanceof JFrame && x.isShowing()).map(x -> (JFrame)x)
                         .findFirst().orElseThrow();
                 try {
+                    JLabel version = (JLabel) frame.getRootPane().getClientProperty("postlain-version");
+                    if (version == null || !version.getText().contains("Build " + WindowsBuildInfo.SEQUENCE)
+                            || WindowsBuildInfo.SEQUENCE < 1 || WindowsBuildInfo.COMMIT.length() != 40)
+                        throw new IllegalStateException("Installed build identity missing");
                     if (!isFullscreen(frame) || !frame.getBounds().equals(frame.getGraphicsConfiguration().getBounds()))
                         throw new IllegalStateException("Default fullscreen incorrect");
                     frame.validate();
@@ -262,7 +266,9 @@ public final class WindowsPoc {
         }
         brand.setForeground(color(theme.text));
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 17f));
-        JLabel platform = new JLabel("PC  ·  F11");
+        JLabel platform = new JLabel(WindowsBuildInfo.label());
+        platform.setToolTipText("POSTLAIN Windows · F11");
+        platform.getAccessibleContext().setAccessibleName(WindowsBuildInfo.label());
         platform.setForeground(color(theme.muted));
         platform.setFont(platform.getFont().deriveFont(Font.PLAIN, 11f));
         JPanel left = new JPanel(new BorderLayout());
@@ -280,7 +286,10 @@ public final class WindowsPoc {
         UpdateNotice updateNotice = new UpdateNotice(theme, lingua, window);
         top.add(updateNotice);
         window.getRootPane().putClientProperty("postlain-update-notice", updateNotice);
-        javax.swing.Timer noticeTimer = new javax.swing.Timer(500, event -> updateNotice.render(WindowsUpdater.notice()));
+        javax.swing.Timer noticeTimer = new javax.swing.Timer(500, event -> {
+            updateNotice.render(WindowsUpdater.notice());
+            platform.setToolTipText(WindowsBuildInfo.label() + " · " + WindowsUpdater.status());
+        });
         if (!Boolean.getBoolean("postlain.window.fixture")) noticeTimer.start();
 
         JPanel body = new JPanel(new BorderLayout(20, 0));
@@ -310,6 +319,8 @@ public final class WindowsPoc {
         JLabel footer = new JLabel("POSTLAIN · Ctrl+Tab / Ctrl+Shift+Tab · Esc → " + lingua.text("nav.home"));
         footer.setForeground(color(theme.muted));
         footer.setFont(footer.getFont().deriveFont(Font.PLAIN, 11f));
+        window.getRootPane().putClientProperty("postlain-version", platform);
+        noticeTimer.addActionListener(event -> footer.setText(updateNotice.footerText()));
         shell.add(footer, BorderLayout.SOUTH);
         shell.add(top, BorderLayout.NORTH);
         shell.add(body, BorderLayout.CENTER);
@@ -349,7 +360,7 @@ public final class WindowsPoc {
                 entry.getValue().setText(label);
                 entry.getValue().getAccessibleContext().setAccessibleName(label);
             }
-            footer.setText("POSTLAIN · Ctrl+Tab / Ctrl+Shift+Tab · Esc → " + lingua.text("nav.home"));
+            footer.setText(updateNotice.footerText());
             for (JPanel page : pageMap.values()) updatePageLabels(page, lingua);
             updateNotice.render(WindowsUpdater.notice());
         };
@@ -836,7 +847,10 @@ public final class WindowsPoc {
         updates.setText("CONTINUUM");
         updates.addActionListener(event -> {
             WindowsUpdater.checkNow();
-            JOptionPane.showMessageDialog(window, WindowsUpdater.status(), "POSTLAIN CONTINUUM", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(window, WindowsBuildInfo.label() + "\n"
+                    + ("vi".equals(lingua.locale().getLanguage()) ? "Build mới nhất đã xác minh: " : "Latest verified build: ")
+                    + (WindowsUpdater.latestVerified() > 0 ? WindowsUpdater.latestVerified() : "—")
+                    + "\n" + WindowsUpdater.status(), "POSTLAIN CONTINUUM", JOptionPane.INFORMATION_MESSAGE);
         });
         systemActions.add(updates);
         page.add(systemActions, BorderLayout.SOUTH);
@@ -973,7 +987,9 @@ public final class WindowsPoc {
                     "updates.windows.ready", "Update ready · installs when you exit",
                     "updates.windows.retrying", "Could not check for updates · will retry automatically",
                     "updates.windows.installing", "Installing update",
-                    "updates.windows.restart", "Restart & update"));
+                    "updates.windows.restart", "Restart & update",
+                    "updates.windows.inactive", "Automatic updates unavailable",
+                    "updates.windows.up_to_date", "Up to date"));
             desktopMessages.register("vi", Map.of(
                     "updates.windows.checking", "Đang tự động kiểm tra cập nhật",
                     "updates.windows.verifying", "Đang xác minh chữ ký cập nhật",
@@ -982,7 +998,9 @@ public final class WindowsPoc {
                     "updates.windows.ready", "Bản cập nhật sẵn sàng · tự cài khi thoát",
                     "updates.windows.retrying", "Chưa kiểm tra được cập nhật · sẽ tự thử lại",
                     "updates.windows.installing", "Đang cài bản cập nhật",
-                    "updates.windows.restart", "Cập nhật ngay"));
+                    "updates.windows.restart", "Cập nhật ngay",
+                    "updates.windows.inactive", "Không thể tự động cập nhật",
+                    "updates.windows.up_to_date", "Đã ở phiên bản mới nhất"));
             setBackground(new Color(0x182637));
             setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(0, 3, 0, 0, color(theme.accent)),
@@ -1005,16 +1023,25 @@ public final class WindowsPoc {
             add(controls, BorderLayout.EAST);
             render(WindowsUpdater.notice());
         }
+        String footerText() {
+            desktopMessages.select(lingua.selected());
+            String state = desktopMessages.text("updates.windows." + WindowsUpdater.notice().phase().name().toLowerCase(Locale.ROOT));
+            return "Ctrl+Tab / Ctrl+Shift+Tab · Esc · F11  |  CONTINUUM  ·  " + state
+                    + (WindowsUpdater.latestVerified() > 0 ? " · Build " + WindowsUpdater.latestVerified() : "");
+        }
         void render(WindowsUpdater.Notice state) {
             desktopMessages.select(lingua.selected());
             WindowsUpdater.Phase phase = state.phase();
-            boolean show = phase != WindowsUpdater.Phase.INACTIVE && phase != WindowsUpdater.Phase.UP_TO_DATE;
+            boolean show = phase != WindowsUpdater.Phase.UP_TO_DATE && (phase != WindowsUpdater.Phase.INACTIVE || !WindowsUpdater.failure().isEmpty());
             boolean busy = phase == WindowsUpdater.Phase.CHECKING || phase == WindowsUpdater.Phase.VERIFYING
                     || phase == WindowsUpdater.Phase.DOWNLOADING || phase == WindowsUpdater.Phase.CHECKING_INSTALLER;
             boolean ready = phase == WindowsUpdater.Phase.READY;
             String key = "updates.windows." + phase.name().toLowerCase(Locale.ROOT);
             if (show) {
                 String label = "CONTINUUM  ·  " + desktopMessages.text(key);
+                if (WindowsUpdater.latestVerified() > 0) label += "  ·  Build " + WindowsUpdater.latestVerified();
+                if (!WindowsUpdater.failure().isEmpty()) message.setToolTipText(WindowsUpdater.failure());
+                else message.setToolTipText(null);
                 if (!label.equals(message.getText())) {
                     message.setText(label);
                     message.getAccessibleContext().setAccessibleName(label);

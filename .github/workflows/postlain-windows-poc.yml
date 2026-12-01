@@ -79,11 +79,15 @@ jobs:
           Copy-Item -LiteralPath $env:BUNDLE_PATH build/windows-poc/windows-update.bundle.jsonl
           $root = 'build/windows-poc/dist/POSTLAIN-Platform-POC/app/continuum/trusted_root.jsonl'
           $verifyArgs = @('--repo',$env:GITHUB_REPOSITORY,'--signer-workflow',"$env:GITHUB_REPOSITORY/.github/workflows/postlain-windows-poc.yml",'--source-ref','refs/heads/postlain-console-v4','--deny-self-hosted-runners','--bundle','build/windows-poc/windows-update.bundle.jsonl','--custom-trusted-root',$root)
-          gh attestation verify build/windows-poc/windows-update.properties @verifyArgs
-          if ($LASTEXITCODE) { throw 'Offline manifest verification failed' }
+          $env:GH_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'postlain-offline-gh'
+          New-Item -ItemType Directory -Force $env:GH_CONFIG_DIR | Out-Null
+          Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN -ErrorAction SilentlyContinue
+          $env:GH_PROMPT_DISABLED = '1'
+          & 'build/windows-poc/dist/POSTLAIN-Platform-POC/app/continuum/gh.exe' attestation verify build/windows-poc/windows-update.properties @verifyArgs
+          if ($LASTEXITCODE) { throw 'Unauthenticated offline manifest verification failed' }
           Copy-Item build/windows-poc/windows-update.properties build/windows-poc/tampered.properties
           Add-Content build/windows-poc/tampered.properties 'tampered=1'
-          gh attestation verify build/windows-poc/tampered.properties @verifyArgs
+          & 'build/windows-poc/dist/POSTLAIN-Platform-POC/app/continuum/gh.exe' attestation verify build/windows-poc/tampered.properties @verifyArgs
           if ($LASTEXITCODE -eq 0) { throw 'Tampered manifest was accepted' }
           exit 0
       - name: Attest the preview archive
