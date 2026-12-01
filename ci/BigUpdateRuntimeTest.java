@@ -8,6 +8,9 @@ public final class BigUpdateRuntimeTest {
         check(kl7.width == 960 && kl7.height == 540 && kl7.renderScalePercent == 75, "KL7 baseline");
         check(GtaRuntimeProfile.forDevice("OTHER", "KL7", null).deviceKey.equals("GENERIC_ARM64"), "No GPU misidentification");
         check(GtaRuntimeProfile.forDevice("TECNO", "KL7", GtaRuntimeProfile.Mode.CUSTOM).quality.equals("USER"), "Custom mode");
+        GtaRuntimeProfile custom = GtaRuntimeProfile.customized(
+            GtaRuntimeProfile.forDevice("TECNO", "KL7", GtaRuntimeProfile.Mode.CUSTOM), 0, 50, 45);
+        check(custom.width == 640 && custom.height == 360 && custom.targetFps == 45, "Custom hints validated");
         final long now = 1_800_000_000_000L;
         RuntimeDriverQualification.Evidence complete = new RuntimeDriverQualification.Evidence(
             "0x90930010", "GTAV_LEGACY_TEST", "PANVK_TEST", "a".repeat(64),

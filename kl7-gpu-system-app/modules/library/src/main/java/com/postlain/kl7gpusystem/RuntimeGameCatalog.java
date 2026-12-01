@@ -290,8 +290,7 @@ final class RuntimeGameCatalog {
         gp.topMargin=host.uy(12);
         body.addView(gpu,gp);
 
-        GtaRuntimeProfile proposed=GtaRuntimeProfile.forDevice(
-            android.os.Build.MANUFACTURER,android.os.Build.MODEL,GtaRuntimeProfile.Mode.ADAPTIVE);
+        GtaRuntimeProfile proposed=RuntimeSettingsStore.current(host,game.type);
         TextView profileHint=host.cinematicText(
             "POSTLAIN launch profile (advisory): "+proposed.summary()+
             "\\nEngine support and applied settings: NOT VERIFIED.",17,false);
@@ -299,6 +298,40 @@ final class RuntimeGameCatalog {
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);
         pp.topMargin=host.uy(10);
         body.addView(profileHint,pp);
+
+        TextView cloudStatus=host.cinematicText("Cloud catalog: checking advisory metadata",16,false);
+        cloudStatus.setTextColor(0xff8faebc);
+        body.addView(cloudStatus,new LinearLayout.LayoutParams(-1,-2));
+        RuntimeCloudCatalog.check(host,cloudStatus::setText);
+
+        TextView modeButton=host.v3Action("PROFILE MODE",true);
+        TextView resolutionButton=host.v3Action("CUSTOM RESOLUTION",true);
+        TextView scaleButton=host.v3Action("CUSTOM RENDER SCALE",true);
+        TextView fpsButton=host.v3Action("CUSTOM FPS TARGET",true);
+        addAction(host,body,modeButton);
+        addAction(host,body,resolutionButton);
+        addAction(host,body,scaleButton);
+        addAction(host,body,fpsButton);
+        Runnable refreshProfile=()->{
+            GtaRuntimeProfile value=RuntimeSettingsStore.current(host,game.type);
+            boolean custom=RuntimeSettingsStore.mode(host,game.type)==GtaRuntimeProfile.Mode.CUSTOM;
+            profileHint.setText("POSTLAIN launch profile (advisory): "+value.summary()+
+                "\\nEngine support and applied settings: NOT VERIFIED.");
+            modeButton.setText("PROFILE: "+RuntimeSettingsStore.mode(host,game.type)+" · CHANGE");
+            resolutionButton.setText("CUSTOM RESOLUTION: "+value.width+" x "+value.height);
+            scaleButton.setText("CUSTOM RENDER SCALE: "+value.renderScalePercent+"%");
+            fpsButton.setText("CUSTOM FPS TARGET: "+value.targetFps);
+            for(TextView item:new TextView[]{resolutionButton,scaleButton,fpsButton}){
+                item.setEnabled(custom);
+                item.setAlpha(custom?1f:.42f);
+            }
+        };
+        modeButton.setOnClickListener(v->{RuntimeSettingsStore.nextMode(host,game.type);refreshProfile.run();});
+        resolutionButton.setOnClickListener(v->{RuntimeSettingsStore.nextResolution(host,game.type);refreshProfile.run();});
+        scaleButton.setOnClickListener(v->{RuntimeSettingsStore.nextScale(host,game.type);refreshProfile.run();});
+        fpsButton.setOnClickListener(v->{RuntimeSettingsStore.nextFps(host,game.type);refreshProfile.run();});
+        refreshProfile.run();
+
 
         TextView hint=host.cinematicText(shareable
             ?"SAF folder access is available to compatible Runtime V1 engines."

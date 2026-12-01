@@ -62,3 +62,6 @@ Evidence-first, root-cause-first, compatibility-first, adaptive FPS for KL7, sec
 
 ## Unresolved hard gates
 A real game executable/runtime integration, verified graphics translation (if required), on-device BC texture/WSI performance and full GTA V gameplay remain unverified. All gates remain OPEN until tested on physical KL7.
+
+## Settings & Cloud Catalog integration (incremental)
+The Game Hub now persists per-game GTA profiles and provides ADAPTIVE, PERFORMANCE, QUALITY and CUSTOM launch hints, including resolution, scale and FPS target. The Android application uses a read-only Cloudflare advisory catalog, never applies unsigned remote driver changes, and continues offline with a local profile. External Runtime V1 recipients may ignore optional extras; these hints must not be displayed as confirmed game settings until a runtime returns actual applied values.

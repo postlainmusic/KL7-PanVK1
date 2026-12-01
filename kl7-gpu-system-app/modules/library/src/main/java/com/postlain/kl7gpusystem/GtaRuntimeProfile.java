@@ -39,6 +39,18 @@ final class GtaRuntimeProfile {
         return new GtaRuntimeProfile(mode, 960, 540, 100, 30, "AUTO", "GENERIC_ARM64");
     }
 
+    static GtaRuntimeProfile customized(GtaRuntimeProfile base, int resolutionPreset,
+                                        int renderScale, int fps) {
+        if (base == null || base.mode != Mode.CUSTOM)
+            throw new IllegalArgumentException("Custom profile required");
+        final int[] widths = { 640, 854, 960, 1280 };
+        final int[] heights = { 360, 480, 540, 720 };
+        if (resolutionPreset < 0 || resolutionPreset >= widths.length)
+            throw new IllegalArgumentException("Unknown resolution preset");
+        return new GtaRuntimeProfile(Mode.CUSTOM, widths[resolutionPreset],
+            heights[resolutionPreset], renderScale, fps, "USER", base.deviceKey);
+    }
+
     String summary() {
         return deviceKey + " / " + mode + " / " + width + "x" + height + " @ " +
             renderScalePercent + "% / target " + targetFps + " fps / " + quality +

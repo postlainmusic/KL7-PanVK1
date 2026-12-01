@@ -102,8 +102,7 @@ final class GameRuntimeBridge {
             request.putExtra(RuntimeEngineProtocol.EXTRA_VERSION,RuntimeEngineProtocol.VERSION);
             request.putExtra(RuntimeEngineProtocol.EXTRA_TYPE,type);
             request.putExtra(RuntimeEngineProtocol.EXTRA_TITLE,title);
-            GtaRuntimeProfile profile=GtaRuntimeProfile.forDevice(
-                android.os.Build.MANUFACTURER,android.os.Build.MODEL,GtaRuntimeProfile.Mode.ADAPTIVE);
+            GtaRuntimeProfile profile=RuntimeSettingsStore.current(host,type);
             String session=java.util.UUID.randomUUID().toString();
             RuntimeDriverQualification.Driver driver=RuntimeDriverQualification.select(
                 null,null,null,System.currentTimeMillis());

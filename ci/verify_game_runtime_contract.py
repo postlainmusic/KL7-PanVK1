@@ -88,3 +88,17 @@ with tempfile.TemporaryDirectory(prefix="postlain-bigupdate-runtime-") as temp:
     subprocess.run(["java","-cp",temp,
                     "com.postlain.kl7gpusystem.BigUpdateRuntimeTest"],check=True)
 subprocess.run(["node","ci/test_runtime_catalog_worker.mjs"],check=True)
+
+# BIG UPDATE: persistent editable profiles and read-only Cloudflare advisory integration.
+settings=(prefix/"RuntimeSettingsStore.java").read_text()
+cloud=(prefix/"RuntimeCloudCatalog.java").read_text()
+catalog=(prefix/"RuntimeGameCatalog.java").read_text()
+bridge=(prefix/"GameRuntimeBridge.java").read_text()
+assert "postlain_runtime_hints_v1" in settings
+assert 'RuntimeSettingsStore.current(host,type)' in bridge
+assert 'RuntimeSettingsStore.nextMode(host,game.type)' in catalog
+assert 'RuntimeSettingsStore.nextScale(host,game.type)' in catalog
+assert 'RuntimeCloudCatalog.check(host,cloudStatus::setText)' in catalog
+assert 'postlain-runtime-catalog.postlain-music.workers.dev' in cloud
+assert '"gameplayVerified"' in cloud and '"executableUpdatesAllowed"' in cloud
+assert "System.load(" not in cloud and "DexClassLoader" not in cloud
