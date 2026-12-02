@@ -1,8 +1,0 @@
-{
-  "schema": 1,
-  "default": "ACTIVE",
-  "allowed_states": ["ACTIVE", "FROZEN", "SUSPENDED"],
-  "modules": {
-    "cinema": "SUSPENDED"
-  }
-}

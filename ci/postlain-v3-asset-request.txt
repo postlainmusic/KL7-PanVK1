@@ -1,1 +1,0 @@
-Import the original Figma-generated environment art into the Android drawable catalog for offline builds. The reference image has no UI text or layout, only in-world environment artwork.

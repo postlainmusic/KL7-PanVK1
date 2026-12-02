@@ -1,3 +1,0 @@
-test_compute_queue_depth_stencil_msaa,Fail
-test_copy_queue_depth_stencil_msaa,Fail
-test_query_heap_cpu_resolve_timestamp,Fail
