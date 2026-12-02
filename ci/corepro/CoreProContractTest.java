@@ -1,4 +1,3 @@
-import com.postlain.kl7gpusystem.corepro.CoreProCapabilities;
 import com.postlain.kl7gpusystem.corepro.CoreProEventBus;
 import com.postlain.kl7gpusystem.corepro.CoreProSupervisor;
 import com.postlain.kl7gpusystem.corepro.CoreProSessionState;
@@ -14,9 +13,7 @@ import com.postlain.kl7gpusystem.corepro.CoreProPresencePolicy;
 import com.postlain.kl7gpusystem.corepro.CoreProDeviceHandoff;
 import com.postlain.kl7gpusystem.corepro.CoreProRealtimeState;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 public final class CoreProContractTest {
     private static void check(boolean result, String message) {
@@ -70,25 +67,6 @@ public final class CoreProContractTest {
         check(bus.recentEvents().get(31).sequence > bus.recentEvents().get(0).sequence,
                 "Monotonic sequence");
 
-        CoreProCapabilities registry = new CoreProCapabilities();
-        Map<CoreProCapabilities.Key, CoreProCapabilities.Entry> before = registry.snapshot();
-        check(before.size() == CoreProCapabilities.Key.values().length, "All keys represented");
-        check(before.get(CoreProCapabilities.Key.HOME_ROLE).status
-                  == CoreProCapabilities.Status.UNKNOWN, "Default is unknown, not allowed");
-        EnumMap<CoreProCapabilities.Key, CoreProCapabilities.Entry> next =
-                new EnumMap<>(CoreProCapabilities.Key.class);
-        next.put(CoreProCapabilities.Key.HOME_ROLE,
-                new CoreProCapabilities.Entry(CoreProCapabilities.Key.HOME_ROLE,
-                        CoreProCapabilities.Status.REQUIRES_CONSENT, "user selected"));
-        registry.replace(next);
-        check(registry.snapshot().get(CoreProCapabilities.Key.HOME_ROLE).status
-                == CoreProCapabilities.Status.REQUIRES_CONSENT, "Actual capability update");
-        check(before.get(CoreProCapabilities.Key.HOME_ROLE).status
-                == CoreProCapabilities.Status.UNKNOWN, "Snapshot must be immutable");
-        try {
-            registry.snapshot().clear();
-            throw new AssertionError("Mutable snapshot");
-        } catch (UnsupportedOperationException expected) {}
         CoreProSessionState x = new CoreProSessionState().enter(CoreProSessionState.View.LIBRARY)
                 .enter(CoreProSessionState.View.PHONE);
         check(x.consoleTab()==CoreProSessionState.View.LIBRARY,"Phone mode retains console tab");

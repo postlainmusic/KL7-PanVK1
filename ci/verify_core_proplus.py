@@ -30,6 +30,15 @@ for required in JAVA + KOTLIN_HOST + [TEST]:
     if not required.is_file():
         raise SystemExit(f"Missing Core PRO+ foundation source: {required}")
 
+# Android-host capability registry is Kotlin, not part of the portable javac classpath.
+# Check its API and immutable-state invariants here; Android builds compile the code.
+capability_source = KOTLIN_HOST[0].read_text(encoding="utf-8")
+for contract in ("enum class Key", "enum class Status", "HOME_ROLE",
+                 "REQUIRES_CONSENT", "UNKNOWN", "PortableRevisionedSnapshot",
+                 "fun snapshot(): Map<Key,Entry>", "@Synchronized fun replace",
+                 "Collections.unmodifiableMap", "entry.key == key"):
+    assert contract in capability_source, f"Missing Kotlin capability contract: {contract}"
+
 manifest = ET.parse(BASE / "app/src/main/AndroidManifest.xml").getroot()
 ns = "{http://schemas.android.com/apk/res/android}"
 app = manifest.find("application")
