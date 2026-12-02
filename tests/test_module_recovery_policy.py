@@ -13,19 +13,19 @@ class ModuleRecoveryPolicyTest(unittest.TestCase):
     def test_previous_payload_survives_activation_cleanup(self):
         source = MANAGER.read_text(encoding="utf-8")
         begin = source.index("private fun install(")
-        end = source.index("public static JSONObject dataModule(", begin)
+        end = source.index("public fun dataModule(", begin)
         install = source[begin:end]
-        self.assertIn("previous=all.optJSONObject(id)", install)
+        self.assertIn("previous = all.optJSONObject(id)", install)
         self.assertIn('dir.getAbsolutePath().equals(previous.optString("path",""))', install)
         self.assertIn('dir.getName().endsWith(".candidate")', install)
         self.assertNotIn("dir.isDirectory()&&dir.getName().startsWith(id+\"-\")&&!dir.equals(active)", install)
 
     def test_previous_registry_is_read_before_modification(self):
         source = MANAGER.read_text(encoding="utf-8")
-        begin = source.index("private static void install(")
-        end = source.index("public static JSONObject dataModule(", begin)
+        begin = source.index("private fun install(")
+        end = source.index("public fun dataModule(", begin)
         install = source[begin:end]
-        self.assertLess(install.index("previous=all.optJSONObject(id)"), install.index("all.put(id,value)"))
+        self.assertLess(install.index("previous = all.optJSONObject(id)"), install.index("all.put(id,value)"))
 
 
 if __name__ == "__main__":

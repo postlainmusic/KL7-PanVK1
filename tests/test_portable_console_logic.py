@@ -31,7 +31,7 @@ class PortableConsoleLogicBoundary(unittest.TestCase):
         library = (BASE / "library/src/main/java/com/postlain/kl7gpusystem/LibraryScreen.kt").read_text()
         home = (BASE / "home/src/main/java/com/postlain/kl7gpusystem/HomeScreen.kt").read_text()
         self.assertIn("Locale.ROOT", library)
-        self.assertIn("visibleGames.add(games[index])", library)
+        self.assertIn("visibleGames.add(games.get(index))", library)
         self.assertIn('getLong("played_"+game.activityInfo.packageName,0)', library)
         self.assertIn('"focused_game"', home)
         self.assertIn("PortableConsoleHome", home)
