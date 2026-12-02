@@ -6,18 +6,10 @@ import java.io.*
 import android.content.*;import android.content.pm.*;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.widget.Toast;
 import java.net.*;import java.security.*;import java.util.Locale;import java.util.concurrent.*;import java.util.regex.*;import org.json.*;
 /** Signed GitHub Release updater. Downloaded APK stays in private scoped storage until confirmed installed. */
-class PostlainUpdater {
-private constructor() {}
-private class ReleaseStream : FilterInputStream() {
-lateinit var connection: HttpURLConnection
-var size: Long = 0L
-constructor(c: HttpURLConnection) {super(c.getInputStream())
-connection=c
-size=c.getContentLengthLong()
-}
-public override fun close(): Unit {try{super.close()
-}finally{connection.disconnect()
-}}
+class PostlainUpdater private constructor() {
+private class ReleaseStream(private val connection: HttpURLConnection) : FilterInputStream(connection.inputStream) {
+    val size: Long = connection.contentLengthLong
+    override fun close() { try { super.close() } finally { connection.disconnect() } }
 }
 companion object {
 private val API: String = "https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/release"
@@ -27,21 +19,28 @@ private val CHECK_INTERVAL_MS: Long = 2L*60*1000
 private val BACKOFF_MS: Long = 60L*1000
 private val SAFE_RECHECK_MS: Long = 3000
 private val KEY_IGNORED: String = "ignored_version"
-@Volatile private lateinit var activeUi: PostlainUpdateDialog
+@Volatile private var activeUi: PostlainUpdateDialog? = null
 @Volatile private var foreground: Boolean = false
 @Volatile private var installRequested: Boolean = false
 @Volatile private var manualRequested: Boolean = false
 @Volatile private var inPlayback: Boolean = false
 @Volatile private var outsideLauncher: Boolean = false
 @Volatile private var ready: Boolean = false
-private @JvmField val LOOP: Runnable = object : Runnable {public void run(){Activity activity=activeActivity;
-  if(activity!=null&&foreground&&enabled(activity)){check(activity,false);PostlainModuleManager.check(activity,false);MAIN.postDelayed(this,CHECK_INTERVAL_MS);}
- }}
-private lateinit var activeActivity: Activity
+private val LOOP: Runnable = object : Runnable {
+    override fun run() {
+        val activity = activeActivity ?: return
+        if (foreground && enabled(activity)) {
+            check(activity, false)
+            PostlainModuleManager.check(activity, false)
+            MAIN.postDelayed(this, CHECK_INTERVAL_MS)
+        }
+    }
+}
+private var activeActivity: Activity? = null
 private val KEY_CHECKED_AT: String = "checked_at"
 private val ORIGIN: String = "https://github.com/postlainmusic/KL7-PanVK1/releases/download/"
-private @JvmField val IO: ExecutorService = Executors.newSingleThreadExecutor()
-private @JvmField val MAIN: Handler = Handler(Looper.getMainLooper())
+private val IO: ExecutorService = Executors.newSingleThreadExecutor()
+private val MAIN: Handler = Handler(Looper.getMainLooper())
 private val PREF: String = "postlain_ota"
 @Volatile private var busy: Boolean = false
 @JvmStatic private fun pref(c: Context): SharedPreferences {return c.getSharedPreferences(PREF,0)
@@ -62,7 +61,7 @@ private val PREF: String = "postlain_ota"
   android.util.Log.i("POSTLAIN_OTA","stage="+stage)
 
  }
-@JvmStatic public fun code(c: Context): Int {try{return (c.getPackageManager()).toInt().getPackageInfo(c.getPackageName(),0).getLongVersionCode()
+@JvmStatic public fun code(c: Context): Int {try{return c.packageManager.getPackageInfo(c.packageName,0).longVersionCode.toInt()
 }catch (ex: Exception){return 0
 }}
 @JvmStatic public fun version(c: Context): String {try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName
@@ -71,7 +70,7 @@ private val PREF: String = "postlain_ota"
 @JvmStatic public fun enabled(c: Context): Boolean {return pref(c).getBoolean("enabled",true)
 }
 @JvmStatic public fun toggle(c: Context): Unit {
-  boolean on=!enabled(c)
+  val on = !enabled(c)
 if(!on)manualRequested=false
 pref(c).edit().putBoolean("enabled",on).putLong(KEY_CHECKED_AT,0L).apply()
 
@@ -168,7 +167,7 @@ activeUi=null
 
   var folder: File = a.getExternalFilesDir("updates")
 
-  var apk: File = (if (folder==null) null else File(folder),name)
+  val apk = folder?.let { File(it, name) }
 
   if(apk==null||!apk.isFile()){
    pref(a).edit().remove("pending").remove("file").putLong(KEY_CHECKED_AT,0L).apply()
@@ -267,15 +266,16 @@ throw IOException("HTTP "+status)
   }throw IOException("Too many redirects")
 
  }
-@JvmStatic private fun text(link: String): String {try(var in: InputStream = fetch(link)
-var out: ByteArrayOutputStream = ByteArrayOutputStream()){
+@JvmStatic private fun text(link: String): String {fetch(link).use { input ->
+ ByteArrayOutputStream().use { out ->
   var buf: ByteArray =ByteArray(8192)
 
 var n: Int = 0
-while((n=in.read(buf))!=-1){out.write(buf,0,n)
+while(true) { n=input.read(buf); if(n==-1) break;out.write(buf,0,n)
 if(out.size()>512*1024)throw IOException("Metadata oversized")
 }return out.toString("UTF-8")
-}}
+ }
+ }
 @JvmStatic public fun check(a: Activity, manual: Boolean): Unit {
   var now: Long =System.currentTimeMillis()
 
@@ -300,7 +300,7 @@ return
   stage(a,"CHECKING")
 
   IO.execute({try{
-   JSONObject manifest
+   lateinit var manifest: JSONObject
 
    try{manifest=JSONObject(text(API))
 }catch (gatewayUnavailable: Exception){manifest=JSONObject(text(FALLBACK_API))
@@ -324,7 +324,7 @@ return
 
    var immutable: String = manifest.optString("immutableApkUrl","")
 
-   val var downloadLink: String = trustedCloudflare?link:immutable.equals(ORIGIN+"console-dev/POSTLAIN-Console-"+latest+"-"+sha.substring(0,16)+".apk")?immutable:link
+   val downloadLink: String = if (trustedCloudflare) link else if (immutable == ORIGIN+"console-dev/POSTLAIN-Console-"+latest+"-"+sha.substring(0,16)+".apk") immutable else link
 
    pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()).apply()
 
@@ -391,12 +391,12 @@ download(a,latest,downloadLink,sha,ui)
 
    try{
     var result: File = PostlainDownloadSession.download(url,apk,expected,object : PostlainDownloadSession.Listener {
-     override public void progress(long bytes,long total,double speed){
+     override fun progress(bytes: Long, total: Long, speed: Double){
       MAIN.post({if(ui!=null)ui.progress(bytes,total,speed)
 })
 
      }
-     override public void reconnect(int attempt,long delay){
+     override fun reconnect(attempt: Int, delay: Long){
       stage(a,"RECONNECTING")
 
       MAIN.post({if(ui!=null)ui.reconnecting(attempt,delay)
@@ -500,9 +500,9 @@ return
   if(installed.signingInfo==null||downloaded.signingInfo==null)
    throw SecurityException("APK signing metadata unavailable")
 
-  android.content.pm.Signature[] current=installed.signingInfo.getApkContentsSigners()
+  val current = installed.signingInfo.apkContentsSigners
 
-  android.content.pm.Signature[] next=downloaded.signingInfo.getApkContentsSigners()
+  val next = downloaded.signingInfo.apkContentsSigners
 
   if(current.length!=1||next.length!=1||
       !MessageDigest.isEqual(current[0].toByteArray(),next[0].toByteArray()))
@@ -527,7 +527,7 @@ return
   IO.execute({try{
    var installer: PackageInstaller = a.getPackageManager().getPackageInstaller()
 
-   PackageInstaller.SessionParams params=PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+   val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
 
    params.setAppPackageName(a.getPackageName())
 
@@ -540,12 +540,12 @@ return
 
    try { val session = installer.openSession(sessionId)
  
-    try(var in: InputStream = FileInputStream(apk)
-var out: OutputStream = session.openWrite("POSTLAIN.apk",0,apk.length())){
+    FileInputStream(apk).use { input ->
+ session.openWrite("POSTLAIN.apk",0,apk.length()).use { out ->
      var b: ByteArray =ByteArray(32768)
 
 var n: Int = 0
-while((n=in.read(b))!=-1)out.write(b,0,n)
+while(true) { n=input.read(b); if(n==-1) break; out.write(b,0,n) }
 session.fsync(out)
 
     }
@@ -572,7 +572,8 @@ session.fsync(out)
   var pending: Int =pref(a).getInt("pending",0)
 var file: String = pref(a).getString("file","")
 
-  var folder: File = a.getExternalFilesDir("updates"),apk=(if (folder==null) null else File(folder),file)
+  val folder = a.getExternalFilesDir("updates")
+  val apk = folder?.let { File(it, file) }
 
   if(pending>code(a)&&!file.isEmpty()&&apk!=null&&apk.isFile()){
     IO.execute({try{verifySignedApk(a,apk,pending)
