@@ -134,7 +134,7 @@ override fun showSystemChoices(heading: String, labels: Array<String>, selected:
     }
 }
 fun onLinguaRevision(localeTag: String, revision: Long): Unit {
-        if(stage==null||isFinishing()||isDestroyed())return
+        if(!::stage.isInitialized||isFinishing()||isDestroyed())return
 
         // Preserve running media on non-System tabs while refreshing navigation labels.
         if("SYSTEM".equals(tab))rebuildSystemWithFocus()
@@ -569,7 +569,7 @@ private fun applySignedTheme(): Unit {
 
             prism.activate(updated)
 
-            if(stage!=null){buildNav()
+            if(::stage.isInitialized){buildNav()
 if("SYSTEM".equals(tab))rebuildSystemWithFocus()
 }
         }catch (invalid: Exception){
@@ -637,7 +637,7 @@ public override fun onCreate(state: Bundle?): Unit {
 
             frames[frameCount++ % frames.length]=duration
 
-            if(corePro!=null)corePro.recordFrame(duration)
+            if(::corePro.isInitialized)corePro.recordFrame(duration)
 
             var deadline: Long =(if (android.os.Build.VERSION.SDK_INT>=31) metrics.getMetric(FrameMetrics.DEADLINE) else 0)
 
@@ -714,7 +714,7 @@ fun showWelcome(): Unit {
 
                 showTab(corePro.lastConsoleTab())
 
-                if(storeInstall!=null)storeInstall.afterConsoleReady()
+                if(::storeInstall.isInitialized)storeInstall.afterConsoleReady()
 
                 shell.setAlpha(1f)
 
@@ -1125,7 +1125,7 @@ systemDetailFocus.clear()
 }
         tab=name
 quickOpen=false
-if(corePro!=null)corePro.recordView(name)
+if(::corePro.isInitialized)corePro.recordView(name)
 buildNav()
 
         if(::mainBackground.isInitialized)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name))
@@ -1170,7 +1170,7 @@ buildNav()
 fun heroArtKey(): String {
         val a = selected ?: firstGame()
 
-        return (if (a==null) "" else a.activityInfo.packageName)
+        return a?.activityInfo?.packageName ?: ""
 
     }
 fun heroArtUri(): String {
@@ -1289,13 +1289,13 @@ val images: android.util.LruCache<String,Bitmap> = object : android.util.LruCach
 val artworkWorker: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newFixedThreadPool(2)
 abstract override fun loadHomeArtwork(target: ImageView, previous: ImageView, source: String): Unit
 abstract override fun loadCover(target: ImageView, source: String, width: Int, fade: Boolean): Unit
-protected override fun onPause(): Unit {if(mainBackground!=null)mainBackground.setSceneAnimated(false)
-if(corePro!=null)corePro.background()
+protected override fun onPause(): Unit {if(::mainBackground.isInitialized)mainBackground.setSceneAnimated(false)
+if(::corePro.isInitialized)corePro.background()
 features().updaterForeground(false)
 firmware.pause()
 diagnostics.pause()
-if(storeInstall!=null)storeInstall.onPause()
-if(homeAudio!=null)homeAudio.setAmbient(false)
+if(::storeInstall.isInitialized)storeInstall.onPause()
+if(::homeAudio.isInitialized)homeAudio.setAmbient(false)
 super.onPause()
 }
 protected override fun onNewIntent(i: Intent): Unit {
@@ -1319,19 +1319,19 @@ features().storageResume()
 PostlainLogger.syncPublic()
 applyDeviceConfiguration()
 if(::lingua.isInitialized)lingua.refreshSystemLocale()
-if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab))
-if(corePro!=null)corePro.foreground()
+if(::mainBackground.isInitialized)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab))
+if(::corePro.isInitialized)corePro.foreground()
 features().updaterForeground(true)
 firmware.start()
 diagnostics.resume()
-if(storeInstall!=null)storeInstall.onResume()
-if(homeAudio!=null&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true)
+if(::storeInstall.isInitialized)storeInstall.onResume()
+if(::homeAudio.isInitialized&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true)
 features().updaterCheck(false)
 }
 protected override fun onDestroy(): Unit {
         features().stopModuleObserving()
 
-        if(corePro!=null)corePro.stop()
+        if(::corePro.isInitialized)corePro.stop()
 
         if(::lingua.isInitialized)lingua.shutdown()
 
@@ -1341,17 +1341,17 @@ protected override fun onDestroy(): Unit {
 
         features().updaterStop()
 
-        if(storeInstall!=null)storeInstall.dispose()
+        if(::storeInstall.isInitialized)storeInstall.dispose()
 
-        if(homeAudio!=null)homeAudio.close()
+        if(::homeAudio.isInitialized)homeAudio.close()
 
         features().cancelWelcome()
 
-        if(tabTransition!=null)tabTransition.cancel()
+        if(::tabTransition.isInitialized)tabTransition.cancel()
 
         handler.removeCallbacksAndMessages(null)
 
-        if(sounds!=null)sounds.release()
+        if(::sounds.isInitialized)sounds.release()
 
         artworkWorker.shutdownNow()
 
@@ -1429,7 +1429,7 @@ protected override fun onActivityResult(requestCode: Int, resultCode: Int, data:
         super.onActivityResult(requestCode,resultCode,data)
 
         if(requestCode==REQUEST_HOME_ROLE_CORE) {
-            if(corePro!=null)corePro.refreshNow()
+            if(::corePro.isInitialized)corePro.refreshNow()
 
             if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM")
 
@@ -1653,8 +1653,8 @@ action.run()
         item.setOnFocusChangeListener({ v,focused ->
             if(focused)cue(0)
 
-            item.setBackground(v3Glass(focused?0x9d748eaa.toInt():0x224e6a84,0x1b14253b,
-                focused?0xffc5e3ff.toInt():0,11))
+            item.setBackground(v3Glass(if (focused) 0x9d748eaa.toInt() else 0x224e6a84, 0x1b14253b,
+                if (focused) 0xffc5e3ff.toInt() else 0, 11))
 
         })
 
@@ -1666,7 +1666,7 @@ public override fun onKeyDown(key: Int, e: KeyEvent): Boolean {
                 key==KeyEvent.KEYCODE_BUTTON_B)&&dismissGameHubDrawer())return true
 
         if(key==KeyEvent.KEYCODE_DPAD_UP&&quickOpen&&isGameHubShowing()&&
-                getCurrentFocus()!=null&&"postlain-hub-header".equals(getCurrentFocus().getTag())){
+                getCurrentFocus()!=null&&"postlain-hub-header".equals(currentFocus?.tag)){
             closeHomeOverlay()
 return true
 
@@ -1747,10 +1747,10 @@ public override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         var direction: Int = (if (Math.abs(x)>Math.abs(y)) (if ((x>0) View.FOCUS_RIGHT else View.FOCUS_LEFT)) else (if ((y>0) View.FOCUS_DOWN else View.FOCUS_UP)))
 
         if (heldDirection!=direction || event.getEventTime()-lastNavigation>=180) {
-            var focus: View = getCurrentFocus()
+            val focus: View? = currentFocus
 
             if(focus==null){
-                var initial: View = firstFocusable(stage)
+                var initial: View? = firstFocusable(stage)
 
                 if(initial==null)initial=firstFocusable(nav)
 
@@ -1773,7 +1773,7 @@ lastNavigation=event.getEventTime()
 return true
 
             }
-            var next: View = (if (focus==null) null else focus.focusSearch(direction))
+            val next = focus?.focusSearch(direction)
 
             if(next!=null)next.requestFocus()
 
@@ -1828,7 +1828,7 @@ public override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             }
             if(code==KeyEvent.KEYCODE_BUTTON_A||
                code==KeyEvent.KEYCODE_DPAD_CENTER||code==KeyEvent.KEYCODE_ENTER){
-                var current: View = getCurrentFocus()
+                val current: View? = currentFocus
 
                 if(current!=null&&current.isEnabled()&&current.isClickable()){
                     if(event.getAction()==KeyEvent.ACTION_UP)current.performClick()
@@ -1845,7 +1845,7 @@ public override fun dispatchKeyEvent(event: KeyEvent): Boolean {
 
         if("SYSTEM".equals(tab)&&!quickOpen&&event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_A
             &&!getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){
-            var current: View = getCurrentFocus()
+            val current: View? = currentFocus
 
             if(current!=null&&current.isClickable()&&current.isEnabled()){
                 if(event.getAction()==KeyEvent.ACTION_UP)current.performClick()
@@ -1860,7 +1860,7 @@ public override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT
                 ||key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){
                 if(stage!=null&&getCurrentFocus()==null){
-                    var initial: View = firstFocusable(stage)
+                    var initial: View? = firstFocusable(stage)
 
                     if(initial==null)initial=firstFocusable(nav)
 
@@ -1870,7 +1870,7 @@ return true
                 }
             }
             if(event.getRepeatCount()==0&&(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1)){
-                if(corePro!=null){
+                if(::corePro.isInitialized){
                     var next: String = corePro.navigateInput(
                         com.postlain.kl7gpusystem.corepro.CoreProInputContract.Source.CONTROLLER,
                         (if (key==KeyEvent.KEYCODE_BUTTON_R1) com.postlain.kl7gpusystem.corepro.CoreProInputContract.Action.NEXT_SECTION else com.postlain.kl7gpusystem.corepro.CoreProInputContract.Action.PREVIOUS_SECTION))
@@ -2013,7 +2013,10 @@ override fun featureCorePermissionStatus(capability: String): String {
 companion object {
 init  { System.loadLibrary("kl7probe")
  }
-@JvmField val BG: Int = Color.rgb(3,6,12), TEXT=Color.rgb(242,246,252), MUTED=Color.rgb(151,164,183), ACCENT=Color.rgb(126,190,255)
+@JvmField val BG: Int = Color.rgb(3,6,12)
+@JvmField val TEXT: Int = Color.rgb(242,246,252)
+@JvmField val MUTED: Int = Color.rgb(151,164,183)
+@JvmField val ACCENT: Int = Color.rgb(126,190,255)
 val PREFS: String = "postlain_console"
 val KEY_SELECTED_APPS: String = "selected_android_apps"
 private val REQUEST_HOME_ROLE_CORE: Int = 4211
