@@ -47,7 +47,7 @@ internal class AppFeaturePort(private val host:MainActivity):CoreFeaturePort {
     override fun cancelWelcome()=WelcomeExperience.cancel()
     override fun handleWelcomeKey(event:KeyEvent):Boolean=WelcomeExperience.handleKey(event)
     override fun updaterSafeForModuleActivation():Boolean=PostlainUpdater.isSafeForModuleActivation()
-    override fun updaterResult(intent:Intent?)=PostlainUpdater.result(host,intent)
+    override fun updaterResult(intent:Intent?)=PostlainUpdater.result(host,intent ?: return false)
     override fun updaterInit()=PostlainUpdater.init(host)
     override fun updaterForeground(foreground:Boolean)=PostlainUpdater.foreground(host,foreground)
     override fun updaterActivityState(playback:Boolean,outsideLauncher:Boolean)=
@@ -58,7 +58,7 @@ internal class AppFeaturePort(private val host:MainActivity):CoreFeaturePort {
     override fun updaterCode():Int=PostlainUpdater.code(host)
     override fun updaterState():String=PostlainUpdater.state(host)
     override fun observeModuleActivation(callback:Runnable)=PostlainModuleManager.observeActivation(host,callback)
-    override fun driverDirectory():String=PostlainModuleManager.driverDirectory(host)
+    override fun driverDirectory():String=PostlainModuleManager.driverDirectory(host) ?: host.applicationInfo.nativeLibraryDir
     override fun stopModuleObserving()=PostlainModuleManager.stopObserving(host)
     override fun storageFirstRun()=PostlainStorage.firstRun(host)
     override fun storageResume()=PostlainStorage.onResume(host)

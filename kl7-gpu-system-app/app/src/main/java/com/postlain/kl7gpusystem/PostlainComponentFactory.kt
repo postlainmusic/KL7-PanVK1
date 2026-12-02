@@ -41,9 +41,9 @@ class PostlainComponentFactory:AppComponentFactory() {
         }
     }
     @Throws(InstantiationException::class,IllegalAccessException::class,ClassNotFoundException::class)
-    override fun instantiateActivity(cl:ClassLoader,name:String,intent:Intent):Activity {
+    override fun instantiateActivity(cl:ClassLoader,name:String,intent:Intent?):Activity {
         if(name!=ORIGINAL)return super.instantiateActivity(cl,name,intent)
-        val path=intent.getStringExtra("com.postlain.runtime.GAME_FOLDER_PATH")
+        val path=intent?.getStringExtra("com.postlain.runtime.GAME_FOLDER_PATH")
         if(path!=null) {
             val root=try { File(path).canonicalFile }
                      catch (_:IOException) { throw InstantiationException("GTA game root path invalid") }
@@ -55,7 +55,7 @@ class PostlainComponentFactory:AppComponentFactory() {
         try { runtime.loadClass(ORIGINAL) }
         catch(missing:ClassNotFoundException) {
             val info=ApplicationInfo()
-            info.dataDir="/data/user/0/"+(intent.component?.packageName
+            info.dataDir="/data/user/0/"+(intent?.component?.packageName
                 ?: throw InstantiationException("Missing game component"))
             if(!ready(info))throw missing
             runtime=imported(cl,info)

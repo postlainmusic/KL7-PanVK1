@@ -36,7 +36,7 @@ class MainActivity : ConsoleHost() {
     override fun openSystemSection(section:String)=SystemScreen.openSystemSection(this,section)
     override fun systemDetail()=SystemScreen.systemDetail(this)
     override fun showScaleChoices()=SystemScreen.showScaleChoices(this)
-    override fun settingRow(parent:LinearLayout,heading:String,detail:String,action:Runnable?)=
+    override fun settingRow(parent:LinearLayout,heading:String,detail:String,action:Runnable)=
         SystemScreen.settingRow(this,parent,heading,detail,action)
     override fun systemPanel():LinearLayout=SystemScreen.systemPanel(this)
 }

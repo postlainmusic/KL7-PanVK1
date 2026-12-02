@@ -25,7 +25,7 @@ class PostlainApplication : Application() {
                 override fun moduleVersion(c: Context, id: String): String =
                     PostlainModuleManager.moduleVersion(c, id)
                 override fun dataModule(c: Context, id: String): org.json.JSONObject =
-                    PostlainModuleManager.dataModule(c, id)
+                    PostlainModuleManager.dataModule(c, id) ?: org.json.JSONObject()
             }
         )
         PostlainLogger.initialize(this)

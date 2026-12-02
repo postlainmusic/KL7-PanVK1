@@ -4,7 +4,7 @@ import java.io.File
 import java.io.IOException
 
 /** SAF access or canonical app-managed Games directory only. */
-internal object RuntimeHostFolderAccess {
+object RuntimeHostFolderAccess {
  @JvmStatic fun allowed(folder:Uri?):Boolean {
   if(folder==null)return false
   if(folder.scheme.equals("content",ignoreCase=true))return true
