@@ -28,7 +28,6 @@ OWNERS={
   "com/postlain/platform/BundledCatalogs.java": "PortableCatalogParser",
   "com/postlain/platform/Capability.java": "PortableFoundation",
   "com/postlain/platform/CapabilityRegistry.java": "PortableCapabilityPolicy",
-  "com/postlain/platform/CinemaAvailability.java": "PortableAppearance",
   "com/postlain/platform/CloudBoundary.java": "PortableCloudPolicy",
   "com/postlain/platform/DesignContract.java": "PortableAppearance",
   "com/postlain/platform/ExperiencePreferences.java": "PortablePreferenceRecovery",
