@@ -4,6 +4,8 @@ run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
+  push:
+    branches: [postlain-console-v4]
 
 permissions:
   contents: read
