@@ -83,7 +83,7 @@ right.setOrientation(LinearLayout.VERTICAL)
 
             left.addView(entry,row)
 
-            entry.setOnFocusChangeListener((view,focused)->styleSection(host,entry,section))
+            entry.setOnFocusChangeListener { _, _ -> styleSection(host,entry,section) }
 
             entry.setOnClickListener({ view ->
                 if(section.name().equals(host.featureV3SystemCategory()))return
@@ -116,12 +116,12 @@ right.setOrientation(LinearLayout.VERTICAL)
 
         entry.setSelected(selected)
 
-        entry.setTextColor(selected?Color.WHITE:0xffb9c8dc.toInt())
+        entry.setTextColor(if (selected) Color.WHITE else 0xffb9c8dc.toInt())
 
-        entry.setTypeface(entry.getTypeface(),selected?android.graphics.Typeface.BOLD:android.graphics.Typeface.NORMAL)
+        entry.setTypeface(entry.typeface, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
 
-        entry.setBackground(host.v3Glass(selected?0x506b91b6:0x00000000,selected?0x38425d80:0,
-                entry.hasFocus()?0xffbedfff.toInt():0,9))
+        entry.setBackground(host.v3Glass(if (selected) 0x506b91b6 else 0x00000000,if (selected) 0x38425d80 else 0,
+                if (entry.hasFocus()) 0xffbedfff.toInt() else 0,9))
 
     }
 @JvmStatic private fun subheading(host: FeatureHost, parent: LinearLayout, key: String): Unit {
@@ -145,8 +145,8 @@ right.setOrientation(LinearLayout.VERTICAL)
         Section.APPEARANCE -> {
             host.v3Option(right,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),host.configText("Display refresh and launcher motion","Tần số quét và hiệu ứng launcher"),host::showScaleChoices)
 
-            host.v3Option(right,host.configText("Keep screen awake","Giữ màn hình sáng"),host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("keep_awake",false)?"ON":"OFF","",{
-                android.content.SharedPreferences prefs=host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE)
+            host.v3Option(right,host.configText("Keep screen awake","Giữ màn hình sáng"),if (host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("keep_awake",false)) "ON" else "OFF","",{
+                val prefs = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE)
 
                 prefs.edit().putBoolean("keep_awake",!prefs.getBoolean("keep_awake",false)).apply()
 
@@ -166,15 +166,14 @@ host.rebuildSystemWithFocus()
             host.v3Toggle(right,host.L("audio.navigation"),"ui_sound",true)
             }
         Section.LANGUAGE -> {
-            Locale ui=Locale.forLanguageTag(host.linguaLocaleTag())
+            val ui = Locale.forLanguageTag(host.linguaLocaleTag())
 
             var region: Locale = Locale.forLanguageTag(host.linguaRegionTag())
 
-            addPicker(host,right,"language.interface","system".equals(host.interfaceLanguage())
-                ?host.L("language.system"):ui.getDisplayName(ui),host::showLanguagePicker)
+            addPicker(host,right,"language.interface",if (host.interfaceLanguage() == "system") host.L("language.system") else ui.getDisplayName(ui),host::showLanguagePicker)
 
             host.v3Option(right,host.L("language.region"),
-                region.getCountry().isEmpty()?region.getDisplayName(ui):region.getDisplayCountry(ui),
+                if (region.country.isEmpty()) region.getDisplayName(ui) else region.getDisplayCountry(ui),
                 host.L("language.region.system"),null)
             }
         Section.DEVICE -> {
@@ -198,25 +197,25 @@ host.rebuildSystemWithFocus()
                 { PostlainUpdater.check(host,true)) }
             observeUpdateStatus(host,updateStatus)
 
-            host.v3Option(right,host.L("updates.auto"),PostlainUpdater.enabled(host)?host.L("status.on"):host.L("status.off"),
+            host.v3Option(right,host.L("updates.auto"),if (PostlainUpdater.enabled(host)) host.L("status.on") else host.L("status.off"),
                 "",{PostlainUpdater.toggle(host)
 host.refreshSystemSetting(right)
 })
 
             host.v3Option(right,"MODULAR PLATFORM",PostlainModuleManager.status(host),
                 "Manage and inspect installed modules",{ host.openSystemSection("MODULE CENTER")) }
-            host.v3Option(right,"MODULE NETWORK",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile data",
+            host.v3Option(right,"MODULE NETWORK",if (PostlainModuleManager.wifiOnly(host)) "Wi-Fi only" else "Wi-Fi + mobile data",
                 "Network policy for independent components",{
                     PostlainModuleManager.toggleWifiOnly(host)
 host.refreshSystemSetting(right)
 
                 })
 
-            host.v3Option(right,host.L("system.storage.folder"),PostlainStorage.ready(host)?host.L("state.connected"):host.L("status.setup"),
+            host.v3Option(right,host.L("system.storage.folder"),if (PostlainStorage.ready(host)) host.L("state.connected") else host.L("status.setup"),
                 PostlainStorage.status(host),{ PostlainStorage.request(host)) }
             subheading(host,right,"system.diagnostics")
 
-            host.v3Option(right,host.L("diag.remote"),host.featureDiagnosticsEnabled()?host.L("status.on"):host.L("status.off"),
+            host.v3Option(right,host.L("diag.remote"),if (host.featureDiagnosticsEnabled()) host.L("status.on") else host.L("status.off"),
                 host.L("desc.remote"),{
                     if(host.featureDiagnosticsEnabled()){
                         host.featureSetDiagnosticsEnabled(false)
@@ -235,14 +234,14 @@ host.refreshSystemSetting(right)
             var connection: TextView = host.addSystemOption(right,host.L("diag.connection"),host.featureDiagnosticsStatus(),"",
                 { showDiagnostics(host)) }
             connection.post(object : Runnable {
-                public void run(){if(connection.isAttachedToWindow){
+                override fun run() { if (connection.isAttachedToWindow) {
                     connection.setText(host.featureDiagnosticsStatus())
 connection.postDelayed(this,1000)
 
                 }}
             })
 
-            host.v3Option(right,host.L("system.report.send"),"›","",{ confirmDiagnostics(host,()->sendReport(host))) }
+            host.v3Option(right,host.L("system.report.send"),"›","",{ confirmDiagnostics(host,Runnable { sendReport(host) }) })
             host.v3Option(right,host.L("system.diagnostics.advanced"),"›","",
                 { host.openSystemSection("ADVANCED DIAGNOSTICS")) }
             }
