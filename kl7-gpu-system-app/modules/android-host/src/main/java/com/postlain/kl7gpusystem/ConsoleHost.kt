@@ -387,7 +387,7 @@ public override fun onRequestPermissionsResult(requestCode: Int, permissions: Ar
         }
     }
 override fun coreDiagnosticReport(): String {
-        if(corePro==null)return "CORE PRO+ not initialized"
+        if(!::corePro.isInitialized)return "CORE PRO+ not initialized"
 
         var b: StringBuilder = StringBuilder(corePro.diagnosticReport())
 
