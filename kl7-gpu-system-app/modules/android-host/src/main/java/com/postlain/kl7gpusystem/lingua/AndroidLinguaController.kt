@@ -1,269 +1,209 @@
 package com.postlain.kl7gpusystem.lingua
 
+import android.app.LocaleManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Resources
+import android.os.Build
+import android.os.LocaleList
 import android.util.Log
-import org.json.JSONObject
-import java.util.Iterator
 import com.postlain.platform.BundledCatalogs
 import com.postlain.platform.ExperiencePreferences
-import java.io.InputStream
+import java.text.DateFormat
+import java.text.NumberFormat
+import java.util.Date
 import java.util.LinkedHashMap
 import java.util.Locale
-import java.util.Map
 
-/** Android-only catalog loader and user preference adapter. No global Locale mutation. */
-class AndroidLinguaController {
-private lateinit var preferences: SharedPreferences
-private lateinit var app: Context
-private val runtime: LinguaRuntime = LinguaRuntime()
-private lateinit var updater: AndroidLinguaPackUpdater
-public constructor(context: Context) {
-        app=context.getApplicationContext()
+/** Android-only catalog loader and locale preference adapter, without global Locale mutation. */
+class AndroidLinguaController(context: Context) {
+    companion object {
+        private const val KEY = "interface_language"
+        private const val PLATFORM_SYNC = "lingua.platform_locale_initialized"
+        private const val REGION = "regional_locale"
+        private const val MEDIA_AUDIO = "media_audio_language"
+        private const val MEDIA_SUBTITLE = "media_subtitle_language"
+    }
 
-        preferences=app.getSharedPreferences("postlain_console",Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val preferences: SharedPreferences =
+        app.getSharedPreferences("postlain_console", Context.MODE_PRIVATE)
+    private val runtime = LinguaRuntime()
+    private val loadedModules = LinkedHashMap<String, String>()
+    private val updater: AndroidLinguaPackUpdater
 
+    init {
         for (tag in BundledCatalogs.LANGUAGES) load(app, tag)
-
-        if(!runtime.hasCatalog("en")){
-            var essentials: MutableMap<String,String> = LinkedHashMap<>()
-
-            essentials.put("nav.home","HOME")
-
-            essentials.put("nav.library","LIBRARY")
-
-            essentials.put("nav.system","SYSTEM")
-
-            essentials.put("language.title","Language & Region")
-
-            runtime.register("en",essentials)
-
+        if (!runtime.hasCatalog("en")) {
+            val essentials = linkedMapOf(
+                "nav.home" to "HOME",
+                "nav.library" to "LIBRARY",
+                "nav.system" to "SYSTEM",
+                "language.title" to "Language & Region"
+            )
+            runtime.register("en", essentials)
         }
-        updater=AndroidLinguaPackUpdater(app,this,preferences)
-
+        updater = AndroidLinguaPackUpdater(app, this, preferences)
         updater.loadCached()
-
         refreshModuleCatalogs()
-
         syncPlatformLocale(true)
-
         resolvePreference()
-
     }
 
-
-    /** Installed catalog was authenticated and schema-validated by the package service. */fun registerVerified(tag: String, messages: MutableMap<String,String>): Unit {
-        runtime.register(tag,messages)
-
+    fun registerVerified(tag: String, messages: Map<String, String>) {
+        runtime.register(tag, messages)
         resolvePreference()
-
     }
-private val loadedModules: MutableMap<String,String> = LinkedHashMap<>()
-public fun refreshModuleCatalogs(): Unit {
-        var updated: Boolean = false
 
-        for (tag in arrayOf("en","vi")){
-            var id: String = "lingua-"+tag,version=CoreModuleCatalog.moduleVersion(app,id)
-
-            if("bundled".equals(version)||version.equals(loadedModules.get(tag)))continue
-
-            try{
-                var pack: JSONObject = CoreModuleCatalog.dataModule(app,id)
-
-                if(pack==null||pack.length()<8||pack.length()>10000)continue
-
-                var translations: MutableMap<String,String> = LinkedHashMap<>()
-
-                var keys: Iterator<String> = pack.keys()
-
-                while(keys.hasNext()){
-                    var key: String = keys.next()
-
-                    var value: Any = pack.get(key)
-
-                    if(!(value is String))throw IllegalArgumentException("Non-text locale entry")
-
-                    translations.put(key,(value as String))
-
+    fun refreshModuleCatalogs() {
+        var updated = false
+        for (tag in arrayOf("en", "vi")) {
+            val id = "lingua-$tag"
+            val version = CoreModuleCatalog.moduleVersion(app, id)
+            if (version == "bundled" || version == loadedModules[tag]) continue
+            try {
+                val pack = CoreModuleCatalog.dataModule(app, id) ?: continue
+                if (pack.length() !in 8..10_000) continue
+                val translations = LinkedHashMap<String, String>()
+                val keys = pack.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val value = pack.get(key)
+                    require(value is String) { "Non-text locale entry" }
+                    translations[key] = value
                 }
-                runtime.register(tag,translations)
-
-                loadedModules.put(tag,version)
-
-                updated=true
-
-            }catch (error: Exception){
-                Log.w("PostlainLingua","Signed modular catalog rejected: "+tag,error)
-
+                runtime.register(tag, translations)
+                loadedModules[tag] = version
+                updated = true
+            } catch (error: Exception) {
+                Log.w("PostlainLingua", "Signed modular catalog rejected: $tag", error)
             }
         }
-        if(updated)resolvePreference()
-
+        if (updated) resolvePreference()
     }
-public fun startRemoteUpdate(): Unit {updater.start()
-}
-public fun shutdown(): Unit {updater.shutdown()
-}
-private fun load(context: Context, tag: String): Unit {
-        try { val in = context.getAssets().open("lingua/"+tag+".json")
- 
-            BundledCatalogs.register(runtime, tag, in)
 
-        }catch (e: Exception){
-            Log.e("PostlainLingua","Bundled "+tag+" catalog rejected: "+e.javaClass.simpleName)
+    fun startRemoteUpdate() { updater.start() }
+    fun shutdown() { updater.shutdown() }
 
+    private fun load(context: Context, tag: String) {
+        try {
+            context.assets.open("lingua/$tag.json").use {
+                BundledCatalogs.register(runtime, tag, it)
+            }
+        } catch (error: Exception) {
+            Log.e("PostlainLingua", "Bundled $tag catalog rejected: " + error.javaClass.simpleName)
         }
-        try { val in = context.getAssets().open("lingua/system/"+tag+".json")
- 
-            BundledCatalogs.registerSystemMessages(runtime, tag, in)
-
-        }catch (e: Exception){
-            Log.e("PostlainLingua","Bundled System messages rejected for "+tag+": "+e.javaClass.simpleName)
-
+        try {
+            context.assets.open("lingua/system/$tag.json").use {
+                BundledCatalogs.registerSystemMessages(runtime, tag, it)
+            }
+        } catch (error: Exception) {
+            Log.e("PostlainLingua", "Bundled System messages rejected for $tag: " + error.javaClass.simpleName)
         }
     }
-public fun runtime(): LinguaRuntime {return runtime
-}
-public fun text(id: String): String {return runtime.text(id)
-}
-public fun experiencePreferences(): ExperiencePreferences {
-        return ExperiencePreferences.load(preferences.getString(ExperiencePreferences.STORAGE_KEY, null),
-                preferences.getString(KEY, LinguaRuntime.DEFAULT))
 
+    fun runtime(): LinguaRuntime = runtime
+    fun text(id: String): String = runtime.text(id)
+
+    fun experiencePreferences(): ExperiencePreferences =
+        ExperiencePreferences.load(
+            preferences.getString(ExperiencePreferences.STORAGE_KEY, null),
+            preferences.getString(KEY, LinguaRuntime.DEFAULT)
+        )
+
+    fun preference(): String = experiencePreferences().language()
+    fun resetTheme() { saveExperience(experiencePreferences().withDefaultTheme()) }
+
+    private fun saveExperience(value: ExperiencePreferences) {
+        preferences.edit()
+            .putString(ExperiencePreferences.STORAGE_KEY, value.serialize())
+            .putString(KEY, value.language()).apply()
     }
-public fun preference(): String { return experiencePreferences().language()
- }
-public fun resetTheme(): Unit { saveExperience(experiencePreferences().withDefaultTheme())
- }
-private fun saveExperience(value: ExperiencePreferences): Unit {
-        preferences.edit().putString(ExperiencePreferences.STORAGE_KEY, value.serialize())
-                .putString(KEY, value.language()).apply()
 
-    }
-public fun available(tag: String): Boolean {return runtime.hasCatalog(tag)
-}
-public fun regionalPreference(): String {return "system"
-}
-public fun regionalLocale(): String {
-        android.os.LocaleList locales=android.content.res.Resources.getSystem().getConfiguration().getLocales()
-
-        if(android.os.Build.VERSION.SDK_INT>=33){
-            android.app.LocaleManager manager=app.getSystemService(android.app.LocaleManager::class.java)
-
-            if(manager!=null) locales=manager.getSystemLocales()
-
+    fun available(tag: String): Boolean = runtime.hasCatalog(tag)
+    fun regionalPreference(): String = "system"
+    fun regionalLocale(): String {
+        var locales = Resources.getSystem().configuration.locales
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.getSystemService(LocaleManager::class.java)?.let { locales = it.systemLocales }
         }
-        var locale: Locale = locales.isEmpty()?Locale.getDefault():locales.get(0)
-
+        val locale = if (locales.isEmpty) Locale.getDefault() else locales[0]
         return locale.toLanguageTag()
-
     }
-public fun chooseRegion(tag: String): Unit {
+
+    fun chooseRegion(tag: String) {
         preferences.edit().remove(REGION).apply()
-
         runtime.notifyChanged()
-
     }
-public fun formattedNumber(value: Long): String {return numberFormat().format(value)
-}
-public fun formattedDate(timestampMs: Long): String {return dateFormat().format(java.util.Date(timestampMs))
-}
-public fun numberFormat(): java.text.NumberFormat {return java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag(regionalLocale()))
-}
-public fun dateFormat(): java.text.DateFormat {return java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM,Locale.forLanguageTag(regionalLocale()))
-}
-public fun mediaAudio(): String {return preferences.getString(MEDIA_AUDIO,"auto")
-}
-public fun mediaSubtitle(): String {return preferences.getString(MEDIA_SUBTITLE,"auto")
-}
-public fun chooseMediaAudio(tag: String): Unit {chooseMedia(MEDIA_AUDIO,tag)
-}
-public fun chooseMediaSubtitle(tag: String): Unit {chooseMedia(MEDIA_SUBTITLE,tag)
-}
-private fun chooseMedia(key: String, tag: String): Unit {
-        if(!"auto".equals(tag))tag=LinguaRuntime.canonical(tag)
 
-        preferences.edit().putString(key,tag).apply()
+    fun formattedNumber(value: Long): String = numberFormat().format(value)
+    fun formattedDate(timestampMs: Long): String = dateFormat().format(Date(timestampMs))
 
+    fun numberFormat(): NumberFormat =
+        NumberFormat.getNumberInstance(Locale.forLanguageTag(regionalLocale()))
+
+    fun dateFormat(): DateFormat =
+        DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.forLanguageTag(regionalLocale()))
+
+    fun mediaAudio(): String = preferences.getString(MEDIA_AUDIO, "auto") ?: "auto"
+    fun mediaSubtitle(): String = preferences.getString(MEDIA_SUBTITLE, "auto") ?: "auto"
+
+    fun chooseMediaAudio(tag: String) { chooseMedia(MEDIA_AUDIO, tag) }
+    fun chooseMediaSubtitle(tag: String) { chooseMedia(MEDIA_SUBTITLE, tag) }
+
+    private fun chooseMedia(key: String, tag: String) {
+        val normalized = if (tag == "auto") tag else LinguaRuntime.canonical(tag)
+        preferences.edit().putString(key, normalized).apply()
         runtime.notifyChanged()
-
     }
-public fun choose(tag: String): Unit {
-        if(!"system".equals(tag))tag=LinguaRuntime.canonical(tag)
 
-        if(!"system".equals(tag)&&!runtime.hasCatalog(tag))
+    fun choose(tag: String) {
+        val normalized = if (tag == "system") tag else LinguaRuntime.canonical(tag)
+        if (normalized != "system" && !runtime.hasCatalog(normalized))
             throw IllegalStateException("Missing bundled catalog")
-
-        saveExperience(experiencePreferences().withLanguage(tag))
-
-        if(android.os.Build.VERSION.SDK_INT>=33){
-            android.app.LocaleManager manager=app.getSystemService(android.app.LocaleManager::class.java)
-
-            if(manager!=null)manager.setApplicationLocales("system".equals(tag)?
-                android.os.LocaleList():android.os.LocaleList(Locale.forLanguageTag(tag)))
-
+        saveExperience(experiencePreferences().withLanguage(normalized))
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.getSystemService(LocaleManager::class.java)?.applicationLocales =
+                if (normalized == "system") LocaleList()
+                else LocaleList(Locale.forLanguageTag(normalized))
         }
         resolvePreference()
-
     }
 
-    /** The Android 13+ per-app language setting can be changed outside POSTLAIN. */public fun syncPlatformLocale(initial: Boolean): Unit {
-        if(android.os.Build.VERSION.SDK_INT<33)return
-
-        try{
-            android.app.LocaleManager manager=app.getSystemService(android.app.LocaleManager::class.java)
-
-            if(manager==null)return
-
-            if(initial&&!preferences.getBoolean(PLATFORM_SYNC,false)){
-                var existing: String = preference()
-
-                if(preferences.contains(KEY)&&!"system".equals(existing))
-                    manager.setApplicationLocales(android.os.LocaleList(Locale.forLanguageTag(existing)))
-
-                preferences.edit().putBoolean(PLATFORM_SYNC,true).apply()
-
+    /** Android 13+ per-app locale changes may originate outside POSTLAIN. */
+    fun syncPlatformLocale(initial: Boolean) {
+        if (Build.VERSION.SDK_INT < 33) return
+        try {
+            val manager = app.getSystemService(LocaleManager::class.java) ?: return
+            if (initial && !preferences.getBoolean(PLATFORM_SYNC, false)) {
+                val existing = preference()
+                if (preferences.contains(KEY) && existing != "system")
+                    manager.applicationLocales = LocaleList(Locale.forLanguageTag(existing))
+                preferences.edit().putBoolean(PLATFORM_SYNC, true).apply()
                 return
-
             }
-            android.os.LocaleList selected=manager.getApplicationLocales()
-
-            var fromSystem: String = selected.isEmpty()?"system":LinguaRuntime.canonical(selected.get(0).toLanguageTag())
-
-            if(!fromSystem.equals(preference())){
+            val selected = manager.applicationLocales
+            val fromSystem = if (selected.isEmpty) "system"
+                else LinguaRuntime.canonical(selected[0].toLanguageTag())
+            if (fromSystem != preference()) {
                 saveExperience(experiencePreferences().withLanguage(fromSystem))
-
                 resolvePreference()
-
             }
-        }catch (failure: RuntimeException){Log.w("PostlainLingua","Platform locale sync skipped")
-}
+        } catch (_: RuntimeException) {
+            Log.w("PostlainLingua", "Platform locale sync skipped")
+        }
     }
-public fun refreshSystemLocale(): Boolean {
-        if(!"system".equals(preference()))return false
 
-        var before: String = runtime.selected()
-
+    fun refreshSystemLocale(): Boolean {
+        if (preference() != "system") return false
+        val before = runtime.selected()
         resolvePreference()
-
-        return !before.equals(runtime.selected())
-
+        return before != runtime.selected()
     }
-private fun resolvePreference(): Unit {
-        android.os.LocaleList locales = app.getResources().getConfiguration().getLocales()
 
-        var systemLocale: Locale = locales.isEmpty() ? Locale.getDefault() : locales.get(0)
-
+    private fun resolvePreference() {
+        val locales = app.resources.configuration.locales
+        val systemLocale = if (locales.isEmpty) Locale.getDefault() else locales[0]
         experiencePreferences().applyLanguage(runtime, systemLocale.toLanguageTag())
-
     }
-companion object {
-private val KEY: String = "interface_language"
-private val PLATFORM_SYNC: String = "lingua.platform_locale_initialized"
-private val REGION: String = "regional_locale"
-private val MEDIA_AUDIO: String = "media_audio_language"
-private val MEDIA_SUBTITLE: String = "media_subtitle_language"
 }
-
-}
-
