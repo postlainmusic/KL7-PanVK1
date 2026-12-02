@@ -710,7 +710,7 @@ action.run()
     }
 @JvmStatic fun systemPanel(host: FeatureHost): LinearLayout {var p: LinearLayout = LinearLayout(host)
 p.setOrientation(LinearLayout.VERTICAL)
-p.setBackground(host.shape(Color.rgb(8,15f,26),Color.rgb(31,48,68),4))
+p.setBackground(host.shape(Color.rgb(8,15,26),Color.rgb(31,48,68),4f))
 return p
 
     }
