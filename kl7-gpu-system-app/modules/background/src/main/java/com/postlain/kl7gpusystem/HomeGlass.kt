@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Filmic game-inspired atmosphere; artwork remains visible when present. */
-internal class HomeGlass(context: Context, private val motion: Boolean, private val front: Boolean) : View(context) {
+class HomeGlass(context: Context, private val motion: Boolean, private val front: Boolean) : View(context) {
     private val paint = Paint(3)
     private var active = true
     private val created = SystemClock.uptimeMillis()

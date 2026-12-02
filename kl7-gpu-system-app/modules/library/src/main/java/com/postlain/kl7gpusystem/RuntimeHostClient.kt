@@ -16,7 +16,7 @@ import java.util.UUID
 import java.util.function.Consumer
 
 /** Bounded IPC: a native-process preflight is not evidence of playable GTA V. */
-internal object RuntimeHostClient {
+object RuntimeHostClient {
     @JvmStatic
     fun prepare(host: FeatureHost, folder: Uri, type: String, callback: Consumer<String>) {
         Session(host, folder, type, callback).start()

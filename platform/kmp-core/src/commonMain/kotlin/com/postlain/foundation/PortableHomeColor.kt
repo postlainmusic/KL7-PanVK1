@@ -1,5 +1,7 @@
 package com.postlain.foundation
 
+import kotlin.math.pow
+
 /**
  * Pure color math. Android Drawable sampling and canvas work remain host effects.
  */
@@ -20,7 +22,7 @@ object PortableHomeColor {
     private fun luminance(color: Int): Double {
         fun linear(channel: Int): Double {
             val v=channel/255.0
-            return if(v <= .04045) v/12.92 else kotlin.math.pow((v+.055)/1.055,2.4)
+            return if(v <= .04045) v/12.92 else ((v + .055) / 1.055).pow(2.4)
         }
         return .2126*linear((color ushr 16) and 255) +
             .7152*linear((color ushr 8) and 255) + .0722*linear(color and 255)

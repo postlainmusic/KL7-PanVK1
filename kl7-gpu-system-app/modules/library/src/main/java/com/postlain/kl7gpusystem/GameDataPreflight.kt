@@ -7,7 +7,7 @@ import java.io.File
 import java.util.Locale
 
 /** Bounded game-data checks, never executing or altering game files. */
-internal object GameDataPreflight {
+object GameDataPreflight {
     class Report @JvmOverloads constructor(@JvmField val complete: Boolean, @JvmField val summary: String)
 
     private fun folder(base: DocumentFile?, name: String): DocumentFile? =

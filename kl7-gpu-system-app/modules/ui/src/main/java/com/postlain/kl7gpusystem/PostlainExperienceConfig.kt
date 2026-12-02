@@ -6,7 +6,7 @@ import com.postlain.foundation.PortableCorePolicy
 import org.json.JSONObject
 
 /** Immutable, validated experience dimensions; no Cinema runtime behavior. */
-internal class PostlainExperienceConfig private constructor(
+class PostlainExperienceConfig private constructor(
     @JvmField val navPadding: Int,
     @JvmField val navTextSize: Int,
     @JvmField val navUnderlineWidth: Int,

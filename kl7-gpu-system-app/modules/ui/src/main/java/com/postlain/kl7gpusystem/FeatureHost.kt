@@ -21,7 +21,7 @@ import java.util.function.IntConsumer
 abstract class FeatureHost : Activity() {
     enum class ReportResult { SENT, PAIRING_REQUIRED, THROTTLED, FAILED }
     abstract fun L(key: String): String
-    abstract fun linguaFormat(vararg key: String, vararg args: Array<out Any>): String
+    abstract fun linguaFormat(key: String, vararg args: Any): String
     abstract fun interfaceLanguage(): String
     abstract fun linguaLocaleTag(): String
     abstract fun linguaRegionTag(): String

@@ -1,307 +1,261 @@
 package com.postlain.kl7gpusystem
 
+import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.AtomicFile
 import android.util.Base64
-import android.content.SharedPreferences
+import android.util.Log
 import org.json.JSONObject
-import java.io.*
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.KeyFactory
-import java.security.PublicKey
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
-import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/** Content-only firmware: signed declarative flags, two app-private slots and rollback.
- *  No Java, DEX, native libraries or arbitrary script execution from the network.
+/**
+ * Signed declarative firmware only: never downloads executable Java, DEX, scripts or native code.
+ * Maintains two app-private slots and boot rollback on an unhealthy trial.
  */
-class PostlainFirmware {
-private lateinit var host: ConsoleHost
-private val ui: Handler = Handler(Looper.getMainLooper())
-private val io: ExecutorService = Executors.newSingleThreadExecutor()
-private var foreground: Boolean = false
-private var busy: Boolean = false
-private var generation: Int = 0
-private var animationsEnabled: Boolean = true
-private var stopped: Boolean = false
-private val loop: Runnable = object : Runnable {
-        @Override public void run(){if(!foreground||stopped)return;check();ui.postDelayed(this,CHECK_INTERVAL_MS);}
+class PostlainFirmware(private val host: ConsoleHost) {
+    companion object {
+        private const val ENDPOINT =
+            "https://postlain-continuum.postlain-music.workers.dev/v1/firmware"
+        private const val PUBLIC_KEY =
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaSjMIgL4uuSOHreUfmHnNlwm1iz+A0V/upqTc8D3zPEpmldixRa8atSRsJ02jGtlbylARBuxLBybb2wMWuEMdw=="
+        private const val PREF = "postlain_firmware"
+        private const val CHECK_INTERVAL_MS = 5L * 60L * 1000L
+        private const val MAX_ENVELOPE = 16_384
+        private const val MAX_PAYLOAD = 4_096
+        private fun other(current: String): String = if (current == "A") "B" else "A"
     }
-private fun prefs(): SharedPreferences {return host.getSharedPreferences(PREF,0)
-}
-constructor(host: ConsoleHost) {this.host=host
-}
-fun animationsEnabled(): Boolean {return animationsEnabled
-}
-fun generation(): Int {return generation
-}
-fun state(): String {return prefs().getString("last_status","DEFAULT")
-}
-private fun file(slot: String): File {return File(File(host.getFilesDir(),"postlain-firmware"),"slot-"+slot+".json")
-}
-private class Verified {
-var generation: Int = 0
-var animations: Boolean = false
-lateinit var envelope: String
-constructor(generation: Int, animations: Boolean, envelope: String) {
-            this.generation=generation
-this.animations=animations
-this.envelope=envelope
 
+    private data class Verified(
+        val generation: Int,
+        val animations: Boolean,
+        val envelope: String
+    )
+
+    private val ui = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    @Volatile private var foreground = false
+    @Volatile private var busy = false
+    @Volatile private var stopped = false
+    private var generation = 0
+    private var animationsEnabled = true
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!foreground || stopped) return
+            check()
+            ui.postDelayed(this, CHECK_INTERVAL_MS)
         }
-}
-private fun verify(raw: String): Verified {
-        if(raw==null||raw.length()>16384)throw SecurityException("firmware_size")
+    }
 
-        var envelope: JSONObject = JSONObject(raw)
+    private fun prefs(): SharedPreferences = host.getSharedPreferences(PREF, 0)
 
-        if(envelope.getInt("schema")!=1||!"ES256".equals(envelope.getString("algorithm")))
+    fun animationsEnabled(): Boolean = animationsEnabled
+    fun generation(): Int = generation
+    fun state(): String = prefs().getString("last_status", "DEFAULT") ?: "DEFAULT"
+
+    private fun file(slot: String): File =
+        File(File(host.filesDir, "postlain-firmware"), "slot-" + slot + ".json")
+
+    private fun verify(raw: String?): Verified {
+        if (raw == null || raw.length > MAX_ENVELOPE)
+            throw SecurityException("firmware_size")
+        val envelope = JSONObject(raw)
+        if (envelope.getInt("schema") != 1 || envelope.getString("algorithm") != "ES256")
             throw SecurityException("firmware_protocol")
+        val payload = Base64.decode(envelope.getString("payload"), Base64.DEFAULT)
+        val signature = Base64.decode(envelope.getString("signature"), Base64.DEFAULT)
+        if (payload.size > MAX_PAYLOAD || signature.size > 80)
+            throw SecurityException("firmware_payload_size")
 
-        var payload: ByteArray =Base64.decode(envelope.getString("payload"),Base64.DEFAULT)
-
-        var signature: ByteArray =Base64.decode(envelope.getString("signature"),Base64.DEFAULT)
-
-        if(payload.length>4096||signature.length>80)throw SecurityException("firmware_payload_size")
-
-        var publicKey: PublicKey = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(
-            Base64.decode(PUBLIC_KEY,Base64.DEFAULT)))
-
-        var verifier: Signature = Signature.getInstance("SHA256withECDSA")
-
+        val publicKey = KeyFactory.getInstance("EC").generatePublic(
+            X509EncodedKeySpec(Base64.decode(PUBLIC_KEY, Base64.DEFAULT))
+        )
+        val verifier = Signature.getInstance("SHA256withECDSA")
         verifier.initVerify(publicKey)
-verifier.update(payload)
+        verifier.update(payload)
+        if (!verifier.verify(signature)) throw SecurityException("firmware_signature")
 
-        if(!verifier.verify(signature))throw SecurityException("firmware_signature")
-
-        var config: JSONObject = JSONObject(String(payload,StandardCharsets.UTF_8))
-
-        if(config.getInt("schema")!=1||!"developer".equals(config.getString("channel"))||
-           !"on_idle".equals(config.getString("apply")))
+        val config = JSONObject(String(payload, StandardCharsets.UTF_8))
+        if (config.getInt("schema") != 1 ||
+            config.getString("channel") != "developer" ||
+            config.getString("apply") != "on_idle")
             throw SecurityException("firmware_schema")
 
-        var next: Int =config.getInt("generation")
-
-        if(next<=0)throw SecurityException("firmware_generation")
-
-        if(!(config.opt("animation_enabled") is Boolean))
+        val next = config.getInt("generation")
+        if (next <= 0) throw SecurityException("firmware_generation")
+        if (config.opt("animation_enabled") !is Boolean)
             throw SecurityException("firmware_flag_type")
-
-        return Verified(next,config.getBoolean("animation_enabled"),raw)
-
+        return Verified(next, config.getBoolean("animation_enabled"), raw)
     }
-private fun load(slot: String): Verified {
-        try {
-            var storage: AtomicFile = AtomicFile(file(slot))
 
-            try { val in = storage.openRead()
- 
-                var out: ByteArrayOutputStream = ByteArrayOutputStream()
-
-                var buffer: ByteArray =ByteArray(2048)
-
-var n: Int = 0
-
-                while((n=in.read(buffer))!=-1){if(out.size()+n>16384)throw IOException("firmware_oversize")
-out.write(buffer,0,n)
-}
-                return verify(out.toString(StandardCharsets.UTF_8.name()))
-
-            }
-        }catch (ignored: Exception){return null
-}
-    }
-fun boot(): Unit {
-        var pref: SharedPreferences = prefs()
-
-        var current: String = pref.getString("active","A")
-
-        if(!"A".equals(current)&&!"B".equals(current))current="A"
-
-        if(pref.getBoolean("trial",false)){
-            var failures: Int =pref.getInt("trial_boots",0)+1
-
-            if(failures>=2){
-                var fallback: String = other(current)
-
-                var valid: Verified = load(fallback)
-
-                if(valid!=null){
-                    current=fallback
-
-                    pref.edit().putString("active",fallback).putBoolean("trial",false)
-                        .putInt("trial_boots",0).putString("last_status","ROLLBACK").commit()
-
-                }else {
-                    pref.edit().putBoolean("trial",false).putInt("trial_boots",0)
-                        .putString("last_status","SAFE_DEFAULT").commit()
-
+    private fun load(slot: String): Verified? {
+        return try {
+            val storage = AtomicFile(file(slot))
+            storage.openRead().use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(2_048)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (output.size() + count > MAX_ENVELOPE)
+                        throw IOException("firmware_oversize")
+                    output.write(buffer, 0, count)
                 }
-            }else pref.edit().putInt("trial_boots",failures).commit()
-
+                verify(output.toString(StandardCharsets.UTF_8.name()))
+            }
+        } catch (_: Exception) {
+            null
         }
-        var selected: Verified = load(current)
-
-        if(selected==null){
-            var fallback: String = other(current)
-
-            selected=load(fallback)
-
-            if(selected!=null)pref.edit().putString("active",fallback).putBoolean("trial",false).commit()
-
-        }
-        if(selected!=null){generation=selected.generation
-animationsEnabled=selected.animations
-}
-        else{generation=0
-animationsEnabled=true
-}
     }
-fun start(): Unit {
-        if(stopped)return
 
-        foreground=true
+    fun boot() {
+        val pref = prefs()
+        var current = pref.getString("active", "A") ?: "A"
+        if (current != "A" && current != "B") current = "A"
+        if (pref.getBoolean("trial", false)) {
+            val failures = pref.getInt("trial_boots", 0) + 1
+            if (failures >= 2) {
+                val fallback = other(current)
+                if (load(fallback) != null) {
+                    current = fallback
+                    pref.edit().putString("active", fallback).putBoolean("trial", false)
+                        .putInt("trial_boots", 0).putString("last_status", "ROLLBACK").commit()
+                } else {
+                    pref.edit().putBoolean("trial", false).putInt("trial_boots", 0)
+                        .putString("last_status", "SAFE_DEFAULT").commit()
+                }
+            } else {
+                pref.edit().putInt("trial_boots", failures).commit()
+            }
+        }
+        var selected = load(current)
+        if (selected == null) {
+            val fallback = other(current)
+            selected = load(fallback)
+            if (selected != null) {
+                pref.edit().putString("active", fallback).putBoolean("trial", false).commit()
+            }
+        }
+        generation = selected?.generation ?: 0
+        animationsEnabled = selected?.animations ?: true
+    }
 
+    fun start() {
+        if (stopped) return
+        foreground = true
         ui.removeCallbacks(loop)
-ui.postDelayed(loop,15000)
-
+        ui.postDelayed(loop, 15_000L)
         activateIfIdle()
-
         health()
-
     }
-fun pause(): Unit {foreground=false
-ui.removeCallbacks(loop)
-}
-fun shutdown(): Unit {stopped=true
-pause()
-io.shutdownNow()
-}
-fun health(): Unit {
-        if(prefs().getBoolean("trial",false)){
-            ui.postDelayed({
-                if(stopped||!foreground)return
 
-                prefs().edit().putBoolean("trial",false).putInt("trial_boots",0)
-                    .putString("last_status","HEALTHY").apply()
-
-            },12000)
-
-        }
+    fun pause() {
+        foreground = false
+        ui.removeCallbacks(loop)
     }
-fun activateIfIdle(): Unit {
-        if(stopped||!foreground||host.cinemaPlayerActive())return
 
-        var slot: String = prefs().getString("staged","")
+    fun shutdown() {
+        stopped = true
+        pause()
+        io.shutdownNow()
+    }
 
-        if(!"A".equals(slot)&&!"B".equals(slot))return
+    fun health() {
+        if (!prefs().getBoolean("trial", false)) return
+        ui.postDelayed({
+            if (stopped || !foreground) return@postDelayed
+            prefs().edit().putBoolean("trial", false).putInt("trial_boots", 0)
+                .putString("last_status", "HEALTHY").apply()
+        }, 12_000L)
+    }
 
-        var item: Verified = load(slot)
-
-        if(item==null||item.generation<=generation){
+    fun activateIfIdle() {
+        // Cinema has been removed; the foreground lifecycle is the only idle guard.
+        if (stopped || !foreground || host.isFinishing || host.isDestroyed) return
+        val slot = prefs().getString("staged", "") ?: ""
+        if (slot != "A" && slot != "B") return
+        val item = load(slot)
+        if (item == null || item.generation <= generation) {
             prefs().edit().remove("staged").apply()
-return
-
+            return
         }
-        var current: String = prefs().getString("active","A")
-
-        prefs().edit().putString("active",slot).remove("staged")
-            .putBoolean("trial",true).putInt("trial_boots",0).putString("last_status","TRIAL").commit()
-
-        generation=item.generation
-animationsEnabled=item.animations
-
+        prefs().edit().putString("active", slot).remove("staged")
+            .putBoolean("trial", true).putInt("trial_boots", 0)
+            .putString("last_status", "TRIAL").commit()
+        generation = item.generation
+        animationsEnabled = item.animations
         health()
-
     }
-private fun check(): Unit {
-        if(stopped||busy)return
 
-        busy=true
-
-        io.execute({
-            try{
-                var conn: HttpURLConnection = (URL(URL) as HttpURLConnection).openConnection()
-
-                conn.setConnectTimeout(7000)
-conn.setReadTimeout(10000)
-
-                conn.setRequestProperty("Accept","application/json")
-
-var text: String = ""
-
+    private fun check() {
+        if (stopped || busy) return
+        busy = true
+        io.execute {
+            try {
+                val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
+                connection.connectTimeout = 7_000
+                connection.readTimeout = 10_000
+                connection.setRequestProperty("Accept", "application/json")
+                val text: String
                 try {
-                    if(conn.getResponseCode()!=200)throw IOException("HTTP_"+conn.getResponseCode())
-
-                    try(var input: InputStream = conn.getInputStream()
-var out: ByteArrayOutputStream = ByteArrayOutputStream()){
-                        var bytes: ByteArray =ByteArray(2048)
-
-var read: Int = 0
-
-                        while((read=input.read(bytes))!=-1){if(out.size()+read>16384)throw IOException("firmware_response_oversize")
-out.write(bytes,0,read)
-}
-                        text=out.toString(StandardCharsets.UTF_8.name())
-
+                    val response = connection.responseCode
+                    if (response != 200) throw IOException("HTTP_" + response)
+                    connection.inputStream.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(2_048)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            if (output.size() + count > MAX_ENVELOPE)
+                                throw IOException("firmware_response_oversize")
+                            output.write(buffer, 0, count)
+                        }
+                        text = output.toString(StandardCharsets.UTF_8.name())
                     }
-                }finally{conn.disconnect()
-}
-                var incoming: Verified = verify(text)
+                } finally {
+                    connection.disconnect()
+                }
+                val incoming = verify(text)
+                if (incoming.generation <= generation ||
+                    incoming.generation <= prefs().getInt("highest_seen", 0)) return@execute
 
-                if(incoming.generation<=generation||incoming.generation<=prefs().getInt("highest_seen",0))return
-
-                var active: String = prefs().getString("active","A")
-
-                var target: String = other(active)
-
-                var targetFile: File = file(target)
-
-                var directory: File = targetFile.getParentFile()
-
-                if(directory==null||(!directory.isDirectory()&&!directory.mkdirs()))throw IOException("firmware_storage_unavailable")
-
-                var output: AtomicFile = AtomicFile(targetFile)
-
-                var stream: FileOutputStream = null
-
-                try{
-                    stream=output.startWrite()
-
-                    stream.write(incoming.envelope.getBytes(StandardCharsets.UTF_8))
-
-                    output.finishWrite(stream)
-stream=null
-
-                }catch (failure: Exception){if(stream!=null)output.failWrite(stream)
-throw failure
-}
-                prefs().edit().putString("staged",target).putInt("highest_seen",incoming.generation)
-                    .putString("last_status","STAGED").commit()
-
-                ui.post(this::activateIfIdle)
-
-            }catch (ex: Exception){
-                android.util.Log.w("POSTLAIN_FIRMWARE","Firmware check failed: "+ex.javaClass.simpleName)
-
-            }finally{busy=false
-}
-        })
-
+                val active = prefs().getString("active", "A") ?: "A"
+                val target = other(active)
+                val targetFile = file(target)
+                val directory = targetFile.parentFile
+                if (directory == null || (!directory.isDirectory && !directory.mkdirs()))
+                    throw IOException("firmware_storage_unavailable")
+                val atomic = AtomicFile(targetFile)
+                var stream: FileOutputStream? = null
+                try {
+                    stream = atomic.startWrite()
+                    stream.write(incoming.envelope.toByteArray(StandardCharsets.UTF_8))
+                    atomic.finishWrite(stream)
+                    stream = null
+                } catch (failure: Exception) {
+                    stream?.let { atomic.failWrite(it) }
+                    throw failure
+                }
+                prefs().edit().putString("staged", target)
+                    .putInt("highest_seen", incoming.generation)
+                    .putString("last_status", "STAGED").commit()
+                ui.post { activateIfIdle() }
+            } catch (failure: Exception) {
+                Log.w("POSTLAIN_FIRMWARE", "Firmware check failed: " + failure.javaClass.simpleName)
+            } finally {
+                busy = false
+            }
+        }
     }
-companion object {
-private val URL: String = "https://postlain-continuum.postlain-music.workers.dev/v1/firmware"
-private val PUBLIC_KEY: String = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaSjMIgL4uuSOHreUfmHnNlwm1iz+A0V/upqTc8D3zPEpmldixRa8atSRsJ02jGtlbylARBuxLBybb2wMWuEMdw=="
-private val PREF: String = "postlain_firmware"
-private val CHECK_INTERVAL_MS: Long = 5L*60*1000
-@JvmStatic private fun other(current: String): String {return "A".equals(current)?"B":"A"
 }
-}
-
-}
-
