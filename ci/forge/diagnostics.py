@@ -80,6 +80,12 @@ def diagnose(log, exit_code, index=None):
                     failures.append({'code': 'ANDROID_RESOURCE_MISSING', 'priority': issue['priority'],
                                      'file': issue['file'], 'line': None, 'detail': issue['resource'],
                                      'resolution': issue['resolution'], 'source': 'repository_index'})
+            elif issue.get('code') == 'KOTLIN_MIGRATION_GUARD_STALE':
+                failures.append({'code': 'KOTLIN_MIGRATION_GUARD_STALE',
+                                 'priority': 'P1', 'file': issue['file'], 'line': None,
+                                 'detail': issue['resource'],
+                                 'resolution': 'Update source guard for Kotlin semantics',
+                                 'source': 'repository_index'})
     ranking = {'P0': 0, 'P1': 1, 'P2': 2, 'P3': 3}
     failures.sort(key=lambda x: (ranking.get(x['priority'], 9), x['code']))
     groups = {}

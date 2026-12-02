@@ -7,6 +7,7 @@ import sqlite3
 
 KIND_RULES = {
     'PYTHON_MISSING_FILE': ('SOURCE_MIGRATION', 'P1', 'Inspect stale paths against the Kotlin/Java index'),
+    'KOTLIN_MIGRATION_GUARD_STALE': ('SOURCE_MIGRATION', 'P1', 'Port old source assertions to Kotlin semantics'),
     'NODE_MISSING_FILE': ('SOURCE_MIGRATION', 'P1', 'Inspect stale paths against the Kotlin/Java index'),
     'AAPT_RESOURCE_MISSING': ('ANDROID_RESOURCE', 'P0', 'Verify approved asset provenance and rerun AAPT'),
     'ANDROID_RESOURCE_MISSING': ('ANDROID_RESOURCE', 'P0', 'Verify approved asset provenance and rerun AAPT'),
@@ -24,7 +25,7 @@ def sanitize(value):
     return re.sub(r'[^A-Za-z0-9_./: -]', '', value)[:120]
 def plan(log, exit_code, task, index=None):
     from diagnostics import diagnose
-    triage = diagnose(log[-2_000_000:], exit_code, index)
+    triage = diagnose(log[-2_000_000:], exit_code, index if exit_code else None)
     cause = triage['root_cause'] or {}
     code = cause.get('code', 'UNRECOGNIZED_FAILURE' if exit_code else 'PASS')
     kind, severity, action = KIND_RULES.get(code, ('UNCLASSIFIED', 'P1', 'Manual review of bounded CI evidence'))

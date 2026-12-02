@@ -59,6 +59,33 @@ class ForgeIntelligenceTests(unittest.TestCase):
             self.assertEqual(changed['analyzed_or_updated'], 1)
             self.assertEqual(changed['finding_count'], 0)
 
+    def test_proactive_kotlin_migration_guard_detection(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            source = root / 'kl7-gpu-system-app/modules/home/src/main/java/X.kt'
+            source.parent.mkdir(parents=True)
+            source.write_text('class X\n', encoding='utf-8')
+            verifier = root / 'ci/verify_old_api.py'
+            verifier.parent.mkdir(parents=True)
+            verifier.write_text("from pathlib import Path\nPath('X.java').read_text()\n",
+                                encoding='utf-8')
+            database = root / 'knowledge.sqlite'
+            first = scan(root, database)
+            issues = [item for item in first['findings']
+                      if item['code'] == 'KOTLIN_MIGRATION_GUARD_STALE']
+            self.assertEqual(len(issues), 1)
+            self.assertEqual(issues[0]['file'], 'ci/verify_old_api.py')
+            self.assertEqual(issues[0]['resource'], 'X.java')
+            again = scan(root, database)
+            self.assertEqual(again['analyzed_or_updated'], 0)
+            self.assertEqual(again['finding_count'], first['finding_count'])
+            verifier.write_text("from pathlib import Path\nPath('X.kt').read_text()\n",
+                                encoding='utf-8')
+            repaired = scan(root, database)
+            self.assertEqual(repaired['analyzed_or_updated'], 1)
+            self.assertFalse(any(x['code'] == 'KOTLIN_MIGRATION_GUARD_STALE'
+                                 for x in repaired['findings']))
+
     def test_diagnostics_group_and_redact(self):
         index = {'findings': [{'code': 'ANDROID_RESOURCE_MISSING', 'priority': 'P0',
                               'file': 'kl7-gpu-system-app/app/src/main/AndroidManifest.xml',

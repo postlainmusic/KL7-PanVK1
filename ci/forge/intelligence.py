@@ -12,13 +12,14 @@ import hashlib
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '2'
+VERSION = '3'
 SUFFIXES = {'.kt', '.kts', '.java', '.xml', '.py', '.yml', '.yaml', '.gradle'}
 MAX_SOURCE = 1024 * 1024
 SYMBOL = re.compile(r'\b(?:class|interface|object|typealias|fun|record|enum\s+class)\s+([A-Za-z_]\w*)')
 IMPORT = re.compile(r'(?m)^\s*import\s+(?:static\s+)?([\w.*]+)')
 RESOURCE = re.compile(r'@(?P<kind>drawable|mipmap|xml|style|layout|font|raw)/(?P<name>[\w]+)')
 PACKAGE = re.compile(r'(?m)^\s*package\s+([\w.]+)')
+LEGACY_JAVA = re.compile(r'''["']([A-Za-z_][A-Za-z0-9_]*)\.java["']''')
 
 
 def ownership(name):
@@ -106,7 +107,7 @@ def connect(db):
     return c
 
 
-def inspect(rows):
+def inspect(rows, root=None):
     definitions = set()
     for path, metadata in rows:
         if path.startswith('kl7-gpu-system-app/'):
@@ -122,6 +123,27 @@ def inspect(rows):
             findings.append({'code': 'ANDROID_RESOURCE_MISSING', 'priority': priority,
                              'file': path, 'resource': kind + '/' + name,
                              'resolution': 'Restore the missing approved resource or correct the manifest reference; run AAPT'})
+    if root:
+        # Detect stale source-level tests before costly Android compilation.
+        # This is evidence, not authorization to change test semantics automatically.
+        android = {p for p, _ in rows if p.startswith('kl7-gpu-system-app/')}
+        java_basenames = {Path(p).stem for p in android if p.endswith('.java')}
+        kotlin_basenames = {Path(p).stem for p in android if p.endswith('.kt')}
+        migrated = kotlin_basenames - java_basenames
+        for path, _ in rows:
+            if not path.startswith(('ci/', 'tools/')) or not path.endswith(('.py', '.mjs')):
+                continue
+            source_path = root / path
+            if not source_path.is_file() or source_path.is_symlink() or source_path.stat().st_size > MAX_SOURCE:
+                continue
+            try:
+                code = source_path.read_text(encoding='utf-8')
+            except (OSError, UnicodeError):
+                continue
+            for name in sorted(set(LEGACY_JAVA.findall(code)) & migrated):
+                findings.append({'code': 'KOTLIN_MIGRATION_GUARD_STALE', 'priority': 'P1',
+                                 'file': path, 'resource': name + '.java',
+                                 'resolution': 'Port guard to actual Kotlin API and rerun contracts; never blindly relax assertions'})
     return sorted(findings, key=lambda x: (x['priority'], x['file'], x['resource']))
 
 
@@ -148,7 +170,7 @@ def scan(root, db):
     conn.commit()
     rows = [(p, json.loads(m)) for p, m in conn.execute('SELECT path,metadata FROM files')]
     conn.close()
-    findings = inspect(rows)
+    findings = inspect(rows, root)
     graph = None
     tool = root / 'tools' / 'repo_intelligence.py'
     if tool.is_file():
