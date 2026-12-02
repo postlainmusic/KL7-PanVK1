@@ -164,7 +164,8 @@ object WelcomeExperience {
             activity.volumeControlStream = AudioManager.STREAM_MUSIC
             phase = Phase.LOGO
             sky.alpha = 0f
-            val splash = FrameLayout(activity).apply { setBackgroundColor(Color.WHITE) }
+            // Match the system splash background; never show a separate white boot card.
+            val splash = FrameLayout(activity).apply { setBackgroundColor(0xff02050c.toInt()) }
             val icon = ImageView(activity).apply {
                 setImageResource(activity.resources.getIdentifier("postlain_master", "drawable", activity.packageName))
                 scaleType = ImageView.ScaleType.FIT_CENTER
