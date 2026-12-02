@@ -9,6 +9,6 @@
         <item name="android:windowActionModeOverlay">true</item>
             <item name="android:windowSplashScreenBackground">#FFFFFF</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/postlain_master</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_postlain_launcher</item>
     </style>
 </resources>
