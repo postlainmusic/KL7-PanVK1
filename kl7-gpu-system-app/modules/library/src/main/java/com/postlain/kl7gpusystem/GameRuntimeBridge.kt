@@ -43,7 +43,7 @@ this.className=className
 private constructor() {}
 companion object {
 @JvmStatic fun find(host: FeatureHost, type: String, folder: Uri): MutableList<Engine> {
-        var mime: String = RuntimeEngineProtocol.mime(type)
+        val mime = RuntimeEngineProtocol.mime(type)
 
         if(mime==null||folder==null||!RuntimeEngineProtocol.shareableScheme(folder.getScheme()))
             return Collections.emptyList()
@@ -56,7 +56,7 @@ companion object {
 
         var pm: PackageManager = host.getPackageManager()
 
-        List<ResolveInfo> available
+        val available: List<ResolveInfo>
 
         try{
             available=pm.queryIntentActivities(request,PackageManager.MATCH_DEFAULT_ONLY|
@@ -149,14 +149,14 @@ break
 
             RuntimeSessionJournal.transition(host,session,RuntimeSessionState.Stage.PREPARED)
 
-            RuntimeDriverQualification.Driver driver=RuntimeDriverQualification.select(
+            val driver = RuntimeDriverQualification.select(
                 null,null,null,System.currentTimeMillis())
 
-            request.putExtra(RuntimeEngineProtocol.EXTRA_DRIVER,driver.name())
+            request.putExtra(RuntimeEngineProtocol.EXTRA_DRIVER,driver.name)
 
             request.putExtra(RuntimeEngineProtocol.EXTRA_SESSION_ID,session)
 
-            request.putExtra(RuntimeEngineProtocol.EXTRA_PROFILE_MODE,profile.mode.name())
+            request.putExtra(RuntimeEngineProtocol.EXTRA_PROFILE_MODE,profile.mode.name)
 
             request.putExtra(RuntimeEngineProtocol.EXTRA_PROFILE_REVISION,GtaRuntimeProfile.REVISION)
 
