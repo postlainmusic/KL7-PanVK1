@@ -49,7 +49,7 @@ class PostlainExperienceConfig private constructor(
         @JvmField val DEFAULT = PostlainExperienceConfig(ExperienceTokens.NAV_PADDING, ExperienceTokens.NAV_TEXT_SIZE, ExperienceTokens.NAV_UNDERLINE, ExperienceTokens.NAV_UNDERLINE_HEIGHT, ExperienceScene.HERO_LEFT, ExperienceScene.HERO_TOP, ExperienceScene.HERO_TITLE_SIZE, ExperienceScene.RAIL_BOTTOM, ExperienceScene.RAIL_HEIGHT, 104, 120, 62, 58, 490, 92, 118, 92, 94, 103, 105, 21, 92, 148, 110, 112, 88, 172, 24, 40, 27, 109, 40, 82, 88, 255, 17, 3)
 
         private fun only(obj: JSONObject, vararg names: String) {
-            require(obj.length() == names.size && obj.keySet() == names.toSet()) {
+            require(obj.length() == names.size && obj.keys().asSequence().toSet() == names.toSet()) {
                 "Experience fields mismatch"
             }
         }
