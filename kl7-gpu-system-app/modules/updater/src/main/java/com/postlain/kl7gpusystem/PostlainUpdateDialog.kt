@@ -53,6 +53,7 @@ class PostlainUpdateDialog private constructor(
     private val halo: Halo
     private var locked = false
 
+    private fun px(n: Int): Int = max(1, (n * scale).roundToInt())
     private fun px(n: Float): Int = max(1, (n * scale).roundToInt())
     private fun gradient(colors: IntArray, radius: Int, stroke: Int = 0) =
         GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
