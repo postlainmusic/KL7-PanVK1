@@ -31,10 +31,10 @@ private val MAX_APK: Long = 200L*1024L*1024L
     // This exact baseline was SHA-256 verified from the user-supplied APK.
 private val AUDITED_APK_SHA256: String = "40e574286ea7123302807cc7989b66d980943df25861e5db28a780216daaab14"
 private val MAX_ENTRY: Long = 110L*1024L*1024L
-private @JvmField val LIBRARIES: Array<String> = {
+private val LIBRARIES: Array<String> = arrayOf(
         "libgtav.so","libfzvulkan.so","libngtr.so","libhook_impl.so",
         "libfile_redirect_hook.so","libgsl_alloc_hook.so","libmain_hook.so"
-    }
+    )
 @JvmStatic fun pick(host: FeatureHost): Unit {
         var intent: Intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
 
@@ -51,12 +51,12 @@ private @JvmField val LIBRARIES: Array<String> = {
 
         }
     }
-@JvmStatic fun onResult(host: FeatureHost, requestCode: Int, resultCode: Int, data: Intent): Boolean {
+@JvmStatic fun onResult(host: FeatureHost, requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if(requestCode!=REQUEST_APK)return false
 
         if(resultCode!=Activity.RESULT_OK||data==null||data.getData()==null)return true
 
-        var source: Uri = data.getData()
+        val source: Uri = data.data ?: return true
 
         Thread({
             var result: String = importLocal(host,source)
@@ -79,7 +79,9 @@ var bytes: Long =0
 
 var amount: Int = 0
 
-        while((amount=source.read(buffer))!=-1){
+        while (true) {
+            amount = source.read(buffer)
+            if (amount == -1) break
             bytes+=amount
 
             if(bytes>limit)throw IllegalArgumentException("File exceeds import limit")
@@ -110,14 +112,15 @@ var amount: Int = 0
 
             var size: Long =0
 
-            try(var in: InputStream = host.getContentResolver().openInputStream(source)
+            (host.contentResolver.openInputStream(source) ?: throw IllegalArgumentException("APK unavailable")).use { input ->
+                FileOutputStream(staging).use { out ->
 
-                var out: OutputStream = FileOutputStream(staging)){
-                if(in==null)throw IllegalArgumentException("APK unavailable")
 
 var n: Int = 0
 
-                while((n=in.read(buf))!=-1){
+                while (true) {
+                    n = input.read(buf)
+                    if (n == -1) break
                     size+=n
 
                     if(size>MAX_APK)throw IllegalArgumentException("APK exceeds 200MB")
@@ -126,6 +129,7 @@ var n: Int = 0
 md.update(buf,0,n)
 
                 }
+            }
             }
             if(size<1000000)throw IllegalArgumentException("APK unexpectedly small")
 
@@ -139,7 +143,7 @@ md.update(buf,0,n)
 
             var libraries: JSONObject = JSONObject()
 
-            try { val archive = ZipFile(staging)
+            ZipFile(staging).use { archive ->
  
                 if(archive.getEntry("AndroidManifest.xml")==null||
                    archive.getEntry("classes.dex")==null)
@@ -157,7 +161,7 @@ md.update(buf,0,n)
                         throw IllegalArgumentException("Invalid native library size: "+library)
 
                     // ELF64, little endian, var e_machine: AArch64 = 183.
-                    try { val input = archive.getInputStream(entry)
+                    archive.getInputStream(entry).use { input ->
  
                         var header: ByteArray =ByteArray(20)
 
@@ -171,15 +175,15 @@ md.update(buf,0,n)
                             used+=n
 
                         }
-                        if(used!=header.length||header[0]!=0x7f||
-                           header[1]!='E'||header[2]!='L'||header[3]!='F'||
+                        if(used!=header.length||header[0]!=0x7f.toByte()||
+                           header[1]!='E'.code.toByte()||header[2]!='L'.code.toByte()||header[3]!='F'.code.toByte()||
                            header[4]!=2||header[5]!=1||
-                           (header[18]&0xff)!=183||header[19]!=0)
+                           (header[18].toInt() and 0xff)!=183||header[19]!=0)
                             throw IllegalArgumentException("Not ARM64 ELF: "+library)
 
                     }
                     // Hash each member with bounded streaming; never extract executable code.
-                    try { val input = archive.getInputStream(entry)
+                    archive.getInputStream(entry).use { input ->
  
                         libraries.put(library,JSONObject()
                             .put("sha256",fingerprint(input,MAX_ENTRY))
@@ -191,12 +195,12 @@ md.update(buf,0,n)
             // Keep original libraries byte-for-byte, in app-private read-only storage.
             // Android's standard NativeActivity loader can resolve the user's own
             // libraries through a dedicated class-loader search path.
-            File nativeDir=File(folder,"native")
+            val nativeDir = File(folder,"native")
 
             if(!nativeDir.isDirectory()&&!nativeDir.mkdirs())
                 throw IllegalStateException("Cannot create private native directory")
 
-            try { val archive = ZipFile(staging)
+            ZipFile(staging).use { archive ->
  
                 for (library in LIBRARIES){
                     var destination: File = File(nativeDir,library)
@@ -205,15 +209,16 @@ md.update(buf,0,n)
 
                     var entry: ZipEntry = archive.getEntry("lib/arm64-v8a/"+library)
 
-                    try(var in: InputStream = archive.getInputStream(entry)
-
-                        var out: OutputStream = FileOutputStream(temp)){
+                    archive.getInputStream(entry).use { input ->
+                        FileOutputStream(temp).use { out ->
                         var data: ByteArray =ByteArray(65536)
 var length: Long =0
 
 var amount: Int = 0
 
-                        while((amount=in.read(data))!=-1){
+                        while (true) {
+                            amount=input.read(data)
+                            if (amount == -1) break
                             length+=amount
 
                             if(length>MAX_ENTRY)
@@ -225,6 +230,7 @@ var amount: Int = 0
                         if(length!=entry.getSize())
                             throw IllegalArgumentException("Truncated native library: "+library)
 
+                        }
                     }
                     if(!temp.setReadOnly())
                         throw IllegalStateException("Cannot make engine read-only")
@@ -236,7 +242,7 @@ var amount: Int = 0
             }
             // Keep original artwork in personal private storage. No game art
             // or copyrighted runtime is committed or redistributed by POSTLAIN.
-            try { val artworkZip = ZipFile(staging)
+            ZipFile(staging).use { artworkZip ->
  
                 var artDir: File = File(folder,"artwork")
 
@@ -268,7 +274,7 @@ var amount: Int = 0
 
             var tmp: File = File(folder,"manifest.json.staging")
 
-            try { val out = FileOutputStream(tmp)
+            FileOutputStream(tmp).use { out ->
  
                 out.write(manifest.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8))
 
@@ -303,7 +309,7 @@ var amount: Int = 0
             return
 
         }
-        android.content.Intent intent=android.content.Intent()
+        val intent = android.content.Intent()
 
         intent.setClassName(host.getPackageName(),
             "com.thegwchr.fuzzy.GTAVNativeActivity")
@@ -342,15 +348,16 @@ var amount: Int = 0
         if(entry==null||entry.isDirectory()||entry.getSize()<1024||
            entry.getSize()>3L*1024*1024)return
 
-        try(var input: InputStream = archive.getInputStream(entry)
-
-            var out: OutputStream = FileOutputStream(destination)){
+        archive.getInputStream(entry).use { input ->
+            FileOutputStream(destination).use { out ->
             var buffer: ByteArray =ByteArray(8192)
 var count: Long =0
 
 var n: Int = 0
 
-            while((n=input.read(buffer))!=-1){
+            while (true) {
+                n=input.read(buffer)
+                if (n == -1) break
                 count+=n
 
                 if(count>3L*1024*1024)
@@ -362,6 +369,7 @@ var n: Int = 0
             if(count!=entry.getSize())
                 throw IllegalArgumentException("Original artwork is incomplete")
 
+            }
         }
     }
 @JvmStatic fun imported(host: android.content.Context): Boolean {
