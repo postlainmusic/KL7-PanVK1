@@ -32,16 +32,33 @@ def dependency_graph(modules):
 
 
 def impacted_modules(modules, changed_paths):
+    """Reverse impact from actual platform and Gradle module dependencies."""
     _, reverse = dependency_graph(modules)
     paths = tuple(changed_paths)
-    # The portable KMP layer and root Android Gradle metadata are global build inputs.
-    shared = any(p.startswith(("platform/core/", "platform/experience/", "platform/kmp-core/"))
-                 or p in ("kl7-gpu-system-app/build.gradle.kts",
-                          "kl7-gpu-system-app/settings.gradle.kts",
-                          "kl7-gpu-system-app/gradle.properties") for p in paths)
-    impacted = set(modules) if shared else {
-        name for name in modules
-        if any(path.startswith("kl7-gpu-system-app/modules/" + name + "/") for path in paths)
+    if any(path in (
+        "kl7-gpu-system-app/build.gradle.kts",
+        "kl7-gpu-system-app/settings.gradle.kts",
+        "kl7-gpu-system-app/gradle.properties",
+    ) for path in paths):
+        return sorted(modules)
+
+    changed_platforms = {
+        name for name, prefix in (
+            ("platform-core", "platform/core/"),
+            ("platform-experience", "platform/experience/"),
+            ("platform-kmp-core", "platform/kmp-core/"),
+        )
+        if any(path.startswith(prefix) for path in paths)
+    }
+    # The two JVM bridge projects depend on the portable KMP artifact.
+    if "platform-kmp-core" in changed_platforms:
+        changed_platforms.update(("platform-core", "platform-experience"))
+
+    impacted = {
+        name for name, item in modules.items()
+        if any(path.startswith("kl7-gpu-system-app/modules/" + name + "/")
+               for path in paths)
+        or bool(changed_platforms.intersection(item.get("platform_deps", ())))
     }
     queue = list(impacted)
     while queue:
@@ -50,7 +67,6 @@ def impacted_modules(modules, changed_paths):
                 impacted.add(dependent)
                 queue.append(dependent)
     return sorted(impacted)
-
 
 def analyze():
     modules = {}
