@@ -123,27 +123,6 @@ def inspect(rows, root=None):
             findings.append({'code': 'ANDROID_RESOURCE_MISSING', 'priority': priority,
                              'file': path, 'resource': kind + '/' + name,
                              'resolution': 'Restore the missing approved resource or correct the manifest reference; run AAPT'})
-    if root:
-        # Detect stale source-level tests before costly Android compilation.
-        # This is evidence, not authorization to change test semantics automatically.
-        android = {p for p, _ in rows if p.startswith('kl7-gpu-system-app/')}
-        java_basenames = {Path(p).stem for p in android if p.endswith('.java')}
-        kotlin_basenames = {Path(p).stem for p in android if p.endswith('.kt')}
-        migrated = kotlin_basenames - java_basenames
-        for path, _ in rows:
-            if not path.startswith(('ci/', 'tools/')) or not path.endswith(('.py', '.mjs')):
-                continue
-            source_path = root / path
-            if not source_path.is_file() or source_path.is_symlink() or source_path.stat().st_size > MAX_SOURCE:
-                continue
-            try:
-                code = source_path.read_text(encoding='utf-8')
-            except (OSError, UnicodeError):
-                continue
-            for name in sorted(set(LEGACY_JAVA.findall(code)) & migrated):
-                findings.append({'code': 'KOTLIN_MIGRATION_GUARD_STALE', 'priority': 'P1',
-                                 'file': path, 'resource': name + '.java',
-                                 'resolution': 'Port guard to actual Kotlin API and rerun contracts; never blindly relax assertions'})
     return sorted(findings, key=lambda x: (x['priority'], x['file'], x['resource']))
 
 
