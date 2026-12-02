@@ -59,7 +59,7 @@ class ForgeIntelligenceTests(unittest.TestCase):
             self.assertEqual(changed['analyzed_or_updated'], 1)
             self.assertEqual(changed['finding_count'], 0)
 
-    def test_proactive_kotlin_migration_guard_detection(self):
+    def test_retired_java_migration_rule_does_not_block_kotlin_contracts(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
             source = root / 'kl7-gpu-system-app/modules/home/src/main/java/X.kt'
@@ -69,27 +69,23 @@ class ForgeIntelligenceTests(unittest.TestCase):
             verifier.parent.mkdir(parents=True)
             verifier.write_text("from pathlib import Path\nPath('X.java').read_text()\n",
                                 encoding='utf-8')
-            # Use tracked Git blobs, matching production incremental scans.
             subprocess.run(['git', 'init', '-q', str(root)], check=True)
             subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
             subprocess.run(['git', '-C', str(root), '-c', 'user.email=ci@example.invalid',
                             '-c', 'user.name=CI', 'commit', '-qm', 'fixture'], check=True)
             database = root / 'knowledge.sqlite'
             first = scan(root, database)
-            issues = [item for item in first['findings']
-                      if item['code'] == 'KOTLIN_MIGRATION_GUARD_STALE']
-            self.assertEqual(len(issues), 1)
-            self.assertEqual(issues[0]['file'], 'ci/verify_old_api.py')
-            self.assertEqual(issues[0]['resource'], 'X.java')
-            again = scan(root, database)
-            self.assertEqual(again['analyzed_or_updated'], 0)
-            self.assertEqual(again['finding_count'], first['finding_count'])
+            self.assertFalse(any(item['code'] == 'KOTLIN_MIGRATION_GUARD_STALE'
+                                 for item in first['findings']))
+            second = scan(root, database)
+            self.assertEqual(second['analyzed_or_updated'], 0)
+            self.assertEqual(second['cache_reused'], 2)
             verifier.write_text("from pathlib import Path\nPath('X.kt').read_text()\n",
                                 encoding='utf-8')
-            repaired = scan(root, database)
-            self.assertEqual(repaired['analyzed_or_updated'], 1)
-            self.assertFalse(any(x['code'] == 'KOTLIN_MIGRATION_GUARD_STALE'
-                                 for x in repaired['findings']))
+            updated = scan(root, database)
+            self.assertEqual(updated['analyzed_or_updated'], 1)
+            self.assertFalse(any(item['code'] == 'KOTLIN_MIGRATION_GUARD_STALE'
+                                 for item in updated['findings']))
 
     def test_observed_failure_precedes_index_warnings(self):
         index = {'findings': [
