@@ -104,7 +104,16 @@ for gradle_file in (
     assert 'project(":platform-kmp-core")' in source, gradle_file
 assert "POSTLAIN-Portable-Core-JVM" in WORKFLOW
 assert "sha256sum --check --strict SHA256SUMS" in WORKFLOW
-assert '-PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR"' in WORKFLOW
+# Direct Gradle or bounded FORGE AutoRepair must preserve the same portable-Core input.
+direct_gradle = '-PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR"' in WORKFLOW
+repair_source = (ROOT / "ci/forge/autorepair.py").read_text(encoding="utf-8")
+repair_gradle = (
+    'python3 ../ci/forge/autorepair.py --task gradle' in WORKFLOW
+    and "'POSTLAIN_PREBUILT_CORE_JAR'" in repair_source
+    and "f'-P{name}={os.environ[name]}'" in repair_source
+    and "':app:assembleDebug'" in repair_source
+)
+assert direct_gradle or repair_gradle, "Missing portable Core argument in APK assembly"
 
 print("POSTLAIN KMP commonMain + Android native consumer + CI contract PASS")
 
