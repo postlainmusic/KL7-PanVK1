@@ -86,7 +86,7 @@ right.setOrientation(LinearLayout.VERTICAL)
             entry.setOnFocusChangeListener { _, _ -> styleSection(host,entry,section) }
 
             entry.setOnClickListener({ view ->
-                if(section.name().equals(host.featureV3SystemCategory()))return@setOnClickListener
+                if(section.name().equals(host.featureV3SystemCategory()))return@setOnClickListener@setOnClickListener
 
                 host.cue(1)
 
@@ -575,7 +575,7 @@ report.setTextIsSelectable(true)
 
             report.setPadding(host.dp(14f),host.dp(14f),host.dp(14f),host.dp(14f))
 
-            report.setBackground(host.shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5))
+            report.setBackground(host.shape(Color.rgb(7,13f,22),Color.rgb(37,54,75),5))
 body.addView(report,LinearLayout.LayoutParams(-1,-2))
 
             Thread({
@@ -710,7 +710,7 @@ action.run()
     }
 @JvmStatic fun systemPanel(host: FeatureHost): LinearLayout {var p: LinearLayout = LinearLayout(host)
 p.setOrientation(LinearLayout.VERTICAL)
-p.setBackground(host.shape(Color.rgb(8,15,26),Color.rgb(31,48,68),4))
+p.setBackground(host.shape(Color.rgb(8,15f,26),Color.rgb(31,48,68),4))
 return p
 
     }
