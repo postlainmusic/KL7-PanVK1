@@ -141,8 +141,8 @@ right.setOrientation(LinearLayout.VERTICAL)
 
         subheading(host,right,section.label)
 
-        switch(section){
-        case APPEARANCE:
+        when(section){
+        Section.APPEARANCE -> {
             host.v3Option(right,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),host.configText("Display refresh and launcher motion","Tần số quét và hiệu ứng launcher"),host::showScaleChoices)
 
             host.v3Option(right,host.configText("Keep screen awake","Giữ màn hình sáng"),host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("keep_awake",false)?"ON":"OFF","",{
@@ -164,10 +164,8 @@ host.rebuildSystemWithFocus()
             host.v3Toggle(right,host.L("audio.startup"),"startup_sound",true)
 
             host.v3Toggle(right,host.L("audio.navigation"),"ui_sound",true)
-
-            break
-
-        case LANGUAGE:
+            }
+        Section.LANGUAGE -> {
             Locale ui=Locale.forLanguageTag(host.linguaLocaleTag())
 
             var region: Locale = Locale.forLanguageTag(host.linguaRegionTag())
@@ -178,10 +176,8 @@ host.rebuildSystemWithFocus()
             host.v3Option(right,host.L("language.region"),
                 region.getCountry().isEmpty()?region.getDisplayName(ui):region.getDisplayCountry(ui),
                 host.L("language.region.system"),null)
-
-            break
-
-        case DEVICE:
+            }
+        Section.DEVICE -> {
             host.v3Option(right,host.L("controller.devices"),"›","",{ host.openSystemSection("CONTROLLER")) }
 
             host.v3Option(right,host.L("device.permissions"),host.L("status.manage"),
@@ -190,14 +186,11 @@ host.rebuildSystemWithFocus()
             host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),{ host.phoneMode(true)) }
             host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),{ host.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))) }
             host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),{ host.openSystemSection("DISPLAY")) }
-            break
-
-        case LIBRARY:
+            }
+        Section.LIBRARY -> {
             host.v3Option(right,host.L("games.installed"),"›","",host::showAndroidAppPicker)
-
-            break
-
-        case SUPPORT:
+            }
+        Section.SUPPORT -> {
             host.v3Option(right,host.L("updates.version"),PostlainUpdater.version(host),
                 host.L("updates.build")+" "+PostlainUpdater.code(host),null)
 
@@ -252,57 +245,35 @@ connection.postDelayed(this,1000)
             host.v3Option(right,host.L("system.report.send"),"›","",{ confirmDiagnostics(host,()->sendReport(host))) }
             host.v3Option(right,host.L("system.diagnostics.advanced"),"›","",
                 { host.openSystemSection("ADVANCED DIAGNOSTICS")) }
-            break
-
+            }
         }
     }
-@JvmStatic private fun observeUpdateStatus(host: FeatureHost, status: TextView): Unit {
-        java.util.function.Consumer<String> update=state->{
-            switch(state){
-            case "CHECKING":status.setText(host.L("system.update.checking"))
-break
-
-            case "UP_TO_DATE":status.setText(host.L("system.update.current"))
-break
-
-            case "UPDATE_AVAILABLE":status.setText(host.L("system.update.available"))
-break
-
-            case "CHECK_FAILED":status.setText(host.L("system.update.failed"))
-break
-
-            case "IDLE":status.setText("—")
-break
-
-            default:status.setText(state.replace('_',' '))
-
+@JvmStatic private fun observeUpdateStatus(host: FeatureHost, status: TextView) {
+        val update = java.util.function.Consumer<String> { state ->
+            status.text = when (state) {
+                "CHECKING" -> host.L("system.update.checking")
+                "UP_TO_DATE" -> host.L("system.update.current")
+                "UPDATE_AVAILABLE" -> host.L("system.update.available")
+                "CHECK_FAILED" -> host.L("system.update.failed")
+                "IDLE" -> "—"
+                else -> state.replace('_', ' ')
             }
         }
-
-        SharedPreferences.OnSharedPreferenceChangeListener listener={ preferences,key ->
-            if("state".equals(key))update.accept(PostlainUpdater.state(host))
-
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "state") update.accept(PostlainUpdater.state(host))
         }
-
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)
-
+        status.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         status.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override public void onViewAttachedToWindow(View view){
-                PostlainUpdater.observeState(host,listener)
-
+            override fun onViewAttachedToWindow(view: View) {
+                PostlainUpdater.observeState(host, listener)
                 update.accept(PostlainUpdater.state(host))
-
             }
-            override public void onViewDetachedFromWindow(View view){
-                PostlainUpdater.stopObservingState(host,listener)
-
+            override fun onViewDetachedFromWindow(view: View) {
+                PostlainUpdater.stopObservingState(host, listener)
             }
         })
-
-        if(status.isAttachedToWindow)PostlainUpdater.observeState(host,listener)
-
+        if (status.isAttachedToWindow) PostlainUpdater.observeState(host, listener)
         update.accept(PostlainUpdater.state(host))
-
     }
 @JvmStatic private fun addPicker(host: FeatureHost, parent: LinearLayout, key: String, value: String, action: Runnable): Unit {
         var status: TextView = host.addSystemOption(parent,host.L(key),value,"",action)
