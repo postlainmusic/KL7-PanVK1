@@ -31,14 +31,17 @@ class EngineeringBaselineTest(unittest.TestCase):
         self.assertTrue(plan["lingua"])
 
     def test_dependency_graph_and_negative_cycle(self):
-        modules = {"core": {"depends_on": []}, "cinema": {"depends_on": ["core"]},
-                   "ui": {"depends_on": ["cinema"]}, "home": {"depends_on": ["core"]}}
+        modules = {"core": {"depends_on": [], "platform_deps": ["platform-core"]},
+                   "cinema": {"depends_on": ["core"], "platform_deps": []},
+                   "ui": {"depends_on": ["cinema"], "platform_deps": []},
+                   "home": {"depends_on": ["core"], "platform_deps": []}}
         order, reverse = dependency_graph(modules)
         self.assertLess(order.index("core"), order.index("ui"))
         self.assertEqual(reverse["core"], ["cinema", "home"])
         self.assertEqual(impacted_modules(modules, [
             "kl7-gpu-system-app/modules/cinema/src/main/java/Test.java"]), ["cinema", "ui"])
-        self.assertEqual(len(impacted_modules(modules, ["platform/core/X.java"])), 4)
+        self.assertEqual(impacted_modules(modules, ["platform/core/X.java"]),
+                         ["cinema", "core", "home", "ui"])
         modules["core"]["depends_on"] = ["ui"]
         with self.assertRaises(ValueError):
             dependency_graph(modules)

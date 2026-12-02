@@ -68,7 +68,7 @@ def spdx(deps, commit, version):
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": "POSTLAIN-Console-Android-debugRuntimeClasspath",
-        "documentNamespace": "https://github.com/postlainmusic/KL7-PanVK1/spdx/" + commit,
+        "documentNamespace": "https://github.com/postlainmusic/postlain_launcher/spdx/" + commit,
         "creationInfo": {
             "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "creators": ["Tool: POSTLAIN-FORGE-2.0"],

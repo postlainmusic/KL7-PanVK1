@@ -1,14 +1,26 @@
 import sys
+import os
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'ci/forge'))
-from autorepair import GUARDS, approved_icon_patch, repair_guard, stale_java_path_patch
+from autorepair import GUARDS, approved_icon_patch, repair_guard, stale_java_path_patch, gradle_command
 from repair_intelligence import RepairMemory, plan, signature
 
 
 class AutoRepairTests(unittest.TestCase):
+    def test_gradle_assemble_does_not_repeat_dependency_inventory(self):
+        names = ('POSTLAIN_PREBUILT_CORE_JAR', 'POSTLAIN_FORGE_MAVEN_REPO',
+                 'POSTLAIN_FORGE_COORDINATES', 'APP_VERSION_CODE', 'APP_VERSION_NAME')
+        with patch.dict(os.environ, {name: 'test-value' for name in names}):
+            command = gradle_command(Path('/tmp/postlain-test'))
+        self.assertEqual(command[-1], ':app:assembleDebug')
+        self.assertNotIn(':app:dependencies', command)
+        self.assertIn('--configuration-cache', command)
+        self.assertIn('--build-cache', command)
+
     def make_repo(self, directory, text):
         root = Path(directory)
         guard = root / GUARDS['lingua']

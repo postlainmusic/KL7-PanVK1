@@ -241,7 +241,7 @@ def gradle_command(root):
             'android_compile', '--', 'gradle', '--no-daemon', '--build-cache',
             '--parallel', '--configuration-cache', '--profile',
             *(f'-P{name}={os.environ[name]}' for name in names),
-            ':app:assembleDebug', ':app:dependencies', '--configuration', 'debugRuntimeClasspath']
+            ':app:assembleDebug']
 
 
 def repair_gradle(root, output=None, log_path=None):

@@ -1017,8 +1017,18 @@ jobs:
             echo "::error::CINEMA_SUSPENDED: binary repository unexpectedly includes Cinema"
             exit 1
           fi
+          # Keep dependency inventory mandatory, but measure it independently of APK compilation.
+          python3 ../ci/forge/measure.py --stage android_dependency_inventory -- \
+            gradle --no-daemon --build-cache --configuration-cache \
+            -PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR" \
+            -PPOSTLAIN_FORGE_MAVEN_REPO="$POSTLAIN_FORGE_MAVEN_REPO" \
+            -PPOSTLAIN_FORGE_COORDINATES="$POSTLAIN_FORGE_COORDINATES" \
+            -PAPP_VERSION_CODE="$APP_VERSION_CODE" \
+            -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
+            :app:dependencies --configuration debugRuntimeClasspath \
+            > "$RUNNER_TEMP/postlain-gradle-dependencies.log" 2>&1
           python3 ../ci/forge/sbom.py \
-            --input "$RUNNER_TEMP/postlain-gradle-output.log" \
+            --input "$RUNNER_TEMP/postlain-gradle-dependencies.log" \
             --output "$RUNNER_TEMP/forge-reports/postlain-sbom.spdx.json"
 
       - name: Diagnose actual APK compiler output
