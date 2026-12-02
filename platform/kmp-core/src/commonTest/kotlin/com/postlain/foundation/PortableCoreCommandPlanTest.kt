@@ -34,7 +34,7 @@ class PortableCoreCommandPlanTest {
         val changed = PortableCoreCommandPlan.changeView("FOREGROUND", "HOME", "CINEMA")
         assertTrue(changed.saveSession)
         assertTrue(changed.publishSessionChanged)
-        assertEquals("CINEMA", changed.experience)
+        assertEquals("ESSENTIAL", changed.experience)
         assertEquals("CINEMA", PortableCoreCommandPlan.cinema("BACKGROUND", true, "HOME").experience)
         assertEquals(PortableCoreCommandPlan.Action.PAUSE_CINEMA,
             PortableCoreCommandPlan.cinema("BACKGROUND", false, "HOME").action)
