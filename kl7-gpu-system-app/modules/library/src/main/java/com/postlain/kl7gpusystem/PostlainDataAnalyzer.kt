@@ -62,12 +62,12 @@ private val MAX_ERRORS: Int = 100
             val item: JSONObject? = patterns.optJSONObject(i)
 if(item==null)continue
 
-            var extension: String = item.optString("extension","").toLowerCase(Locale.ROOT)
+            var extension: String = item.optString("extension","").lowercase(Locale.ROOT)
 
             var header: String = item.optString("header","")
 
             if(extension.length<2||extension.length>16||header.length<1||
-               header.length>4||!filename.toLowerCase(Locale.ROOT).endsWith(extension))continue
+               header.length>4||!filename.lowercase(Locale.ROOT).endsWith(extension))continue
 
             var expected: ByteArray =header.toByteArray(StandardCharsets.US_ASCII)
 

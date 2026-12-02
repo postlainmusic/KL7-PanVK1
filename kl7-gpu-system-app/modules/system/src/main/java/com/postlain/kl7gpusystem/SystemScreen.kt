@@ -175,7 +175,7 @@ host.rebuildSystemWithFocus()
 
             host.v3Option(right,host.L("language.region"),
                 if (region.country.isEmpty()) region.getDisplayName(ui) else region.getDisplayCountry(ui),
-                host.L("language.region.system"),Runnable { host.selectRegion() })
+                host.L("language.region.system"),Runnable { host.showInfo(host.L("language.region"), host.L("language.region.system")) })
             }
         Section.DEVICE -> {
             host.v3Option(right,host.L("controller.devices"),"›","",{ host.openSystemSection("CONTROLLER") })
