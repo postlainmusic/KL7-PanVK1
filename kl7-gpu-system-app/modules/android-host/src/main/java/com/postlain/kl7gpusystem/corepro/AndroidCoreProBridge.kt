@@ -38,8 +38,8 @@ class AndroidCoreProBridge(context:Context) {
         try { capabilityState.replace(AndroidCapabilityProbe.inspect(app)) }
         catch (_:RuntimeException) { capabilityState.replace(Collections.emptyMap()) }
     }
-    fun platformCapabilities():Map<String,Capability>=runtime.platformCapabilities()
-    fun capabilities():Map<CoreProCapabilities.Key,CoreProCapabilities.Entry>=capabilityState.snapshot()
+    fun platformCapabilities(): Map<String, Capability> = runtime.platformCapabilities()
+    fun capabilities(): Map<CoreProCapabilities.Key, CoreProCapabilities.Entry> = capabilityState.snapshot()
     fun state():CoreProSupervisor.State=CoreProSupervisor.State.valueOf(runtime.state().name)
     fun lastConsoleTab():String=runtime.session().consoleTab().name
     fun recordView(view:String)=runtime.enterView(CoreProSessionState.safeView(view))

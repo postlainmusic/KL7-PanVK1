@@ -9,7 +9,7 @@ import android.view.View
 import com.postlain.experience.ExperienceScene
 
 /** Single layered cinematic background with genuine hero artwork only. */
-internal class MainBackground(host:Context,motion:Boolean):FrameLayout(host) {
+class MainBackground(host:Context,motion:Boolean):FrameLayout(host) {
     @JvmField val generatedArtwork=HomeArtworkView(host,motion)
     @JvmField val base=HomeGlass(host,motion,false)
     @JvmField val atmosphere=HomeGlass(host,motion,true)

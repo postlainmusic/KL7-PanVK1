@@ -82,7 +82,7 @@ class PostlainUpdateRecovery : BroadcastReceiver() {
                 return
             }
             PostlainUpdateNotice.recordApk(activity, store.getInt("restart_from_code", 0), installed,
-                store.getString("pending_version", ""), store.getString("pending_changelog", ""))
+                store.getString("pending_version", "") ?: "", store.getString("pending_changelog", "") ?: "")
             store.edit().putInt("restart_ack_code", installed).putBoolean("restart_acknowledged", true)
                 .putString("restart_state", "RELAUNCHED").putString("state", "RESTART_CONFIRMED")
                 .putInt("last_seen_installed_code", installed)

@@ -22,7 +22,7 @@ internal class StoreInstallCoordinator(private val host: ConsoleHost) {
         private const val KEY_ADDED = "pendingInstallPackageAdded"
     }
 
-    private val preferences: SharedPreferences = host.getSharedPreferences(ConsoleHost.PREFS, Context.MODE_PRIVATE)
+    private val preferences: SharedPreferences = host.getSharedPreferences("postlain_console", Context.MODE_PRIVATE)
     private var launcherApps: LauncherApps? = null
     private var callback: LauncherApps.Callback? = null
 
