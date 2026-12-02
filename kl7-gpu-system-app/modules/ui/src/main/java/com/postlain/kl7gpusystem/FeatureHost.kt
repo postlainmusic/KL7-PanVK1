@@ -57,7 +57,7 @@ abstract class FeatureHost : Activity() {
     abstract fun openSystemSection(section: String): Unit
     abstract fun backFromSystemDetail(): Unit
     abstract fun rebuildSystemWithFocus(): Unit
-    abstract fun firstFocusable(root: View): View
+    abstract fun firstFocusable(root: View): View?
     abstract fun scanApps(): Unit
     abstract fun persistSelectedApps(): Unit
     abstract fun selectedApps(): List<ResolveInfo>
