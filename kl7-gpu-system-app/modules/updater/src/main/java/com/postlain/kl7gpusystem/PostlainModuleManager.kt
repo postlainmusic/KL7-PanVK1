@@ -98,7 +98,7 @@ activationCallback=null
         out.append("PanVK target: Mali-G57 MC2 / 0x90930010.toInt(); GPU probe NOT VERIFIED\n\n")
 
         for (id in ids){
-            var item: JSONObject = entries.optJSONObject(id)
+            val item = entries.optJSONObject(id)
 
             if(item==null){
                 out.append(id).append(" · NOT INSTALLED")
@@ -111,10 +111,10 @@ continue
             }
             var path: File = File(item.optString("path",""))
 
-            var data: File = File(path,"driver".equals(item.optString("kind"))?"libvulkan_panfrost.so":"data.json")
+            var data: File = File(path,if ("driver" == item.optString("kind")) "libvulkan_panfrost.so" else "data.json")
 
             out.append(id).append(" · ").append(item.optString("version","unknown"))
-                .append(integrityHealthy(context,id,item)?" · INTEGRITY OK":" · REPAIR REQUIRED").append("\n")
+                .append(if (integrityHealthy(context,id,item)) " · INTEGRITY OK" else " · REPAIR REQUIRED").append("\n")
 
         }
         return out.toString()
@@ -133,7 +133,7 @@ continue
 
         if(manager==null)return false
 
-        var capabilities: NetworkCapabilities = manager.getNetworkCapabilities(manager.getActiveNetwork())
+        val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
 
         return capabilities!=null&&capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
 
@@ -198,7 +198,7 @@ var n: Int = 0
 
         var signed: ByteArray =Base64.decode(envelope.getString("signature"),Base64.DEFAULT)
 
-        if(payload.length>65536||signed.length>100)throw SecurityException("Oversized signature envelope")
+        if(payload.size>65536||signed.size>100)throw SecurityException("Oversized signature envelope")
 
         var key: PublicKey = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(
             Base64.decode(PUBLIC_KEY,Base64.DEFAULT)))
@@ -223,13 +223,13 @@ verifier.update(payload)
     }
 private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
 @JvmStatic private fun hardwareIdentity(input: String): String {
-        return (if (input==null) "" else input.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]"),"")
+        return input.uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
 
     }
 @JvmStatic private fun hardwareStatus(module: JSONObject): String {
         if(!"panvk-kl7".equals(module.optString("id")))return "SUPPORTED"
 
-        var hw: JSONObject = module.optJSONObject("hardware")
+        val hw = module.optJSONObject("hardware")
 
         if(hw==null)return "DRIVER_METADATA_MISSING"
 
@@ -237,7 +237,7 @@ private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
            !"TECNO".equals(hw.optString("manufacturer"))||
            !"KL7".equals(hw.optString("device"))||
            !"Mali-G57 MC2".equals(hw.optString("gpu"))||
-           !"0x90930010.toInt()".equalsIgnoreCase(hw.optString("gpuId"))||
+           !"0x90930010".equals(hw.optString("gpuId"), ignoreCase = true)||
            !"Valhall".equals(hw.optString("architecture"))||
            !"Mali JM".equals(hw.optString("kernelInterface"))||
            !"r54p1".equals(hw.optString("uapiReference"))||
@@ -292,17 +292,17 @@ private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
         val id = module.getString("id")
         val version = module.getString("version")
 
-        if(!id.matches("[a-z][a-z0-9-]{2,63}")||
-           !version.matches("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?"))
+        if(!id.matches(Regex("[a-z][a-z0-9-]{2,63}"))||
+           !version.matches(Regex("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?")))
             throw SecurityException("Invalid module identifier")
 
         var url: String = module.getString("url")
 
-        if(!url.startsWith(PREFIX)||!url.substring(PREFIX.length()).matches(
-            "[0-9]{1,20}/[0-9]{1,10}/"+id+"/"+java.util.regex.Pattern.quote(version)+"\\.pkg"))
+        if(!url.startsWith(PREFIX)||!url.substring(PREFIX.length).matches(Regex(
+            "[0-9]{1,20}/[0-9]{1,10}/"+id+"/"+java.util.regex.Pattern.quote(version)+"\\.pkg")))
             throw SecurityException("Untrusted module artifact URL")
 
-        if(!module.getString("sha256").matches("[a-f0-9]{64}")||
+        if(!module.getString("sha256").matches(Regex("[a-f0-9]{64}"))||
            module.getLong("size")<256||module.getLong("size")>MAX_PACKAGE)
             throw SecurityException("Invalid module artifact metadata")
 
@@ -312,7 +312,7 @@ private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
 @JvmStatic private fun hex(digest: ByteArray): String {
         var result: StringBuilder = StringBuilder()
 
-        for (b in digest)result.append(String.format(Locale.ROOT,"%02x",b&255))
+        for (b in digest)result.append(String.format(Locale.ROOT,"%02x",b.toInt() and 255))
 
         return result.toString()
 
@@ -321,7 +321,7 @@ private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
         var sha: MessageDigest = MessageDigest.getInstance("SHA-256")
 var total: Long =0
 
-        try { val out = FileOutputStream(destination)
+        FileOutputStream(destination).use { out ->
  
             var buffer: ByteArray =ByteArray(32768)
 
@@ -352,7 +352,7 @@ out.write(buffer,0,n)
             throw IOException("Cannot clean linked module directory")
 
         if(folder.isDirectory()){
-            var children: Array<File> = folder.listFiles()
+            val children = folder.listFiles()
 
             if(children==null)throw IOException("Cannot enumerate module directory")
 
@@ -372,7 +372,7 @@ out.write(buffer,0,n)
 
         if(!candidate.mkdir())throw IOException("Unable to stage extracted module")
 
-        try { val zip = ZipFile(archive)
+        try { ZipFile(archive).use { zip ->
  
             if(zip.size()!=2)throw SecurityException("Unexpected module ZIP entries")
 
@@ -388,7 +388,7 @@ out.write(buffer,0,n)
                     throw SecurityException("Untrusted module ZIP path")
 
             }
-            var metadata: ZipEntry = zip.getEntry("module.json")
+            val metadata = zip.getEntry("module.json")
 
             if(metadata==null||metadata.getSize()>8192||metadata.getSize()<1)
                 throw SecurityException("Missing module metadata")
@@ -424,7 +424,7 @@ if(output.size()>8192)throw SecurityException("Module metadata oversized")
             if(!payload.equals(internal.getString("payload")))
                 throw SecurityException("Unsupported module payload")
 
-            var entry: ZipEntry = zip.getEntry(payload)
+            val entry = zip.getEntry(payload)
 
             if(entry==null||entry.getSize()>MAX_PAYLOAD||entry.getSize()<1||
                !entries.contains(payload))throw SecurityException("Missing module payload")
@@ -433,9 +433,9 @@ if(output.size()>8192)throw SecurityException("Module metadata oversized")
 
 var actual: String = ""
 
-            try { val input = zip.getInputStream(entry)
- actual=streamPayload(input,target,MAX_PAYLOAD)
-}
+            zip.getInputStream(entry).use { input ->
+                actual = streamPayload(input,target,MAX_PAYLOAD)
+            }
             if(!actual.equals(internal.getString("payloadSha256"))||
                target.length()!=internal.getLong("payloadBytes"))
                 throw SecurityException("Module contents differ from package metadata")
@@ -443,29 +443,28 @@ var actual: String = ""
             if(!driver){
                 if(target.length()>8*1024*1024)throw SecurityException("Data module too large")
 
-                try { val in = FileInputStream(target)
- 
-                    var data: ByteArray =in.readNBytes((target.length()).toInt())
-
+                FileInputStream(target).use { input ->
+                    val data = input.readNBytes(target.length().toInt())
                     JSONObject(String(data,StandardCharsets.UTF_8))
-
                 }
             }
             if(driver){
-                var outer: JSONObject = module.optJSONObject("hardware")
+                val outer = module.optJSONObject("hardware")
 
-                var inner: JSONObject = internal.optJSONObject("hardware")
+                val inner = internal.optJSONObject("hardware")
 
                 if(outer==null||inner==null||!outer.toString().equals(inner.toString()))
                     throw SecurityException("Driver hardware metadata mismatch")
 
-                try { val elf = FileInputStream(target)
+                FileInputStream(target).use { elf ->
  
                     var header: ByteArray =elf.readNBytes(20)
 
-                    if(header.length!=20||header[0]!=0x7f||header[1]!='E'||header[2]!='L'||header[3]!='F'||
-                       header[4]!=2||header[5]!=1||(header[16]&255)!=3||
-                       (header[18]&255)!=183)
+                    if(header.size != 20 || (header[0].toInt() and 255) != 0x7f ||
+                        header[1] != 'E'.code.toByte() || header[2] != 'L'.code.toByte() ||
+                        header[3] != 'F'.code.toByte() || header[4].toInt() != 2 ||
+                        header[5].toInt() != 1 || (header[16].toInt() and 255) != 3 ||
+                        (header[18].toInt() and 255) != 183)
                         throw SecurityException("PanVK driver must be AArch64 ET_DYN ELF")
 
                 }
@@ -475,7 +474,7 @@ var actual: String = ""
             if(!candidate.setReadable(true,true))throw IOException("Module directory not accessible")
 
             return candidate
-
+            }
         }catch (failure: Exception){
             try{deleteOwned(candidate)
 }catch (ignored: IOException){}
@@ -538,7 +537,7 @@ while (true) {
 
             if(!temp.renameTo(target))throw IOException("Cannot activate module mirror")
 
-            var old: Array<File> = folder.listFiles()
+            val old = folder.listFiles()
 
             if(old!=null)for (file in old)if(file.isFile()&&
                 file.getName().startsWith(id+"-")&&file.getName().endsWith(".pkg")&&
@@ -550,9 +549,9 @@ while (true) {
 
             var tempManifest: File = File(manifests,"installed.json.tmp")
 
-            try { val out = FileOutputStream(tempManifest)
+            FileOutputStream(tempManifest).use { out ->
  
-                out.write(all.toString(2).getBytes(StandardCharsets.UTF_8))
+                out.write(all.toString(2).toByteArray(StandardCharsets.UTF_8))
 out.getFD().sync()
 
             }
@@ -569,14 +568,14 @@ out.getFD().sync()
     }
 
     /** Only use app-owned, bounded, digest-verified payloads; metadata alone is not trust. */@JvmStatic private fun integrityHealthy(context: Context, id: String, entry: JSONObject): Boolean {
-        if(entry==null||id==null||!id.matches("[a-z][a-z0-9-]{2,63}"))return false
+        if(entry==null||id==null||!id.matches(Regex("[a-z][a-z0-9-]{2,63}")))return false
 
         var version: String = entry.optString("version","")
 
         var digest: String = entry.optString("payloadSha256","")
 
-        if(!version.matches("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?")||
-           !digest.matches("[a-f0-9]{64}"))return false
+        if(!version.matches(Regex("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?"))||
+           !digest.matches(Regex("[a-f0-9]{64}")))return false
 
         try{
             var owned: File = context.getDir("postlain-module-code",Context.MODE_PRIVATE).getCanonicalFile()
@@ -588,8 +587,7 @@ out.getFD().sync()
             if(!owned.equals(expected.getParentFile())||!expected.equals(configured))
                 return false
 
-            var payload: File = File(expected,"driver".equals(entry.optString("kind"))?
-                "libvulkan_panfrost.so":"data.json")
+            var payload: File = File(expected,if ("driver" == entry.optString("kind")) "libvulkan_panfrost.so" else "data.json")
 
             return VerifiedPayload.matches(payload,digest,MAX_PAYLOAD)
 
@@ -601,13 +599,13 @@ out.getFD().sync()
         }
     }
 @JvmStatic private fun verifiedActive(context: Context, module: JSONObject): Boolean {
-        var current: JSONObject = installed(context).optJSONObject(module.optString("id"))
+        val current = installed(context).optJSONObject(module.optString("id"))
 
         if(current==null||!module.optString("sha256").equals(current.optString("sha256")))return false
 
         var dir: File = File(current.optString("path",""))
 
-        var data: File = File(dir,"driver".equals(module.optString("kind"))?"libvulkan_panfrost.so":"data.json")
+        var data: File = File(dir,if ("driver" == module.optString("kind")) "libvulkan_panfrost.so" else "data.json")
 
         return integrityHealthy(context,module.optString("id"),current)
 
@@ -626,14 +624,14 @@ out.getFD().sync()
             if(archive.length()==module.getLong("size")){
                 var hash: MessageDigest = MessageDigest.getInstance("SHA-256")
 
-                try { val in = FileInputStream(archive)
+                FileInputStream(archive).use { input ->
  
                     var buffer: ByteArray =ByteArray(65536)
 
 var read: Int = 0
 
                     while (true) {
-                        read = in.read(buffer)
+                        read = input.read(buffer)
                         if (read == -1) break
                         hash.update(buffer, 0, read)
                     }
@@ -668,14 +666,14 @@ var read: Int = 0
 
         var candidate: File = preparePayload(archive,modules,module)
 
-        var candidatePayload: File = File(candidate,"driver".equals(module.getString("kind"))?
-            "libvulkan_panfrost.so":"data.json")
+        var candidatePayload: File = File(candidate,if ("driver" == module.getString("kind")) "libvulkan_panfrost.so" else "data.json")
 
         var payloadDigest: String = VerifiedPayload.sha256(candidatePayload,MAX_PAYLOAD)
 
         var active: File = File(modules,id+"-"+version)
 
-        var all: JSONObject = installed(context),previous=all.optJSONObject(id)
+        val all = installed(context)
+        val previous = all.optJSONObject(id)
 
         var backup: File = File(modules,id+"-"+version+".rollback")
 
@@ -718,7 +716,7 @@ value.put("path",active.getAbsolutePath())
 
         // A committed registry is not runtime qualification. Retain the previous
         // installed payload so a later recovery path can restore it.
-        File[] leftovers=modules.listFiles()
+        val leftovers = modules.listFiles()
 
         if(leftovers!=null)for (dir in leftovers){
             if(!dir.isDirectory()||java.nio.file.Files.isSymbolicLink(dir.toPath())||
@@ -732,7 +730,7 @@ value.put("path",active.getAbsolutePath())
 }
             }
         }
-        var old: String = (if (previous==null) "not installed" else previous.optString("version"),"unknown")
+        val old = if (previous == null) "not installed" else previous.optString("version", "unknown")
 
         PostlainUpdateNotice.recordModule(context,id,old,version,module.optString("changelog",""))
 
@@ -741,10 +739,10 @@ value.put("path",active.getAbsolutePath())
         PostlainLogger.info("modules","ACTIVATED",id+" version "+version+" (driver gameplay unverified)")
 
     }
-@JvmStatic public fun dataModule(context: Context, id: String): JSONObject {
-        if(id==null||!id.matches("[a-z][a-z0-9-]{2,63}"))return null
+@JvmStatic public fun dataModule(context: Context, id: String): JSONObject? {
+        if(id==null||!id.matches(Regex("[a-z][a-z0-9-]{2,63}")))return null
 
-        var active: JSONObject = installed(context).optJSONObject(id)
+        val active = installed(context).optJSONObject(id)
 
         if(active==null||"driver".equals(active.optString("kind")))return null
 
@@ -760,11 +758,11 @@ value.put("path",active.getAbsolutePath())
             return null
 
         }
-        try { val in = FileInputStream(file)
- 
-            var data: ByteArray =in.readNBytes((file.length()).toInt())
-
-            return JSONObject(String(data,StandardCharsets.UTF_8))
+        try {
+            FileInputStream(file).use { input ->
+                val data = input.readNBytes(file.length().toInt())
+                return JSONObject(String(data, StandardCharsets.UTF_8))
+            }
 
         }catch (error: Exception){
             PostlainLogger.error("modules","DATA_MODULE_READ_FAILED",error)
@@ -774,13 +772,13 @@ value.put("path",active.getAbsolutePath())
         }
     }
 @JvmStatic public fun moduleVersion(context: Context, id: String): String {
-        var active: JSONObject = installed(context).optJSONObject(id)
+        val active = installed(context).optJSONObject(id)
 
         return if (active == null) "bundled" else active.optString("version", "bundled")
 
     }
-@JvmStatic public fun driverDirectory(context: Context): String {
-        var entry: JSONObject = installed(context).optJSONObject("panvk-kl7")
+@JvmStatic public fun driverDirectory(context: Context): String? {
+        val entry = installed(context).optJSONObject("panvk-kl7")
 
         if(entry==null)return null
 
@@ -813,7 +811,9 @@ return
 
                 var modules: JSONArray = manifest.getJSONArray("modules")
 
-                var pending: Boolean = false,driverSeen=false,driverAccepted=false
+                var pending = false
+                var driverSeen = false
+                var driverAccepted = false
 
                 for (i in 0 until (modules.length()))
                     if("panvk-kl7".equals(modules.getJSONObject(i).optString("id")))driverSeen=true
@@ -881,7 +881,10 @@ return
 
                 var modules: JSONArray = manifest.getJSONArray("modules")
 
-                var activated: Boolean = false,driverSeen=false,driverAccepted=false,driverReady=false
+                var activated = false
+                var driverSeen = false
+                var driverAccepted = false
+                var driverReady = false
 
                 for (i in 0 until (modules.length()))
                     if("panvk-kl7".equals(modules.getJSONObject(i).optString("id")))driverSeen=true
@@ -907,8 +910,7 @@ return
 
                     if(!PostlainUpdater.isSafeForModuleActivation()){
                         state(context,"WAITING_FOR_IDLE")
-
-                        return
+                        return@execute
 
                     }
                     state(context,"VERIFYING_"+id)
