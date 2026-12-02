@@ -216,9 +216,9 @@ return@post
  }
 @JvmStatic private fun applyWhenSafe(a: Activity, latest: Int, versionName: String, changelog: String, mandatory: Boolean, link: String, sha: String): Unit {
   if(!safe(a)){pref(a).edit().putLong(KEY_CHECKED_AT,0).apply()
-return@post
+return
 }
-  if(activeUi?.isShowing() == true)return@post
+  if(activeUi?.isShowing() == true)return
 
   val ui = PostlainUpdateDialog.showAuto(a,code(a),latest,versionName,changelog,mandatory)
 
@@ -341,13 +341,13 @@ return
      MAIN.post({if(manual)manualRequested=true
 resumePrepared(a)
 })
-return
+return@execute
 
    }
    MAIN.post({if(a.isDestroyed()||a.isFinishing())return@post
 
     if(manual){
-      if(activeUi?.isShowing() == true)return@post
+      if(activeUi?.isShowing() == true)return
 
       activeUi=PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
        java.util.function.Consumer { dialog ->
@@ -448,7 +448,7 @@ ui.installing()
     apk.delete()
 
     MAIN.post({ui.error("Update verification failed: "+security.message+". No APK installed.", Runnable {
-     if(ui!=null)ui.dismiss()
+     ui.dismiss()
 activeUi=null
 manualRequested=false
 pref(a).edit().putLong(KEY_CHECKED_AT,0L).apply()
@@ -539,7 +539,7 @@ return
 
    var sessionId: Int =installer.createSession(params)
 
-   try { val session = installer.openSession(sessionId)
+   installer.openSession(sessionId).use { session ->
  
     FileInputStream(apk).use { input ->
  session.openWrite("POSTLAIN.apk",0,apk.length()).use { out ->
@@ -550,11 +550,11 @@ while(true) { n=input.read(b); if(n==-1) break; out.write(b,0,n) }
 session.fsync(out)
     }
     }
-    var callback: Intent = Intent(a,a.javaClass).setAction("com.postlain.kl7gpusystem.UPDATE_RESULT").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    val callback = Intent(a,a.javaClass).setAction("com.postlain.kl7gpusystem.UPDATE_RESULT").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-    var pending: PendingIntent = PendingIntent.getActivity(a,sessionId,callback,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+    val pending = PendingIntent.getActivity(a,sessionId,callback,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
 
-    session.commit(pending.getIntentSender())
+    session.commit(pending.intentSender)
 
    }
   }catch (ex: Exception){
