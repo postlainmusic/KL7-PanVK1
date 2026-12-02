@@ -74,11 +74,11 @@ private val MAX_CHILDREN: Int = 2048
 @JvmStatic fun onFolderResult(host: FeatureHost, code: Int, result: Int, data: Intent?): Boolean {
         if(code!=REQUEST_FOLDER)return false
 
-        if(result!=Activity.RESULT_OK||data==null||data.getData()==null)return true
+        if(result!=Activity.RESULT_OK||data?.data==null)return true
 
-        val uri: Uri = data.data ?: return true
+        val uri: Uri = data?.data ?: return true
 
-        var flags: Int =data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val flags: Int = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
 
         if(flags==0){
             host.showInfo("GAME IMPORT","Folder read access was not granted.")
@@ -111,7 +111,7 @@ private val MAX_CHILDREN: Int = 2048
                 host.getSharedPreferences(PREFS,0).edit().putStringSet(KEY,saved).apply()
 
             }catch (error: RuntimeException){
-                failure=(if (error.getMessage()==null) "Import failed" else error.getMessage())
+                failure = error.message ?: "Import failed"
 
             }
             val problem = failure
@@ -182,9 +182,9 @@ private val MAX_CHILDREN: Int = 2048
 @JvmStatic private fun names(directory: DocumentFile, filesOnly: Boolean): MutableSet<String> {
         var result: MutableSet<String> = HashSet<>()
 
-        if(directory==null||!directory.isDirectory())return result
+        if(!directory.isDirectory())return result
 
-        var entries: Array<DocumentFile> = directory.listFiles()
+        val entries: Array<DocumentFile> = directory.listFiles()
 
         if(entries.size>MAX_CHILDREN)return result
 
