@@ -66,8 +66,8 @@ if(item==null)continue
 
             var header: String = item.optString("header","")
 
-            if(extension.length()<2||extension.length()>16||header.length()<1||
-               header.length()>4||!filename.toLowerCase(Locale.ROOT).endsWith(extension))continue
+            if(extension.length<2||extension.length>16||header.length<1||
+               header.length>4||!filename.toLowerCase(Locale.ROOT).endsWith(extension))continue
 
             var expected: ByteArray =header.toByteArray(StandardCharsets.US_ASCII)
 
@@ -99,13 +99,14 @@ if(item==null)continue
         if(root==null||!root.isDirectory()||!root.canRead())
             throw IllegalArgumentException("Folder not readable. Re-grant Storage Access permission.")
 
-        var queue: ArrayDeque<Item> = ArrayDeque<>()
+        val queue = ArrayDeque<Item>()
 
         queue.add(Item(root,"",0))
 
-        var seen: MutableSet<String> = HashSet<>()
+        val seen = HashSet<String>()
 
-        var entries: JSONArray = JSONArray(),problems=JSONArray()
+        val entries = JSONArray()
+        val problems = JSONArray()
 
         var types: JSONObject = JSONObject()
 
