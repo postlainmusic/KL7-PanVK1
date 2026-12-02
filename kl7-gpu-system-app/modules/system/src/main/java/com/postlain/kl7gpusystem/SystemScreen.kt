@@ -63,7 +63,7 @@ right.setOrientation(LinearLayout.VERTICAL)
         var sections: Array<Section> = Section.values()
 
         for (section in sections){
-            var entry: TextView = host.cinematicText(host.L(section.label),26,false)
+            var entry: TextView = host.cinematicText(host.L(section.label),26f,false)
 
             entry.setGravity(Gravity.CENTER_VERTICAL)
 
@@ -125,7 +125,7 @@ right.setOrientation(LinearLayout.VERTICAL)
 
     }
 @JvmStatic private fun subheading(host: FeatureHost, parent: LinearLayout, key: String): Unit {
-        var heading: TextView = host.cinematicText(host.L(key),24,true)
+        var heading: TextView = host.cinematicText(host.L(key),24f,true)
 
         heading.setAccessibilityHeading(true)
 
@@ -181,7 +181,7 @@ host.rebuildSystemWithFocus()
 
             host.v3Option(right,host.L("device.permissions"),host.L("status.manage"),
                 host.L("desc.permissions"),
-                { host.openSystemSection("PERMISSIONS") }
+                { host.openSystemSection("PERMISSIONS") })
             host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),{ host.phoneMode(true) })
             host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),{ host.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) })
             host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),{ host.openSystemSection("DISPLAY") })
@@ -194,7 +194,7 @@ host.rebuildSystemWithFocus()
                 host.L("updates.build")+" "+PostlainUpdater.code(host),null)
 
             var updateStatus: TextView = host.addSystemOption(right,host.L("updates.check"),"","",
-                { PostlainUpdater.check(host,true) }
+                { PostlainUpdater.check(host,true) })
             observeUpdateStatus(host,updateStatus)
 
             host.v3Option(right,host.L("updates.auto"),if (PostlainUpdater.enabled(host)) host.L("status.on") else host.L("status.off"),
@@ -203,7 +203,7 @@ host.refreshSystemSetting(right)
 })
 
             host.v3Option(right,"MODULAR PLATFORM",PostlainModuleManager.status(host),
-                "Manage and inspect installed modules",{ host.openSystemSection("MODULE CENTER") }
+                "Manage and inspect installed modules",{ host.openSystemSection("MODULE CENTER") })
             host.v3Option(right,"MODULE NETWORK",if (PostlainModuleManager.wifiOnly(host)) "Wi-Fi only" else "Wi-Fi + mobile data",
                 "Network policy for independent components",{
                     PostlainModuleManager.toggleWifiOnly(host)
@@ -212,7 +212,7 @@ host.refreshSystemSetting(right)
                 })
 
             host.v3Option(right,host.L("system.storage.folder"),if (PostlainStorage.ready(host)) host.L("state.connected") else host.L("status.setup"),
-                PostlainStorage.status(host),{ PostlainStorage.request(host) }
+                PostlainStorage.status(host),{ PostlainStorage.request(host) })
             subheading(host,right,"system.diagnostics")
 
             host.v3Option(right,host.L("diag.remote"),if (host.featureDiagnosticsEnabled()) host.L("status.on") else host.L("status.off"),
@@ -232,7 +232,7 @@ host.refreshSystemSetting(right)
                 })
 
             var connection: TextView = host.addSystemOption(right,host.L("diag.connection"),host.featureDiagnosticsStatus(),"",
-                { showDiagnostics(host) }
+                { showDiagnostics(host) })
             connection.post(object : Runnable {
                 override fun run() { if (connection.isAttachedToWindow) {
                     connection.setText(host.featureDiagnosticsStatus())
@@ -243,7 +243,7 @@ connection.postDelayed(this,1000)
 
             host.v3Option(right,host.L("system.report.send"),"›","",{ confirmDiagnostics(host,Runnable { sendReport(host) }) })
             host.v3Option(right,host.L("system.diagnostics.advanced"),"›","",
-                { host.openSystemSection("ADVANCED DIAGNOSTICS") }
+                { host.openSystemSection("ADVANCED DIAGNOSTICS") })
             }
         }
     }
@@ -284,11 +284,11 @@ connection.postDelayed(this,1000)
         var content: LinearLayout = LinearLayout(host)
 content.setOrientation(LinearLayout.VERTICAL)
 
-        var status: TextView = host.cinematicText(host.featureDiagnosticsStatus(),32,true)
+        var status: TextView = host.cinematicText(host.featureDiagnosticsStatus(),32f,true)
 
         content.addView(status,LinearLayout.LayoutParams(-1,-2))
 
-        var detail: TextView = host.cinematicText(host.featureDiagnosticsDetail(),23,false)
+        var detail: TextView = host.cinematicText(host.featureDiagnosticsDetail(),23f,false)
 
         detail.setTextColor(0xffb9c8dc.toInt())
 detail.setPadding(0,host.uy(12f),0,host.uy(16f))
@@ -319,7 +319,7 @@ detail.setText(host.featureDiagnosticsDetail())
         var content: LinearLayout = LinearLayout(host)
 content.setOrientation(LinearLayout.VERTICAL)
 
-        var message: TextView = host.cinematicText(host.L("system.diagnostics.consent"),23,false)
+        var message: TextView = host.cinematicText(host.L("system.diagnostics.consent"),23f,false)
 
         content.addView(message,LinearLayout.LayoutParams(-1,-2))
 
@@ -340,7 +340,7 @@ confirm.run()
 
     }
 @JvmStatic private fun sendReport(host: FeatureHost): Unit {
-        var message: TextView = host.cinematicText(host.L("system.report.sending"),25,false)
+        var message: TextView = host.cinematicText(host.L("system.report.sending"),25f,false)
 
         val progress = host.compactPanel(host.L("system.report.send"),message)
 
@@ -400,7 +400,7 @@ page.setOrientation(LinearLayout.VERTICAL)
 
         scene.addView(page,FrameLayout.LayoutParams(-1,-1))
 
-        var back: TextView = host.cinematicText("‹  "+host.L("ui.back"),23,false)
+        var back: TextView = host.cinematicText("‹  "+host.L("ui.back"),23f,false)
 
         back.setTextColor(0xffc5dcf3.toInt())
 back.setFocusable(true)
@@ -413,7 +413,7 @@ back.setTextColor(if (focus) Color.WHITE else 0xffc5dcf3.toInt())
 
         page.addView(back,LinearLayout.LayoutParams(-1,host.uy(68f)))
 
-        var title: TextView = host.cinematicText(detailTitle(host),38,false)
+        var title: TextView = host.cinematicText(detailTitle(host),38f,false)
 
         page.addView(title,LinearLayout.LayoutParams(-1,host.uy(103f)))
 
@@ -464,7 +464,7 @@ host.showTab("HOME")
 
             host.settingRow(body,host.L("diag.pair"),"",{ host.showInfo(host.L("diag.pair"),host.featureDiagnosticsDeviceId()) })
         }else if("CORE PRO+".equals(host.featureSystemSection())){
-            var report: TextView = host.text(host.coreDiagnosticReport(),11,host.featureMuted(),false)
+            var report: TextView = host.text(host.coreDiagnosticReport(),11f,host.featureMuted(),false)
 
             report.setTextIsSelectable(true)
 
@@ -497,7 +497,7 @@ var result: String = ""
             },"graphics-report").start()
 
         }else if("DISPLAY".equals(host.featureSystemSection())){
-            var note: TextView = host.text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(host),11,host.featureMuted(),false)
+            var note: TextView = host.text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(host),11f,host.featureMuted(),false)
 
             note.setPadding(0,host.dp(8f),0,host.dp(18f))
 body.addView(note)
@@ -540,7 +540,7 @@ host.showTab("SYSTEM")
 
             }
             if(!connected){
-                var empty: TextView = host.cinematicText(host.L("system.controller.empty"),22,false)
+                var empty: TextView = host.cinematicText(host.L("system.controller.empty"),22f,false)
 
                 body.addView(empty,LinearLayout.LayoutParams(-1,-2))
 
@@ -593,7 +593,7 @@ var result: String = ""
             },"graphics-report").start()
 
         }else if("MODULE CENTER".equals(host.featureSystemSection())){
-            var inventory: TextView = host.text(PostlainModuleManager.inventory(host),15,host.featureMuted(),false)
+            var inventory: TextView = host.text(PostlainModuleManager.inventory(host),15f,host.featureMuted(),false)
 
             inventory.setTextIsSelectable(true)
 
@@ -632,7 +632,7 @@ host.showTab("SYSTEM")
 
 
         }else if("ABOUT POSTLAIN".equals(host.featureSystemSection())){
-            var about: TextView = host.text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,host.featureTextColor(),false)
+            var about: TextView = host.text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13f,host.featureTextColor(),false)
 
             about.setPadding(0,host.dp(14f),0,host.dp(14f))
 body.addView(about)
@@ -680,11 +680,11 @@ row.setClickable(true)
 
         row.setTag(heading)
 
-        var title: TextView = host.cinematicText(heading,24,false)
+        var title: TextView = host.cinematicText(heading,24f,false)
 
         row.addView(title,LinearLayout.LayoutParams(-1,host.uy(41f)))
 
-        var subtitle: TextView = host.cinematicText(detail,17,false)
+        var subtitle: TextView = host.cinematicText(detail,17f,false)
 
         subtitle.setTextColor(0xffadc3d8.toInt())
 row.addView(subtitle,LinearLayout.LayoutParams(-1,host.uy(31f)))
