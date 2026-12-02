@@ -380,7 +380,7 @@ public override fun onRequestPermissionsResult(requestCode: Int, permissions: Ar
         super.onRequestPermissionsResult(requestCode,permissions,results)
 
         if(requestCode==REQUEST_NOTIFICATION_CORE) {
-            if(corePro!=null)corePro.refreshNow()
+            if(::corePro.isInitialized)corePro.refreshNow()
 
             if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM")
 
@@ -984,120 +984,70 @@ override fun consoleTab(label: String, active: Boolean): TextView {
     }
     return text
 }
-override fun v3Toggle(body: LinearLayout, name: String, key: String, defaultValue: Boolean): Unit {
-        var control: Switch = Switch(this)
-
-        control.setText(name)
-
-        control.setTag(name)
-
-        control.setTextColor(0xffedf5ff.toInt())
-
-        control.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(16,ux(25)))
-
-        control.setPaddingRelative(ux(17),0,ux(17),0)
-
-        control.setMinHeight(Math.max(dp(48),uy(72)))
-
-        control.setChecked(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean(key,defaultValue))
-
-        control.setOnFocusChangeListener((view,focused)->styleSystemRow(view,focused))
-
-        styleSystemRow(control,false)
-
-        body.addView(control,LinearLayout.LayoutParams(-1,-2))
-
-        control.setOnCheckedChangeListener({ button,enabled ->
-            cue(1)
-
-            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean(key,enabled).apply()
-
-            if("ui_sound".equals(key)&&homeAudio!=null)homeAudio.setAmbient(enabled)
-
-        })
-
+override fun v3Toggle(body: LinearLayout, name: String, key: String, defaultValue: Boolean) {
+    val control = Switch(this)
+    control.text = name
+    control.tag = name
+    control.setTextColor(0xffedf5ff.toInt())
+    control.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ux(25f).coerceAtLeast(16).toFloat())
+    control.setPaddingRelative(ux(17f), 0, ux(17f), 0)
+    control.minimumHeight = Math.max(dp(48f), uy(72f))
+    control.isChecked = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(key, defaultValue)
+    control.setOnFocusChangeListener { view, focused -> styleSystemRow(view, focused) }
+    styleSystemRow(control, false)
+    body.addView(control, LinearLayout.LayoutParams(-1, -2))
+    control.setOnCheckedChangeListener { _, enabled ->
+        cue(1)
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(key, enabled).apply()
+        if (key == "ui_sound" && ::homeAudio.isInitialized) homeAudio.setAmbient(enabled)
     }
-override fun v3Option(body: LinearLayout, title: String, value: String, description: String, action: Runnable): Unit {
-        addSystemOption(body,title,value,description,action)
-
+}
+override fun v3Option(body: LinearLayout, title: String, value: String, description: String, action: Runnable) {
+    addSystemOption(body, title, value, description, action)
+}
+override fun addSystemOption(body: LinearLayout, title: String, value: String, description: String,
+                             action: Runnable): TextView {
+    val row = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPaddingRelative(ux(17f), uy(7f), ux(17f), uy(7f))
+        minimumHeight = Math.max(dp(48f), uy(72f))
+        tag = title
+        isFocusable = true
+        isClickable = true
     }
-override fun addSystemOption(body: LinearLayout, title: String, value: String, description: String, action: Runnable): TextView {
-        var row: LinearLayout = LinearLayout(this)
-
-        row.setGravity(Gravity.CENTER_VERTICAL)
-
-        row.setPaddingRelative(ux(17),uy(7),ux(17),uy(7))
-
-        row.setMinimumHeight(Math.max(dp(48),uy(72)))
-
-        row.setTag(title)
-
-        row.setFocusable(action!=null)
-
-        row.setClickable(action!=null)
-
-        styleSystemRow(row,false)
-
-        var copy: LinearLayout = LinearLayout(this)
-
-        copy.setOrientation(LinearLayout.VERTICAL)
-
-        var name: TextView = cinematicText(title,25,false)
-
-        name.setMaxLines(2)
-
-        copy.addView(name,LinearLayout.LayoutParams(-1,-2))
-
-        if(!description.isEmpty()){
-            var detail: TextView = cinematicText(description,17,false)
-
-            detail.setTextColor(0xffb9c8dc.toInt())
-
-            copy.addView(detail,LinearLayout.LayoutParams(-1,-2))
-
-        }
-        row.addView(copy,LinearLayout.LayoutParams(0,-2,1))
-
-        var side: TextView = cinematicText(value,21,false)
-
-        side.setTextColor(0xffb7d7ee.toInt())
-
-        side.setGravity(Gravity.END|Gravity.CENTER_VERTICAL)
-
-        side.setMaxWidth(ux(235))
-
-        side.setPaddingRelative(ux(12),0,0,0)
-
-        row.addView(side,LinearLayout.LayoutParams(-2,-2))
-
-        val layout = LinearLayout.LayoutParams(-1,-2)
-
-        layout.bottomMargin=uy(3)
-
-        body.addView(row,layout)
-
-        if(action!=null){
-            row.setOnClickListener({ view ->cue(1)
-action.run()
-})
-
-            row.setOnFocusChangeListener((view,focused)->styleSystemRow(view,focused))
-
-        }
-        return side
-
+    styleSystemRow(row, false)
+    val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val heading = cinematicText(title, 25f, false)
+    heading.maxLines = 2
+    copy.addView(heading, LinearLayout.LayoutParams(-1, -2))
+    if (description.isNotEmpty()) {
+        val detail = cinematicText(description, 17f, false)
+        detail.setTextColor(0xffb9c8dc.toInt())
+        copy.addView(detail, LinearLayout.LayoutParams(-1, -2))
     }
-private fun styleSystemRow(row: View, focused: Boolean): Unit {
-        if(focused)cue(0)
-
-        row.setBackground(v3Glass(focused?0x3a7799b6:0x0c7699bb,0x061b2c43,
-            focused?0xffbedfff.toInt():0,8))
-
-    }
+    row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+    val side = cinematicText(value, 21f, false)
+    side.setTextColor(0xffb7d7ee.toInt())
+    side.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+    side.maxWidth = ux(235f)
+    side.setPaddingRelative(ux(12f), 0, 0, 0)
+    row.addView(side, LinearLayout.LayoutParams(-2, -2))
+    val layout = LinearLayout.LayoutParams(-1, -2)
+    layout.bottomMargin = uy(3f)
+    body.addView(row, layout)
+    row.setOnClickListener { cue(1); action.run() }
+    row.setOnFocusChangeListener { view, focused -> styleSystemRow(view, focused) }
+    return side
+}
+private fun styleSystemRow(row: View, focused: Boolean) {
+    if (focused) cue(0)
+    row.background = v3Glass(if (focused) 0x3a7799b6 else 0x0c7699bb,
+        0x061b2c43, if (focused) 0xffbedfff.toInt() else 0, 8)
+}
 override fun refreshSystemSetting(body: LinearLayout): Unit {
-        var focused: View = body.findFocus()
+        val focused = body.findFocus()
 
-        var tag: Any = (if (focused==null) null else focused.getTag())
+        val tag = focused?.tag
 
         v3SystemRight(body,v3SystemCategory)
 
@@ -1105,19 +1055,19 @@ override fun refreshSystemSetting(body: LinearLayout): Unit {
 
     }
 override fun rebuildSystemWithFocus(): Unit {
-        var focused: View = getCurrentFocus()
+        val focused = currentFocus
 
-        var tag: Any = (if (focused==null) null else focused.getTag())
+        val tag = focused?.tag
 
         showTab("SYSTEM")
 
         restoreSystemFocus(tag)
 
     }
-private fun restoreSystemFocus(tag: Any): Unit {
+private fun restoreSystemFocus(tag: Any?): Unit {
         if(tag==null||stage==null)return
 
-        var row: View = stage.findViewWithTag(tag)
+        val row = stage.findViewWithTag<View>(tag)
 
         if(row!=null)row.post({
             if(row.isAttachedToWindow()&&!row.isInTouchMode())row.requestFocus()
@@ -1128,15 +1078,14 @@ private fun restoreSystemFocus(tag: Any): Unit {
 override fun backFromSystemDetail(): Unit {
         var section: String = systemSection
 
-        systemSection=("CORE PRO+".equals(section)||"GRAPHICS & ENGINE".equals(section))
-            ?"ADVANCED DIAGNOSTICS":""
+        systemSection = if (section == "CORE PRO+" || section == "GRAPHICS & ENGINE") "ADVANCED DIAGNOSTICS" else ""
 
         showTab("SYSTEM")
 
         restoreSystemFocus(systemDetailFocus.remove(section))
 
     }
-val systemDetailFocus: java.util.MutableMap<String,Any> = java.util.HashMap<>()
+val systemDetailFocus: MutableMap<String, Any> = HashMap()
 var v3SystemCategory: String = "APPEARANCE"
 fun stopGlassRecursive(view: View): Unit {
         if(features().stopGlass(view))return
@@ -1149,7 +1098,7 @@ fun stopGlassRecursive(view: View): Unit {
         }
     }
 override fun showTab(name: String): Unit {
-        if(overlayHost!=null&&overlayHost.getTag() is Runnable)
+        if(::overlayHost.isInitialized && overlayHost.tag is Runnable)
             ((overlayHost.getTag() as Runnable)).run()
 
         firmware.activateIfIdle()
@@ -1179,17 +1128,17 @@ quickOpen=false
 if(corePro!=null)corePro.recordView(name)
 buildNav()
 
-        if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name))
+        if(::mainBackground.isInitialized)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name))
 
         features().updaterActivityState(false,false)
 
         if(homeFooter is TextView)((homeFooter as TextView)).setText(PROMPT_DEFAULT)
 
-        if(homeAudio!=null)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))
+        if(::homeAudio.isInitialized)homeAudio.setAmbient(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))
 
         for (i in 0 until (stage.getChildCount()))stopGlassRecursive(stage.getChildAt(i))
 
-        var changing: Boolean = tabTransition!=null&&!tabTransition.isCurrent(name)
+        var changing: Boolean = ::tabTransition.isInitialized&&!tabTransition.isCurrent(name)
 
         // Keep HOME game artwork out of non-HOME environments. A HOME hero
         // supplies its own actual artwork after content is mounted.
@@ -1213,13 +1162,13 @@ buildNav()
 
         overlayHost.setVisibility(View.GONE)
 
-        if(tabTransition!=null)tabTransition.enter(name,stage,v3MotionEnabled(),changing)
+        if(::tabTransition.isInitialized)tabTransition.enter(name,stage,v3MotionEnabled(),changing)
 
         else stage.setAlpha(1f)
 
     }
 fun heroArtKey(): String {
-        var a: ResolveInfo = (if (selected!=null) selected else firstGame())
+        val a = selected ?: firstGame()
 
         return (if (a==null) "" else a.activityInfo.packageName)
 
@@ -1228,7 +1177,7 @@ fun heroArtUri(): String {
         var key: String = heroArtKey()
 if(key.isEmpty())return ""
 
-        return getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+key,"")
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getString("hero_art_" + key, "") ?: ""
 
     }
 override fun chooseHeroArtwork(): Unit {
@@ -1764,17 +1713,17 @@ return true
 return true
 }return super.onKeyDown(key,e)
 }
-        if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null&&"HOME".equals(tab)){showHomeOptions(selected)
+        if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null&&"HOME".equals(tab)){showHomeOptions(selected!!)
 return true
-}if(selected!=null&&"LIBRARY".equals(tab)){showGameDetails(selected)
+}if(selected!=null&&"LIBRARY".equals(tab)){showGameDetails(selected!!)
 return true
 }}
-        if(key==KeyEvent.KEYCODE_BUTTON_Y){if(selected!=null&&("HOME".equals(tab)||"LIBRARY".equals(tab))){showGameDetails(selected)
+        if(key==KeyEvent.KEYCODE_BUTTON_Y){if(selected!=null&&("HOME".equals(tab)||"LIBRARY".equals(tab))){showGameDetails(selected!!)
 return true
 }toggleQuick()
 return true
 }
-        if(key==KeyEvent.KEYCODE_DPAD_DOWN&&"HOME".equals(tab)&&!quickOpen&&homeCards.contains(getCurrentFocus())&&selected!=null){showGameDetails(selected)
+        if(key==KeyEvent.KEYCODE_DPAD_DOWN&&"HOME".equals(tab)&&!quickOpen&&homeCards.contains(getCurrentFocus())&&selected!=null){showGameDetails(selected!!)
 return true
 }
         if(key==KeyEvent.KEYCODE_BUTTON_L2||key==KeyEvent.KEYCODE_BUTTON_R2){
