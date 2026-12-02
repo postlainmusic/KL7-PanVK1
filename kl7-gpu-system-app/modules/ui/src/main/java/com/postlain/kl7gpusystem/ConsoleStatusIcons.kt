@@ -13,7 +13,7 @@ import android.view.InputDevice
 import android.view.View
 
 /** UI status indicators only show values observed from Android. */
-internal class ConsoleStatusIcons(context:Context):View(context) {
+class ConsoleStatusIcons(context:Context):View(context) {
     private val pen=Paint(Paint.ANTI_ALIAS_FLAG)
     init { isFocusable=false }
     private fun stroke(color:Int,width:Float) {
