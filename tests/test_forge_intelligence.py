@@ -91,6 +91,18 @@ class ForgeIntelligenceTests(unittest.TestCase):
             self.assertFalse(any(x['code'] == 'KOTLIN_MIGRATION_GUARD_STALE'
                                  for x in repaired['findings']))
 
+    def test_observed_failure_precedes_index_warnings(self):
+        index = {'findings': [
+            {'code': 'KOTLIN_MIGRATION_GUARD_STALE', 'priority': 'P1',
+             'file': 'ci/verify_game_runtime_contract.py',
+             'resource': 'RuntimeGameCatalog.java',
+             'resolution': 'Update contract'}]}
+        log = ("FileNotFoundError: [Errno 2] No such file or directory: "
+               "'kl7-gpu-system-app/modules/library/src/main/java/RuntimeGameCatalog.java'")
+        result = diagnose(log, 1, index)
+        self.assertEqual(result['issue_count'], 2)
+        self.assertEqual(result['root_cause']['code'], 'PYTHON_MISSING_FILE')
+
     def test_diagnostics_group_and_redact(self):
         index = {'findings': [{'code': 'ANDROID_RESOURCE_MISSING', 'priority': 'P0',
                               'file': 'kl7-gpu-system-app/app/src/main/AndroidManifest.xml',

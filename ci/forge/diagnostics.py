@@ -87,7 +87,8 @@ def diagnose(log, exit_code, index=None):
                                  'resolution': 'Update source guard for Kotlin semantics',
                                  'source': 'repository_index'})
     ranking = {'P0': 0, 'P1': 1, 'P2': 2, 'P3': 3}
-    failures.sort(key=lambda x: (ranking.get(x['priority'], 9), x['code']))
+    failures.sort(key=lambda x: (ranking.get(x['priority'], 9),
+                                 0 if x['source'] == 'compiler_log' else 1, x['code']))
     groups = {}
     for f in failures:
         key = (f['code'], f['detail'] if f['code'] in ('AAPT_RESOURCE_MISSING', 'ANDROID_RESOURCE_MISSING') else f['file'])
