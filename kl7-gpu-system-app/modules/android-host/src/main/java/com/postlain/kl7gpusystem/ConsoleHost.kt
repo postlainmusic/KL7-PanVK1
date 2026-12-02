@@ -382,7 +382,7 @@ public override fun onRequestPermissionsResult(requestCode: Int, permissions: Ar
         if(requestCode==REQUEST_NOTIFICATION_CORE) {
             if(::corePro.isInitialized)corePro.refreshNow()
 
-            if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM")
+            if("PERMISSIONS".equals(systemSection)&&::stage.isInitialized)showTab("SYSTEM")
 
         }
     }
@@ -1404,9 +1404,9 @@ lateinit var homeAudio: CoreFeaturePort.Audio
 val cues: IntArray = IntArray(3)
 var lastMove: Long = 0L
 override fun cue(index: Int): Unit {
-        if(homeAudio!=null && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true) && homeAudio.cue(index))return
+        if(::homeAudio.isInitialized && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true) && homeAudio.cue(index))return
 
-        if(sounds==null || !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))return
+        if(!::sounds.isInitialized || !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))return
 
         var now: Long =android.os.SystemClock.uptimeMillis()
 
@@ -1718,7 +1718,10 @@ return true
         if(key==KeyEvent.KEYCODE_BUTTON_L2||key==KeyEvent.KEYCODE_BUTTON_R2){
             if("HOME".equals(tab)&&!quickOpen){
                 val i = homeCards.indexOf(currentFocus)
-if(i>=0)homeCards[Math.min(homeCards.size-1,Math.max(0,i+if (key==KeyEvent.KEYCODE_BUTTON_R2) 3 else -3))].requestFocus()
+if (i>=0 && homeCards.isNotEmpty()) {
+                    val jump = if (key==KeyEvent.KEYCODE_BUTTON_R2) 3 else -3
+                    homeCards[(i+jump).coerceIn(0,homeCards.lastIndex)].requestFocus()
+                }
 
                 return true
 
