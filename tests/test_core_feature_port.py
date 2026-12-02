@@ -14,24 +14,24 @@ class CoreFeaturePortTest(unittest.TestCase):
         self.assertIn('api(project(":platform-core"))', core)
 
     def test_android_shell_uses_port(self):
-        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt").read_text()
         for forbidden in ("PostlainUpdater.", "PostlainStorage.", "WelcomeExperience.",
                           "PostlainModuleManager.", "new HomeAudio(", "new MainBackground(",
                           "GlassMotionView"):
             self.assertNotIn(forbidden, host)
-        self.assertIn("CoreFeaturePort features()", host)
-        self.assertTrue((BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").is_file())
-        self.assertFalse((BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").exists())
+        self.assertIn("fun features():CoreFeaturePort", host)
+        self.assertTrue((BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.kt").is_file())
+        self.assertFalse((BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.kt").exists())
         self.assertIn("mainBackground.view()", host)
-        adapter = (BASE / "app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
-        self.assertIn("implements CoreFeaturePort", adapter)
+        adapter = (BASE / "app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.kt").read_text()
+        self.assertIn(":CoreFeaturePort", adapter)
         self.assertIn("PostlainUpdater.init(host)", adapter)
 
     def test_foundation_utilities_own_sources_and_no_duplicate_classes(self):
         moves = [
-            ("PostlainLogger.java", "core/src/main/java/com/postlain/kl7gpusystem/",
+            ("PostlainLogger.kt", "core/src/main/java/com/postlain/kl7gpusystem/",
              "storage/src/main/java/com/postlain/kl7gpusystem/"),
-            ("ConsoleTabTransition.java", "core/src/main/java/com/postlain/kl7gpusystem/",
+            ("ConsoleTabTransition.kt", "core/src/main/java/com/postlain/kl7gpusystem/",
              "ui/src/main/java/com/postlain/kl7gpusystem/"),
         ]
         for name, previous, current in moves:
@@ -43,15 +43,15 @@ class CoreFeaturePortTest(unittest.TestCase):
         self.assertIn('project(":modules:core")', storage)
 
     def test_feature_modules_depend_on_ui_contract_not_android_host(self):
-        contract = (BASE / "modules/ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.java").read_text()
-        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
-        self.assertIn("abstract class FeatureHost extends Activity", contract)
-        self.assertIn("ConsoleHost extends FeatureHost", host)
+        contract = (BASE / "modules/ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.kt").read_text()
+        host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt").read_text()
+        self.assertIn("abstract class FeatureHost : Activity()", contract)
+        self.assertIn("ConsoleHost : FeatureHost()", host)
         for module in ("home", "library", "system"):
             gradle = (BASE / f"modules/{module}/build.gradle.kts").read_text()
             self.assertIn('project(":modules:ui")', gradle)
             self.assertNotIn('project(":modules:android-host")', gradle)
-            sources = list((BASE / f"modules/{module}/src/main/java").rglob("*.java"))
+            sources = list((BASE / f"modules/{module}/src/main/java").rglob("*.kt"))
             self.assertTrue(sources)
             for source in sources:
                 self.assertNotIn("ConsoleHost", source.read_text(), str(source))

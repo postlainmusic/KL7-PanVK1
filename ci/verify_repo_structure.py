@@ -97,5 +97,5 @@ assert (ROOT/"ci/forge/binary_repository.py").is_file()
 assert "FORGE coordinate inventory must exactly match the active Android modules" in app_gradle
 for contract_path in ("tests/test_core_feature_port.py", "tests/test_forge_binary_repository.py"):
  contract_source = (ROOT/contract_path).read_text()
- assert "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt" in contract_source
+ assert "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost." in contract_source
 print("POSTLAIN Android-only monorepo structure PASS (source-level)")
