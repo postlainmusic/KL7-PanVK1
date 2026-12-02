@@ -347,7 +347,7 @@ return@execute
    MAIN.post({if(a.isDestroyed()||a.isFinishing())return@post
 
     if(manual){
-      if(activeUi?.isShowing() == true)return
+      if(activeUi?.isShowing() == true)return@post
 
       activeUi=PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
        java.util.function.Consumer { dialog ->
@@ -385,7 +385,7 @@ return@execute
 
     MAIN.post({ui.error("Not enough storage for update", Runnable { download(a,latest,url,expected,ui) })})
 
-    return
+    return@execute
 
    }
    var apk: File = File(folder,"postlain-"+latest+".apk")
