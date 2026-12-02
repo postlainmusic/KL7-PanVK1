@@ -6,13 +6,13 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-MANAGER = ROOT / "kl7-gpu-system-app/modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainModuleManager.java"
+MANAGER = ROOT / "kl7-gpu-system-app/modules/updater/src/main/java/com/postlain/kl7gpusystem/PostlainModuleManager.kt"
 
 
 class ModuleRecoveryPolicyTest(unittest.TestCase):
     def test_previous_payload_survives_activation_cleanup(self):
         source = MANAGER.read_text(encoding="utf-8")
-        begin = source.index("private static void install(")
+        begin = source.index("private fun install(")
         end = source.index("public static JSONObject dataModule(", begin)
         install = source[begin:end]
         self.assertIn("previous=all.optJSONObject(id)", install)

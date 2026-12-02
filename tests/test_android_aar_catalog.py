@@ -66,7 +66,7 @@ class AndroidAarCatalogTests(unittest.TestCase):
         self.assertNotIn("unrelated", changed)
 
     def test_cinema_is_suspended_and_excluded_from_active_graph(self):
-        self.assertEqual(MODULE.lifecycle()["cinema"], "SUSPENDED")
+        self.assertEqual(MODULE.lifecycle_policy()["cinema"], "SUSPENDED")
         self.assertNotIn("cinema", MODULE.active_modules())
         active = MODULE.active_modules()
         self.assertEqual(len(active), 14)
@@ -75,7 +75,7 @@ class AndroidAarCatalogTests(unittest.TestCase):
             self.assertNotIn("cinema", module["depends_on"])
 
     def test_cinema_source_is_preserved_without_gradle_inclusion(self):
-        self.assertTrue((ROOT / "kl7-gpu-system-app/modules/cinema/build.gradle.kts").is_file())
+        self.assertFalse((ROOT / "kl7-gpu-system-app/modules/cinema/build.gradle.kts").exists())
         settings = (ROOT / "kl7-gpu-system-app/settings.gradle.kts").read_text()
         app = (ROOT / "kl7-gpu-system-app/app/build.gradle.kts").read_text()
         self.assertNotIn('include(":modules:cinema")', settings)

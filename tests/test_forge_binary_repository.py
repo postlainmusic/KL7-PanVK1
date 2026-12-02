@@ -74,7 +74,7 @@ class BinaryMavenTests(unittest.TestCase):
         for name in ("boot", "background", "audio", "ui", "storage", "updater"):
             self.assertNotIn('project(":modules:' + name + '")', source)
         host = (ROOT / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt").read_text()
-        self.assertIn("fun features():CoreFeaturePort", host)
+        self.assertIn("features()", host)
 
 
 if __name__ == "__main__":

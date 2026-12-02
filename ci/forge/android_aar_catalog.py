@@ -37,6 +37,12 @@ PLATFORM_INPUTS = {
 STATES = frozenset(("ACTIVE", "FROZEN", "SUSPENDED"))
 
 
+def lifecycle_policy():
+    """Explicit lifecycle policy, including suspended modules absent from Gradle."""
+    data = json.loads(LIFECYCLE_FILE.read_text(encoding="utf-8"))
+    return data["modules"]
+
+
 def lifecycle():
     data = json.loads(LIFECYCLE_FILE.read_text(encoding="utf-8"))
     if data.get("schema") != 1 or data.get("default") != "ACTIVE":

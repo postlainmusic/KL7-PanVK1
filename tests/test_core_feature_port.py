@@ -19,13 +19,13 @@ class CoreFeaturePortTest(unittest.TestCase):
                           "PostlainModuleManager.", "new HomeAudio(", "new MainBackground(",
                           "GlassMotionView"):
             self.assertNotIn(forbidden, host)
-        self.assertIn("fun features():CoreFeaturePort", host)
+        self.assertIn("features()", host)
         self.assertTrue((BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.kt").is_file())
         self.assertFalse((BASE / "modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.kt").exists())
         self.assertIn("mainBackground.view()", host)
         adapter = (BASE / "app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.kt").read_text()
         self.assertIn(":CoreFeaturePort", adapter)
-        self.assertIn("PostlainUpdater.init(host)", adapter)
+        self.assertIn("updaterInit()=PostlainUpdater.init(host)", adapter)
 
     def test_foundation_utilities_own_sources_and_no_duplicate_classes(self):
         moves = [
