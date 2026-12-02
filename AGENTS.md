@@ -1,9 +1,10 @@
-# POSTLAIN | ChatGPT operating guide
+# POSTLAIN | Agent entrypoint
 
-Repository: `postlainmusic/postlain_launcher`, sole branch `main`.
+Repository: `postlainmusic/postlain_launcher`. Working branch: `main`.
 
-Read [engineering rules](docs/rules/POSTLAIN_RULES.md) and [product/design requirements](docs/rules/PRODUCT_AND_DESIGN.md) before editing. For driver work, read [driver-only rules](driver_build_only/RULES.md); for security or release tasks read [security and acceptance](docs/rules/SECURITY_AND_ACCEPTANCE.md).
+Read in order:
+1. [Agent rules](docs/rules/AGENT_RULES.md): how AI agents inspect, implement, test and report.
+2. [Project rules](docs/rules/PROJECT_RULES.md): product boundaries, owner decisions and architecture approval.
+3. Task-specific references: [engineering](docs/rules/POSTLAIN_RULES.md), [product/design](docs/rules/PRODUCT_AND_DESIGN.md), [security/acceptance](docs/rules/SECURITY_AND_ACCEPTANCE.md), and [isolated driver rules](driver_build_only/RULES.md).
 
-Inspect the actual repository tree and diagnostic evidence. Make one coherent fast-forward commit on `main`; never create branches, rewrite history or touch `backup_launcher`. Report separately what was documented, implemented, built, tested and verified on TECNO KL7.
-
-Protect original POSTLAIN branding, feedback, device research, raw user data and `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/`. The repository currently contains documentation and recorded observations only, not runnable APK/native driver source or workflows. Do not invent build results or restore obsolete source automatically.
+Do not interpret the documentation-only baseline as a runnable application. Do not create Core, components, build workflows or platform architecture without owner approval. Protect the original POSTLAIN assets, device research, feedback, and user data.
