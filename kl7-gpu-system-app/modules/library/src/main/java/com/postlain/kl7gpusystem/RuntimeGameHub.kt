@@ -83,7 +83,7 @@ private fun show(): Unit {
 
         host.featureOverlayHost().setVisibility(View.VISIBLE)
 
-        host.featureOverlayHost().setClickable(true)
+        host.featureOverlayHost().isClickable = true
 
         val contentArea = FrameLayout.LayoutParams(-1,-1)
 
@@ -299,14 +299,14 @@ private fun overview(): Unit {
         currentBody.addView(actions,row)
 
 
-        var personal: Boolean = RuntimePersonalImporter.imported(host)&&
-            "file".equalsIgnoreCase(folder.getScheme())&&
+        val personal = RuntimePersonalImporter.imported(host) &&
+            "file".equals(folder.scheme, ignoreCase = true) &&
             RuntimeHostFolderAccess.allowed(folder)
 
         val external = engines.isNotEmpty() &&
             RuntimeEngineProtocol.shareableScheme(folder.getScheme())
 
-        var canPlay: Boolean = personal||external
+        val canPlay = personal || external
 
         var play: TextView = host.v3Action("▶  PLAY",canPlay)
 
