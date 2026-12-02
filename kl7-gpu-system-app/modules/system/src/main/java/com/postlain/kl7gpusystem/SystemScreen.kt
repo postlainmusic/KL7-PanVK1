@@ -550,7 +550,7 @@ host.showTab("SYSTEM")
             host.settingRow(body,host.L("games.installed"),host.featureSelectedPackages().size()+" selected apps",host::showAndroidAppPicker)
 
         }else if("GAME BOOSTER".equals(host.featureSystemSection())){
-            var note: TextView = host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12,host.featureMuted(),false)
+            var note: TextView = host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12f,host.featureMuted(),false)
 
             note.setPadding(0,host.dp(10f),0,host.dp(16f))
 body.addView(note)
@@ -568,14 +568,14 @@ body.addView(note)
         }else if("GRAPHICS & ENGINE".equals(host.featureSystemSection())){
             host.settingRow(body,host.L("graphics.benchmark"),host.L("graphics.stock_vulkan"),Runnable { host.benchmark(false) })
             host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),Runnable { host.benchmark(true) })
-            var report: TextView = host.text(host.configText("Reading graphics capabilities…","Đang đọc cấu hình đồ họa…"),10,Color.rgb(190,205,223),false)
+            var report: TextView = host.text(host.configText("Reading graphics capabilities…","Đang đọc cấu hình đồ họa…"),10f,Color.rgb(190,205,223),false)
 
             report.setGravity(Gravity.TOP|Gravity.LEFT)
 report.setTextIsSelectable(true)
 
             report.setPadding(host.dp(14f),host.dp(14f),host.dp(14f),host.dp(14f))
 
-            report.setBackground(host.shape(Color.rgb(7,13f,22),Color.rgb(37,54,75),5))
+            report.setBackground(host.shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5))
 body.addView(report,LinearLayout.LayoutParams(-1,-2))
 
             Thread({
