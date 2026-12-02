@@ -20,11 +20,13 @@ JAVA = [SHARED / name for name in (
     "CoreProPresencePolicy.java", "CoreProDeviceHandoff.java",
     "CoreProRealtimeState.java"
 )]
-JAVA.append(CORE / "CoreProCapabilities.java")
+KOTLIN_HOST = [CORE / name for name in (
+    "CoreProCapabilities.kt", "AndroidCapabilityProbe.kt",
+    "AndroidCoreProBridge.kt", "AndroidResourceProbe.kt",
+    "AndroidSessionJournal.kt"
+)]
 TEST = ROOT / "ci/corepro/CoreProContractTest.java"
-for required in JAVA + [TEST, CORE / "AndroidCapabilityProbe.java",
-                        CORE / "AndroidCoreProBridge.java",
-                        CORE / "AndroidResourceProbe.java", CORE / "AndroidSessionJournal.java"]:
+for required in JAVA + KOTLIN_HOST + [TEST]:
     if not required.is_file():
         raise SystemExit(f"Missing Core PRO+ foundation source: {required}")
 
@@ -38,11 +40,10 @@ roles = [i for i in manifest.iter("category") if i.attrib.get(ns + "name")
          == "android.intent.category.HOME"]
 assert roles, "Native Android HOME intent filter must remain"
 
-host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
-for anchor in ("new com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this)",
-               "corePro.start()", "corePro.foreground()", "corePro.background()",
-               "corePro.stop()",
-               "corePro.recordFrame(duration)", "void recordOwnCinemaPlayback(boolean active)"):
+host = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt").read_text()
+for anchor in ("AndroidCoreProBridge(this)", "corePro.start()",
+               "corePro.foreground()", "corePro.background()",
+               "corePro.stop()", "corePro.recordFrame(", "recordOwnCinemaPlayback("):
     assert anchor in host, f"Missing lifecycle bridge: {anchor}"
 main_activity = (BASE / "app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
 assert 'recordOwnCinemaPlayback(false)' in main_activity, (
