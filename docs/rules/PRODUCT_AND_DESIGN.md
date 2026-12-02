@@ -1,17 +1,16 @@
-# POSTLAIN Product and Design Rules
+# POSTLAIN | Product and visual requirements
 
-**Approved requirements, not implemented features.** One consistent metallic silver `P` logo at `assets/branding/appicon.png`; preserve the exact user-approved silhouette. Original cinema-inspired PS5-style console interaction, Apple-like clarity and restrained glass; no imitation of protected assets.
+Approved visual identity: preserve the original metallic silver P image at `assets/branding/appicon.png`. Design for a cinematic, minimal, responsive console, without copying copyrighted platform assets.
 
-## Product experiences
-- Primary landscape Console Mode, optional portrait Phone Mode later. Offer Android HOME role only with user permission. One persistent responsive fullscreen console canvas, dynamic backdrop and coherent transitions. Header: `HOME | CINEMA | LIBRARY | SYSTEM`, status Wi-Fi/controller/time, footer controller prompts. Unfinished Cinema may remain inactive rather than shipping a broken player.
-- Startup: cinematic orbit/particles, metallic P at center then shifts left, joint `Welcome to Postlain Launcher` composition, subtle spinner and original sound. Do not duplicate welcome text inside views.
-- HOME: curated game art, game hub and clean hero; LIBRARY: apps/games and selected external folders with functional search/filter; SYSTEM: device, updates, diagnostics, theme, language and controller settings. Preserve focus/scroll after overlays, store switching and navigation.
-- Cards: square by default, rectangular for real backgrounds/posters; edge-sampled colors, floor reflection, natural depth and readable focus. No flat black slabs, white haze, accidental Android focus boxes or ungrounded preview data. Use actual responsive viewport dimensions.
-- Edge-push scrolling: focus stays in visible strip; move viewport only near the edge. Support touch + complete controller-only flows. Focus scale approximately 1.12–1.18× where appropriate, with neighbor behavior and parallax as designed.
-- Controller contract: D-pad/analog navigate; ✕ Select, ◯ Back, □ Options, △ Search, L1/R1 jump/page; L2/R2 context-dependent page/seek; deterministic EGP7601 mapping and remapping, accessible prompts and test coverage. Do not claim controller support from labels alone.
-- CINEMA, when resumed, prioritizes official YouTube and Local media. Left TV rail with Home/Music/Subscriptions/Library/Search/Local, right grid, genuine recommendations. Fullscreen player has accessible pause, seeking, volume, tracks, subtitles and PiP only where legal/API-supported. Local SAF folders, valid thumbnails/duration/resolution and portrait aspect ratio. Preserve playback/resume; respect YouTube rights and OS restrictions.
-- Theme/PRISM must update every module with the same tokens and accessibility. LINGUA defaults to English with Vietnamese and extensible offline translations. No hard-coded visible strings, truncation or missing plurals. New modules declare theme/language compatibility.
-- Performance targets are hypotheses, not verified gates: cold start ≤2s, warm ≤500ms, 60 FPS target, P95 frame ≤16.67ms, input ≤100ms, idle PSS ≤150MB and APK ≤50MB. Calibrate with real KL7 workloads and thermal conditions before enforcement.
+## Launcher
+- Landscape Console Mode first; portrait Phone Mode may follow. Android HOME role requires consent. Show a consistent header, Wi-Fi/controller/time and controller prompts. HOME, LIBRARY and SYSTEM are core console destinations; CINEMA is planned/incomplete and must not ship as a broken player.
+- Startup: centered P, cinematic moving background, shift to left with centered welcome composition, loading spinner and original sound. No redundant welcome text.
+- HOME: hero artwork, dynamic color/background, game hub, square cards or posters with image treatment and visible focus. Edge-push strip navigation without forcibly centering every card; return to the previous focus/scroll position.
+- LIBRARY: actual Android installed apps/games and permissioned user-selected sources. SYSTEM: settings and functional diagnostics. Responsive full screen, clear focus, accessible controller/touch input, no white haze or fake preview content.
+- Controller: D-pad/analog navigate, ✕ Select, ◯ Back, □ Options, △ Search, L1/R1 skip/page, contextual L2/R2, EGP7601 mapping/remapping. Validate on the device.
+- When authorized to build CINEMA, support YouTube within official rights and Local via SAF. Genuine thumbnails/metadata, landscape/portrait video, controller playback controls, fullscreen/PiP/resume. Until qualified, keep unavailable features explicitly identified.
+- A shared theme and localization system must cover displayed modules, with English default and Vietnamese included. Names such as PRISM or LINGUA are **optional design concepts**, not required implementation components.
 
-## Integrity
-A mockup, static source reference or compilation is not proof of visual acceptance. Test screens, focus, controller and playback on the real device. Preserve original branding even when refreshing architecture.
+## Future business and performance decisions
+A two-day trial and subsequent paid model is a recorded product preference, not a build or release gate until licensing/platform requirements are implemented and approved.
+Do not enforce unmeasured numerical targets for APK size, startup time, RAM, FPS or CI duration. Collect actual KL7 baselines first, then set budgets. No prototype, AI mockup or successful compilation counts as on-device visual acceptance.

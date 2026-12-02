@@ -1,36 +1,29 @@
-# POSTLAIN LAUNCHER | Unified Rules
+# POSTLAIN | Engineering rules
 
-**Status:** binding requirements for future implementation, not evidence of compiled code. Default and only development branch: `main`. The current repo is research/assets only; **no APK, driver source, Gradle/Meson, tests or GitHub Actions workflows are present**.
+These are operating rules for rebuilding from a documentation-only baseline. They do not prescribe a fixed Core/Modules architecture.
 
-## Ownership and scope
-- ChatGPT is the sole supported AI assistant. Read `AGENTS.md`, this file, and relevant design/engineering requirements before changes.
-- Build one offline-first POSTLAIN ecosystem. Android non-root on TECNO KL7 is the first target; later platforms need separately authorized ports. Account optional for basic use. Commercial requirement: two-day trial then paid, subject to later implementation and platform policy.
-- One `main` branch. Do not create branches, force-push, rewrite ancestry, restore old source automatically, or alter `backup_launcher`. Use one focused fast-forward commit per coherent change and validate new HEAD.
-- Do not delete researched GPU measurements, device evidence, original P logo, screenshots/video, diagnostic metadata, unresolved feedback, or physical device data. **Never touch `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/`** or unrelated phone storage.
-- `docs/history/` is deliberately retired. Historical code and notes may still exist in Git history but are not part of the current baseline. Do not infer live features from archived commits or designs.
+## Workflow and repo
+- Work only on `main`; one coherent fast-forward commit per task. Never rewrite history, create branches, or modify `backup_launcher`.
+- Before editing inspect existing files, interfaces, device evidence, diagnostics, dependencies and relevant user decisions. Implement the most recent owner-approved scope; do not substitute placeholders.
+- Maintain truthful status: PLANNED, IMPLEMENTED, BUILT, TESTED, VERIFIED, ACCEPTED, RELEASED. Report exact commit, checks run/not run, artifacts, real-device validation and blockers.
+- Current branch is **not buildable**: Android/GPU sources, old build scripts and workflows were deliberately removed. Only add a new build architecture with explicit instruction.
 
-## Architectural boundaries for new implementation
-- Future platform core owns stable state, contracts and portability. Android app shell owns Activity, permission/UI lifecycle and composition. UI/PRISM owns display/theme; LINGUA owns language; features own Home, Library, System, optional Cinema; CONTINUUM/updater, storage and diagnostics have explicit interfaces.
-- Distinguish code compiled into an APK from independently signed data/resource packages and standalone native modules. Changes to Android source, manifest or embedded libraries may require an APK rebuild; downloading resources is not executable hot swapping.
-- Define versioned contracts, typed errors, module compatibility, ABI/API, migrations and a one-way dependency DAG. No circular dependencies or feature-to-app imports. Changes to shared core require dependency-impact analysis.
-- KL7 GPU experimentation is **separate from the launcher APK build and repo implementation**. Do not bundle Mesa/PanVK into the Android APK. Stock Vulkan fallback is mandatory; non-root/banking apps must remain unaffected.
-- Never claim architecture, driver, feature extraction or build performance is realized until compiled, tested and qualified independently.
+## Maintainable engineering
+- Prefer small, testable components with typed contracts, explicit errors, lifecycle/cleanup handling and a directed dependency graph. Do not predetermine Core Pro+, PRISM/LINGUA/CONTINUUM internals before the architecture is approved.
+- When source exists: run relevant compiler/lint/unit/integration/regression/negative tests, measure before/after impact, and do not disable failing tests merely for a green CI result.
+- Optimize build speed with measured cold/warm baselines, dependency analysis, caching and selective work. **Never assert that moving files alone produces independent builds.** The KL7 GPU/driver scope is isolated under `driver_build_only/` and must not trigger a launcher APK build.
+- Prefer licensed maintained dependencies, reproducible versions and clear API/ABI compatibility. Track security risks, blockers and technical debt in issues; close only with evidence. Maintain accurate docs without producing redundant phases or status reports.
+- Signed update/install, module packaging and release pipelines are future implementation choices, not required architecture. Any released artifact must have integrity/provenance checks, rollback guidance and suitable signing.
 
-## Workflow, release and engineering discipline
-- During this clean baseline, maintain **zero** build workflows. New pipelines/modules require explicit approval; Android and KL7 GPU tasks must not cause each other's builds. Selective rebuilds must include transitive dependencies and verified cache keys. Measure cold/warm build latency before claiming improvement.
-- Before code changes inspect real consumers, diagnostics, dependencies, API compatibility and edge cases. Implement real functionality, not placeholders presented as finished features. Keep changes cohesive with lifecycle, concurrency, error handling and bounded resource use.
-- Use maintained, legally reusable dependencies, pinned reproducible versions, license/provenance/security review. Third-party Mesa/Asahi contribution restrictions and authorship policies apply if sourced again.
-- Build/test candidate with available compiler, lint, unit, integration, regression, negative, device/ABI, signing and security tests; failing tests must not be disabled for a green result. If tools are unavailable report NOT RUN.
-- Apply versioned schema migrations on disposable fixtures, preserve saves and user files, enforce archive/input size limits and safe traversal checks. Never process 64 GB datasets entirely in RAM or upload without authorization.
-- Publish only verified artifacts with hashes, compatible update manifests and reliable rollback. Previously exposed development signing identity is **not** valid for production. Production trust requires private keys and controlled signing. No silent Android APK installation/relaunch claims.
-- Technical debt and unresolved defects should remain tracked in Issues with evidence, impact and exit conditions. Never close an issue without verification or overwrite concurrent work.
+## Unbreakable protection
+- Keep the approved metallic P branding, user feedback and physical-device research. Preserve every original report/blob when reorganizing files.
+- Never delete or mutate `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/` or unrelated device data. Respect non-root Android security/consent, privacy, licensing and signing constraints.
+- Check real device behavior independently from CI or documentation; never claim Vulkan loader success equals driver activation or a runnable game.
 
-## Verification and reporting
-- Required evidence ladder: **PLANNED → IMPLEMENTED → BUILT → TESTED → VERIFIED → ACCEPTED → RELEASED**. Each step requires separate proof; a green CI job, signed download, `dlopen`, or Vulkan microbenchmark does **not** prove device activation/gameplay.
-- For every task report exact file changes, new commit SHA, automated checks performed/not performed, CI/artifact, physical TECNO KL7 evidence and known risks separately.
-- On-device acceptance must demonstrate real navigation/controller focus, performance, crash/recovery, video/PiP, update behavior and unchanged `Games/` data as applicable. Diagnostic index alone never proves physical acceptance.
+## Domain references
+- [Product and design](PRODUCT_AND_DESIGN.md)
+- [Security, data and acceptance](SECURITY_AND_ACCEPTANCE.md)
+- [Isolated KL7 driver rules](../../driver_build_only/RULES.md)
+- [KL7 measurements](../../driver_build_only/research/gpu/KL7_DEVICE_HISTORY.md)
 
-## Related consolidated rules
-- [PRODUCT_AND_DESIGN.md](PRODUCT_AND_DESIGN.md): brand, console UX, controller, Cinema, Theme/Lingua and goals.
-- [GPU_RUNTIME.md](GPU_RUNTIME.md): device-specific graphics, standalone driver eligibility, game runtime and data analyzer.
-- [SECURITY_AND_ACCEPTANCE.md](SECURITY_AND_ACCEPTANCE.md): signing/privacy/storage, diagnostic security, tests and device acceptance.
+Commercial trial duration, exact build KPIs and future module layouts are **product options or hypotheses**, not compulsory technical gates. 

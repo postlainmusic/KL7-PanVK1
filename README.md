@@ -1,18 +1,20 @@
 # POSTLAIN LAUNCHER
 
-**Clean rebuild baseline, 2026-12-02.** Default branch: `main`. No runnable APK source, native GPU source, build tooling or GitHub Actions workflows. This repo is ready for architecture/build design, **not** an APK compilation today.
+**Status (2026-12-02):** clean repository containing requirements, original assets, feedback, diagnostics and retained device research. No runnable Android APK or native GPU driver build system yet.
 
-| Directory | Purpose |
+| Path | Role |
 |---|---|
-| [docs/rules/](docs/rules/) | Four consolidated engineering and product rule files |
-| [docs/guides/](docs/guides/) | Original launcher design decisions and approved visual guidance |
-| [research/gpu/](research/gpu/) | KL7 hardware, Vulkan, JM/kbase and historical experiments |
-| [research/devices/](research/devices/) | Historical physical-device acceptance observations |
-| [diagnostics/reports/](diagnostics/reports/) | Sanitized metadata and engineering measurements |
-| [assets/branding/](assets/branding/) | Approved metallic POSTLAIN P app icon |
-| [assets/design/](assets/design/) | Preserved design reference |
-| [feedback/](feedback/) | Original user screenshots, video and feedback |
+| [AGENTS.md](AGENTS.md) | Short ChatGPT work guide |
+| [docs/rules/](docs/rules/) | Launcher engineering, product and security requirements |
+| [docs/guides/](docs/guides/) | Approved original UI and launcher design references |
+| [assets/branding/](assets/branding/) | Original metallic P app icon |
+| [assets/design/](assets/design/) | Historical design reference |
+| [diagnostics/](diagnostics/) | Sanitized metadata and engineering observations |
+| [feedback/](feedback/) | Original screenshots and video |
+| [driver_build_only/](driver_build_only/) | **Isolated KL7 driver research, future GPU build scope and driver rules** |
 
-Start: [AGENTS.md](AGENTS.md) · [Unified rules](docs/rules/POSTLAIN_RULES.md) · [GPU history](research/gpu/KL7_DEVICE_HISTORY.md).
+The driver folder is separate from launcher build, update and release logic. It currently holds research rather than executable source; mere folder separation does not prove build isolation until future CI dependencies are configured and measured.
 
-All old architecture status, phase plans, build experiments and migrations from `docs/history/` have been removed from the working tree at owner's request. Older Git history remains reachable; this cleanup does not purge git commits, releases, tags or modify device storage. A new Core/modules/Android/GPU build implementation requires a separate task.
+[Engineering rules](docs/rules/POSTLAIN_RULES.md) · [Driver-only rules](driver_build_only/RULES.md) · [Device research](driver_build_only/research/gpu/KL7_DEVICE_HISTORY.md).
+
+Historical documents were removed from the working tree by owner decision. Git history and releases/tags are separate; the repo cleanup has not altered personal phone data or the separate backup repository.
