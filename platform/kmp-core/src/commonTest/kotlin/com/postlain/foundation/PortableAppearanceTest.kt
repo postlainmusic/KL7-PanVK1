@@ -9,7 +9,7 @@ class PortableAppearanceTest {
  @Test fun themesAndNavigation() {
   assertTrue(PortableAppearance.themeIdValid("postlain.default"))
   assertFalse(PortableAppearance.themeIdValid("Wrong Name"))
-  assertEquals(listOf("HOME","CINEMA","LIBRARY","SYSTEM"),PortableAppearance.navigationSections())
+  assertEquals(listOf("HOME","LIBRARY","SYSTEM"),PortableAppearance.navigationSections())
   assertEquals("Tính năng đang phát triển, vui lòng quay lại sau.",PortableAppearance.developmentMessage("vi-VN"))
   assertEquals(0x778899,PortableAppearance.resolveLegacyColor(0xff03060c.toInt(),0x778899,1,2,3))
  }
