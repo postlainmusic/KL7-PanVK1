@@ -69,6 +69,11 @@ class ForgeIntelligenceTests(unittest.TestCase):
             verifier.parent.mkdir(parents=True)
             verifier.write_text("from pathlib import Path\nPath('X.java').read_text()\n",
                                 encoding='utf-8')
+            # Use tracked Git blobs, matching production incremental scans.
+            subprocess.run(['git', 'init', '-q', str(root)], check=True)
+            subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
+            subprocess.run(['git', '-C', str(root), '-c', 'user.email=ci@example.invalid',
+                            '-c', 'user.name=CI', 'commit', '-qm', 'fixture'], check=True)
             database = root / 'knowledge.sqlite'
             first = scan(root, database)
             issues = [item for item in first['findings']
