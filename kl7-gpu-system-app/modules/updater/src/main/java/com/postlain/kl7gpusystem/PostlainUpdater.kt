@@ -330,7 +330,7 @@ return
 
    if(latest<=code(a)){stage(a,"UP_TO_DATE")
 if(manual)show(a,"You have the latest POSTLAIN")
-return
+return@execute
 }
    stage(a,"UPDATE_AVAILABLE")
 
@@ -414,7 +414,7 @@ return@execute
      .remove("downloading_version").remove("downloading_sha").apply()
 
     MAIN.post({
-     if(a.isDestroyed()||a.isFinishing())return
+     if(a.isDestroyed()||a.isFinishing())return@post
 
      if(!safe(a)){
       stage(a,"WAITING_FOR_IDLE")
@@ -478,7 +478,7 @@ check(a,true)
    if(a.isDestroyed()||a.isFinishing()||(!enabled(a)&&!manualRequested)||code(a)>=latest)return@postDelayed
 
    if(!safe(a)){scheduleAutoResume(a,latest,url,expected,ui)
-return
+return@postDelayed
 }
    download(a,latest,url,expected,ui)
 
