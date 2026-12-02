@@ -17,7 +17,7 @@ private val FALLBACK_API: String = "https://github.com/postlainmusic/KL7-PanVK1/
 private val CLOUDFLARE_APK: String = "https://postlain-continuum.postlain-music.workers.dev/v2/android/developer/"
 private val CHECK_INTERVAL_MS: Long = 2L*60*1000
 private val BACKOFF_MS: Long = 60L*1000
-private val SAFE_RECHECK_MS: Long = 3000
+private val SAFE_RECHECK_MS: Long = 3000L
 private val KEY_IGNORED: String = "ignored_version"
 @Volatile private var activeUi: PostlainUpdateDialog? = null
 @Volatile private var foreground: Boolean = false
@@ -45,7 +45,7 @@ private val PREF: String = "postlain_ota"
 @Volatile private var busy: Boolean = false
 @JvmStatic private fun pref(c: Context): SharedPreferences {return c.getSharedPreferences(PREF,0)
 }
-@JvmStatic public fun state(c: Context): String {return pref(c).getString("state","IDLE")
+@JvmStatic public fun state(c: Context): String {return pref(c).getString("state","IDLE") ?: "IDLE"
 }
 @JvmStatic public fun observeState(c: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener): Unit {
   pref(c).registerOnSharedPreferenceChangeListener(listener)
@@ -64,7 +64,7 @@ private val PREF: String = "postlain_ota"
 @JvmStatic public fun code(c: Context): Int {try{return c.packageManager.getPackageInfo(c.packageName,0).longVersionCode.toInt()
 }catch (ex: Exception){return 0
 }}
-@JvmStatic public fun version(c: Context): String {try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName
+@JvmStatic public fun version(c: Context): String {try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName ?: "unknown"
 }catch (ex: Exception){return "unknown"
 }}
 @JvmStatic public fun enabled(c: Context): Boolean {return pref(c).getBoolean("enabled",true)
@@ -161,11 +161,11 @@ activeUi=null
 
   if(pending<=code(a))return
 
-  var name: String = pref(a).getString("file","")
+  var name: String = pref(a).getString("file","") ?: ""
 
   if(!name.matches("postlain-[0-9]+[.]apk"))return
 
-  var folder: File = a.getExternalFilesDir("updates")
+  val folder = a.getExternalFilesDir("updates")
 
   val apk = folder?.let { File(it, name) }
 
@@ -189,7 +189,7 @@ return
 }
      if(activeUi?.isShowing() != true){
        activeUi=PostlainUpdateDialog.showAuto(a,code(a),pending,
-         pref(a).getString("pending_version","Update"),"Verified update ready",false)
+         pref(a).getString("pending_version","Update") ?: "Update","Verified update ready",false)
 
      }
      activeUi?.verified()
@@ -220,7 +220,7 @@ return
 }
   if(activeUi?.isShowing() == true)return
 
-  var ui: PostlainUpdateDialog = PostlainUpdateDialog.showAuto(a,code(a),latest,versionName,changelog,mandatory)
+  val ui: PostlainUpdateDialog = PostlainUpdateDialog.showAuto(a,code(a),latest,versionName,changelog,mandatory)
 
   if(ui==null)return
 
@@ -487,7 +487,7 @@ return
 
   var installed: PackageInfo = pm.getPackageInfo(context.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES)
 
-  var downloaded: PackageInfo = pm.getPackageArchiveInfo(apk.getAbsolutePath(),PackageManager.GET_SIGNING_CERTIFICATES)
+  val downloaded = pm.getPackageArchiveInfo(apk.getAbsolutePath(),PackageManager.GET_SIGNING_CERTIFICATES)
 
   if(downloaded==null||!context.getPackageName().equals(downloaded.packageName))
    throw SecurityException("Update package name mismatch")
@@ -568,7 +568,7 @@ session.fsync(out)
  }
 @JvmStatic public fun retry(a: Activity): Unit {
   var pending: Int =pref(a).getInt("pending",0)
-var file: String = pref(a).getString("file","")
+var file: String = pref(a).getString("file","") ?: ""
 
   val folder = a.getExternalFilesDir("updates")
   val apk = folder?.let { File(it, file) }
