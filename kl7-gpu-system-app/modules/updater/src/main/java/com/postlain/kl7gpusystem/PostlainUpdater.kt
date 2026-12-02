@@ -82,7 +82,7 @@ if(activeUi!=null){activeUi?.dismiss()
 activeUi=null
 }}}
  }
-@JvmStatic public fun cleanup(c: Context): Unit {var pending: Int =pref(c).getInt("pending",0)
+@JvmStatic public fun cleanup(c: Context): Unit {val pending = pref(c).getInt("pending",0)
 val filename = pref(c).getString("file","") ?: ""
 
   if(pending>0&&code(c)>=pending){val folder = c.getExternalFilesDir("updates")
@@ -157,7 +157,7 @@ activeUi=null
 @JvmStatic private fun resumePrepared(a: Activity): Unit {
   if(!safe(a)||installRequested)return
 
-  var pending: Int =pref(a).getInt("pending",0)
+  val pending = pref(a).getInt("pending",0)
 
   if(pending<=code(a))return
 
@@ -393,14 +393,14 @@ return@execute
    try{
     var result: File = PostlainDownloadSession.download(url,apk,expected,object : PostlainDownloadSession.Listener {
      override fun progress(bytes: Long, total: Long, speed: Double){
-      MAIN.post({if(ui!=null)ui.progress(bytes,total,speed)
+      MAIN.post({ui.progress(bytes,total,speed)
 })
 
      }
      override fun reconnect(attempt: Int, delay: Long){
       stage(a,"RECONNECTING")
 
-      MAIN.post({if(ui!=null)ui.reconnecting(attempt,delay)
+      MAIN.post({ui.reconnecting(attempt,delay)
 })
 
      }
@@ -463,7 +463,7 @@ check(a,true)
     stage(a,"RETRY_SCHEDULED")
 
     MAIN.post({
-     if(ui!=null)ui.reconnecting(0,45000)
+     ui.reconnecting(0,45000)
 
      scheduleAutoResume(a,latest,url,expected,ui)
 
@@ -570,7 +570,7 @@ session.fsync(out)
 
  }
 @JvmStatic public fun retry(a: Activity): Unit {
-  var pending: Int =pref(a).getInt("pending",0)
+  val pending = pref(a).getInt("pending",0)
 val file = pref(a).getString("file","") ?: ""
 
   val folder = a.getExternalFilesDir("updates")
