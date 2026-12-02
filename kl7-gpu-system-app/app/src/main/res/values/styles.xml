@@ -8,8 +8,8 @@
         <item name="android:statusBarColor">#03060E</item>
         <item name="android:windowActionModeOverlay">true</item>
         <!-- Android 12+ splash must use the same approved P as the app and boot. -->
-        <item name="android:windowSplashScreenBackground">#02050C</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#02050C</item>
+        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/postlain_master</item>
     </style>
 </resources>
