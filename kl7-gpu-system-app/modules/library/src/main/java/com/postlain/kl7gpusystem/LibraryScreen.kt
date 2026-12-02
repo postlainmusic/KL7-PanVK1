@@ -123,7 +123,7 @@ host.showTab("LIBRARY")
 
         })
 
-        add.setOnClickListener({ v -> host.showAndroidAppPicker()) }
+        add.setOnClickListener { host.showAndroidAppPicker() }
         var addFolder: TextView = host.v3Action(host.configText("IMPORT FOLDER","NHẬP THƯ MỤC"),false)
 
         val folderButton = LinearLayout.LayoutParams(host.ux(255f),host.uy(65f))
@@ -131,7 +131,7 @@ host.showTab("LIBRARY")
         folderButton.leftMargin=host.ux(12f)
 controls.addView(addFolder,folderButton)
 
-        addFolder.setOnClickListener({ v -> RuntimeGameCatalog.choose(host)) }
+        addFolder.setOnClickListener { RuntimeGameCatalog.choose(host) }
         var normalizedLabels: MutableList<String> = ArrayList<>(games.size())
 
         var playedAt: MutableList<Long> = ArrayList<>(games.size())
