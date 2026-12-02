@@ -627,10 +627,9 @@ public override fun onCreate(state: Bundle?): Unit {
 
         for (i in 0 until (files.length))cues[i]=sounds.load(this,files[i],1)
 
-        sounds.setOnLoadCompleteListener({ pool,sampleId,status ->
+        sounds.setOnLoadCompleteListener { _, sampleId, status ->
             if(status!=0)android.util.Log.w("PostlainAudio","UI sample load failed: "+sampleId)
-
-        })
+        }
 
         getWindow().addOnFrameMetricsAvailableListener({ window,metrics,lost ->
             var duration: Long =metrics.getMetric(FrameMetrics.TOTAL_DURATION)
@@ -708,7 +707,7 @@ Thread.sleep(1540)
 fun showWelcome(): Unit {
         features().showWelcome(handler,
             getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("startup_sound",true),
-            this::playStartupSound,
+            Runnable { playStartupSound() },
             {
                 buildConsole()
 
@@ -739,7 +738,7 @@ stage.animate().alpha(1f).translationY(0).setStartDelay(550).setDuration(850).st
                 homeFooter.setAlpha(0f)
 homeFooter.animate().alpha(1f).setStartDelay(1150).setDuration(400).start()
 
-            },this::L)
+            },java.util.function.Function<String, String> { L(it) })
 
     }
 inner class SegmentedSpinner : View(this@ConsoleHost) {
@@ -773,7 +772,7 @@ lateinit var mainBackground: CoreFeaturePort.Background
 lateinit var tabTransition: ConsoleTabTransition
 lateinit var header: View
 lateinit var homeFooter: View
-lateinit var quickReturn: View
+var quickReturn: View? = null
 fun buildConsole(): Unit {
         shell=FrameLayout(this)
 
@@ -1459,7 +1458,7 @@ return
 override fun phoneMode(phone: Boolean): Unit {
         getPreferences(MODE_PRIVATE).edit().putBoolean("phone_mode", phone).apply()
 
-        if(phone&&corePro!=null)corePro.recordView("PHONE")
+        if(phone&&::corePro.isInitialized)corePro.recordView("PHONE")
 
         features().updaterActivityState(false,false)
 
@@ -1760,7 +1759,7 @@ lastNavigation=event.getEventTime()
 return true
 }
             }
-            if(direction==View.FOCUS_DOWN&&"HOME".equals(tab)&&!quickOpen&&homeCards.contains(focus)&&selected!=null){showGameDetails(selected)
+            if(direction==View.FOCUS_DOWN&&"HOME".equals(tab)&&!quickOpen&&homeCards.contains(focus)&&selected!=null){showGameDetails(selected!!)
 heldDirection=direction
 lastNavigation=event.getEventTime()
 return true
@@ -1785,7 +1784,7 @@ return true
         return true
 
     }
-override fun firstFocusable(view: View): View {
+override fun firstFocusable(view: View): View? {
         if(view==null||view.getVisibility()!=View.VISIBLE||!view.isEnabled())return null
 
         if(view.isFocusable())return view
@@ -1794,7 +1793,7 @@ override fun firstFocusable(view: View): View {
             var group: ViewGroup = (view as ViewGroup)
 
             for (i in 0 until (group.getChildCount())){
-                var candidate: View = firstFocusable(group.getChildAt(i))
+                val candidate = firstFocusable(group.getChildAt(i))
 
                 if(candidate!=null)return candidate
 
@@ -1814,7 +1813,7 @@ public override fun dispatchKeyEvent(event: KeyEvent): Boolean {
 
         // Full-canvas runtime Hub owns controller input. Do not let L1/R1
         // navigate away or B dispatch to the HOME tab while the Hub is open.
-        if(overlayHost!=null&&overlayHost.getVisibility()==View.VISIBLE&&
+        if(::overlayHost.isInitialized&&overlayHost.getVisibility()==View.VISIBLE&&
             overlayHost.getTag() is Runnable){
             var code: Int =event.getKeyCode()
 
@@ -1859,7 +1858,7 @@ public override fun dispatchKeyEvent(event: KeyEvent): Boolean {
 
             if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT
                 ||key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){
-                if(stage!=null&&getCurrentFocus()==null){
+                if(::stage.isInitialized&&getCurrentFocus()==null){
                     var initial: View? = firstFocusable(stage)
 
                     if(initial==null)initial=firstFocusable(nav)
