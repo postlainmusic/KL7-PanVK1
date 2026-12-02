@@ -15,7 +15,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Procedural title-specific ambient art, never an enlarged app icon. */
-internal class HomeArtworkView(context:Context,private val animated:Boolean):View(context) {
+class HomeArtworkView(context:Context,private val animated:Boolean):View(context) {
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private var tint=0xff5974b1.toInt()
     private var environment=0xff345a9a.toInt()

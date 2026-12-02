@@ -96,12 +96,12 @@ abstract class FeatureHost : Activity() {
     abstract fun featureOverlayHost(): FrameLayout
     abstract fun featureExperienceConfig(): PostlainExperienceConfig
     abstract fun featureHomeCards(): ArrayList<View>
-    abstract fun featureSelected(): ResolveInfo
-    abstract fun featureSetSelected(value: ResolveInfo): Unit
+    abstract fun featureSelected(): ResolveInfo?
+    abstract fun featureSetSelected(value: ResolveInfo?): Unit
     abstract fun featureQuickOpen(): Boolean
     abstract fun featureSetQuickOpen(value: Boolean): Unit
-    abstract fun featureQuickReturn(): View
-    abstract fun featureSetQuickReturn(value: View): Unit
+    abstract fun featureQuickReturn(): View?
+    abstract fun featureSetQuickReturn(value: View?): Unit
     abstract fun featureHomeFooter(): View
     abstract fun featureNav(): LinearLayout
     abstract fun featureApps(): List<ResolveInfo>
