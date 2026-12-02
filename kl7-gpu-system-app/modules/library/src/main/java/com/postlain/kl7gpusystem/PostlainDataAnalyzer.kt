@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets
 import java.util.ArrayDeque
 import java.util.HashSet
 import java.util.Locale
-import java.util.Set
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -46,19 +45,21 @@ this.path=path
 this.depth=depth
 }
 }
-private constructor() {}
+
 companion object {
-private val MAX_FILES: Int = 250000, MAX_DEPTH=24, MAX_REPORT_ENTRIES=20000
+private const val MAX_FILES = 250000
+private const val MAX_DEPTH = 24
+private const val MAX_REPORT_ENTRIES = 20000
 private val MAX_ERRORS: Int = 100
-@JvmStatic private fun signedRecognition(rules: JSONObject, filename: String, magic: ByteArray, read: Int): String {
+@JvmStatic private fun signedRecognition(rules: JSONObject?, filename: String, magic: ByteArray, read: Int): String? {
         if(rules==null||rules.optInt("schema")!=1)return null
 
-        var patterns: JSONArray = rules.optJSONArray("signatures")
+        val patterns: JSONArray? = rules.optJSONArray("signatures")
 
         if(patterns==null||patterns.length()>128)return null
 
         for (i in 0 until (patterns.length())){
-            var item: JSONObject = patterns.optJSONObject(i)
+            val item: JSONObject? = patterns.optJSONObject(i)
 if(item==null)continue
 
             var extension: String = item.optString("extension","").toLowerCase(Locale.ROOT)
@@ -68,17 +69,17 @@ if(item==null)continue
             if(extension.length()<2||extension.length()>16||header.length()<1||
                header.length()>4||!filename.toLowerCase(Locale.ROOT).endsWith(extension))continue
 
-            var expected: ByteArray =header.getBytes(StandardCharsets.US_ASCII)
+            var expected: ByteArray =header.toByteArray(StandardCharsets.US_ASCII)
 
-            if(read<expected.length)continue
+            if(read<expected.size)continue
 
             var same: Boolean = true
 
-            for (j in 0 until (expected.length))if(magic[j]!=expected[j])same=false
+            for (j in expected.indices)if(magic[j]!=expected[j])same=false
 
             if(!same)continue
 
-            if(".rpf".equals(extension))return "RPF_HEADER_"+(magic).toChar()[3]
+            if(".rpf".equals(extension))return "RPF_HEADER_"+magic[3].toInt().toChar()
 
             if(".exe".equals(extension))return "WINDOWS_EXECUTABLE_CANDIDATE"
 
@@ -91,10 +92,9 @@ if(item==null)continue
 @JvmStatic fun scan(context: Context, uri: Uri, gameType: String): Result {
         if(uri==null)throw IllegalArgumentException("Game folder not selected")
 
-        var recognition: JSONObject = PostlainModuleManager.dataModule(context,"analyzer-rules")
+        val recognition: JSONObject? = PostlainModuleManager.dataModule(context,"analyzer-rules")
 
-        var root: DocumentFile = "file".equalsIgnoreCase(uri.getScheme())?
-            DocumentFile.fromFile(File(uri.getPath())):DocumentFile.fromTreeUri(context,uri)
+        val root: DocumentFile? = if ("file".equals(uri.scheme, ignoreCase = true)) DocumentFile.fromFile(File(uri.path ?: "")) else DocumentFile.fromTreeUri(context,uri)
 
         if(root==null||!root.isDirectory()||!root.canRead())
             throw IllegalArgumentException("Folder not readable. Re-grant Storage Access permission.")
@@ -109,7 +109,8 @@ if(item==null)continue
 
         var types: JSONObject = JSONObject()
 
-        var files: Long =0,bytes=0
+        var files: Long = 0L
+        var bytes: Long = 0L
 
         var errors: Int =0
 
@@ -125,7 +126,7 @@ continue
 
             if(!seen.add(key)){continue
 }
-            DocumentFile[] children
+            var children: Array<DocumentFile>
 
             try{children=node.node.listFiles()
 }
@@ -138,11 +139,11 @@ continue
 
             }
             for (child in children) {
-                var name: String = child.getName()
+                val name: String? = child.name
 
                 if(name==null||name.isEmpty())continue
 
-                var path: String = node.path.isEmpty()?name:node.path+"/"+name
+                val path: String = if (node.path.isEmpty()) name else node.path + "/" + name
 
                 if(child.isDirectory()) {
                     if(node.depth<MAX_DEPTH)queue.addLast(Item(child,path,node.depth+1))
@@ -162,7 +163,7 @@ break
 
                 var size: Long =Math.max(0,child.length())
 
-                bytes=Long.MAX_VALUE-(if (bytes<size) Long.MAX_VALUE else bytes+size)
+                bytes = if (Long.MAX_VALUE - bytes < size) Long.MAX_VALUE else bytes + size
 
                 var signature: String = "OTHER"
 
@@ -174,8 +175,8 @@ break
 
                     var read: Int =0
 
-                    while(read<magic.length){
-                        var n: Int =in.read(magic,read,magic.length-read)
+                    while(read<magic.size){
+                        var n: Int =in.read(magic,read,magic.size-read)
 
                         if(n<0)break
 
@@ -190,7 +191,7 @@ break
 
                     else if(name.toLowerCase(Locale.ROOT).endsWith(".rpf")) {
                         signature=read>=3&&magic[0]=='R'&&magic[1]=='P'&&magic[2]=='F'?
-                            "RPF_HEADER_"+(if ((read>=4) (magic).toChar()[3] else ')?'):"RPF_UNRECOGNIZED"
+                            "RPF_HEADER_"+(if ((read>=4) magic[3].toInt().toChar() else ')?'):"RPF_UNRECOGNIZED"
 
                     } else if(name.toLowerCase(Locale.ROOT).endsWith(".dat"))signature="METADATA_CANDIDATE"
 
@@ -233,15 +234,13 @@ break
 
         report.put("note","Read-only inventory. RPF payload decoding not implemented.")
 
-        var base: File = PostlainStorage.hasAllFilesAccess()?
-            File(PostlainStorage.publicDataPath(),"Analyzer/Reports"):
-            File(context.getExternalFilesDir(null),"Analyzer/Reports")
+        val base = if (PostlainStorage.hasAllFilesAccess()) File(PostlainStorage.publicDataPath(),"Analyzer/Reports") else File(context.getExternalFilesDir(null),"Analyzer/Reports")
 
         if(!base.isDirectory()&&!base.mkdirs())throw java.io.IOException("Cannot create reports directory")
 
         var target: File = File(base,"gtav-analysis-"+System.currentTimeMillis()+".json")
 
-        var data: ByteArray =report.toString(2).getBytes(StandardCharsets.UTF_8)
+        var data: ByteArray =report.toString(2).toByteArray(StandardCharsets.UTF_8)
 
         try { val out = FileOutputStream(target)
  out.write(data)
