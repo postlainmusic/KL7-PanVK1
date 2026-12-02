@@ -79,7 +79,7 @@ if(item==null)continue
 
             if(!same)continue
 
-            if(".rpf".equals(extension))return "RPF_HEADER_"+magic[3].toInt().toChar()
+            if(".rpf".equals(extension))return "RPF_HEADER_" + (if (read >= 4) magic[3].toInt().toChar() else '?')
 
             if(".exe".equals(extension))return "WINDOWS_EXECUTABLE_CANDIDATE"
 
@@ -180,18 +180,17 @@ break
 
                         if(n<0)break
 
-                        if(n==0)continue
+                        if(n==0)break
 
                         read+=n
 
                     }
-                    var recognized: String = signedRecognition(recognition,name,magic,read)
+                    val recognized: String? = signedRecognition(recognition,name,magic,read)
 
                     if(recognized!=null)signature=recognized
 
                     else if(name.toLowerCase(Locale.ROOT).endsWith(".rpf")) {
-                        signature=read>=3&&magic[0]=='R'&&magic[1]=='P'&&magic[2]=='F'?
-                            "RPF_HEADER_"+(if ((read>=4) magic[3].toInt().toChar() else ')?'):"RPF_UNRECOGNIZED"
+                        signature = if (read >= 3 && magic[0] == 'R'.code.toByte() && magic[1] == 'P'.code.toByte() && magic[2] == 'F'.code.toByte()) "RPF_HEADER_" + (if (read >= 4) magic[3].toInt().toChar() else '?') else "RPF_UNRECOGNIZED"
 
                     } else if(name.toLowerCase(Locale.ROOT).endsWith(".dat"))signature="METADATA_CANDIDATE"
 
@@ -244,7 +243,8 @@ break
 
         try { val out = FileOutputStream(target)
  out.write(data)
-out.getFD().sync()
+out.fd.sync()
+ out.close()
 }
         PostlainLogger.info("gtav","DATA_ANALYZER_SCAN",
             "FILES="+files+" BYTES="+bytes+" COMPLETE="+complete+" ERRORS="+errors)
