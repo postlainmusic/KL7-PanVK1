@@ -306,7 +306,7 @@ detail.setPadding(0,host.uy(12f),0,host.uy(16f))
 
         dialog.show()
 
-        status.post(object : Runnable {public void run(){if(dialog.isShowing()){
+        status.post(object : Runnable { override fun run() { if (dialog.isShowing) {
             status.setText(host.featureDiagnosticsStatus())
 detail.setText(host.featureDiagnosticsDetail())
 
@@ -348,16 +348,12 @@ confirm.run()
 
         host.featureDiagnosticsManualReport({ result ->
             if(progress.isShowing()){
-                var key: String = switch(result){
-                    case SENT->"system.report.sent"
-
-                    case PAIRING_REQUIRED->"system.report.pairing"
-
-                    case THROTTLED->"system.report.recent"
-
-                    case FAILED->"system.report.failed"
-
-                }
+                val key = when (result) {
+ FeatureHost.ReportResult.SENT -> "system.report.sent"
+ FeatureHost.ReportResult.PAIRING_REQUIRED -> "system.report.pairing"
+ FeatureHost.ReportResult.THROTTLED -> "system.report.recent"
+ FeatureHost.ReportResult.FAILED -> "system.report.failed"
+ }
 
                 message.setText(host.L(key))
 
@@ -382,10 +378,10 @@ return
     
     }
 @JvmStatic fun openSystemSection(host: FeatureHost, section: String): Unit {
-        var focused: View = host.getCurrentFocus()
+        val focused: View? = host.currentFocus
 
         if("SYSTEM".equals(host.featureTab())&&focused!=null&&focused.getTag()!=null)
-            host.featureSystemDetailFocus().put(section,focused.getTag())
+            (host.featureSystemDetailFocus() as MutableMap<String,Any>)[section] = focused.tag
 
         host.featureSetSystemSection(section)
 
@@ -412,7 +408,7 @@ back.setClickable(true)
 
         back.setOnClickListener({ v -> host.backFromSystemDetail()) }
         back.setOnFocusChangeListener({ v,focus ->if(focus)host.cue(0)
-back.setTextColor(focus?Color.WHITE:0xffc5dcf3.toInt())
+back.setTextColor(if (focus) Color.WHITE else 0xffc5dcf3.toInt())
 })
 
         page.addView(back,LinearLayout.LayoutParams(-1,host.uy(68f)))
@@ -510,18 +506,18 @@ body.addView(note)
 
             host.settingRow(body,host.L("appearance.fullscreen"),host.L("appearance.fullscreen_description"),{ host.showInfo(host.L("appearance.fullscreen"),"Android immersive fullscreen is already enabled for KL7 Console.")) }
         }else if("AUDIO".equals(host.featureSystemSection())){
-            var ui: Boolean = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("ui_sound",true)
+            val ui: Boolean = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("ui_sound",true)
 
-            host.settingRow(body,host.L("audio.navigation"),ui?"On":"Off",{
+            host.settingRow(body,host.L("audio.navigation"),if (ui) "On" else "Off",{
                 host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putBoolean("ui_sound",!ui).apply()
 
                 host.showTab("SYSTEM")
 
             })
 
-            var enabled: Boolean = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("startup_sound",true)
+            val enabled: Boolean = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("startup_sound",true)
 
-            host.settingRow(body,host.L("audio.startup"),enabled?"ON  •  plays during the welcome sequence":"OFF  •  welcome sequence is silent",{
+            host.settingRow(body,host.L("audio.startup"),if (enabled) "ON  •  plays during the welcome sequence" else "OFF  •  welcome sequence is silent",{
                 host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply()
 
                 host.featureSetSystemSection("AUDIO")
@@ -533,7 +529,7 @@ host.showTab("SYSTEM")
             var connected: Boolean = false
 
             for (id in InputDevice.getDeviceIds()){
-                var device: InputDevice = InputDevice.getDevice(id)
+                val device: InputDevice? = InputDevice.getDevice(id)
 
                 if(device==null||device.isVirtual()||
                     (!device.supportsSource(InputDevice.SOURCE_GAMEPAD)&&!device.supportsSource(InputDevice.SOURCE_JOYSTICK)))continue
@@ -562,7 +558,7 @@ body.addView(note)
 
             host.settingRow(body,host.L("device.launcher_mode"),"Immersive console shell is active",{ host.showInfo(host.L("device.launcher_mode"),"KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground.")) }
         }else if("ANDROID CONFIGURATION".equals(host.featureSystemSection())){
-            android.view.Display.Mode mode=host.getWindowManager().getDefaultDisplay().getMode()
+            val mode = host.windowManager.defaultDisplay.mode
 
             host.settingRow(body,host.configText("Display","Màn hình"),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" · "+Math.round(mode.getRefreshRate())+" Hz",{ host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS)) }
             host.settingRow(body,"Wi-Fi","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
@@ -615,7 +611,7 @@ host.showInfo("MODULE CENTER",
                         "Đang kiểm tra module và phần cứng GPU. Mở lại trang này để xem kết quả."))
 })
 
-            host.settingRow(body,"NETWORK POLICY",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile",
+            host.settingRow(body,"NETWORK POLICY",if (PostlainModuleManager.wifiOnly(host)) "Wi-Fi only" else "Wi-Fi + mobile",
                 {PostlainModuleManager.toggleWifiOnly(host)
 host.openSystemSection("MODULE CENTER")
 })
@@ -624,13 +620,13 @@ host.openSystemSection("MODULE CENTER")
             host.settingRow(body,host.L("updates.version"),PostlainUpdater.version(host)+" · Build "+PostlainUpdater.code(host),{})
 
             host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),{ PostlainStorage.request(host)) }
-            host.settingRow(body,"AUTO UPDATE",PostlainUpdater.enabled(host)?"Enabled":"Disabled",{PostlainUpdater.toggle(host)
+            host.settingRow(body,"AUTO UPDATE",if (PostlainUpdater.enabled(host)) "Enabled" else "Disabled",{PostlainUpdater.toggle(host)
 host.showTab("SYSTEM")
 })
 
             host.settingRow(body,host.L("updates.check"),host.L("updates.download_verified"),{ PostlainUpdater.check(host,true)) }
             host.settingRow(body,"MODULE STATUS",PostlainModuleManager.status(host),{ PostlainModuleManager.check(host,true)) }
-            host.settingRow(body,"MODULE NETWORK",PostlainModuleManager.wifiOnly(host)?"Wi-Fi only":"Wi-Fi + mobile",
+            host.settingRow(body,"MODULE NETWORK",if (PostlainModuleManager.wifiOnly(host)) "Wi-Fi only" else "Wi-Fi + mobile",
                 {PostlainModuleManager.toggleWifiOnly(host)
 host.showTab("SYSTEM")
 })
@@ -651,19 +647,19 @@ body.addView(about)
         if("ANDROID CONFIGURATION".equals(section))
             return host.configText("Android device settings","Cài đặt thiết bị Android")
 
-        var key: String = com.postlain.foundation.PortableConsoleSystem.detailTitleKey(section)
+        val key: String? = com.postlain.foundation.PortableConsoleSystem.detailTitleKey(section)
 
         return (if (key==null) section else host.L(key))
 
     }
 @JvmStatic fun showScaleChoices(host: FeatureHost): Unit {
-        var values: Array<String> ={"battery","balanced","performance"}
+        val values = arrayOf("battery","balanced","performance")
 
-        var labels: Array<String> ={host.configText("Battery saver · lower refresh, less motion","Tiết kiệm pin · tần số thấp, ít hiệu ứng"),
+        val labels = arrayOf(host.configText("Battery saver · lower refresh, less motion","Tiết kiệm pin · tần số thấp, ít hiệu ứng"),
             host.configText("Balanced · system refresh","Cân bằng · tần số hệ thống"),
             host.configText("Smooth display · highest supported refresh","Màn hình mượt · tần số tối đa hỗ trợ")}
 
-        host.showSystemChoices(host.configText("Device profile","Cấu hình thiết bị"),labels,com.postlain.foundation.PortableConsoleSystem.deviceProfileIndex(host.deviceProfile()),index->{
+        host.showSystemChoices(host.configText("Device profile","Cấu hình thiết bị"),labels,com.postlain.foundation.PortableConsoleSystem.deviceProfileIndex(host.deviceProfile()),java.util.function.IntConsumer { index ->
             host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putString("device_profile",values[index]).remove("console_ui_scale").apply()
 
             host.applyDeviceConfiguration()
@@ -706,8 +702,8 @@ action.run()
         row.setOnFocusChangeListener({ v,focused ->
             if(focused)host.cue(0)
 
-            row.setBackground(host.v3Glass(focused?0x8a7392af.toInt():0x2a7896b7,
-                0x1c13243a,focused?0xffbfdfff.toInt():0,13))
+            row.setBackground(host.v3Glass(if (focused) 0x8a7392af.toInt() else 0x2a7896b7,
+                0x1c13243a,if (focused) 0xffbfdfff.toInt() else 0,13))
 
         })
 
