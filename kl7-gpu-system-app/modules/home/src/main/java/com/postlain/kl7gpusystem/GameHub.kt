@@ -100,7 +100,7 @@ object GameHub {
             50f, true, Color.WHITE)
         place(hub, title, host.ux(176f), host.uy(103f), host.ux(1010f), host.uy(72f))
 
-        val last = host.getPreferences(FeatureHost.MODE_PRIVATE)
+        val last = host.getPreferences(android.content.Context.MODE_PRIVATE)
             .getLong("played_" + app.activityInfo.packageName, 0L)
         val recent = if (last == 0L) "NOT YET OPENED THROUGH POSTLAIN"
             else "LAST OPENED  " + SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
@@ -277,9 +277,9 @@ object GameHub {
         val remove = drawerItem(host, drawer, "CONFIRM REMOVE",
             "Remove from POSTLAIN only", 3, accent) {
             val pkg = app.activityInfo.packageName
-            host.featureSelectedPackages().remove(pkg)
+            host.featureSelectedPackages().toMutableSet().apply { remove(pkg) }
             host.persistSelectedApps()
-            val prefs = host.getSharedPreferences(host.featurePrefs(), FeatureHost.MODE_PRIVATE)
+            val prefs = host.getSharedPreferences(host.featurePrefs(), android.content.Context.MODE_PRIVATE)
             if (prefs.getString("focused_game", "") == pkg)
                 prefs.edit().remove("focused_game").apply()
             host.featureSetSelected(null)
