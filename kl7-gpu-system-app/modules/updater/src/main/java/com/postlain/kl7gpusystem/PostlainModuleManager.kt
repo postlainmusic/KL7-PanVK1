@@ -374,7 +374,7 @@ out.write(buffer,0,n)
 
         try { ZipFile(archive).use { zip ->
  
-            if(zip.size()!=2)throw SecurityException("Unexpected module ZIP entries")
+            if(zip.size() != 2)throw SecurityException("Unexpected module ZIP entries")
 
             var entries: MutableSet<String> = HashSet()
 
@@ -568,7 +568,7 @@ out.getFD().sync()
     }
 
     /** Only use app-owned, bounded, digest-verified payloads; metadata alone is not trust. */@JvmStatic private fun integrityHealthy(context: Context, id: String, entry: JSONObject): Boolean {
-        if(entry==null||id==null||!id.matches(Regex("[a-z][a-z0-9-]{2,63}")))return false
+        if(!id.matches(Regex("[a-z][a-z0-9-]{2,63}")))return false
 
         var version: String = entry.optString("version","")
 
@@ -578,7 +578,7 @@ out.getFD().sync()
            !digest.matches(Regex("[a-f0-9]{64}")))return false
 
         try{
-            var owned: File = context.getDir("postlain-module-code",Context.MODE_PRIVATE).getCanonicalFile()
+            val owned: File = context.getDir("postlain-module-code",Context.MODE_PRIVATE).getCanonicalFile()
 
             var expected: File = File(owned,id+"-"+version).getCanonicalFile()
 
@@ -790,10 +790,7 @@ value.put("path",active.getAbsolutePath())
 
     }
 @JvmStatic public fun prefetch(context: Context, completion: Runnable): Unit {
-        if(context==null){completion.run()
-return
-}
-        if(busy||!PostlainUpdater.enabled(context)||!networkAllowed(context)){
+                if(busy||!PostlainUpdater.enabled(context)||!networkAllowed(context)){
             completion.run()
 return
 
