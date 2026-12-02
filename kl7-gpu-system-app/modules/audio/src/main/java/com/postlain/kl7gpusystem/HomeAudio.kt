@@ -8,195 +8,200 @@ import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
-/** POSTLAIN original, low-volume, layered UI sounds. No third-party console samples. */
-class HomeAudio {
-private val worker: ExecutorService = Executors.newSingleThreadExecutor()
-private val main: Handler = Handler(Looper.getMainLooper())
-@Volatile private var wanted: Boolean = false
-@Volatile private var closed: Boolean = false
-private lateinit var pool: SoundPool
-private val ids: IntArray = IntArray(3)
-private val ready: BooleanArray = BooleanArray(3)
-private lateinit var ambient: AudioTrack
-private var lastTick: Long = 0L
-private var ambientVolume: Int = 14
-constructor(context: Context) {
-        pool=SoundPool.Builder().setMaxStreams(3).setAudioAttributes(
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+/**
+ * Original POSTLAIN UI sound synthesis. No console samples or copyrighted audio.
+ * All PCM generation happens off the main thread.
+ */
+class HomeAudio(context: Context) {
+    companion object {
+        private const val RATE = 32_000
+        private const val TAG = "PostlainAudio"
+    }
 
-        pool.setOnLoadCompleteListener({ p,sample,status ->
-            for (i in 0 until (ids.length))if(ids[i]==sample)ready[i]=status==0
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val ids = IntArray(3)
+    private val ready = BooleanArray(3)
+    private val pool = SoundPool.Builder()
+        .setMaxStreams(3)
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        )
+        .build()
+    @Volatile private var wanted = false
+    @Volatile private var closed = false
+    private var ambient: AudioTrack? = null
+    private var lastTick = 0L
+    private var ambientVolume = 14
 
-        })
-
-        worker.execute({
-            try{
-                for (i in 0 until (3)){
-                    var length: Int =(if (i==0) 2400 else (if (i==1)) 7400 else 5200)
-
-                    var pcm: ShortArray =ShortArray(length)
-
-                    for (j in 0 until (length)){
-                        var t: Double =j/(RATE).toDouble()
-
-                        var attack: Double =Math.min(1.0,t*900)
-
-                        var decay: Double =Math.exp(-t*(if ((i==0) 95 else (if (i==1)) 24 else 37)))
-
-                        var envelope: Double =attack*decay
-
-                        // A subdued glassy tick, a warm layered confirm, and a falling back cue.
-                        var low: Double =(if (i==0) 510 else (if (i==1)) 310 else 360)
-
-                        var high: Double =(if (i==0) 1250 else (if (i==1)) 620 else 480)
-
-                        var phase: Double =2*Math.PI*(low*t+(if ((i==2) -220*t*t else 35*t*t)))
-
-                        var wave: Double =.70*Math.sin(phase)+.22*Math.sin(2*Math.PI*high*t)+
-                            .08*Math.sin(2*Math.PI*(high*1.45)*t)
-
-                        pcm[j]=(Math.max).toShort()(-32767,Math.min(32767,Math.round(wave*envelope*7700)))
-
-                    }
-                    var bytes: ByteBuffer = ByteBuffer.allocate(44+length*2).order(ByteOrder.LITTLE_ENDIAN)
-
-                    bytes.put(byteArrayOf('R','I','F','F')).putInt(36+length*2)
-
-                    bytes.put(byteArrayOf('W','A','V','E','f','m','t',' ')).putInt(16)
-
-                    bytes.putShort((1).toShort()).putShort((1).toShort()).putInt(RATE)
-
-                    bytes.putInt(RATE*2).putShort((2).toShort()).putShort((16).toShort())
-
-                    bytes.put(byteArrayOf('d','a','t','a')).putInt(length*2)
-
-                    for (sample in pcm)bytes.putShort(sample)
-
-                    var f: File = File(context.getCacheDir(),"postlain-ui-"+i+".wav")
-
-                    try { val out = FileOutputStream(f)
- out.write(bytes.array())
-}
-                    val var index: Int =i
-
-                    main.post({if(!closed)ids[index]=pool.load(f.getAbsolutePath(),1)
-})
-
-                }
-                // Quiet, seamless, independent stereo ambience. No prominent melodic loop.
-                var frames: Int =RATE*12
-
-                var stereo: ShortArray =ShortArray(frames*2)
-
-                for (j in 0 until (frames)){
-                    var t: Double =j/(RATE).toDouble()
-
-                    var cycle: Double =2*Math.PI*t/12.0
-
-                    var motion: Double =.67+.33*Math.sin(cycle-.6)
-
-                    var base: Double =Math.sin(2*Math.PI*110*t)*.30+
-                        Math.sin(2*Math.PI*164.813*t)*.18+
-                        Math.sin(2*Math.PI*220*t)*.12
-
-                    var breath: Double =.55+.45*Math.sin(cycle)
-
-                    stereo[j*2]=(short)(base*motion*breath*1450)
-
-                    stereo[j*2+1]=(short)(base*(.77+.23*Math.cos(cycle))*1450)
-
-                }
-                main.post({
-                    if(closed)return
-
-                    try{
-                        ambient=AudioTrack.Builder()
-                            .setAudioAttributes(AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_GAME)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                            .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE)
-                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                            .setTransferMode(AudioTrack.MODE_STATIC)
-                            .setBufferSizeInBytes(stereo.length*2).build()
-
-                        ambient.write(stereo,0,stereo.length)
-
-                        ambient.setLoopPoints(0,frames,-1)
-
-                        ambient.setVolume(ambientVolume/100f)
-
-                        if(wanted)ambient.play()
-
-                    }catch (error: RuntimeException){
-                        android.util.Log.w("PostlainAudio","Ambient unavailable",error)
-
-                    }
-                })
-
-            }catch (error: Exception){
-                android.util.Log.w("PostlainAudio","UI sound generation unavailable",error)
-
+    init {
+        pool.setOnLoadCompleteListener { _, sample, status ->
+            for (index in ids.indices) {
+                if (ids[index] == sample) ready[index] = status == 0
             }
-        })
+        }
+        worker.execute {
+            try {
+                for (index in 0 until 3) {
+                    val length = when (index) {
+                        0 -> 2_400
+                        1 -> 7_400
+                        else -> 5_200
+                    }
+                    val pcm = ShortArray(length)
+                    for (j in 0 until length) {
+                        val t = j.toDouble() / RATE
+                        val attack = min(1.0, t * 900.0)
+                        val decay = exp(-t * when (index) {
+                            0 -> 95.0
+                            1 -> 24.0
+                            else -> 37.0
+                        })
+                        val envelope = attack * decay
+                        val low = when (index) {
+                            0 -> 510.0
+                            1 -> 310.0
+                            else -> 360.0
+                        }
+                        val high = when (index) {
+                            0 -> 1_250.0
+                            1 -> 620.0
+                            else -> 480.0
+                        }
+                        val phase = 2.0 * Math.PI * (low * t +
+                            if (index == 2) -220.0 * t * t else 35.0 * t * t)
+                        val wave = .70 * sin(phase) +
+                            .22 * sin(2.0 * Math.PI * high * t) +
+                            .08 * sin(2.0 * Math.PI * (high * 1.45) * t)
+                        pcm[j] = (wave * envelope * 7_700.0)
+                            .roundToInt().coerceIn(-32_767, 32_767).toShort()
+                    }
+                    val wav = ByteBuffer.allocate(44 + length * 2)
+                        .order(ByteOrder.LITTLE_ENDIAN)
+                    fun header(value: String) {
+                        wav.put(value.toByteArray(Charsets.US_ASCII))
+                    }
+                    header("RIFF")
+                    wav.putInt(36 + length * 2)
+                    header("WAVEfmt ")
+                    wav.putInt(16)
+                    wav.putShort(1.toShort())
+                    wav.putShort(1.toShort())
+                    wav.putInt(RATE)
+                    wav.putInt(RATE * 2)
+                    wav.putShort(2.toShort())
+                    wav.putShort(16.toShort())
+                    header("data")
+                    wav.putInt(length * 2)
+                    for (sample in pcm) wav.putShort(sample)
 
-    }
-fun setVolume(volume: Int): Unit {
-        ambientVolume=Math.max(0,Math.min(100,volume))
+                    val file = File(context.cacheDir, "postlain-ui-$index.wav")
+                    FileOutputStream(file).use { it.write(wav.array()) }
+                    main.post {
+                        if (!closed) ids[index] = pool.load(file.absolutePath, 1)
+                    }
+                }
 
-        if(ambient!=null)ambient.setVolume(ambientVolume/100f)
-
-    }
-fun cue(index: Int): Boolean {
-        if(closed||index<0||index>=ids.length)return false
-
-        var now: Long =SystemClock.uptimeMillis()
-
-        if(index==0&&now-lastTick<105)return true
-
-        if(index==0)lastTick=now
-
-        if(!ready[index])return false
-
-        var volume: Float =(if (index==0) .28f else .43f)
-
-        return pool.play(ids[index],volume,volume,1,0,1f)!=0
-
-    }
-fun setAmbient(enabled: Boolean): Unit {
-        wanted=enabled
-
-        if(ambient==null||closed)return
-
-        try{
-            if(enabled&&ambient.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING)ambient.play()
-
-            if(!enabled&&ambient.getPlayState()==AudioTrack.PLAYSTATE_PLAYING)ambient.pause()
-
-        }catch (error: IllegalStateException){
-            android.util.Log.w("PostlainAudio","Playback state",error)
-
+                val frames = RATE * 12
+                val stereo = ShortArray(frames * 2)
+                for (j in 0 until frames) {
+                    val t = j.toDouble() / RATE
+                    val cycle = 2.0 * Math.PI * t / 12.0
+                    val motion = .67 + .33 * sin(cycle - .6)
+                    val base = sin(2.0 * Math.PI * 110.0 * t) * .30 +
+                        sin(2.0 * Math.PI * 164.813 * t) * .18 +
+                        sin(2.0 * Math.PI * 220.0 * t) * .12
+                    val breath = .55 + .45 * sin(cycle)
+                    stereo[j * 2] = (base * motion * breath * 1_450.0).toInt().toShort()
+                    stereo[j * 2 + 1] = (base * (.77 + .23 * cos(cycle)) * 1_450.0)
+                        .toInt().toShort()
+                }
+                main.post {
+                    if (closed) return@post
+                    try {
+                        val track = AudioTrack.Builder()
+                            .setAudioAttributes(
+                                AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_GAME)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                    .build()
+                            )
+                            .setAudioFormat(
+                                AudioFormat.Builder()
+                                    .setSampleRate(RATE)
+                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                                    .build()
+                            )
+                            .setTransferMode(AudioTrack.MODE_STATIC)
+                            .setBufferSizeInBytes(stereo.size * 2)
+                            .build()
+                        track.write(stereo, 0, stereo.size)
+                        track.setLoopPoints(0, frames, -1)
+                        track.setVolume(ambientVolume / 100f)
+                        ambient = track
+                        if (wanted) track.play()
+                    } catch (error: RuntimeException) {
+                        Log.w(TAG, "Ambient unavailable", error)
+                    }
+                }
+            } catch (error: Exception) {
+                Log.w(TAG, "UI sound generation unavailable", error)
+            }
         }
     }
-fun close(): Unit {
-        closed=true
-worker.shutdownNow()
-pool.release()
 
-        if(ambient!=null)ambient.release()
-
+    fun setVolume(volume: Int) {
+        ambientVolume = volume.coerceIn(0, 100)
+        ambient?.setVolume(ambientVolume / 100f)
     }
-companion object {
-private val RATE: Int = 32000
-}
 
-}
+    fun cue(index: Int): Boolean {
+        if (closed || index !in ids.indices) return false
+        val now = SystemClock.uptimeMillis()
+        if (index == 0 && now - lastTick < 105L) return true
+        if (index == 0) lastTick = now
+        if (!ready[index]) return false
+        val volume = if (index == 0) .28f else .43f
+        return pool.play(ids[index], volume, volume, 1, 0, 1f) != 0
+    }
 
+    fun setAmbient(enabled: Boolean) {
+        wanted = enabled
+        val track = ambient ?: return
+        if (closed) return
+        try {
+            val playing = track.playState == AudioTrack.PLAYSTATE_PLAYING
+            if (enabled && !playing) track.play()
+            if (!enabled && playing) track.pause()
+        } catch (error: IllegalStateException) {
+            Log.w(TAG, "Playback state", error)
+        }
+    }
+
+    fun close() {
+        if (closed) return
+        closed = true
+        worker.shutdownNow()
+        main.removeCallbacksAndMessages(null)
+        ambient?.release()
+        ambient = null
+        pool.release()
+    }
+}
