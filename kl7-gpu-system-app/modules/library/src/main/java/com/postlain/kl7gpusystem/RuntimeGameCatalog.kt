@@ -19,10 +19,7 @@ import java.util.Collections
 import java.util.Comparator
 import java.util.HashMap
 import java.util.HashSet
-import java.util.List
 import java.util.Locale
-import java.util.Map
-import java.util.Set
 
 
 class RuntimeGameCatalog {
@@ -103,8 +100,7 @@ private val MAX_CHILDREN: Int = 2048
                 if(folder==null||!folder.isDirectory()||!folder.canRead())
                     throw IllegalArgumentException("Selected folder is not accessible")
 
-                var saved: MutableSet<String> = HashSet<>(
-                    host.getSharedPreferences(PREFS,0).getStringSet(KEY,emptySet()) ?: emptySet())
+                val saved = (host.getSharedPreferences(PREFS,0).getStringSet(KEY,emptySet()) ?: emptySet()).toMutableSet()
 
                 saved.add(uri.toString())
 
@@ -138,7 +134,7 @@ private val MAX_CHILDREN: Int = 2048
 
     }
 @JvmStatic private fun roots(host: FeatureHost): MutableList<DocumentFile> {
-        var roots: ArrayList<DocumentFile> = ArrayList<>()
+        val roots = ArrayList<DocumentFile>()
 
         if(PostlainStorage.hasAllFilesAccess()){
             val games = java.io.File(PostlainStorage.publicPath(),"Games")
@@ -151,7 +147,7 @@ private val MAX_CHILDREN: Int = 2048
             if(games!=null&&games.isDirectory())roots.add(games)
 
         }
-        val selected: Set<String> = host.getSharedPreferences(PREFS,0)
+        val selected: kotlin.collections.Set<String> = host.getSharedPreferences(PREFS,0)
             .getStringSet(KEY,emptySet()) ?: emptySet()
 
         for (raw in selected){
@@ -180,7 +176,7 @@ private val MAX_CHILDREN: Int = 2048
 
     }
 @JvmStatic private fun names(directory: DocumentFile, filesOnly: Boolean): MutableSet<String> {
-        var result: MutableSet<String> = HashSet<>()
+        val result = HashSet<String>()
 
         if(!directory.isDirectory())return result
 
@@ -200,13 +196,13 @@ private val MAX_CHILDREN: Int = 2048
 @JvmStatic private fun recognize(folder: DocumentFile, files: MutableMap<String,DocumentFile>, directories: MutableMap<String,DocumentFile>): Game? {
         val nestedGame: DocumentFile? = directories["game"]
 
-        val directFiles: Set<String> = files.keys
+        val directFiles: kotlin.collections.Set<String> = files.keys
 
-        val directFolders: Set<String> = directories.keys
+        val directFolders: kotlin.collections.Set<String> = directories.keys
 
-        val nestedFiles: Set<String> = nestedGame?.let { names(it, true) } ?: emptySet()
+        val nestedFiles: kotlin.collections.Set<String> = nestedGame?.let { names(it, true) } ?: emptySet()
 
-        val nestedFolders: Set<String> = nestedGame?.let { names(it, false) } ?: emptySet()
+        val nestedFolders: kotlin.collections.Set<String> = nestedGame?.let { names(it, false) } ?: emptySet()
 
         var update: DocumentFile? = directories["update"]
 
@@ -228,11 +224,11 @@ private val MAX_CHILDREN: Int = 2048
 
     }
 @JvmStatic private fun discover(host: FeatureHost): MutableList<Game> {
-        var games: ArrayList<Game> = ArrayList<>()
+        val games = ArrayList<Game>()
 
-        var visited: MutableSet<String> = HashSet<>()
+        val visited = HashSet<String>()
 
-        var queue: ArrayList<Pending> = ArrayList<>()
+        val queue = ArrayList<Pending>()
 
         for (root in roots(host))queue.add(Pending(root,0))
 
