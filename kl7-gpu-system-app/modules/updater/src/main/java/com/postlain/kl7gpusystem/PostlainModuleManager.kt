@@ -89,13 +89,12 @@ activationCallback=null
     /** Read-only inventory of signed, installed modules. */@JvmStatic public fun inventory(context: Context): String {
         var entries: JSONObject = installed(context)
 
-        val ids = arrayOf("panvk-kl7", "analyzer-rules", "lingua-en", "lingua-vi", "theme-postlain", "experience-postlain")
+        val ids = arrayOf("analyzer-rules", "lingua-en", "lingua-vi", "theme-postlain", "experience-postlain")
 
         var out: StringBuilder = StringBuilder(status(context)).append("\n")
 
         out.append("Device: ").append(deviceDescription()).append("\n")
 
-        out.append("PanVK target: Mali-G57 MC2 / 0x90930010.toInt(); GPU probe NOT VERIFIED\n\n")
 
         for (id in ids){
             val item = entries.optJSONObject(id)
@@ -277,6 +276,7 @@ private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
 
     }
 @JvmStatic private fun supported(module: JSONObject): Boolean {
+        if (module.optString("kind") == "driver" || module.optString("id") == "panvk-kl7") return false
         var reason: String = compatibilityStatus(module)
 
         if("panvk-kl7".equals(module.optString("id"))){

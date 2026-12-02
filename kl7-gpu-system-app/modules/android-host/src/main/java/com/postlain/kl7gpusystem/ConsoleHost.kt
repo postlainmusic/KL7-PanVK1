@@ -25,8 +25,6 @@ import java.io.*
 
 abstract class ConsoleHost : FeatureHost() {
 external override fun nativeSystemReport(): String
-external fun nativeStockSurfaceReport(vertexShaderPath: String, fragmentShaderPath: String, surface: Surface): String
-external fun nativePanvkReport(nativeLibraryDir: String, computeShaderPath: String, vertexShaderPath: String, fragmentShaderPath: String, surface: Surface): String
 val prism: com.postlain.kl7gpusystem.prism.PrismRuntime = com.postlain.kl7gpusystem.prism.PrismRuntime()
 private lateinit var lingua: com.postlain.kl7gpusystem.lingua.AndroidLinguaController
 fun resetInterfaceTheme(): Unit {
@@ -170,19 +168,11 @@ lateinit var stage: FrameLayout
 lateinit var overlayHost: FrameLayout
 var tab: String = "HOME"
 var filter: String = "NAME"
-var computePath: String = ""
-var vertexPath: String = ""
-var fragmentPath: String = ""
 var systemSection: String = ""
 var selected: ResolveInfo? = null
 val homeCards: ArrayList<View> = ArrayList()
 var focusIndex: Int = 0
 var quickOpen: Boolean = false
-var probeRunning: Boolean = false
-var probeRequested: Boolean = false
-lateinit var gpuSurface: SurfaceView
-lateinit var stockStatus: TextView
-lateinit var panvkStatus: TextView
 fun consoleUnit(): Float {
         val m = resources.displayMetrics
 
@@ -263,28 +253,6 @@ override fun shape(color: Int, stroke: Int, radius: Float): GradientDrawable {
  return d
 
     }
-fun installAssets(): Unit {
-        computePath=asset("panvk_compute.comp.spv")
- vertexPath=asset("kl7_scene.vert.spv")
- fragmentPath=asset("kl7_scene.frag.spv")
-
-    }
-fun asset(name: String): String {
-    val destination = File(filesDir, name)
-    return try {
-        assets.open(name).use { input ->
-            FileOutputStream(destination).use { output ->
-                val bytes = ByteArray(8192)
-                while (true) {
-                    val count = input.read(bytes)
-                    if (count <= 0) break
-                    output.write(bytes, 0, count)
-                }
-            }
-        }
-        destination.absolutePath
-    } catch (_: Exception) { "" }
-}
 override fun isGame(a: ResolveInfo): Boolean {
         try{return a.activityInfo.applicationInfo.category==ApplicationInfo.CATEGORY_GAME
 }catch (e: Exception){return false
@@ -650,7 +618,6 @@ public override fun onCreate(state: Bundle?): Unit {
         },handler)
 
         immersive()
- installAssets()
  scanApps()
  loadSelectedApps()
  if(getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false)){phoneMode(true)
@@ -1521,62 +1488,6 @@ override fun showInfo(title: String, message: String): Unit {
     }
 open fun showMediaSources(): Unit = Unit
 abstract fun systemPanel(): LinearLayout
-override fun benchmark(privateDriver: Boolean) {
-    if (probeRunning) return
-    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val surface = SurfaceView(this)
-    body.addView(surface, LinearLayout.LayoutParams(-1, 0, 1f))
-    val run = heroAction("Run at 960 × 540", true)
-    val high = heroAction("Run at 1280 × 720", false)
-    body.addView(run)
-    body.addView(high)
-    val dialog = panel(if (privateDriver) "Private PanVK" else "Stock Vulkan", body)
-    val requestedWidth = intArrayOf(0)
-    surface.holder.addCallback(object : android.view.SurfaceHolder.Callback {
-        override fun surfaceCreated(holder: android.view.SurfaceHolder) = Unit
-        override fun surfaceDestroyed(holder: android.view.SurfaceHolder) = Unit
-        override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, w: Int, h: Int) {
-            if (requestedWidth[0] == 0 || w != requestedWidth[0] || probeRunning) return
-            requestedWidth[0] = 0
-            probeRunning = true
-            val target = holder.surface
-            val dir = features().driverDirectory() ?: applicationInfo.nativeLibraryDir
-            Thread({
-                val result = try {
-                    if (privateDriver) nativePanvkReport(dir, computePath, vertexPath, fragmentPath, target)
-                    else nativeStockSurfaceReport(vertexPath, fragmentPath, target)
-                } catch (error: Exception) {
-                    PostlainLogger.error("gpu", "BENCHMARK_JNI_EXCEPTION", error)
-                    error.javaClass.simpleName
-                }
-                PostlainLogger.captureReport("gpu",
-                    if (privateDriver) "PANVK_BENCHMARK" else "STOCK_VULKAN_BENCHMARK", result)
-                val report = (if (privateDriver) "Private PanVK" else "Stock Vulkan") +
-                    " · " + w + " × " + h + "\n" + result
-                runOnUiThread {
-                    probeRunning = false
-                    if (isDestroyed || isFinishing) return@runOnUiThread
-                    dialog.dismiss()
-                    val scroll = ScrollView(this@ConsoleHost)
-                    val output = text(report, 12f, TEXT, false)
-                    output.setTextIsSelectable(true)
-                    scroll.addView(output)
-                    val results = panel("Benchmark report", scroll)
-                    output.setOnLongClickListener {
-                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT, report)
-                        startActivity(Intent.createChooser(send, "Share report"))
-                        true
-                    }
-                    results.show()
-                }
-            }, "Vulkan benchmark").start()
-        }
-    })
-    run.setOnClickListener { requestedWidth[0] = 960; surface.holder.setFixedSize(960, 540) }
-    high.setOnClickListener { requestedWidth[0] = 1280; surface.holder.setFixedSize(1280, 720) }
-    dialog.show()
-}
 fun toggleQuick() {
     if (quickOpen) { closeHomeOverlay(); return }
     openHomeOverlay()

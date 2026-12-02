@@ -232,17 +232,16 @@ def repair_guard(root, name, output=None):
                verifier.relative_to(root).as_posix())
 
 def gradle_command(root):
-    names = ('POSTLAIN_PREBUILT_CORE_JAR', 'POSTLAIN_FORGE_MAVEN_REPO',
-             'POSTLAIN_FORGE_COORDINATES', 'APP_VERSION_CODE', 'APP_VERSION_NAME')
-    for name in names:
+    # Build source projects directly: no binary-AAR courier runners.
+    for name in ("APP_VERSION_CODE", "APP_VERSION_NAME"):
         if not os.environ.get(name):
-            raise ValueError('Missing required build parameter: ' + name)
-    return [sys.executable, str(root / 'ci/forge/measure.py'), '--stage',
-            'android_compile', '--', 'gradle', '--no-daemon', '--build-cache',
-            '--parallel', '--configuration-cache', '--profile',
-            *(f'-P{name}={os.environ[name]}' for name in names),
-            ':app:assembleDebug']
-
+            raise ValueError("Missing required build parameter: " + name)
+    return [sys.executable, str(root / "ci/forge/measure.py"), "--stage",
+            "android_compile", "--", "gradle", "--no-daemon", "--build-cache",
+            "--parallel", "--configuration-cache",
+            "-PAPP_VERSION_CODE=" + os.environ["APP_VERSION_CODE"],
+            "-PAPP_VERSION_NAME=" + os.environ["APP_VERSION_NAME"],
+            ":app:assembleDebug"]
 
 def repair_gradle(root, output=None, log_path=None):
     root = root.resolve()

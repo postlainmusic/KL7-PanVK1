@@ -9,7 +9,7 @@ project(kl7probe LANGUAGES C CXX)
 add_library(hardware_compat SHARED android_hardware_stub.c)
 set_target_properties(hardware_compat PROPERTIES OUTPUT_NAME hardware)
 
-add_library(kl7probe SHARED native-lib.cpp panvk_compute.cpp panvk_surface.cpp panvk_3d.cpp)
+add_library(kl7probe SHARED native-lib.cpp)
 target_compile_definitions(kl7probe PRIVATE VK_USE_PLATFORM_ANDROID_KHR)
 find_library(log-lib log)
 find_library(vulkan-lib vulkan)

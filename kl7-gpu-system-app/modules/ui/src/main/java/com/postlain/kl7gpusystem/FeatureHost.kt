@@ -88,7 +88,6 @@ abstract class FeatureHost : Activity() {
     abstract fun requestCoreNotifications(): Unit
     abstract fun coreDiagnosticReport(): String
     abstract fun nativeSystemReport(): String
-    abstract fun benchmark(privateDriver: Boolean): Unit
     abstract fun phoneMode(phone: Boolean): Unit
     abstract fun featureBackgroundView(): View
     abstract fun featureDiagnosticsEnabled(): Boolean

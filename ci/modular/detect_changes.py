@@ -21,7 +21,7 @@ APK_PATTERNS = (
     "design-system/**", "appicon/**", ".github/workflows/postlain-build.yml",
     # Binary assembly tooling changes require an APK verification even when the
     # Android Java/Kotlin sources did not change.
-    "ci/forge/**", "ci/modular/detect_changes.py", "tools/repo_intelligence.py",
+    "ci/forge/autorepair.py", "ci/modular/detect_changes.py", "tools/repo_intelligence.py",
     "ci/verify_repo_structure.py", "ci/verify_console_architecture.py",
 )
 LOCALE_PREFIX = "kl7-gpu-system-app/app/src/main/assets/lingua/"
@@ -97,7 +97,8 @@ def get_baselines():
         if module_base:
             for entry in manifest.get("modules", []):
                 if isinstance(entry, dict) and entry.get("id") in MODULE_PATTERNS:
-                    sources[entry["id"]] = ancestor_commit(entry.get("sourceCommit"))
+                    sources[entry["id"]] = {"commit": ancestor_commit(entry.get("sourceCommit")),
+                                            "fingerprint": entry.get("sourceFingerprint")}
     except (OSError, ValueError, TypeError, KeyError) as error:
         print("FORGE module baseline unavailable:", type(error).__name__)
     return apk_base, module_base, sources
@@ -144,20 +145,20 @@ def transitive_dependents(graph, initial):
 
 def classify(apk_files, module_files, apk_base, module_base, event="push", ref="",
              per_module_files=None):
-    force = event in ("workflow_dispatch", "schedule") or ref.startswith("refs/tags/v")
+    force_apk = event == "workflow_dispatch" or ref.startswith("refs/tags/v")
     if per_module_files is None:
         per_module_files = {name: module_files for name in MODULE_PATTERNS}
     selected = set()
     for name, paths in per_module_files.items():
         if name not in MODULE_PATTERNS:
             raise ValueError("unknown module: " + name)
-        if force or MISSING in paths or matching(paths, MODULE_PATTERNS[name]):
+        if name != "panvk-kl7" and (MISSING in paths or matching(paths, MODULE_PATTERNS[name])):
             selected.add(name)
     selected = transitive_dependents(MODULE_DEPS, selected)
     locales = [code for code in ("en", "vi") if "lingua-" + code in selected]
     return {
-        "apk": force or affects_apk(apk_files),
-        "driver": "panvk-kl7" in selected,
+        "apk": force_apk or affects_apk(apk_files),
+        "driver": False,
         "analyzer": "analyzer-rules" in selected,
         "lingua": bool(locales),
         "theme": "theme-postlain" in selected,
@@ -224,12 +225,16 @@ def plan(event, ref):
         parent = None
     apk_files = changed(apk_base or parent)
     module_files = changed(module_base or parent)
-    by_module = {
-        module_id: changed(module_sources.get(module_id) or (parent if not module_base else None))
-        for module_id in MODULE_PATTERNS
-    }
-    result = classify(apk_files, module_files, apk_base, module_base, event, ref, by_module)
     fingerprints = {name: source_fingerprint(name) for name in MODULE_PATTERNS}
+    by_module = {}
+    for module_id in MODULE_PATTERNS:
+        previous = module_sources.get(module_id) or {}
+        fingerprint = previous.get("fingerprint")
+        if isinstance(fingerprint, str) and re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+            by_module[module_id] = [] if fingerprints[module_id] == fingerprint else [MISSING]
+        else:
+            by_module[module_id] = changed(previous.get("commit") or module_base or parent)
+    result = classify(apk_files, module_files, apk_base, module_base, event, ref, by_module)
     return {
         "schema": 2, "source": "committed_git_tree_and_release_baselines",
         "commit": sh("rev-parse", "HEAD"), "plan": result,

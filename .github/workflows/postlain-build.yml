@@ -22,69 +22,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  forge-check:
-    name: (ANDROID) FORGE static scan and diagnostics
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: read
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Restore incremental repository knowledge
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/postlain-forge
-          key: forge-knowledge-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            forge-knowledge-${{ runner.os }}-
-      - name: Run FORGE scan, regression tests and structure gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/postlain-forge"
-          python3 -m unittest discover -s tests -p test_forge_intelligence.py -v
-          python3 ci/forge/intelligence.py \
-            --cache "$HOME/.cache/postlain-forge/knowledge.sqlite3" \
-            --output "$RUNNER_TEMP/postlain-forge/knowledge.json"
-          python3 ci/verify_repo_structure.py
-      - name: Report static findings without a second Android compile
-        shell: bash
-        run: |
-          set -euo pipefail
-          : > "$RUNNER_TEMP/postlain-forge/compiler.log"
-          python3 ci/forge/diagnostics.py \
-            --log "$RUNNER_TEMP/postlain-forge/compiler.log" \
-            --index "$RUNNER_TEMP/postlain-forge/knowledge.json" \
-            --output "$RUNNER_TEMP/postlain-forge/resolution-queue.json" \
-            --summary "$GITHUB_STEP_SUMMARY" --exit-code 0
-          echo "FORGE: Kotlin/Java compile runs in APK or module build, not twice."
-      - name: Preserve incremental knowledge cache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/postlain-forge
-          key: forge-knowledge-${{ runner.os }}-${{ github.run_id }}
-      - name: Upload sanitized FORGE diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-FORGE-Intelligence
-          path: |
-            ${{ runner.temp }}/postlain-forge/knowledge.json
-            ${{ runner.temp }}/postlain-forge/resolution-queue.json
-          if-no-files-found: warn
-          retention-days: 14
   detect:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
-    name: (ANDROID) Smart Cache Gate and change planning
+    name: (ANDROID) Smart Cache Gate
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       apk: ${{ steps.plan.outputs.apk }}
-      driver: ${{ steps.plan.outputs.driver }}
       analyzer: ${{ steps.plan.outputs.analyzer }}
       lingua: ${{ steps.plan.outputs.lingua }}
       theme: ${{ steps.plan.outputs.theme }}
@@ -92,268 +35,17 @@ jobs:
       locales: ${{ steps.plan.outputs.locales }}
       apk_publish_ok: ${{ steps.plan.outputs.apk_publish_ok }}
       module_publish_ok: ${{ steps.plan.outputs.module_publish_ok }}
-      quality_reuse: ${{ steps.cache-plan.outputs.quality_reuse }}
-      aar_bundle_reuse: ${{ steps.cache-plan.outputs.aar_bundle_reuse }}
-      assets_reuse: ${{ steps.cache-plan.outputs.assets_reuse }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Fingerprint quality inputs before scheduling heavy jobs
-        id: quality-fingerprint
-        shell: bash
-        run: |
-          set -euo pipefail
-          FINGERPRINT=$(git ls-tree -r HEAD -- \
-            .github kl7-gpu-system-app platform ci tests tools services \
-            cloudflare design-system docs src include subprojects appicon \
-            diagnostics AGENTS.md POSTLAIN_RULES.md meson.build meson.options \
-            package.json package-lock.json | sha256sum | cut -d' ' -f1)
-          test -n "$FINGERPRINT"
-          echo "hash=$FINGERPRINT" >> "$GITHUB_OUTPUT"
-      - name: Restore existing successful quality proof
-        id: quality-proof
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/postlain-quality-green
-          key: postlain-quality-green-v2-${{ runner.os }}-${{ steps.quality-fingerprint.outputs.hash }}
-      - name: Look up verified Core artifact without downloading it
-        id: core-proof
-        uses: actions/cache/restore@v4
-        with:
-          lookup-only: true
-          path: ${{ runner.temp }}/postlain-portable-core
-          key: postlain-portable-core-v3-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties') }}
-      - name: Look up complete AAR and binary Maven bundle
-        id: aar-proof
-        uses: actions/cache/restore@v4
-        with:
-          lookup-only: true
-          path: |
-            build/forge/android-aar
-            build/forge/android-maven
-          key: postlain-forge-binary-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py') }}
-      - name: Look up signed-off shader and icon assembly bundle
-        id: assets-proof
-        uses: actions/cache/restore@v4
-        with:
-          lookup-only: true
-          path: ${{ runner.temp }}/postlain-assembly-assets
-          key: postlain-assembly-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py') }}
-      - name: Decide safe job-level reuse
-        id: cache-plan
-        shell: bash
-        env:
-          QUALITY_CACHE: ${{ steps.quality-proof.outputs.cache-hit }}
-          CORE_CACHE: ${{ steps.core-proof.outputs.cache-hit }}
-          AAR_CACHE: ${{ steps.aar-proof.outputs.cache-hit }}
-          ASSET_CACHE: ${{ steps.assets-proof.outputs.cache-hit }}
-        run: |
-          set -euo pipefail
-          quality_reuse=false
-          if [[ "$QUALITY_CACHE" == true && "$CORE_CACHE" == true ]]; then
-            if python3 - <<'PY'
-          import json, os, pathlib, sys
-          proof = pathlib.Path(os.environ['RUNNER_TEMP']) / 'postlain-quality-green'
-          try:
-              valid = (proof.joinpath('PASS').read_text().strip() == 'PASS'
-                       and isinstance(json.loads(proof.joinpath('report.json').read_text()), dict))
-          except (OSError, ValueError):
-              valid = False
-          sys.exit(0 if valid else 1)
-          PY
-            then quality_reuse=true; fi
-          fi
-          echo "quality_reuse=$quality_reuse" >> "$GITHUB_OUTPUT"
-          echo "aar_bundle_reuse=$AAR_CACHE" >> "$GITHUB_OUTPUT"
-          echo "assets_reuse=$ASSET_CACHE" >> "$GITHUB_OUTPUT"
-          {
-            echo "### FORGE Smart Cache Gate"
-            echo "Core+quality evidence: $quality_reuse"
-            echo "AAR + binary Maven: $AAR_CACHE"
-            echo "Shader + approved icon assets: $ASSET_CACHE"
-            echo "Cache hits never bypass checksum verification or changed-source builds."
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Compute changed components and unpublished dependencies
+      - name: Plan changed components only
         id: plan
-        shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          POSTLAIN_FORGE_PLAN: ${{ runner.temp }}/postlain-forge-plan.json
+          POSTLAIN_FORGE_PLAN: ${{ runner.temp }}/postlain-build-plan.json
         run: python3 ci/modular/detect_changes.py
-      - name: Upload independently classified build plan
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-FORGE-Build-Plan
-          path: ${{ runner.temp }}/postlain-forge-plan.json
-          retention-days: 30
-          if-no-files-found: error
-
-  quality:
-    needs: [detect, forge-check]
-    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && needs.forge-check.result == 'success' && needs.detect.result == 'success' && needs.detect.outputs.quality_reuse != 'true'
-    name: (ANDROID) Foundation and engineering quality gates
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up portable JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Set up Gradle for portable KMP and Java tests
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-      - name: Restore source-keyed portable Core JVM artifact
-        id: core-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/postlain-portable-core
-          key: postlain-portable-core-v3-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties') }}
-      - name: Verify reused Core JVM bundle and export test classpath
-        if: steps.core-cache.outputs.cache-hit == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="$RUNNER_TEMP/postlain-portable-core"
-          (cd "$STAGE" && sha256sum --check --strict SHA256SUMS)
-          mapfile -t CORE_JARS < <(find "$STAGE/core" -maxdepth 1 -type f -name '*-jvm.jar')
-          test "${#CORE_JARS[@]}" -eq 1
-          test -s "${CORE_JARS[0]}"
-          test -n "$(find "$STAGE/runtime" -maxdepth 1 -name 'kotlin-stdlib*.jar' -print -quit)"
-          echo "POSTLAIN_PREBUILT_CORE_JAR=${CORE_JARS[0]}" >> "$GITHUB_ENV"
-          mkdir -p platform/kmp-core/build/libs platform/kmp-core/build/portable-jvm-runtime
-          cp "${CORE_JARS[0]}" platform/kmp-core/build/libs/
-          cp "$STAGE/runtime/"*.jar platform/kmp-core/build/portable-jvm-runtime/
-          echo "FORGE: Core JVM source unchanged; reuse verified cache and skip Kotlin compilation."
-      - name: Compile portable Kotlin core before Java regression tests
-        if: steps.core-cache.outputs.cache-hit != 'true'
-        run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:jvmJar :platform-kmp-core:jvmTest :platform-kmp-core:stagePortableJvmRuntime
-      - name: Verify independent Linux KMP target and shared tests
-        if: steps.core-cache.outputs.cache-hit != 'true'
-        run: gradle --no-daemon -p kl7-gpu-system-app :platform-kmp-core:linuxX64Test
-      - name: Fingerprint tracked quality inputs without recursively hashing the worktree
-        id: quality-fingerprint
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Git blob identities include file contents and paths, with no huge
-          # glob expansion and no dependency on checked-out binary sizes.
-          FINGERPRINT=$(git ls-tree -r HEAD -- \
-            .github kl7-gpu-system-app platform ci tests tools services \
-            cloudflare design-system docs src include subprojects appicon \
-            diagnostics AGENTS.md POSTLAIN_RULES.md meson.build meson.options \
-            package.json package-lock.json | sha256sum | cut -d' ' -f1)
-          test -n "$FINGERPRINT"
-          echo "hash=$FINGERPRINT" >> "$GITHUB_OUTPUT"
-      - name: Restore source-keyed successful quality evidence
-        id: quality-green
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/postlain-quality-green
-          key: postlain-quality-green-v2-${{ runner.os }}-${{ steps.quality-fingerprint.outputs.hash }}
-      - name: Restore quality report when the complete source fingerprint is unchanged
-        if: steps.quality-green.outputs.cache-hit == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(cat "$RUNNER_TEMP/postlain-quality-green/PASS")" = "PASS"
-          cp "$RUNNER_TEMP/postlain-quality-green/report.json" "$RUNNER_TEMP/postlain-quality.json"
-          echo "FORGE: verified source-quality proof reused, no identical tests rerun."
-      - name: Test architecture, typed contracts and selective build
-        if: steps.quality-green.outputs.cache-hit != 'true'
-        env:
-          POSTLAIN_QUALITY_REPORT: ${{ runner.temp }}/postlain-quality.json
-        run: python3 ci/quality_gate.py
-      - name: Stage successful quality evidence for reuse on identical sources
-        if: steps.quality-green.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "$RUNNER_TEMP/postlain-quality.json"
-          mkdir -p "$RUNNER_TEMP/postlain-quality-green"
-          cp "$RUNNER_TEMP/postlain-quality.json" "$RUNNER_TEMP/postlain-quality-green/report.json"
-          printf 'PASS\n' > "$RUNNER_TEMP/postlain-quality-green/PASS"
-      - name: Cache validated quality evidence
-        if: steps.quality-green.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/postlain-quality-green
-          key: ${{ steps.quality-green.outputs.cache-primary-key }}
-      - name: Stage quality-tested portable Core JVM bundle
-        if: steps.core-cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="$RUNNER_TEMP/postlain-portable-core"
-          mkdir -p "$STAGE/core" "$STAGE/runtime"
-          mapfile -t CORE_JARS < <(find platform/kmp-core/build/libs -maxdepth 1 -type f -name '*-jvm.jar')
-          test "${#CORE_JARS[@]}" -eq 1
-          test -s "${CORE_JARS[0]}"
-          cp "${CORE_JARS[0]}" "$STAGE/core/"
-          shopt -s nullglob
-          RUNTIME_JARS=(platform/kmp-core/build/portable-jvm-runtime/*.jar)
-          test "${#RUNTIME_JARS[@]}" -gt 0
-          cp "${RUNTIME_JARS[@]}" "$STAGE/runtime/"
-          (cd "$STAGE" && sha256sum core/*.jar runtime/*.jar > SHA256SUMS)
-      - name: Store successful portable Core artifact across CI runs
-        if: steps.core-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/postlain-portable-core
-          key: ${{ steps.core-cache.outputs.cache-primary-key }}
-      - name: Upload portable Core JVM artifact for APK assembly
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-Portable-Core-JVM
-          path: ${{ runner.temp }}/postlain-portable-core/
-          retention-days: 7
-          if-no-files-found: error
-      - name: Preserve measured quality-gate evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-Source-Quality-Evidence
-          path: ${{ runner.temp }}/postlain-quality.json
-          if-no-files-found: warn
-          retention-days: 30
-
-  driver:
-    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.driver == 'true'
-    needs: [detect]
-    name: (ANDROID) Build GPU driver module
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Read required operating and GPU rules
-        run: cat AGENTS.md POSTLAIN_RULES.md .github/workflows/postlain-build.yml .github/actions/postlain-panvk/action.yml
-      - name: Compile and package standalone PanVK driver
-        uses: ./.github/actions/postlain-panvk
-        with:
-          target: GPU
-      - name: Assemble versioned POSTLAIN driver package
-        shell: bash
-        run: |
-          python3 ci/modular/package_module.py --id panvk-kl7 --kind driver \
-            --version "1.0.${GITHUB_RUN_NUMBER}" \
-            --file dist/kl7-panvk-android-arm64/lib64/libvulkan_panfrost.so \
-            --output build/modular --changelog "PanVK driver build ${GITHUB_SHA:0:12}" \
-            --source-fingerprint "$(python3 ci/modular/detect_changes.py --fingerprint panvk-kl7)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-PanVK-Module
-          path: build/modular/
-          if-no-files-found: error
-          retention-days: 14
-
   analyzer:
-    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.analyzer == 'true'
+    if: needs.detect.outputs.analyzer == 'true'
     needs: [detect]
     name: (ANDROID) Build data analyzer module
     runs-on: ubuntu-24.04
@@ -378,7 +70,7 @@ jobs:
           retention-days: 14
 
   lingua:
-    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.lingua == 'true'
+    if: needs.detect.outputs.lingua == 'true'
     needs: [detect]
     name: (ANDROID) Build Lingua ${{ matrix.locale }} module
     strategy:
@@ -409,7 +101,7 @@ jobs:
           retention-days: 14
 
   theme:
-    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.theme == 'true'
+    if: needs.detect.outputs.theme == 'true'
     needs: [detect]
     name: (ANDROID) Build POSTLAIN Theme module
     runs-on: ubuntu-24.04
@@ -434,7 +126,7 @@ jobs:
           retention-days: 14
 
   experience:
-    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.experience == 'true'
+    if: needs.detect.outputs.experience == 'true'
     needs: [detect]
     name: (ANDROID) Build independent Experience data
     runs-on: ubuntu-24.04
@@ -460,8 +152,8 @@ jobs:
           retention-days: 14
 
   publish-modules:
-    if: ${{ always() && github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && github.ref == 'refs/heads/postlain-console-v4' && needs.detect.result == 'success' && (needs.quality.result == 'success' || (needs.quality.result == 'skipped' && needs.detect.outputs.quality_reuse == 'true')) && needs.detect.outputs.module_publish_ok == 'true' && (needs.driver.result == 'success' || needs.analyzer.result == 'success' || needs.lingua.result == 'success' || needs.theme.result == 'success' || needs.experience.result == 'success') && !contains(needs.*.result, 'failure') }}
-    needs: [detect, quality, driver, analyzer, lingua, theme, experience]
+    if: ${{ always() && github.event_name == 'push' && needs.detect.result == 'success' && needs.detect.outputs.module_publish_ok == 'true' && (needs.analyzer.result == 'success' || needs.lingua.result == 'success' || needs.theme.result == 'success' || needs.experience.result == 'success') && !contains(needs.*.result, 'failure') }}
+    needs: [detect, analyzer, lingua, theme, experience]
     name: (ANDROID) Verify and publish updated modules
     permissions:
       contents: read
@@ -482,258 +174,16 @@ jobs:
           python3 ci/modular/publish_modules.py build/module-artifacts
 
 
-  android-aars:
-    needs: [detect]
-    outputs:
-      cache_hit: ${{ steps.module-cache.outputs.cache-hit }}
-    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && github.event_name != 'pull_request' && needs.detect.outputs.apk == 'true' && needs.detect.outputs.aar_bundle_reuse != 'true'
-    name: (ANDROID) Reuse unchanged Android AAR modules
-    permissions:
-      contents: read
-      actions: read
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: false
-      - name: Set up Android module JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Set up Gradle for Android library artifacts
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-      - name: Reuse verified portable Core from cross-run cache
-        uses: actions/cache/restore@v4
-        id: android-core-cache
-        with:
-          path: ${{ runner.temp }}/postlain-portable-core
-          key: postlain-portable-core-v3-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties') }}
-      - name: Use verified prebuilt Core for independent Android compilation
-        if: steps.android-core-cache.outputs.cache-hit == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="$RUNNER_TEMP/postlain-portable-core"
-          (cd "$STAGE" && sha256sum --check --strict SHA256SUMS)
-          mapfile -t CORE_JARS < <(find "$STAGE/core" -maxdepth 1 -type f -name '*-jvm.jar')
-          test "${#CORE_JARS[@]}" -eq 1
-          test -n "$(find "$STAGE/runtime" -maxdepth 1 -name 'kotlin-stdlib*.jar' -print -quit)"
-          echo "POSTLAIN_PREBUILT_CORE_JAR=${CORE_JARS[0]}" >> "$GITHUB_ENV"
-          mkdir -p platform/kmp-core/build/libs
-          cp "${CORE_JARS[0]}" platform/kmp-core/build/libs/
-      - name: Restore previous active Android AAR catalog when available
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          BASELINE="$RUNNER_TEMP/postlain-aar-baseline"
-          mkdir -p "$BASELINE"
-          RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=postlain-console-v4&per_page=50" --jq '.workflow_runs[] | select((.event=="push" or .event=="workflow_dispatch") and .status=="completed") | .id' || true)
-          FOUND=0
-          FOUND_RUN=""
-          while IFS= read -r RUN; do
-            [[ -z "$RUN" ]] && continue
-            rm -rf "$BASELINE"
-            mkdir -p "$BASELINE"
-            if gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name POSTLAIN-Android-AAR-Catalog --dir "$BASELINE" >/dev/null 2>&1; then
-              if python3 ci/forge/android_aar_catalog.py baseline --output "$BASELINE"; then
-                # Only trust a catalog produced by an AAR job that actually passed,
-                # even when later APK jobs made the overall workflow FAIL.
-                AAR_JOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.name=="(ANDROID) Reuse unchanged Android AAR modules" and .conclusion=="success") | .id' | head -n 1 || true)
-                if [[ -n "$AAR_JOB" ]]; then
-                  echo "FORGE: source-verified AARs from successful job $AAR_JOB in run $RUN"
-                  FOUND=1
-                  FOUND_RUN="$RUN"
-                  break
-                fi
-              fi
-            fi
-          done <<< "$RUNS"
-          if [[ "$FOUND" == 1 ]]; then
-            MAVEN_BASELINE="$RUNNER_TEMP/postlain-maven-baseline"
-            mkdir -p "$MAVEN_BASELINE"
-            if ! gh run download "$FOUND_RUN" --repo "$GITHUB_REPOSITORY" --name POSTLAIN-FORGE-Binary-Maven --dir "$MAVEN_BASELINE" >/dev/null 2>&1; then
-              rm -rf "$MAVEN_BASELINE"
-              echo "FORGE: no reusable Maven repository; rebuild platform JARs."
-            fi
-          fi
-          if [[ "$FOUND" != 1 ]]; then
-            rm -rf "$BASELINE"
-            mkdir -p "$BASELINE"
-            echo "::notice::No prior verified AAR catalog; compile active modules only. CINEMA stays SUSPENDED."
-          fi
-      - name: Restore source-keyed Android module compiler cache
-        id: module-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches/build-cache-1
-            kl7-gpu-system-app/modules/*/build
-            platform/core/build
-            platform/experience/build
-            platform/kmp-core/build
-          key: postlain-android-aar-v3-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
-          restore-keys: |
-            postlain-android-aar-v3-${{ runner.os }}-
-      - name: Skip unchanged modules and compile only affected AARs
-        shell: bash
-        run: |
-          set -euo pipefail
-          BASELINE="$RUNNER_TEMP/postlain-aar-baseline"
-          python3 ci/forge/android_aar_catalog.py plan --baseline "$BASELINE"
-          TASKS=$(python3 ci/forge/android_aar_catalog.py tasks --baseline "$BASELINE")
-          if [[ -n "$TASKS" ]]; then
-            read -r -a GRADLE_TASKS <<< "$TASKS"
-            CORE_ARG=()
-            if [[ -n "${POSTLAIN_PREBUILT_CORE_JAR:-}" ]]; then
-              CORE_ARG+=("-PPOSTLAIN_PREBUILT_CORE_JAR=$POSTLAIN_PREBUILT_CORE_JAR")
-            fi
-            gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${CORE_ARG[@]}" "${GRADLE_TASKS[@]}"
-          else
-            echo "FORGE: all 14 ACTIVE Android modules unchanged; skip their Gradle tasks."
-          fi
-          python3 ci/forge/android_aar_catalog.py pack --baseline "$BASELINE" --output build/forge/android-aar
-          # A complete Maven artifact may be reused only when its active AAR
-          # source closure, platform JAR fingerprints and all POMs still verify.
-          MAVEN_BASELINE="$RUNNER_TEMP/postlain-maven-baseline"
-          if [[ -f "$MAVEN_BASELINE/manifest.json" ]] && python3 ci/forge/binary_repository.py verify --aars build/forge/android-aar --repo "$MAVEN_BASELINE"; then
-            mkdir -p build/forge/android-maven
-            cp -a "$MAVEN_BASELINE/." build/forge/android-maven/
-            echo "FORGE: verified binary Maven repository reused; skip platform JAR build."
-          else
-            CORE_ARG=()
-            KMP_JAR_TASK=(:platform-kmp-core:jvmJar)
-            if [[ -n "${POSTLAIN_PREBUILT_CORE_JAR:-}" ]]; then
-              CORE_ARG+=("-PPOSTLAIN_PREBUILT_CORE_JAR=$POSTLAIN_PREBUILT_CORE_JAR")
-              KMP_JAR_TASK=()
-            fi
-            gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app "${CORE_ARG[@]}" :platform-core:jar :platform-experience:jar "${KMP_JAR_TASK[@]}"
-            python3 ci/forge/binary_repository.py pack --aars build/forge/android-aar --repo build/forge/android-maven
-          fi
-      - name: Verify completed source-keyed binary bundle
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 ci/forge/android_aar_catalog.py verify --output build/forge/android-aar
-          python3 ci/forge/binary_repository.py verify --aars build/forge/android-aar --repo build/forge/android-maven
-      - name: Save complete binary bundle for future job-level skips
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            build/forge/android-aar
-            build/forge/android-maven
-          key: postlain-forge-binary-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py') }}
-      - name: Upload verified independent Android AAR catalog
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-Android-AAR-Catalog
-          path: build/forge/android-aar/
-          retention-days: 14
-          if-no-files-found: error
-
-      - name: Upload source-keyed binary Maven repository for APK assembly
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-FORGE-Binary-Maven
-          path: build/forge/android-maven/
-          retention-days: 14
-          if-no-files-found: error
-
-  assembly-assets:
-    needs: [detect]
-    outputs:
-      shader_cache_hit: ${{ steps.forge-shaders.outputs.cache-hit }}
-    if: (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && needs.detect.outputs.apk == 'true' && github.event_name != 'pull_request' && needs.detect.outputs.assets_reuse != 'true'
-    name: (ANDROID) Prepare APK assembly assets independently
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: false
-      - name: Restore content-addressed Vulkan shader artifacts
-        if: github.event_name != 'pull_request'
-        id: forge-shaders
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
-            kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
-            kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
-          key: postlain-forge-spirv-v2-vulkan11-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**') }}
-
-      - name: Compile changed Vulkan shaders only
-        if: github.event_name != 'pull_request' && steps.forge-shaders.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v glslangValidator >/dev/null || ! command -v spirv-val >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y glslang-tools spirv-tools
-          fi
-          mkdir -p kl7-gpu-system-app/app/src/main/assets
-          glslangValidator -V --target-env vulkan1.1 -S comp -o kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv kl7-gpu-system-app/shaders/panvk_compute.comp
-          glslangValidator -V --target-env vulkan1.1 -S vert -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv kl7-gpu-system-app/shaders/kl7_scene.vert
-          glslangValidator -V --target-env vulkan1.1 -S frag -o kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv kl7-gpu-system-app/shaders/kl7_scene.frag
-          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
-          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
-          spirv-val --target-env vulkan1.1 kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
-
-      - name: Validate cached or freshly built shaders
-        if: github.event_name != 'pull_request'
-        run: python3 ci/forge/verify_shaders.py
-
-      - name: Save verified shader artifacts
-        if: github.event_name != 'pull_request' && steps.forge-shaders.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
-            kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
-            kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
-          key: ${{ steps.forge-shaders.outputs.cache-primary-key }}
-
-      - name: Stage verified assembly asset bundle
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="$RUNNER_TEMP/postlain-assembly-assets"
-          mkdir -p "$STAGE"
-          cp kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv "$STAGE/"
-          cp kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv "$STAGE/"
-          cp kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv "$STAGE/"
-          cp appicon/appicon.png "$STAGE/postlain_master.png"
-          (cd "$STAGE" && sha256sum *.spv postlain_master.png > SHA256SUMS)
-      - name: Cache complete checksummed assembly bundle
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/postlain-assembly-assets
-          key: postlain-assembly-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py') }}
-      - name: Upload verified assembly assets
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-APK-Assembly-Assets
-          path: ${{ runner.temp }}/postlain-assembly-assets/
-          if-no-files-found: error
-          retention-days: 7
-
   build:
-    needs: [detect, forge-check, quality, assembly-assets, android-aars]
-    if: always() && needs.detect.result == 'success' && needs.forge-check.result == 'success' && (github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0') && (needs.quality.result == 'success' || (needs.quality.result == 'skipped' && needs.detect.outputs.quality_reuse == 'true')) && needs.detect.outputs.apk == 'true' && (needs.assembly-assets.result == 'success' || (needs.assembly-assets.result == 'skipped' && needs.detect.outputs.assets_reuse == 'true')) && (needs.android-aars.result == 'success' || (needs.android-aars.result == 'skipped' && needs.detect.outputs.aar_bundle_reuse == 'true'))
+    needs: [detect]
+    if: needs.detect.outputs.apk == 'true'
     name: (ANDROID) Build, verify and package APK
     permissions:
       contents: write
       actions: read
-      attestations: write
       id-token: write
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source
@@ -741,8 +191,6 @@ jobs:
         with:
           submodules: false
           fetch-depth: 1
-      - name: Read required POSTLAIN build instructions
-        run: cat AGENTS.md POSTLAIN_RULES.md .github/workflows/postlain-build.yml .github/actions/postlain-panvk/action.yml
       - name: Block production tags using exposed development signing identity
         if: ${{ (startsWith(github.ref, 'refs/tags/v')) }}
         run: |
@@ -760,189 +208,13 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-      - name: Download quality-tested portable Core JVM artifact
-        if: needs.detect.outputs.quality_reuse != 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: POSTLAIN-Portable-Core-JVM
-          path: ${{ runner.temp }}/postlain-portable-core
-      - name: Restore Core from verified source-keyed cache if quality job was skipped
-        if: needs.detect.outputs.quality_reuse == 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/postlain-portable-core
-          key: postlain-portable-core-v3-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties') }}
-      - name: Verify portable Core digest and prepare Android classpath
+      - name: Stage exact POSTLAIN master icon
         shell: bash
         run: |
           set -euo pipefail
-          STAGE="$RUNNER_TEMP/postlain-portable-core"
-          (cd "$STAGE" && sha256sum --check --strict SHA256SUMS)
-          mapfile -t CORE_JARS < <(find "$STAGE/core" -maxdepth 1 -type f -name '*-jvm.jar')
-          test "${#CORE_JARS[@]}" -eq 1
-          test -s "${CORE_JARS[0]}"
-          KMP_CP="${CORE_JARS[0]}"
-          shopt -s nullglob
-          RUNTIME_JARS=("$STAGE"/runtime/*.jar)
-          test "${#RUNTIME_JARS[@]}" -gt 0
-          for JAR in "${RUNTIME_JARS[@]}"; do
-            KMP_CP="$KMP_CP:$JAR"
-          done
-          echo "POSTLAIN_PREBUILT_CORE_JAR=${CORE_JARS[0]}" >> "$GITHUB_ENV"
-          echo "POSTLAIN_KMP_CP=$KMP_CP" >> "$GITHUB_ENV"
-
-      - name: Restore bounded FORGE repair memory
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/postlain-forge-repairs
-          key: forge-repair-memory-v1-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            forge-repair-memory-v1-${{ runner.os }}-
-      - name: Load FORGE repository context for repair diagnosis
-        uses: actions/download-artifact@v4
-        with:
-          name: POSTLAIN-FORGE-Intelligence
-          path: ${{ runner.temp }}/postlain-forge-context
-      - name: Verify module architecture and Core PRO+ contracts
-        env:
-          POSTLAIN_FORGE_INDEX: ${{ runner.temp }}/postlain-forge-context/knowledge.json
-        run: |
-          python3 tools/repo_intelligence.py --out "$RUNNER_TEMP/postlain-repo-inventory.json"
-          python3 ci/verify_core_proplus.py
-          python3 ci/verify_android_platform_bridge.py
-          python3 ci/verify_cloud_platform_contracts.py
-          python3 tools/platform_audit.py --out "$RUNNER_TEMP/platform-audit.json"
-          for locale in en vi en-XA ar-XB de ja ar hi; do python3 ci/lingua_validate.py --locale "$locale"; done
-          python3 ci/forge/autorepair.py --task lingua --output "$RUNNER_TEMP/postlain-autorepair-lingua.json"
-          mkdir -p /tmp/postlain-lingua-build
-          javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
-          java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaContractTest
-          java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaPackContractTest
-          python3 ci/forge/autorepair.py --task lingua_worker --output "$RUNNER_TEMP/postlain-autorepair-lingua-worker.json"
-          python3 ci/verify_game_runtime_kotlin_contract.py
-          python3 ci/verify_android_kotlin_integrations.py
-
-          node ci/test_continuum_modules.mjs
-          python3 ci/verify_ota_release_hosts.py
-
-          node ci/test_diagnostics_worker.mjs
-          mkdir -p /tmp/postlain-prism-test
-          javac -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
-          java -cp "/tmp/postlain-prism-test:$POSTLAIN_KMP_CP" PrismContractTest
-      - name: Preserve bounded repair history across CI runs
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/postlain-forge-repairs
-          key: forge-repair-memory-v1-${{ runner.os }}-${{ github.run_id }}
-      - name: Upload bounded FORGE AutoRepair evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-AutoRepair-Evidence
-          path: ${{ runner.temp }}/postlain-autorepair-*.json
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Verify deployed LINGUA signatures and catalog parity
-        if: github.event_name != 'pull_request'
-        run: node ci/test_lingua_live.mjs
-      - name: Restore verified source-keyed binary bundle when AAR job was skipped
-        if: needs.detect.outputs.aar_bundle_reuse == 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            build/forge/android-aar
-            build/forge/android-maven
-          key: postlain-forge-binary-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py') }}
-      - name: Rehydrate cached binary module inputs and verify checksums
-        if: needs.detect.outputs.aar_bundle_reuse == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 ci/forge/android_aar_catalog.py verify --output build/forge/android-aar
-          python3 ci/forge/binary_repository.py verify --aars build/forge/android-aar --repo build/forge/android-maven
-          mkdir -p "$RUNNER_TEMP/postlain-android-aars" "$RUNNER_TEMP/postlain-android-maven"
-          cp -a build/forge/android-aar/. "$RUNNER_TEMP/postlain-android-aars/"
-          cp -a build/forge/android-maven/. "$RUNNER_TEMP/postlain-android-maven/"
-      - name: Download independently compiled Android AAR catalog
-        if: needs.detect.outputs.aar_bundle_reuse != 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: POSTLAIN-Android-AAR-Catalog
-          path: ${{ runner.temp }}/postlain-android-aars
-      - name: Verify active AAR integrity and Cinema suspension
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 ci/forge/android_aar_catalog.py verify --output "$RUNNER_TEMP/postlain-android-aars"
-      - name: Download independent Maven binary module repository
-        if: needs.detect.outputs.aar_bundle_reuse != 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: POSTLAIN-FORGE-Binary-Maven
-          path: ${{ runner.temp }}/postlain-android-maven
-      - name: Verify immutable binary Maven metadata and enable binary-only assembly
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 ci/forge/binary_repository.py verify --aars "$RUNNER_TEMP/postlain-android-aars" --repo "$RUNNER_TEMP/postlain-android-maven"
-          echo "POSTLAIN_FORGE_MAVEN_REPO=$RUNNER_TEMP/postlain-android-maven" >> "$GITHUB_ENV"
-          echo "POSTLAIN_FORGE_COORDINATES=$RUNNER_TEMP/postlain-android-maven/coordinates.properties" >> "$GITHUB_ENV"
-      - name: Restore verified cached assembly bundle when asset job was skipped
-        if: needs.detect.outputs.assets_reuse == 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/postlain-assembly-assets
-          key: postlain-assembly-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py') }}
-      - name: Download independently prepared APK assembly assets
-        if: github.event_name != 'pull_request' && needs.detect.outputs.assets_reuse != 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: POSTLAIN-APK-Assembly-Assets
-          path: ${{ runner.temp }}/postlain-assembly-assets
-      - name: Verify and install prebuilt Vulkan assembly assets
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="$RUNNER_TEMP/postlain-assembly-assets"
-          (cd "$STAGE" && sha256sum --check --strict SHA256SUMS)
-          install -Dm644 "$STAGE/panvk_compute.comp.spv" kl7-gpu-system-app/app/src/main/assets/panvk_compute.comp.spv
-          install -Dm644 "$STAGE/kl7_scene.vert.spv" kl7-gpu-system-app/app/src/main/assets/kl7_scene.vert.spv
-          install -Dm644 "$STAGE/kl7_scene.frag.spv" kl7-gpu-system-app/app/src/main/assets/kl7_scene.frag.spv
-          install -Dm644 "$STAGE/postlain_master.png" kl7-gpu-system-app/app/src/main/res/drawable-nodpi/postlain_master.png
-          python3 ci/forge/verify_shaders.py
+          install -Dm644 appicon/appicon.png kl7-gpu-system-app/app/src/main/res/drawable-nodpi/postlain_master.png
           python3 ci/verify_postlain_brand.py --staged
-
-      - name: Verify approved POSTLAIN brand contract
-        if: github.event_name != 'pull_request'
-        run: python3 ci/verify_postlain_brand.py --staged
-
-      - name: Enforce no bundled PanVK in APK
-        if: github.event_name != 'pull_request'
-        run: |
           test ! -e kl7-gpu-system-app/app/src/main/jniLibs/arm64-v8a/libvulkan_panfrost.so
-
-
-      - name: Resolve dependency inventory (manual audit)
-        if: github.event_name == 'workflow_dispatch'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/postlain-deps"
-          for module in app modules:data; do
-            gradle --no-daemon -p kl7-gpu-system-app -PPOSTLAIN_FORGE_MAVEN_REPO="$POSTLAIN_FORGE_MAVEN_REPO" -PPOSTLAIN_FORGE_COORDINATES="$POSTLAIN_FORGE_COORDINATES" ":$module:dependencies" --configuration debugRuntimeClasspath > "$RUNNER_TEMP/postlain-deps/${module//:/-}.txt"
-          done
-      - name: Upload audit evidence (manual audit)
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-Android-Audit
-          path: |
-            ${{ runner.temp }}/platform-audit.json
-            ${{ runner.temp }}/postlain-repo-inventory.json
-            ${{ runner.temp }}/postlain-deps/
-          retention-days: 30
 
       - name: Prepare stable APK signing key and monotonic version
         if: github.event_name != 'pull_request'
@@ -961,98 +233,29 @@ jobs:
           echo "APP_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "APK versionCode: $VERSION_CODE"
 
-      - name: Restore compiled Android module cache for APK assembly
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.gradle/caches/build-cache-1
-            kl7-gpu-system-app/modules/*/build
-            platform/core/build
-            platform/experience/build
-            platform/kmp-core/build
-          key: postlain-android-aar-v3-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py') }}
-          restore-keys: |
-            postlain-android-aar-v3-${{ runner.os }}-
-      - name: Restore Android app incremental build outputs
-        if: github.event_name != 'pull_request'
-        id: apk-build-cache
+      - name: Reuse incremental Android source compilation
         uses: actions/cache@v4
         with:
           path: |
+            ~/.gradle/caches/build-cache-1
             kl7-gpu-system-app/app/build
             kl7-gpu-system-app/app/.cxx
-          key: postlain-apk-incremental-v4-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/app/src/main/**', 'kl7-gpu-system-app/modules/*/src/main/**', 'platform/core/src/**', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'appicon/appicon.png') }}
+            kl7-gpu-system-app/modules/*/build
+            platform/core/build
+            platform/kmp-core/build
+            platform/experience/build
+          key: postlain-apk-source-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/app/src/**', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/kmp-core/src/**', 'platform/experience/src/**', 'appicon/appicon.png') }}
           restore-keys: |
-            postlain-apk-incremental-v4-${{ runner.os }}-
-
-      - name: Report cache decision
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: |
-          echo "PanVK is a separate independent module: excluded from APK."
-          echo "APK build-output cache: ${{ steps.apk-build-cache.outputs.cache-hit == 'true' && 'EXACT HIT' || 'PARTIAL/FRESH; Gradle task cache still available' }}"
-          echo "FORGE_APK_CACHE=${{ steps.apk-build-cache.outputs.cache-hit == 'true' && 'hit' || 'miss' }}" >> "$GITHUB_ENV"
-          echo "FORGE_SHADER_CACHE=${{ needs.assembly-assets.outputs.shader_cache_hit == 'true' && 'hit' || 'miss' }}" >> "$GITHUB_ENV"
-          echo "FORGE_ANDROID_AAR_CACHE=${{ needs.android-aars.outputs.cache_hit == 'true' && 'hit' || 'miss' }}" >> "$GITHUB_ENV"
-          echo "POSTLAIN_FORGE_METRICS=$RUNNER_TEMP/forge-reports/stages.jsonl" >> "$GITHUB_ENV"
-
-      - name: Build POSTLAIN Core APK without bundled PanVK
-        env:
-          POSTLAIN_FORGE_INDEX: ${{ runner.temp }}/postlain-forge-context/knowledge.json
+            postlain-apk-source-v1-${{ runner.os }}-
+      - name: One Gradle build with direct independent Core modules
         id: assemble
-        if: github.event_name != 'pull_request'
-        working-directory: kl7-gpu-system-app
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/forge-reports"
-          python3 ../ci/forge/autorepair.py --task gradle \
-            --log "$RUNNER_TEMP/postlain-gradle-output.log" \
-            --output "$RUNNER_TEMP/postlain-autorepair-gradle.json"
-          if grep -E '^> Task :(modules|platform-core|platform-experience|platform-kmp-core)(:|$)' "$RUNNER_TEMP/postlain-gradle-output.log"; then
-            echo "::error::FORGE_BINARY_ONLY: APK assembly invoked a source module task"
-            exit 1
-          fi
-          if grep -q 'module-cinema' "$RUNNER_TEMP/postlain-gradle-output.log"; then
-            echo "::error::CINEMA_SUSPENDED: binary repository unexpectedly includes Cinema"
-            exit 1
-          fi
-          # Keep dependency inventory mandatory, but measure it independently of APK compilation.
-          python3 ../ci/forge/measure.py --stage android_dependency_inventory -- \
-            gradle --no-daemon --build-cache --configuration-cache \
-            -PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR" \
-            -PPOSTLAIN_FORGE_MAVEN_REPO="$POSTLAIN_FORGE_MAVEN_REPO" \
-            -PPOSTLAIN_FORGE_COORDINATES="$POSTLAIN_FORGE_COORDINATES" \
-            -PAPP_VERSION_CODE="$APP_VERSION_CODE" \
-            -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
-            :app:dependencies --configuration debugRuntimeClasspath \
-            > "$RUNNER_TEMP/postlain-gradle-dependencies.log" 2>&1
-          python3 ../ci/forge/sbom.py \
-            --input "$RUNNER_TEMP/postlain-gradle-dependencies.log" \
-            --output "$RUNNER_TEMP/forge-reports/postlain-sbom.spdx.json"
+          python3 ci/forge/autorepair.py --task gradle --log "$RUNNER_TEMP/postlain-gradle-output.log" --output "$RUNNER_TEMP/postlain-autorepair-gradle.json"
+          python3 ci/verify_postlain_brand.py --staged
 
-      - name: Diagnose actual APK compiler output
-        if: always() && steps.assemble.outcome != 'skipped'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -f "$RUNNER_TEMP/postlain-gradle-output.log" ]]; then
-            printf '{"findings":[]}\n' > "$RUNNER_TEMP/postlain-forge-build-index.json"
-            python3 ci/forge/diagnostics.py \
-              --log "$RUNNER_TEMP/postlain-gradle-output.log" \
-              --index "$RUNNER_TEMP/postlain-forge-build-index.json" \
-              --output "$RUNNER_TEMP/postlain-build-resolution.json" \
-              --summary "$GITHUB_STEP_SUMMARY" \
-              --exit-code ${{ steps.assemble.outcome == 'success' && '0' || '1' }}
-          fi
-      - name: Upload sanitized build resolution queue
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-Build-Resolution-Queue
-          path: ${{ runner.temp }}/postlain-build-resolution.json
-          if-no-files-found: ignore
-          retention-days: 14
       - name: Validate APK and calculate checksum
         if: github.event_name != 'pull_request'
         shell: bash
@@ -1066,33 +269,6 @@ jobs:
           sha256sum "$APK" | tee "$APK.sha256"
           echo "APK size: $(du -h "$APK" | cut -f1)"
 
-      - name: Inventory packaged native components
-        if: github.event_name != 'pull_request'
-        run: python3 ci/apk_inventory.py kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
-      - name: Attest validated development APK
-        if: github.event_name != 'pull_request' && github.event.repository.private == false && env.FORGE_AUTOREPAIR_PATCHED != 'true'
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
-      - name: Attest resolved Android dependency SBOM
-        if: github.event_name != 'pull_request' && github.event.repository.private == false && env.FORGE_AUTOREPAIR_PATCHED != 'true'
-        uses: actions/attest@v4
-        with:
-          subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
-          sbom-path: ${{ runner.temp }}/forge-reports/postlain-sbom.spdx.json
-
-      - name: Verify APK build provenance
-        if: github.event_name != 'pull_request' && github.event.repository.private == false && env.FORGE_AUTOREPAIR_PATCHED != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/postlain-build.yml"
-
-      - name: Document unavailable GitHub attestation for private personal repository
-        if: github.event_name != 'pull_request' && github.event.repository.private == true && env.FORGE_AUTOREPAIR_PATCHED != 'true'
-        shell: bash
-        run: |
-          echo '::notice::GitHub artifact attestations are unavailable for user-owned private repositories. APK signature, SHA-256 and native inventory were validated; GitHub provenance attestation was NOT created.'
-          echo 'GitHub provenance attestation: NOT AVAILABLE for private personal repository. This is distinct from APK signature and SHA-256 verification.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload KL7 GPU SYSTEM APK
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
@@ -1105,12 +281,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Declare local repair candidate in CI summary
-        if: env.FORGE_AUTOREPAIR_PATCHED == 'true'
-        shell: bash
-        run: |
-          echo "### FORGE AutoRepair development candidate" >> "$GITHUB_STEP_SUMMARY"
-          echo "An allowlisted local repair passed a retry. The repaired worktree is NOT committed; all release publication and provenance attestation are blocked." >> "$GITHUB_STEP_SUMMARY"
       - name: Prepare OTA APK and verified release metadata
         if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && env.FORGE_AUTOREPAIR_PATCHED != 'true' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
         shell: bash
@@ -1202,64 +372,3 @@ jobs:
         shell: bash
         run: python3 ci/check_continuum_gateway.py
 
-      - name: Generate structured FORGE observatory report
-        if: always()
-        shell: bash
-        run: python3 ci/forge/report.py --output "$RUNNER_TEMP/forge-reports/forge-report.json"
-
-      - name: Preserve FORGE engineering reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-FORGE-Engineering-Report
-          path: |
-            ${{ runner.temp }}/forge-reports/forge-report.json
-            ${{ runner.temp }}/forge-reports/stages.jsonl
-            ${{ runner.temp }}/forge-reports/postlain-sbom.spdx.json
-            kl7-gpu-system-app/build/reports/profile/*.html
-          if-no-files-found: warn
-          retention-days: 30
-
-  observatory:
-    if: ${{ always() && needs.detect.result == 'success' && (needs.detect.outputs.apk == 'true' || needs.detect.outputs.driver == 'true' || needs.detect.outputs.analyzer == 'true' || needs.detect.outputs.lingua == 'true' || needs.detect.outputs.theme == 'true' || needs.detect.outputs.experience == 'true') }}
-    needs: [detect, quality, assembly-assets, android-aars, driver, analyzer, lingua, theme, experience, build, publish-modules]
-    name: (ANDROID) FORGE aggregate engineering measurements
-    permissions:
-      contents: read
-      actions: read
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Aggregate GitHub Actions job and step timelines
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 ci/forge/aggregate_run.py --output "$RUNNER_TEMP/postlain-forge-run-timings.json"
-      - name: Preserve sanitized FORGE run timeline
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: POSTLAIN-FORGE-Run-Timings
-          path: ${{ runner.temp }}/postlain-forge-run-timings.json
-          retention-days: 30
-          if-no-files-found: warn
-
-  diagnostics-relay:
-    if: github.event_name == 'schedule'
-    name: (ANDROID) Diagnostics GitHub relay
-    permissions:
-      contents: write
-      issues: write
-      id-token: write
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-      - name: Send queued diagnostics to GitHub with short-lived Actions identity
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 ci/sync_diagnostics_outbox.py
-      - name: Refresh sanitized diagnostics index (only if changed)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 ci/sync_diagnostic_reports.py

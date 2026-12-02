@@ -567,8 +567,6 @@ body.addView(note)
             host.settingRow(body,host.configText("Battery","Pin"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS) })
             host.settingRow(body,host.configText("Apps","Ứng dụng"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_APPLICATION_SETTINGS) })
         }else if("GRAPHICS & ENGINE".equals(host.featureSystemSection())){
-            host.settingRow(body,host.L("graphics.benchmark"),host.L("graphics.stock_vulkan"),Runnable { host.benchmark(false) })
-            host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),Runnable { host.benchmark(true) })
             var report: TextView = host.text(host.configText("Reading graphics capabilities…","Đang đọc cấu hình đồ họa…"),10f,Color.rgb(190,205,223),false)
 
             report.setGravity(Gravity.TOP or Gravity.LEFT)
@@ -604,11 +602,11 @@ var result: String = ""
 
             body.addView(inventory,LinearLayout.LayoutParams(-1,-2))
 
-            host.settingRow(body,"CHECK & REPAIR","Check signed drivers and hardware compatibility",
+            host.settingRow(body,"CHECK & REPAIR","Check signed data modules",
                 {PostlainModuleManager.check(host,true)
 host.showInfo("MODULE CENTER",
-                    host.configText("Checking signed modules and driver hardware target. Reopen this page for the result.",
-                        "Đang kiểm tra module và phần cứng GPU. Mở lại trang này để xem kết quả."))
+                    host.configText("Checking signed data modules. Reopen this page for the result.",
+                        "Đang kiểm tra module dữ liệu. Mở lại trang này để xem kết quả."))
 })
 
             host.settingRow(body,"NETWORK POLICY",if (PostlainModuleManager.wifiOnly(host)) "Wi-Fi only" else "Wi-Fi + mobile",
