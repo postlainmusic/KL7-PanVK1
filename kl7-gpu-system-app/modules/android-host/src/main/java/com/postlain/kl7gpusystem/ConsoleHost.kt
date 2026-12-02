@@ -876,68 +876,45 @@ homeFooter=hints
         immersive()
 
     }
-fun buildNav(): Unit {
-        nav.removeAllViews()
-
-        for (n in com.postlain.platform.DesignContract.sections()){
-            var entry: LinearLayout = LinearLayout(this)
-
-            entry.setGravity(Gravity.CENTER)
-
-            entry.setOrientation(LinearLayout.VERTICAL)
-
-            var navScale: Double =getResources().getDisplayMetrics().widthPixels/(com.postlain.experience.ExperienceTokens.REFERENCE_WIDTH).toDouble()
-
-            var navPadding: Int =com.postlain.experience.ExperienceLayout.px(experienceConfig.navPadding,navScale)
-
-            entry.setPadding(navPadding,0,navPadding,0)
-
-            var key: String = "nav."+n.toLowerCase(java.util.Locale.ROOT)
-
-            var name: TextView = cinematicText(L(key),experienceConfig.navTextSize,n.equals(tab))
-
-            name.setMaxLines(2)
-name.setSingleLine(false)
-
-            name.setTextColor(n.equals(tab)?Color.WHITE:0xffa5b2c4.toInt())
-
-            name.setLetterSpacing(.10f)
-
-            name.setGravity(Gravity.CENTER)
-
-            entry.addView(name,LinearLayout.LayoutParams(-2,0,1f))
-
-            var underline: View = View(this)
-
-            underline.setBackgroundColor(n.equals(tab)?0xffb1d6ff.toInt():Color.TRANSPARENT)
-
-            val line = LinearLayout.LayoutParams(com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineWidth,navScale),com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineHeight,getResources().getDisplayMetrics().heightPixels/(com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT).toDouble()))
-
-            line.bottomMargin=dp(6)
-
-            entry.addView(underline,line)
-
-            entry.setFocusable(true)
-
-            entry.setClickable(true)
-
-            entry.setContentDescription(L(key))
-
-            entry.setOnFocusChangeListener({ v,focused ->
-                if(focused)cue(0)
-
-                (if (entry.animate().alpha(focused||n.equals(tab)) 1f else .75f).setDuration(130).start())
-
-            })
-
-            entry.setOnClickListener({ v ->cue(1)
-showTab(n)
-})
-
-            nav.addView(entry,LinearLayout.LayoutParams(-2,-1))
-
+fun buildNav() {
+    nav.removeAllViews()
+    val dimensions = resources.displayMetrics
+    val navScale = dimensions.widthPixels.toDouble() / com.postlain.experience.ExperienceTokens.REFERENCE_WIDTH
+    val verticalScale = dimensions.heightPixels.toDouble() / com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT
+    for (section in com.postlain.platform.DesignContract.sections()) {
+        val entry = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            orientation = LinearLayout.VERTICAL
         }
+        val padding = com.postlain.experience.ExperienceLayout.px(experienceConfig.navPadding, navScale)
+        entry.setPadding(padding, 0, padding, 0)
+        val key = "nav." + section.lowercase(Locale.ROOT)
+        val name = cinematicText(L(key), experienceConfig.navTextSize.toFloat(), section == tab)
+        name.maxLines = 2
+        name.setSingleLine(false)
+        name.setTextColor(if (section == tab) Color.WHITE else 0xffa5b2c4.toInt())
+        name.letterSpacing = .10f
+        name.gravity = Gravity.CENTER
+        entry.addView(name, LinearLayout.LayoutParams(-2, 0, 1f))
+        val underline = View(this)
+        underline.setBackgroundColor(if (section == tab) 0xffb1d6ff.toInt() else Color.TRANSPARENT)
+        val line = LinearLayout.LayoutParams(
+            com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineWidth, navScale),
+            com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineHeight, verticalScale))
+        line.bottomMargin = dp(6f)
+        entry.addView(underline, line)
+        entry.isFocusable = true
+        entry.isClickable = true
+        entry.contentDescription = L(key)
+        entry.setOnFocusChangeListener { _, focused ->
+            if (focused) cue(0)
+            entry.animate().alpha(if (focused || section == tab) 1f else .75f)
+                .setDuration(130).start()
+        }
+        entry.setOnClickListener { cue(1); showTab(section) }
+        nav.addView(entry, LinearLayout.LayoutParams(-2, -1))
     }
+}
 override fun v3MotionEnabled(): Boolean {
         return !"battery".equals(deviceProfile()) && prism.snapshot().motion && firmware.animationsEnabled()
                 && !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduce_motion",false)
@@ -947,93 +924,66 @@ override fun v3MotionEnabled(): Boolean {
 override fun v3Glass(high: Int, low: Int, border: Int, corner: Int): GradientDrawable {
         var d: GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(prism.snapshot().resolveLegacyColor(high),prism.snapshot().resolveLegacyColor(low)))
 
-        d.setCornerRadius(dp(corner))
+        d.setCornerRadius(dp(corner.toFloat()).toFloat())
 
-        if(border!=0)d.setStroke(dp(1),border)
+        if(border!=0)d.setStroke(dp(1f),border)
 
         return d
 
     }
-fun v3GlassBackdrop(scene: FrameLayout, dark: Boolean): Unit {
-        var glass: View = features().createGlass(dark?0xff080d18.toInt():0xff0c1726.toInt(),v3MotionEnabled())
+fun v3GlassBackdrop(scene: FrameLayout, dark: Boolean) {
+    val glass = features().createGlass(if (dark) 0xff080d18.toInt() else 0xff0c1726.toInt(), v3MotionEnabled())
+    scene.addView(glass, FrameLayout.LayoutParams(-1, -1))
+}
 
-        scene.addView(glass,FrameLayout.LayoutParams(-1,-1))
-
+/** Rectangular console actions and accessible focus feedback. */
+override fun v3Action(label: String, filled: Boolean): TextView {
+    val button = text(label, 13f, if (filled) 0xff101923.toInt() else 0xffe2ebf6.toInt(), true)
+    button.gravity = Gravity.CENTER
+    button.letterSpacing = .035f
+    button.isSingleLine = true
+    button.ellipsize = android.text.TextUtils.TruncateAt.END
+    button.setPadding(dp(12f), 0, dp(12f), 0)
+    button.setAutoSizeTextTypeUniformWithConfiguration(dp(9f).coerceAtLeast(1),
+        dp(13f).coerceAtLeast(2), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
+    val resting = if (filled) intArrayOf(0xfff0f4fb.toInt(), 0xffd9e6f4.toInt(), 0xfff8fbff.toInt())
+        else intArrayOf(0x7a20354d, 0x66121e30, 0x557c91a8)
+    button.background = v3Glass(resting[0], resting[1], resting[2], 8)
+    button.isFocusable = true
+    button.isClickable = true
+    button.setOnFocusChangeListener { _, focused ->
+        if (focused) cue(0)
+        val highlight = if (focused) intArrayOf(0xfff5f9ff.toInt(), 0xffddeaf6.toInt(), 0xffffffff.toInt())
+            else resting
+        button.background = v3Glass(highlight[0], highlight[1], highlight[2], 8)
+        button.setTextColor(if (focused || filled) 0xff101923.toInt() else 0xffe2ebf6.toInt())
+        button.animate().cancel()
+        button.animate().scaleX(if (focused) 1.035f else 1f).scaleY(if (focused) 1.035f else 1f)
+            .setDuration(if (v3MotionEnabled()) 170 else 0).start()
     }
+    return button
+}
 
-    /** Shared console action: soft rectangular PS-style focus, never pill buttons. */fun v3Action(label: String, filled: Boolean): TextView {
-        var b: TextView = text(label,13,filled?0xff101923.toInt():0xffe2ebf6.toInt(),true)
-
-        b.setGravity(Gravity.CENTER)
-
-        b.setLetterSpacing(.035f)
-
-        b.setSingleLine(true)
-b.setEllipsize(android.text.TextUtils.TruncateAt.END)
-
-        b.setPadding(dp(12),0,dp(12),0)
-
-        b.setAutoSizeTextTypeUniformWithConfiguration(Math.max(1,dp(9)),Math.max(2,dp(13)),1,android.util.TypedValue.COMPLEX_UNIT_PX)
-
-        b.setBackground(v3Glass(filled?0xfff0f4fb.toInt():0x7a20354d,filled?0xffd9e6f4.toInt():0x66121e30,
-                filled?0xfff8fbff.toInt():0x557c91a8,8))
-
-        b.setFocusable(true)
-b.setClickable(true)
-
-        b.setOnFocusChangeListener({ v,focused ->
-            if(focused)cue(0)
-
-            b.setBackground(v3Glass(focused?0xfff5f9ff.toInt():(filled?0xfff0f4fb.toInt():0x7a20354d),
-                focused?0xffddeaf6.toInt():(filled?0xffd9e6f4.toInt():0x66121e30),
-                focused?0xffffffff.toInt():(filled?0xfff8fbff.toInt():0x557c91a8),8))
-
-            b.setTextColor(focused?0xff101923.toInt():(filled?0xff101923.toInt():0xffe2ebf6.toInt()))
-
-            b.animate().cancel()
-
-            b.animate().scaleX(focused?1.035f:1f).scaleY(focused?1.035f:1f)
-                .setDuration(v3MotionEnabled()?170:0).start()
-
-        })
-
-        return b
-
+override fun consoleTab(label: String, active: Boolean): TextView {
+    val text = cinematicText(label, 25f, active)
+    text.gravity = Gravity.CENTER
+    text.setTextColor(if (active) Color.WHITE else 0xff9fb3c9.toInt())
+    text.letterSpacing = .09f
+    text.background = v3Glass(0x00102030, 0x00102030, if (active) 0x00ffffff else 0, 2)
+    text.isFocusable = true
+    text.isClickable = true
+    text.setOnFocusChangeListener { _, focused ->
+        if (focused) cue(0)
+        text.setTextColor(if (focused || active) Color.WHITE else 0xff9fb3c9.toInt())
+        text.background = v3Glass(if (focused) 0x39334e69 else 0x00102030,
+            if (focused) 0x15213348 else 0x00102030, 0, 4)
+        text.animate().cancel()
+        text.animate().alpha(if (focused || active) 1f else .78f)
+            .scaleX(if (focused) 1.03f else 1f).scaleY(if (focused) 1.03f else 1f)
+            .setDuration(if (v3MotionEnabled()) 140 else 0).start()
     }
-
-    /** Text-only console tab with selected underline, distinct from solid actions. */fun consoleTab(label: String, active: Boolean): TextView {
-        var v: TextView = cinematicText(label,25,active)
-
-        v.setGravity(Gravity.CENTER)
-
-        v.setTextColor(active?Color.WHITE:0xff9fb3c9.toInt())
-
-        v.setLetterSpacing(.09f)
-
-        v.setBackground(v3Glass(0x00102030,0x00102030,active?0x00ffffff:0,2))
-
-        v.setFocusable(true)
-v.setClickable(true)
-
-        v.setOnFocusChangeListener({ view,focus ->
-            if(focus)cue(0)
-
-            (if (v.setTextColor(focus||active) Color.WHITE else 0xff9fb3c9.toInt()))
-
-            v.setBackground(v3Glass(focus?0x39334e69:0x00102030,
-                focus?0x15213348:0x00102030,0,4))
-
-            v.animate().cancel()
-
-            (if (v.animate().alpha(focus||active) 1f else .78f))
-              .scaleX(focus?1.03f:1f).scaleY(focus?1.03f:1f)
-              .setDuration(v3MotionEnabled()?140:0).start()
-
-        })
-
-        return v
-
-    }
+    return text
+}
 override fun v3Toggle(body: LinearLayout, name: String, key: String, defaultValue: Boolean): Unit {
         var control: Switch = Switch(this)
 
