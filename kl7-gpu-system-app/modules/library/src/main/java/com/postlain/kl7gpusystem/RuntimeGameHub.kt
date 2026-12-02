@@ -88,9 +88,9 @@ private fun show(): Unit {
         val contentArea = FrameLayout.LayoutParams(-1,-1)
 
         // The console shell owns its header and controller footer. Keep them visible.
-        contentArea.topMargin=py(80)
+        contentArea.topMargin=py(80f)
 
-        contentArea.bottomMargin=py(68)
+        contentArea.bottomMargin=py(68f)
 
         host.featureOverlayHost().addView(canvas,contentArea)
 
@@ -176,7 +176,7 @@ private fun renderBase(section: String): Unit {
         if(art!=null){
             val imageParams = FrameLayout.LayoutParams(-1,-1)
 
-            imageParams.leftMargin=px(370)
+            imageParams.leftMargin=px(370f)
 
             hero.addView(art,imageParams)
 
@@ -197,7 +197,7 @@ private fun renderBase(section: String): Unit {
 
         content.setOrientation(LinearLayout.VERTICAL)
 
-        content.setPadding(px(60),py(16),px(55),py(8))
+        content.setPadding(px(60f),py(16f),px(55f),py(8f))
 
         hero.addView(content,FrameLayout.LayoutParams(-1,-1))
 
@@ -208,7 +208,7 @@ private fun renderBase(section: String): Unit {
 
         heading.setGravity(Gravity.CENTER_VERTICAL)
 
-        content.addView(heading,LinearLayout.LayoutParams(-1,py(40)))
+        content.addView(heading,LinearLayout.LayoutParams(-1,py(40f)))
 
         var crumb: TextView = label("LIBRARY   /   "+section.toUpperCase(Locale.ROOT),19,true,0xffa4b7ca.toInt())
 
@@ -218,7 +218,7 @@ private fun renderBase(section: String): Unit {
 
         var back: TextView = host.v3Action("BACK  ○",false)
 
-        heading.addView(back,LinearLayout.LayoutParams(px(150),py(42)))
+        heading.addView(back,LinearLayout.LayoutParams(px(150f),py(42f)))
 
         back.setOnKeyListener(this::handleBack)
 
@@ -238,7 +238,7 @@ private fun renderBase(section: String): Unit {
 
         val sp = LinearLayout.LayoutParams(-1,0,1f)
 
-        sp.topMargin=py(28)
+        sp.topMargin=py(28f)
 
         content.addView(scroll,sp)
 
@@ -263,13 +263,13 @@ private fun overview(): Unit {
 
         eyebrow.setLetterSpacing(.17f)
 
-        currentBody.addView(eyebrow,LinearLayout.LayoutParams(-1,py(34)))
+        currentBody.addView(eyebrow,LinearLayout.LayoutParams(-1,py(34f)))
 
         var game: TextView = label(title,60,true,Color.WHITE)
 
-        LinearLayout.LayoutParams titleParams=LinearLayout.LayoutParams(-1,-2)
+        val titleParams = LinearLayout.LayoutParams(-1,-2)
 
-        titleParams.bottomMargin=py(7)
+        titleParams.bottomMargin=py(7f)
 
         currentBody.addView(game,titleParams)
 
@@ -279,9 +279,9 @@ private fun overview(): Unit {
 
         verification=label("VERIFYING GAME DATA…",18,true,0xff9fb3c9.toInt())
 
-        LinearLayout.LayoutParams info=LinearLayout.LayoutParams(-1,py(45))
+        val info = LinearLayout.LayoutParams(-1,py(45f))
 
-        info.topMargin=py(17)
+        info.topMargin=py(17f)
 
         currentBody.addView(verification,info)
 
@@ -292,9 +292,9 @@ private fun overview(): Unit {
 
         actions.setGravity(Gravity.CENTER_VERTICAL)
 
-        val row = LinearLayout.LayoutParams(-1,py(70))
+        val row = LinearLayout.LayoutParams(-1,py(70f))
 
-        row.topMargin=py(16)
+        row.topMargin=py(16f)
 
         currentBody.addView(actions,row)
 
@@ -310,7 +310,7 @@ private fun overview(): Unit {
 
         var play: TextView = host.v3Action("▶  PLAY",canPlay)
 
-        val playParams = LinearLayout.LayoutParams(px(266),py(61))
+        val playParams = LinearLayout.LayoutParams(px(266f),py(61f))
 
         actions.addView(play,playParams)
 
@@ -331,9 +331,9 @@ private fun overview(): Unit {
 
         var settings: TextView = host.v3Action("SETTINGS",false)
 
-        val settingsParams = LinearLayout.LayoutParams(px(204),py(61))
+        val settingsParams = LinearLayout.LayoutParams(px(204f),py(61f))
 
-        settingsParams.leftMargin=px(14)
+        settingsParams.leftMargin=px(14f)
 
         actions.addView(settings,settingsParams)
 
@@ -342,9 +342,9 @@ private fun overview(): Unit {
         settings.setOnClickListener({ v -> settings()) }
         var options: TextView = host.v3Action("OPTIONS",false)
 
-        val more = LinearLayout.LayoutParams(px(180),py(61))
+        val more = LinearLayout.LayoutParams(px(180f),py(61f))
 
-        more.leftMargin=px(14)
+        more.leftMargin=px(14f)
 
         actions.addView(options,more)
 
@@ -358,22 +358,19 @@ private fun overview(): Unit {
             "     ·     "+profile.width+"×"+profile.height+
             "     ·     "+profile.targetFps+" FPS TARGET",18,false,0xffa9bfd3.toInt())
 
-        LinearLayout.LayoutParams mp=LinearLayout.LayoutParams(-1,-2)
+        val mp = LinearLayout.LayoutParams(-1,-2)
 
-        mp.topMargin=py(20)
+        mp.topMargin=py(20f)
 
         currentBody.addView(meta,mp)
 
-        var hint: TextView = label(canPlay?
-            "Engine handoff available. Gameplay still requires on-device verification.":
-            RuntimePersonalImporter.imported(host)?
-                "Original native runtime is available for experimental launch. GTA V gameplay on KL7 is not verified.":
-                "Your game files are indexed. Import a personal engine APK under Options to prepare the native runtime.",
+        val hintMessage = if (canPlay) "Engine handoff available. Gameplay still requires on-device verification." else if (RuntimePersonalImporter.imported(host)) "Original native runtime is available for experimental launch. GTA V gameplay on KL7 is not verified." else "Your game files are indexed. Import a personal engine APK under Options to prepare the native runtime."
+        val hint: TextView = label(hintMessage,
             18,false,0xff9eb1c4.toInt())
 
         val hp = LinearLayout.LayoutParams(-1,-2)
 
-        hp.topMargin=py(12)
+        hp.topMargin=py(12f)
 
         currentBody.addView(hint,hp)
 
@@ -388,7 +385,7 @@ private fun settings(): Unit {
 
         var value: TextView = label("",22,false,0xffd2dfed.toInt())
 
-        currentBody.addView(value,LinearLayout.LayoutParams(-1,py(44)))
+        currentBody.addView(value,LinearLayout.LayoutParams(-1,py(44f)))
 
         var mode: TextView = action("PROFILE MODE",{
             RuntimeSettingsStore.nextMode(host,type,folder)
@@ -449,7 +446,7 @@ private fun options(): Unit {
         var location: TextView = label("Game data location is saved in Library. "+
             "A working native engine is required to start GTA V.",21,false,0xffbdd0e2.toInt())
 
-        currentBody.addView(location,LinearLayout.LayoutParams(-1,py(72)))
+        currentBody.addView(location,LinearLayout.LayoutParams(-1,py(72f)))
 
         var scan: TextView = action("RECHECK GAME FILES",{
             Thread({
@@ -462,8 +459,7 @@ private fun options(): Unit {
 
         })
 
-        var personal: TextView = action(RuntimePersonalImporter.imported(host)?
-            "REPLACE PERSONAL ENGINE APK":"IMPORT PERSONAL ENGINE APK",{
+        var personal: TextView = action(if (RuntimePersonalImporter.imported(host)) "REPLACE PERSONAL ENGINE APK" else "IMPORT PERSONAL ENGINE APK",{
             close()
 
             RuntimePersonalImporter.pick(host)
@@ -504,13 +500,13 @@ host.showTab("SYSTEM")
 private fun addHeading(heading: String, subtitle: String): Unit {
         var label: TextView = label(heading,53,true,Color.WHITE)
 
-        currentBody.addView(label,LinearLayout.LayoutParams(-1,py(82)))
+        currentBody.addView(label,LinearLayout.LayoutParams(-1,py(82f)))
 
         var description: TextView = label(subtitle,22,false,0xffb0c7dc.toInt())
 
-        val params = LinearLayout.LayoutParams(-1,py(53))
+        val params = LinearLayout.LayoutParams(-1,py(53f))
 
-        params.bottomMargin=py(20)
+        params.bottomMargin=py(20f)
 
         currentBody.addView(description,params)
 
@@ -520,11 +516,11 @@ private fun action(label: String, onClick: Runnable): TextView {
 
         button.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT)
 
-        button.setPadding(px(22),0,px(16),0)
+        button.setPadding(px(22f),0,px(16f),0)
 
-        val params = LinearLayout.LayoutParams(px(700),py(66))
+        val params = LinearLayout.LayoutParams(px(700f),py(66f))
 
-        params.bottomMargin=py(10)
+        params.bottomMargin=py(10f)
 
         currentBody.addView(button,params)
 
