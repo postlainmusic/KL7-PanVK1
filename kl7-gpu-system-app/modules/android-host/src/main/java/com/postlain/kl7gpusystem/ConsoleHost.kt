@@ -40,7 +40,7 @@ override fun linguaFormat(key: String, vararg args: Any): String {
 
         try{return android.icu.text.MessageFormat(lingua.text(key),java.util.Locale.forLanguageTag(linguaLocaleTag())).format(args)
 }
-        catch (bad: IllegalArgumentException){return lingua.runtime().format(key,args)
+        catch (bad: IllegalArgumentException){return lingua.runtime().format(key,*args)
 }
     }
 override fun interfaceLanguage(): String {return if (!::lingua.isInitialized) "en" else lingua.preference()
@@ -625,20 +625,20 @@ public override fun onCreate(state: Bundle?): Unit {
 
         val files = intArrayOf(resources.getIdentifier("move","raw",packageName), resources.getIdentifier("confirm","raw",packageName), resources.getIdentifier("back","raw",packageName))
 
-        for (i in 0 until (files.length))cues[i]=sounds.load(this,files[i],1)
+        for (i in files.indices)cues[i]=sounds.load(this,files[i],1)
 
         sounds.setOnLoadCompleteListener { _, sampleId, status ->
             if(status!=0)android.util.Log.w("PostlainAudio","UI sample load failed: "+sampleId)
         }
 
-        getWindow().addOnFrameMetricsAvailableListener({ window,metrics,lost ->
+        getWindow().addOnFrameMetricsAvailableListener({ _,metrics,_ ->
             var duration: Long =metrics.getMetric(FrameMetrics.TOTAL_DURATION)
 
-            frames[frameCount++ % frames.length]=duration
+            frames[frameCount++ % frames.size]=duration
 
             if(::corePro.isInitialized)corePro.recordFrame(duration)
 
-            var deadline: Long =(if (android.os.Build.VERSION.SDK_INT>=31) metrics.getMetric(FrameMetrics.DEADLINE) else 0)
+            val deadline: Long = if (android.os.Build.VERSION.SDK_INT>=31) metrics.getMetric(FrameMetrics.DEADLINE) else 0L
 
             if(deadline>0 && duration>deadline)lateFrames++
 
@@ -1324,7 +1324,7 @@ features().updaterForeground(true)
 firmware.start()
 diagnostics.resume()
 if(::storeInstall.isInitialized)storeInstall.onResume()
-if(::homeAudio.isInitialized&&stage!=null&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true)
+if(::homeAudio.isInitialized&&::stage.isInitialized&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))homeAudio.setAmbient(true)
 features().updaterCheck(false)
 }
 protected override fun onDestroy(): Unit {
