@@ -277,7 +277,9 @@ object GameHub {
         val remove = drawerItem(host, drawer, "CONFIRM REMOVE",
             "Remove from POSTLAIN only", 3, accent) {
             val pkg = app.activityInfo.packageName
-            host.featureSelectedPackages().toMutableSet().apply { remove(pkg) }
+            host.featureSelectedPackages().let { selected ->
+                if (selected is MutableSet<String>) selected.remove(pkg)
+            }
             host.persistSelectedApps()
             val prefs = host.getSharedPreferences(host.featurePrefs(), android.content.Context.MODE_PRIVATE)
             if (prefs.getString("focused_game", "") == pkg)
