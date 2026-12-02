@@ -14,9 +14,9 @@ globalThis.fetch=async()=>Response.json({keys:[jwk]});
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
 const now=Math.floor(Date.now()/1000),commit='a'.repeat(40);
 const claims={iss:'https://token.actions.githubusercontent.com',aud:'postlain-continuum-android-publish-v1',
- repository:'postlainmusic/KL7-PanVK1',repository_id:'1475152926',
+ repository:'postlainmusic/postlain_launcher',repository_id:'1475152926',
  ref:'refs/heads/postlain-console-v4',
- workflow_ref:'postlainmusic/KL7-PanVK1/.github/workflows/postlain-build.yml@refs/heads/postlain-console-v4',
+ workflow_ref:'postlainmusic/postlain_launcher/.github/workflows/postlain-build.yml@refs/heads/postlain-console-v4',
  runner_environment:'github-hosted',event_name:'push',exp:now+300,nbf:now-1,
  sha:commit,run_id:'110',run_attempt:'1',run_number:'45'};
 async function token(other={}){
