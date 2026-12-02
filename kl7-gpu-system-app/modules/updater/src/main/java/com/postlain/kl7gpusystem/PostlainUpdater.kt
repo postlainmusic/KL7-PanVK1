@@ -78,14 +78,14 @@ pref(c).edit().putBoolean("enabled",on).putLong(KEY_CHECKED_AT,0L).apply()
 if(on){foreground(a,true)
 check(a,false)
 }else{MAIN.removeCallbacks(LOOP)
-if(activeUi!=null){activeUi.dismiss()
+if(activeUi!=null){activeUi?.dismiss()
 activeUi=null
 }}}
  }
 @JvmStatic public fun cleanup(c: Context): Unit {var pending: Int =pref(c).getInt("pending",0)
-var filename: String = pref(c).getString("file","")
+val filename = pref(c).getString("file","") ?: ""
 
-  if(pending>0&&code(c)>=pending){var folder: File = c.getExternalFilesDir("updates")
+  if(pending>0&&code(c)>=pending){val folder = c.getExternalFilesDir("updates")
 if(folder!=null&&!filename.isEmpty())File(folder,filename).delete()
 
    pref(c).edit().remove("pending").remove("file").apply()
@@ -147,7 +147,7 @@ MAIN.removeCallbacks(LOOP)
 activeUi=null
 }}
 @JvmStatic public fun isSafeForModuleActivation(): Boolean {
-  var a: Activity = activeActivity
+  val a = activeActivity
 
   return a!=null&&foreground&&ready&&!a.isDestroyed()&&!a.isFinishing()&&!inPlayback&&!outsideLauncher
 
@@ -161,9 +161,9 @@ activeUi=null
 
   if(pending<=code(a))return
 
-  var name: String = pref(a).getString("file","") ?: ""
+  val name = pref(a).getString("file","") ?: ""
 
-  if(!name.matches("postlain-[0-9]+[.]apk"))return
+  if(!name.matches(Regex("postlain-[0-9]+[.]apk")))return
 
   val folder = a.getExternalFilesDir("updates")
 
@@ -185,7 +185,7 @@ return
 
     MAIN.post({
      if(!safe(a)){installRequested=false
-return
+return@post
 }
      if(activeUi?.isShowing() != true){
        activeUi=PostlainUpdateDialog.showAuto(a,code(a),pending,
@@ -216,11 +216,11 @@ return
  }
 @JvmStatic private fun applyWhenSafe(a: Activity, latest: Int, versionName: String, changelog: String, mandatory: Boolean, link: String, sha: String): Unit {
   if(!safe(a)){pref(a).edit().putLong(KEY_CHECKED_AT,0).apply()
-return
+return@post
 }
-  if(activeUi?.isShowing() == true)return
+  if(activeUi?.isShowing() == true)return@post
 
-  val ui: PostlainUpdateDialog = PostlainUpdateDialog.showAuto(a,code(a),latest,versionName,changelog,mandatory)
+  val ui = PostlainUpdateDialog.showAuto(a,code(a),latest,versionName,changelog,mandatory)
 
   if(ui==null)return
 
@@ -235,7 +235,7 @@ return
 @JvmStatic private fun fetch(link: String): InputStream {
   var u: URL = URL(link)
 
-  for (i in 0 until (7)){if(!"https".equalsIgnoreCase(u.getProtocol()))throw SecurityException("HTTPS only")
+  for (i in 0 until (7)){if(!"https".equals(u.getProtocol(), ignoreCase = true))throw SecurityException("HTTPS only")
 
    var c: HttpURLConnection = (u.openConnection() as HttpURLConnection)
 c.setInstanceFollowRedirects(false)
@@ -260,7 +260,8 @@ throw IOException("HTTP "+status)
 }
    return ReleaseStream(c)
 
-  }throw IOException("Too many redirects")
+  }
+  throw IOException("Too many redirects")
 
  }
 @JvmStatic private fun text(link: String): String = fetch(link).use { input ->
@@ -293,7 +294,8 @@ if(out.size()>512*1024)throw IOException("Metadata oversized")
 
   if(busy||installRequested||(activeUi?.isShowing() == true)){if(manual)show(a,"Update already in progress")
 return
-}busy=true
+}
+  busy=true
 
   stage(a,"CHECKING")
 
@@ -309,15 +311,15 @@ return
 
    var link: String = manifest.getString("apkUrl")
 
-   var sha: String = manifest.getString("sha256").toLowerCase(Locale.ROOT)
+   var sha: String = manifest.getString("sha256").lowercase(Locale.ROOT)
 
    var changelog: String = manifest.optString("changelog","")
 
    var mandatory: Boolean = manifest.optBoolean("mandatory",false)
 
-   var trustedCloudflare: Boolean = link.startsWith(CLOUDFLARE_APK)&&link.substring(CLOUDFLARE_APK.length()).matches("[0-9]{1,20}/[0-9]{1,10}/POSTLAIN-Console[.]apk")
+   var trustedCloudflare: Boolean = link.startsWith(CLOUDFLARE_APK)&&link.substring(CLOUDFLARE_APK.length).matches(Regex("[0-9]{1,20}/[0-9]{1,10}/POSTLAIN-Console[.]apk"))
 
-   if(latest<=0||versionName.isEmpty()||!sha.matches("[a-f0-9]{64}")||
+   if(latest<=0||versionName.isEmpty()||!sha.matches(Regex("[a-f0-9]{64}"))||
        !(trustedCloudflare||link.equals(ORIGIN+"console-dev/POSTLAIN-Console.apk")))throw SecurityException("Invalid OTA manifest")
 
    var immutable: String = manifest.optString("immutableApkUrl","")
@@ -342,15 +344,16 @@ resumePrepared(a)
 return
 
    }
-   MAIN.post({if(a.isDestroyed()||a.isFinishing())return
+   MAIN.post({if(a.isDestroyed()||a.isFinishing())return@post
 
     if(manual){
-      if(activeUi?.isShowing() == true)return
+      if(activeUi?.isShowing() == true)return@post
 
       activeUi=PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
-       ui->{manualRequested=true
-download(a,latest,downloadLink,sha,ui)
-})
+       java.util.function.Consumer { dialog ->
+         manualRequested = true
+         download(a,latest,downloadLink,sha,dialog)
+        })
 
     }else{
       applyWhenSafe(a,latest,versionName,changelog,mandatory,downloadLink,sha)
@@ -361,7 +364,7 @@ download(a,latest,downloadLink,sha,ui)
   }catch (e: Exception){
    stage(a,"CHECK_FAILED")
 
-   if(manual)show(a,"Update check failed: "+e.getMessage())
+   if(manual)show(a,"Update check failed: "+e.message)
 
    else pref(a).edit().putLong(KEY_CHECKED_AT,System.currentTimeMillis()-CHECK_INTERVAL_MS+BACKOFF_MS).apply()
 
@@ -375,12 +378,12 @@ download(a,latest,downloadLink,sha,ui)
   pref(a).edit().putInt("downloading_version",latest).putString("downloading_sha",expected).apply()
 
   IO.execute({
-   var folder: File = a.getExternalFilesDir("updates")
+   val folder = a.getExternalFilesDir("updates")
 
    if(folder==null||(!folder.exists()&&!folder.mkdirs())){
     stage(a,"STORAGE_UNAVAILABLE")
 
-    MAIN.post({if(ui!=null)ui.error("Not enough storage for update",{ download(a,latest,url,expected,ui)) }})
+    MAIN.post({ui.error("Not enough storage for update", Runnable { download(a,latest,url,expected,ui) })})
 
     return
 
@@ -421,7 +424,7 @@ ui.dismiss()
 activeUi=null
 }
       pref(a).edit().putLong(KEY_CHECKED_AT,0).apply()
-return
+return@post
 
      }
      installRequested=true
@@ -444,7 +447,7 @@ ui.installing()
 
     apk.delete()
 
-    MAIN.post({if(ui!=null)ui.error("Update verification failed: "+security.getMessage()+". No APK installed.",{
+    MAIN.post({ui.error("Update verification failed: "+security.message+". No APK installed.", Runnable {
      if(ui!=null)ui.dismiss()
 activeUi=null
 manualRequested=false
@@ -472,7 +475,7 @@ check(a,true)
  }
 @JvmStatic private fun scheduleAutoResume(a: Activity, latest: Int, url: String, expected: String, ui: PostlainUpdateDialog): Unit {
   MAIN.postDelayed({
-   if(a.isDestroyed()||a.isFinishing()||(!enabled(a)&&!manualRequested)||code(a)>=latest)return
+   if(a.isDestroyed()||a.isFinishing()||(!enabled(a)&&!manualRequested)||code(a)>=latest)return@postDelayed
 
    if(!safe(a)){scheduleAutoResume(a,latest,url,expected,ui)
 return
@@ -492,17 +495,17 @@ return
   if(downloaded==null||!context.getPackageName().equals(downloaded.packageName))
    throw SecurityException("Update package name mismatch")
 
-  if(downloaded.getLongVersionCode()!=expectedCode||downloaded.getLongVersionCode()<=installed.getLongVersionCode())
+  if(downloaded.getLongVersionCode()!=expectedCode.toLong()||downloaded.getLongVersionCode()<=installed.getLongVersionCode())
    throw SecurityException("Update version mismatch")
 
   if(installed.signingInfo==null||downloaded.signingInfo==null)
    throw SecurityException("APK signing metadata unavailable")
 
-  val current = installed.signingInfo.apkContentsSigners
+  val current = (installed.signingInfo ?: throw SecurityException("Installed signing metadata missing")).apkContentsSigners
 
-  val next = downloaded.signingInfo.apkContentsSigners
+  val next = (downloaded.signingInfo ?: throw SecurityException("Update signing metadata missing")).apkContentsSigners
 
-  if(current.length!=1||next.length!=1||
+  if(current.size!=1||next.size!=1||
       !MessageDigest.isEqual(current[0].toByteArray(),next[0].toByteArray()))
    throw SecurityException("APK signing certificate mismatch")
 
@@ -547,9 +550,9 @@ while(true) { n=input.read(b); if(n==-1) break; out.write(b,0,n) }
 session.fsync(out)
     }
     }
-    var callback: Intent = Intent(a,a.getClass()).setAction("com.postlain.kl7gpusystem.UPDATE_RESULT").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    var callback: Intent = Intent(a,a.javaClass).setAction("com.postlain.kl7gpusystem.UPDATE_RESULT").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-    var pending: PendingIntent = PendingIntent.getActivity(a,sessionId,callback,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE)
+    var pending: PendingIntent = PendingIntent.getActivity(a,sessionId,callback,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
 
     session.commit(pending.getIntentSender())
 
@@ -561,14 +564,14 @@ session.fsync(out)
 
    MAIN.post { activeUi?.error("Installation failed: "+ex.javaClass.simpleName, Runnable { retry(a) }) }
 
-   show(a,"Installation failed: "+ex.getMessage())
+   show(a,"Installation failed: "+ex.message)
 
   }})
 
  }
 @JvmStatic public fun retry(a: Activity): Unit {
   var pending: Int =pref(a).getInt("pending",0)
-var file: String = pref(a).getString("file","") ?: ""
+val file = pref(a).getString("file","") ?: ""
 
   val folder = a.getExternalFilesDir("updates")
   val apk = folder?.let { File(it, file) }
@@ -594,7 +597,7 @@ check(a,true)
   if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
    stage(a,"ANDROID_CONSENT_REQUIRED")
 
-   var consent: Intent = i.getParcelableExtra(Intent.EXTRA_INTENT,Intent::class.java)
+   val consent = i.getParcelableExtra(Intent.EXTRA_INTENT,Intent::class.java)
 
    if(consent!=null){consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 a.startActivity(consent)
