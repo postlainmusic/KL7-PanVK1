@@ -300,7 +300,7 @@ detail.setPadding(0,host.uy(12f),0,host.uy(16f))
 
             content.addView(check,LinearLayout.LayoutParams(host.ux(230f),host.uy(66f)))
 
-            check.setOnClickListener({ v -> host.featureDiagnosticsCheck() })
+            check.setOnClickListener({ v -> host.featureDiagnosticsCheck() }))
         }
         val dialog = host.compactPanel(host.L("system.diagnostics"),content)
 
@@ -406,7 +406,7 @@ page.setOrientation(LinearLayout.VERTICAL)
 back.setFocusable(true)
 back.setClickable(true)
 
-        back.setOnClickListener({ v -> host.backFromSystemDetail() }
+        back.setOnClickListener({ v -> host.backFromSystemDetail() })
         back.setOnFocusChangeListener({ v,focus ->if(focus)host.cue(0)
 back.setTextColor(if (focus) Color.WHITE else 0xffc5dcf3.toInt())
 })
