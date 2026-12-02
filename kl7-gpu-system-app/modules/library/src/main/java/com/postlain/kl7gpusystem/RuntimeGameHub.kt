@@ -30,8 +30,8 @@ private lateinit var dataStatus: String
 private lateinit var folder: Uri
 private lateinit var engines: MutableList<GameRuntimeBridge.Engine>
 private lateinit var canvas: FrameLayout
-private lateinit var previousFocus: View
-private lateinit var verification: TextView
+private var previousFocus: View? = null
+private var verification: TextView? = null
 private var closed: Boolean = false
 private constructor(host: FeatureHost, title: String, type: String, folder: Uri, dataStatus: String, engines: MutableList<GameRuntimeBridge.Engine>) {
         this.host=host
@@ -54,7 +54,7 @@ private fun px(value: Float): Int { return host.ux(value)
 private fun py(value: Float): Int { return host.uy(value)
  }
 private fun label(text: String, size: Int, strong: Boolean, color: Int): TextView {
-        var view: TextView = host.cinematicText(text,size,strong)
+        var view: TextView = host.cinematicText(text,size.toFloat(),strong)
 
         view.setTextColor(color)
 
@@ -67,25 +67,25 @@ private fun fill(from: Int, to: Int, radius: Int): GradientDrawable {
         var gradient: GradientDrawable = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,intArrayOf(from,to))
 
-        gradient.setCornerRadius(px(radius))
+        gradient.setCornerRadius(px(radius.toFloat()).toFloat())
 
         return gradient
 
     }
 private fun show(): Unit {
-        if(host.featureOverlayHost()==null)return
+        
 
-        previousFocus=host.getCurrentFocus()
+        previousFocus=host.currentFocus
 
         host.featureOverlayHost().removeAllViews()
 
-        host.featureOverlayHost().setTag((this as Runnable)::close)
+        host.featureOverlayHost().tag = Runnable { close() }
 
         host.featureOverlayHost().setVisibility(View.VISIBLE)
 
         host.featureOverlayHost().setClickable(true)
 
-        FrameLayout.LayoutParams contentArea=FrameLayout.LayoutParams(-1,-1)
+        val contentArea = FrameLayout.LayoutParams(-1,-1)
 
         // The console shell owns its header and controller footer. Keep them visible.
         contentArea.topMargin=py(80)
@@ -110,14 +110,12 @@ private fun show(): Unit {
 
         // The folder scan is automatic. Never expose verbose diagnostic text in the Hub.
         Thread({
-            GameDataPreflight.Report report=GameDataPreflight.examine(host,folder,type)
+            val report = GameDataPreflight.examine(host,folder,type)
 
             host.runOnUiThread({
-                if(closed||verification==null||host.isDestroyed())return
+                if(closed || host.isDestroyed) return@runOnUiThread
 
-                verification.setText(report.complete?
-                    "GAME DATA READY  ·  ENGINE CHECK REQUIRED":
-                    "GAME FILES NEED ATTENTION  ·  OPEN OPTIONS")
+                verification?.text = if(report.complete) "GAME DATA READY  ·  ENGINE CHECK REQUIRED" else "GAME FILES NEED ATTENTION  ·  OPEN OPTIONS"
 
             })
 
@@ -125,15 +123,14 @@ private fun show(): Unit {
 
         // Auto-diagnostics runs away from the presentation. No debug buttons in Play.
         if(RuntimePersonalImporter.imported(host)&&RuntimeHostFolderAccess.allowed(folder)) {
-            RuntimeHostClient.prepare(host,folder,type,reply->
+            RuntimeHostClient.prepare(host,folder,type,{ reply ->
                 PostlainLogger.info("runtime","GAME_HUB_HOST_CHECK",
-                    reply.contains("runtime host is responsive")?
-                    "HOST_RESPONDED_PLAYABILITY_UNVERIFIED":"HOST_UNAVAILABLE"))
+                    if (reply.contains("runtime host is responsive")) "HOST_RESPONDED_PLAYABILITY_UNVERIFIED" else "HOST_UNAVAILABLE") })
 
         }
-        RuntimeCloudCatalog.check(host,result->
+        RuntimeCloudCatalog.check(host,{ result ->
             PostlainLogger.info("runtime","GAME_HUB_CATALOG",
-                result.startsWith("Cloud catalog: online")?"ONLINE":"OFFLINE"))
+                if (result.startsWith("Cloud catalog: online")) "ONLINE" else "OFFLINE") })
 
         PostlainLogger.info("runtime","GAME_HUB_OPEN",type)
 
@@ -154,7 +151,7 @@ private fun close(): Unit {
 
         closed=true
 
-        if(host.featureOverlayHost()!=null) {
+        run {
             host.featureOverlayHost().removeView(canvas)
 
             host.featureOverlayHost().setTag(null)
@@ -162,7 +159,7 @@ private fun close(): Unit {
             if(host.featureOverlayHost().getChildCount()==0)host.featureOverlayHost().setVisibility(View.GONE)
 
         }
-        if(previousFocus!=null&&previousFocus.isAttachedToWindow())previousFocus.requestFocus()
+        previousFocus?.takeIf { it.isAttachedToWindow }?.requestFocus()
 
     }
 private fun renderBase(section: String): Unit {
@@ -170,14 +167,14 @@ private fun renderBase(section: String): Unit {
 
         var hero: FrameLayout = FrameLayout(host)
 
-        FrameLayout.LayoutParams heroParams=FrameLayout.LayoutParams(-1,-1)
+        val heroParams = FrameLayout.LayoutParams(-1,-1)
 
         canvas.addView(hero,heroParams)
 
-        var art: ImageView = artwork()
+        val art: ImageView? = artwork()
 
         if(art!=null){
-            FrameLayout.LayoutParams imageParams=FrameLayout.LayoutParams(-1,-1)
+            val imageParams = FrameLayout.LayoutParams(-1,-1)
 
             imageParams.leftMargin=px(370)
 
@@ -185,7 +182,7 @@ private fun renderBase(section: String): Unit {
 
         }
         // Unifies with the current POSTLAIN cosmic/console backdrop.
-        View shade=View(host)
+        val shade = View(host)
 
         var veil: GradientDrawable = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
@@ -239,7 +236,7 @@ private fun renderBase(section: String): Unit {
 
         scroll.setVerticalScrollBarEnabled(false)
 
-        LinearLayout.LayoutParams sp=LinearLayout.LayoutParams(-1,0,1)
+        val sp = LinearLayout.LayoutParams(-1,0,1f)
 
         sp.topMargin=py(28)
 
@@ -295,7 +292,7 @@ private fun overview(): Unit {
 
         actions.setGravity(Gravity.CENTER_VERTICAL)
 
-        LinearLayout.LayoutParams row=LinearLayout.LayoutParams(-1,py(70))
+        val row = LinearLayout.LayoutParams(-1,py(70))
 
         row.topMargin=py(16)
 
@@ -306,20 +303,20 @@ private fun overview(): Unit {
             "file".equalsIgnoreCase(folder.getScheme())&&
             RuntimeHostFolderAccess.allowed(folder)
 
-        boolean external=!engines.isEmpty()&&
+        val external = engines.isNotEmpty() &&
             RuntimeEngineProtocol.shareableScheme(folder.getScheme())
 
         var canPlay: Boolean = personal||external
 
         var play: TextView = host.v3Action("▶  PLAY",canPlay)
 
-        LinearLayout.LayoutParams playParams=LinearLayout.LayoutParams(px(266),py(61))
+        val playParams = LinearLayout.LayoutParams(px(266),py(61))
 
         actions.addView(play,playParams)
 
         play.setEnabled(canPlay)
 
-        play.setAlpha(canPlay?1f:.63f)
+        play.setAlpha(if (canPlay) 1f else .63f)
 
         play.setOnKeyListener(this::handleBack)
 
@@ -334,7 +331,7 @@ private fun overview(): Unit {
 
         var settings: TextView = host.v3Action("SETTINGS",false)
 
-        LinearLayout.LayoutParams settingsParams=LinearLayout.LayoutParams(px(204),py(61))
+        val settingsParams = LinearLayout.LayoutParams(px(204),py(61))
 
         settingsParams.leftMargin=px(14)
 
@@ -345,7 +342,7 @@ private fun overview(): Unit {
         settings.setOnClickListener({ v -> settings()) }
         var options: TextView = host.v3Action("OPTIONS",false)
 
-        LinearLayout.LayoutParams more=LinearLayout.LayoutParams(px(180),py(61))
+        val more = LinearLayout.LayoutParams(px(180),py(61))
 
         more.leftMargin=px(14)
 
@@ -374,7 +371,7 @@ private fun overview(): Unit {
                 "Your game files are indexed. Import a personal engine APK under Options to prepare the native runtime.",
             18,false,0xff9eb1c4.toInt())
 
-        LinearLayout.LayoutParams hp=LinearLayout.LayoutParams(-1,-2)
+        val hp = LinearLayout.LayoutParams(-1,-2)
 
         hp.topMargin=py(12)
 
@@ -436,9 +433,9 @@ private fun settings(): Unit {
 
         fps.setText("FPS TARGET     "+profile.targetFps)
 
-        for (field in TextView[]{resolution,scale,fps}){
+        for (field in arrayOf(resolution,scale,fps)){
             field.setEnabled(custom)
-field.setAlpha(custom?1f:.48f)
+field.setAlpha(if (custom) 1f else .48f)
 
         }
         mode.requestFocus()
@@ -456,7 +453,7 @@ private fun options(): Unit {
 
         var scan: TextView = action("RECHECK GAME FILES",{
             Thread({
-                GameDataPreflight.Report result=GameDataPreflight.examine(host,folder,type)
+                val result = GameDataPreflight.examine(host,folder,type)
 
                 host.runOnUiThread({if(!closed)host.showInfo("GAME FILES",result.summary)
 })
@@ -476,7 +473,7 @@ private fun options(): Unit {
         var analyzer: TextView = action("ANALYZE GAME DATA",{
             Thread({
                 try{
-                    PostlainDataAnalyzer.Result result=PostlainDataAnalyzer.scan(host,folder,type)
+                    val result = PostlainDataAnalyzer.scan(host,folder,type)
 
                     host.runOnUiThread({if(!closed)host.showInfo("DATA ANALYZER",result.summary())
 })
@@ -511,7 +508,7 @@ private fun addHeading(heading: String, subtitle: String): Unit {
 
         var description: TextView = label(subtitle,22,false,0xffb0c7dc.toInt())
 
-        LinearLayout.LayoutParams params=LinearLayout.LayoutParams(-1,py(53))
+        val params = LinearLayout.LayoutParams(-1,py(53))
 
         params.bottomMargin=py(20)
 
@@ -525,7 +522,7 @@ private fun action(label: String, onClick: Runnable): TextView {
 
         button.setPadding(px(22),0,px(16),0)
 
-        LinearLayout.LayoutParams params=LinearLayout.LayoutParams(px(700),py(66))
+        val params = LinearLayout.LayoutParams(px(700),py(66))
 
         params.bottomMargin=py(10)
 
@@ -539,7 +536,7 @@ private fun action(label: String, onClick: Runnable): TextView {
     }
 
 
-    /** Optional user-owned poster. Never substitute random or fake GTA artwork. */private fun artwork(): ImageView {
+    /** Optional user-owned poster. Never substitute random or fake GTA artwork. */private fun artwork(): ImageView? {
         try {
             var image: File = File(PostlainStorage.publicDataPath(),"Artwork/GTAV.jpg")
 
@@ -550,7 +547,7 @@ private fun action(label: String, onClick: Runnable): TextView {
             }
             if(!image.isFile()||image.length()>12*1024*1024)return null
 
-            BitmapFactory.Options bounds=BitmapFactory.Options()
+            val bounds = BitmapFactory.Options()
 
             bounds.inJustDecodeBounds=true
 
@@ -558,11 +555,11 @@ private fun action(label: String, onClick: Runnable): TextView {
 
             if(bounds.outWidth<1||bounds.outHeight<1)return null
 
-            BitmapFactory.Options opts=BitmapFactory.Options()
+            val opts = BitmapFactory.Options()
 
             opts.inSampleSize=Math.max(1,Math.max(bounds.outWidth/1280,bounds.outHeight/720))
 
-            var bitmap: Bitmap = BitmapFactory.decodeFile(image.getAbsolutePath(),opts)
+            val bitmap: Bitmap? = BitmapFactory.decodeFile(image.absolutePath,opts)
 
             if(bitmap==null)return null
 
