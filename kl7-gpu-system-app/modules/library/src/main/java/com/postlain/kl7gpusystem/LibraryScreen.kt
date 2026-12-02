@@ -133,20 +133,20 @@ host.showTab("LIBRARY")
 controls.addView(addFolder,folderButton)
 
         addFolder.setOnClickListener { RuntimeGameCatalog.choose(host) }
-        var normalizedLabels: MutableList<String> = ArrayList<>(games.size)
+        var normalizedLabels: MutableList<String> = ArrayList(games.size)
 
-        var playedAt: MutableList<Long> = ArrayList<>(games.size)
+        var playedAt: MutableList<Long> = ArrayList(games.size)
 
         for (game in games){
-            normalizedLabels.add(game.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT))
+            normalizedLabels.add(game.loadLabel(host.getPackageManager()).toString().lowercase(Locale.ROOT))
 
             playedAt.add(host.getPreferences(android.content.Context.MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0))
 
         }
-        var visibleGames: MutableList<ResolveInfo> = ArrayList<>()
+        var visibleGames: MutableList<ResolveInfo> = ArrayList()
 
         for (index in com.postlain.foundation.PortableConsoleLibrary.selectIndices(
-                normalizedLabels,playedAt,host.featureFilter(),host.featureSearch().toLowerCase(Locale.ROOT)))
+                normalizedLabels,playedAt,host.featureFilter(),host.featureSearch().lowercase(Locale.ROOT)))
             visibleGames.add(games.get(index))
 
         var scroll: ScrollView = ScrollView(host)

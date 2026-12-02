@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.util.Log
 import java.util.ArrayList
 import java.util.Collections
-import java.util.List
 
 /**
  * Non-root runtime discovery and consent-based SAF handoff. A game folder is
@@ -56,10 +55,10 @@ companion object {
 
         var pm: PackageManager = host.getPackageManager()
 
-        val available: List<ResolveInfo>
+        val available: kotlin.collections.List<ResolveInfo>
 
         try{
-            available=pm.queryIntentActivities(request,PackageManager.MATCH_DEFAULT_ONLY|
+            available=pm.queryIntentActivities(request,PackageManager.MATCH_DEFAULT_ONLY or
                 PackageManager.GET_META_DATA)
 
         }catch (failure: RuntimeException){
@@ -70,7 +69,7 @@ companion object {
             return Collections.emptyList()
 
         }
-        var verified: ArrayList<Engine> = ArrayList<>()
+        var verified: ArrayList<Engine> = ArrayList()
 
         for (candidate in available){
             var activity: ActivityInfo = candidate.activityInfo

@@ -6,6 +6,7 @@ import android.graphics.*
 import android.view.*
 import android.widget.*
 import java.util.Locale
+import java.util.Arrays
 
 /** Separate SYSTEM presentation. Navigation and lifecycle remain owned by FeatureHost. */
 class SystemScreen {
@@ -174,7 +175,7 @@ host.rebuildSystemWithFocus()
 
             host.v3Option(right,host.L("language.region"),
                 if (region.country.isEmpty()) region.getDisplayName(ui) else region.getDisplayCountry(ui),
-                host.L("language.region.system"),null)
+                host.L("language.region.system"),Runnable { host.selectRegion() })
             }
         Section.DEVICE -> {
             host.v3Option(right,host.L("controller.devices"),"›","",{ host.openSystemSection("CONTROLLER") })
@@ -191,7 +192,7 @@ host.rebuildSystemWithFocus()
             }
         Section.SUPPORT -> {
             host.v3Option(right,host.L("updates.version"),PostlainUpdater.version(host),
-                host.L("updates.build")+" "+PostlainUpdater.code(host),null)
+                host.L("updates.build")+" "+PostlainUpdater.code(host),Runnable { })
 
             var updateStatus: TextView = host.addSystemOption(right,host.L("updates.check"),"","",
                 { PostlainUpdater.check(host,true) })
@@ -547,7 +548,7 @@ host.showTab("SYSTEM")
             }
             host.settingRow(body,host.L("system.controller.layout"),"D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",{ host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys.") })
         }else if("ANDROID GAMES".equals(host.featureSystemSection())){
-            host.settingRow(body,host.L("games.installed"),host.featureSelectedPackages().size+" selected apps",host::showAndroidAppPicker)
+            host.settingRow(body,host.L("games.installed"),host.featureSelectedPackages().size.toString()+" selected apps",host::showAndroidAppPicker)
 
         }else if("GAME BOOSTER".equals(host.featureSystemSection())){
             var note: TextView = host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12f,host.featureMuted(),false)
@@ -559,7 +560,7 @@ body.addView(note)
         }else if("ANDROID CONFIGURATION".equals(host.featureSystemSection())){
             val mode = host.windowManager.defaultDisplay.mode
 
-            host.settingRow(body,host.configText("Display","Màn hình"),mode.physicalWidth+" × "+mode.physicalHeight+" · "+Math.round(mode.refreshRate)+" Hz",{ host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS) })
+            host.settingRow(body,host.configText("Display","Màn hình"),"${mode.physicalWidth} × ${mode.physicalHeight} · ${Math.round(mode.refreshRate)} Hz",{ host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS) })
             host.settingRow(body,"Wi-Fi","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_WIFI_SETTINGS) })
             host.settingRow(body,"Bluetooth","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) })
             host.settingRow(body,host.configText("Sound","Âm thanh"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_SOUND_SETTINGS) })

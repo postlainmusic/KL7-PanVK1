@@ -160,8 +160,8 @@ val handler: Handler = Handler(Looper.getMainLooper())
 val diagnostics: DiagnosticsAgent = DiagnosticsAgent(this)
 val firmware: PostlainFirmware = PostlainFirmware(this)
 private lateinit var corePro: com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge
-val apps: MutableList<ResolveInfo> = ArrayList<>()
-val selectedPackages: MutableSet<String> = LinkedHashSet<>()
+val apps: MutableList<ResolveInfo> = ArrayList()
+val selectedPackages: MutableSet<String> = LinkedHashSet()
 internal lateinit var storeInstall: StoreInstallCoordinator
 lateinit var root: LinearLayout
 lateinit var nav: LinearLayout
@@ -175,7 +175,7 @@ var vertexPath: String = ""
 var fragmentPath: String = ""
 var systemSection: String = ""
 var selected: ResolveInfo? = null
-val homeCards: ArrayList<View> = ArrayList<>()
+val homeCards: ArrayList<View> = ArrayList()
 var focusIndex: Int = 0
 var quickOpen: Boolean = false
 var probeRunning: Boolean = false
@@ -890,7 +890,7 @@ fun buildNav() {
             gravity = Gravity.CENTER
             orientation = LinearLayout.VERTICAL
         }
-        val padding = com.postlain.experience.ExperienceLayout.px(experienceConfig.navPadding, navScale)
+        val padding = com.postlain.experience.ExperienceLayout.px(experienceConfig.navPadding.toDouble(), navScale)
         entry.setPadding(padding, 0, padding, 0)
         val key = "nav." + section.lowercase(Locale.ROOT)
         val name = cinematicText(L(key), experienceConfig.navTextSize.toFloat(), section == tab)
@@ -903,8 +903,8 @@ fun buildNav() {
         val underline = View(this)
         underline.setBackgroundColor(if (section == tab) 0xffb1d6ff.toInt() else Color.TRANSPARENT)
         val line = LinearLayout.LayoutParams(
-            com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineWidth, navScale),
-            com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineHeight, verticalScale))
+            com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineWidth.toDouble(), navScale),
+            com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineHeight.toDouble(), verticalScale))
         line.bottomMargin = dp(6f)
         entry.addView(underline, line)
         entry.isFocusable = true
@@ -1453,7 +1453,7 @@ protected override fun onActivityResult(requestCode: Int, resultCode: Int, data:
         if(requestCode==REQUEST_HERO_ART&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             val uri = data.data ?: return
 
-            try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try{getContentResolver().takePersistableUriPermission(uri,data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }catch (ignored: Exception){}
             var key: String = heroArtKey()
 
@@ -1702,23 +1702,27 @@ return true
 }
         if(key==KeyEvent.KEYCODE_BACK){if(quickOpen){closeHomeOverlay()
 return true
-}if(!"HOME".equals(tab)){showTab("HOME")
+}
+            if(!"HOME".equals(tab)){showTab("HOME")
 return true
 }}
         if(key==KeyEvent.KEYCODE_BUTTON_A||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER){return super.onKeyDown(key,e)
 }
         if(key==KeyEvent.KEYCODE_BUTTON_B){if(!"HOME".equals(tab)){showTab("HOME")
 return true
-}return super.onKeyDown(key,e)
+}
+            return super.onKeyDown(key,e)
 }
         if(key==KeyEvent.KEYCODE_BUTTON_X){if(selected!=null&&"HOME".equals(tab)){showHomeOptions(selected!!)
 return true
-}if(selected!=null&&"LIBRARY".equals(tab)){showGameDetails(selected!!)
+}
+            if(selected!=null&&"LIBRARY".equals(tab)){showGameDetails(selected!!)
 return true
 }}
         if(key==KeyEvent.KEYCODE_BUTTON_Y){if(selected!=null&&("HOME".equals(tab)||"LIBRARY".equals(tab))){showGameDetails(selected!!)
 return true
-}toggleQuick()
+}
+            toggleQuick()
 return true
 }
         if(key==KeyEvent.KEYCODE_DPAD_DOWN&&"HOME".equals(tab)&&!quickOpen&&homeCards.contains(getCurrentFocus())&&selected!=null){showGameDetails(selected!!)

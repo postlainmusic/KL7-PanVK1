@@ -58,7 +58,7 @@ private val MAX_CHILDREN: Int = 2048
 @JvmStatic fun choose(host: FeatureHost): Unit {
         var intent: Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
 
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
 
         try{host.startActivityForResult(intent,REQUEST_FOLDER)
@@ -157,7 +157,7 @@ private val MAX_CHILDREN: Int = 2048
                 if(PostlainStorage.hasAllFilesAccess()&&
                     "com.android.externalstorage.documents".equals(uri.getAuthority())){
                     var folderId: String = DocumentsContract.getTreeDocumentId(uri)
-                        .toLowerCase(Locale.ROOT)
+                        .lowercase(Locale.ROOT)
 
                     if(folderId.equals("primary:postlain_launcher")||
                         folderId.equals("primary:postlain_launcher/games")||
@@ -236,7 +236,7 @@ private val MAX_CHILDREN: Int = 2048
 
         var scanned: Int =0
 
-        while(position<queue.size()&&scanned<MAX_DIRECTORIES&&games.size()<MAX_GAMES){
+        while(position<queue.size&&scanned<MAX_DIRECTORIES&&games.size<MAX_GAMES){
             var item: Pending = queue.get(position++)
 
             var folder: DocumentFile = item.folder
@@ -257,9 +257,9 @@ private val MAX_CHILDREN: Int = 2048
 }
             if(children.size>MAX_CHILDREN)continue
 
-            var files: MutableMap<String,DocumentFile> = HashMap<>()
+            var files: MutableMap<String,DocumentFile> = HashMap()
 
-            var dirs: MutableMap<String,DocumentFile> = HashMap<>()
+            var dirs: MutableMap<String,DocumentFile> = HashMap()
 
             for (child in children){
                 var name: String = GameFolderSignature.lower(child.getName())
@@ -279,7 +279,7 @@ private val MAX_CHILDREN: Int = 2048
             }
             if(item.depth>=MAX_DEPTH)continue
 
-            for (child in dirs.values()){
+            for (child in dirs.values){
                 var name: String = GameFolderSignature.lower(child.getName())
 
                 if(name.equals("cache")||name.equals("logs")||name.equals("saves")||
@@ -302,8 +302,8 @@ private val MAX_CHILDREN: Int = 2048
                 if(host.isDestroyed || host.isFinishing || !grid.isAttachedToWindow) return@runOnUiThread
 
                 for (game in games){
-                    if(!game.title.toLowerCase(Locale.ROOT)
-                        .contains(host.featureSearch().toLowerCase(Locale.ROOT)))continue
+                    if(!game.title.lowercase(Locale.ROOT)
+                        .contains(host.featureSearch().lowercase(Locale.ROOT)))continue
 
                     var cell: LinearLayout = LinearLayout(host)
 
@@ -329,7 +329,7 @@ private val MAX_CHILDREN: Int = 2048
                         GradientDrawable.Orientation.TL_BR,
                         intArrayOf(0xff294968.toInt(),0xff0a1327.toInt()))
 
-                    background.setCornerRadius(host.ux(22f))
+                    background.setCornerRadius(host.ux(22f).toFloat())
 
                     card.setBackground(background)
 

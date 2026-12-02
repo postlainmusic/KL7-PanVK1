@@ -91,7 +91,7 @@ var amount: Int = 0
         }
         var out: StringBuilder = StringBuilder(64)
 
-        for (b in md.digest())out.append(String.format(Locale.ROOT,"%02x",b&0xff))
+        for (b in md.digest())out.append(String.format(Locale.ROOT,"%02x",b.toInt() and 0xff))
 
         return out.toString()
 
@@ -135,7 +135,7 @@ md.update(buf,0,n)
 
             var hex: StringBuilder = StringBuilder()
 
-            for (b in md.digest())hex.append(String.format(Locale.ROOT,"%02x",b&0xff))
+            for (b in md.digest())hex.append(String.format(Locale.ROOT,"%02x",b.toInt() and 0xff))
 
             if(!AUDITED_APK_SHA256.equals(hex.toString()))
                 throw IllegalArgumentException(
@@ -167,18 +167,18 @@ md.update(buf,0,n)
 
                         var used: Int =0
 
-                        while(used<header.length){
-                            var n: Int =input.read(header,used,header.length-used)
+                        while(used<header.size){
+                            var n: Int =input.read(header,used,header.size-used)
 
                             if(n<0)break
 
                             used+=n
 
                         }
-                        if(used!=header.length||header[0]!=0x7f.toByte()||
+                        if(used!=header.size||header[0]!=0x7f.toByte()||
                            header[1]!='E'.code.toByte()||header[2]!='L'.code.toByte()||header[3]!='F'.code.toByte()||
-                           header[4]!=2||header[5]!=1||
-                           (header[18].toInt() and 0xff)!=183||header[19]!=0)
+                           header[4]!=2.toByte()||header[5]!=1.toByte()||
+                           (header[18].toInt() and 0xff)!=183||header[19]!=0.toByte())
                             throw IllegalArgumentException("Not ARM64 ELF: "+library)
 
                     }
@@ -242,7 +242,8 @@ var amount: Int = 0
             }
             // Keep original artwork in personal private storage. No game art
             // or copyrighted runtime is committed or redistributed by POSTLAIN.
-            ZipFile(staging).use { artworkZip ->
+            try {
+                ZipFile(staging).use { artworkZip ->
  
                 var artDir: File = File(folder,"artwork")
 
@@ -254,7 +255,8 @@ var amount: Int = 0
                         File(artDir,"title.png"))
 
                 }
-            }catch (artworkError: Exception){
+                }
+            } catch (artworkError: Exception){
                 PostlainLogger.warn("runtime","ARTWORK_IMPORT",
                     "Original personal cover unavailable: "+artworkError.javaClass.simpleName)
 
@@ -276,7 +278,7 @@ var amount: Int = 0
 
             FileOutputStream(tmp).use { out ->
  
-                out.write(manifest.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                out.write(manifest.toString(2).toByteArray(java.nio.charset.StandardCharsets.UTF_8))
 
             }
             if(!tmp.renameTo(File(folder,"manifest.json")))
@@ -291,7 +293,7 @@ var amount: Int = 0
         }catch (failure: Exception){
             PostlainLogger.error("runtime","PERSONAL_IMPORT_FAILED",failure)
 
-            return "Local APK import failed: "+failure.getMessage()
+            return "Local APK import failed: "+failure.message
 
         }finally{if(staging.exists())staging.delete()
 }
@@ -314,7 +316,7 @@ var amount: Int = 0
         intent.setClassName(host.getPackageName(),
             "com.thegwchr.fuzzy.GTAVNativeActivity")
 
-        if("content".equalsIgnoreCase(gameFolder.getScheme())){
+        if("content".equals(gameFolder.scheme, ignoreCase = true)){
             intent.setData(gameFolder)
 
             intent.setClipData(android.content.ClipData.newUri(

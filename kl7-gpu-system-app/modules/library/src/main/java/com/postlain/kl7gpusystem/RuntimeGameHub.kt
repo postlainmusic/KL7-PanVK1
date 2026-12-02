@@ -209,11 +209,11 @@ private fun renderBase(section: String): Unit {
 
         content.addView(heading,LinearLayout.LayoutParams(-1,py(40f)))
 
-        var crumb: TextView = label("LIBRARY   /   "+section.toUpperCase(Locale.ROOT),19,true,0xffa4b7ca.toInt())
+        var crumb: TextView = label("LIBRARY   /   "+section.uppercase(Locale.ROOT),19,true,0xffa4b7ca.toInt())
 
         crumb.setLetterSpacing(.16f)
 
-        heading.addView(crumb,LinearLayout.LayoutParams(0,-2,1))
+        heading.addView(crumb,LinearLayout.LayoutParams(0,-2,1f))
 
         var back: TextView = host.v3Action("BACK  ○",false)
 
@@ -353,7 +353,7 @@ private fun overview(): Unit {
 
         var profile: GtaRuntimeProfile = RuntimeSettingsStore.current(host,type,folder)
 
-        var meta: TextView = label("PERFORMANCE PROFILE    "+profile.mode.name()+
+        var meta: TextView = label("PERFORMANCE PROFILE    "+profile.mode.name+
             "     ·     "+profile.width+"×"+profile.height+
             "     ·     "+profile.targetFps+" FPS TARGET",18,false,0xffa9bfd3.toInt())
 
@@ -418,7 +418,7 @@ private fun settings(): Unit {
 
         var custom: Boolean = RuntimeSettingsStore.mode(host,type,folder)==GtaRuntimeProfile.Mode.CUSTOM
 
-        value.setText(profile.deviceKey+"  ·  "+profile.mode.name()+
+        value.setText(profile.deviceKey+"  ·  "+profile.mode.name+
             "   ·   These are launch hints, not verified game settings.")
 
         mode.setText("MODE     "+profile.mode+"     /     CHANGE")
@@ -513,7 +513,7 @@ private fun addHeading(heading: String, subtitle: String): Unit {
 private fun action(label: String, onClick: Runnable): TextView {
         var button: TextView = host.v3Action(label,false)
 
-        button.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT)
+        button.setGravity(Gravity.CENTER_VERTICAL or Gravity.LEFT)
 
         button.setPadding(px(22f),0,px(16f),0)
 
