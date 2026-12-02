@@ -1,6 +1,6 @@
 import java.util.Properties
 
-plugins { id("com.android.application") }
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 
 android {
     namespace = "com.postlain.kl7gpusystem"

@@ -22,7 +22,8 @@ public final class CoreProRuntime {
     private final CoreProOutbox outbox = new CoreProOutbox(64);
     private final CoreProPresencePolicy presence = new CoreProPresencePolicy();
     private final CoreProRealtimeState realtime = new CoreProRealtimeState();
-    private CoreProSessionState session;
+    // The portable coordinator owns navigation state; this Java type only performs host effects.
+    private final com.postlain.foundation.PortableCoreProCoordinator coordinator;
 
     public CoreProRuntime(PlatformHost host, Supplier<CoreProResourcePolicy.Signals> sampleResources,
                           CoreProSessionState initialSession, Consumer<CoreProSessionState> saveSession) {
@@ -30,19 +31,21 @@ public final class CoreProRuntime {
         lifecycle = new UniversalRuntime(platformHost);
         this.sampleResources = Objects.requireNonNull(sampleResources);
         this.saveSession = Objects.requireNonNull(saveSession);
-        session = Objects.requireNonNull(initialSession);
+        CoreProSessionState restored = Objects.requireNonNull(initialSession);
+        coordinator = new com.postlain.foundation.PortableCoreProCoordinator(
+                restored.view().name(), restored.consoleTab().name());
         updateExperience();
     }
 
     public synchronized void start() {
-        if (!com.postlain.foundation.PortableCoreCommandPlan.start(state().name()).getRefreshResources()) return;
+        if (!coordinator.start(state().name()).getRefreshResources()) return;
         refreshResources();
         lifecycle.start();
     }
 
     public synchronized void foreground() {
-        if (com.postlain.foundation.PortableCoreOrchestration.mayStart(state().name())) start();
-        if (!com.postlain.foundation.PortableCoreCommandPlan.foreground(state().name()).getRefreshResources()) return;
+        if (coordinator.start(state().name()).getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.START) start();
+        if (!coordinator.foreground(state().name()).getRefreshResources()) return;
         refreshResources();
         lifecycle.foreground();
     }
@@ -53,7 +56,7 @@ public final class CoreProRuntime {
 
     public synchronized void stop() {
         com.postlain.foundation.PortableCoreCommandPlan.Decision command =
-                com.postlain.foundation.PortableCoreCommandPlan.stop(state().name());
+                coordinator.stop(state().name());
         if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.NONE) return;
         if (command.getStopMedia()) media.stop();
         if (command.getClearRealtime()) realtime.disable();
@@ -63,7 +66,7 @@ public final class CoreProRuntime {
 
     public synchronized void refresh() {
         com.postlain.foundation.PortableCoreCommandPlan.Decision command =
-                com.postlain.foundation.PortableCoreCommandPlan.refresh(state().name());
+                coordinator.refresh(state().name());
         if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.NONE) return;
         if (command.getRefreshResources()) refreshResources();
         if (command.getRefreshCapabilities()) lifecycle.refreshCapabilities();
@@ -81,22 +84,25 @@ public final class CoreProRuntime {
 
     public synchronized void enterView(CoreProSessionState.View view) {
         Objects.requireNonNull(view);
-        CoreProSessionState next = session.enter(view);
-        com.postlain.foundation.PortableCoreCommandPlan.Decision command =
-                com.postlain.foundation.PortableCoreCommandPlan.changeView(
-                        state().name(), session.view().name(), next.view().name());
+        com.postlain.foundation.PortableCoreProCoordinator.Transition transition =
+                coordinator.prepareView(state().name(), view.name());
+        com.postlain.foundation.PortableCoreCommandPlan.Decision command = transition.getDecision();
         if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.NONE) return;
-        if (command.getSaveSession()) saveSession.accept(next);
-        session = next;
+        if (command.getSaveSession()) {
+            com.postlain.foundation.PortableCoreProCoordinator.SessionSnapshot next = transition.getAfter();
+            // Persist first: a failing host callback must not mutate portable session state.
+            saveSession.accept(CoreProSessionState.restore(CoreProSessionState.SCHEMA,
+                    next.getView(), next.getConsoleTab()));
+            coordinator.commitView(transition);
+        }
         resources.setExperience(CoreProResourcePolicy.Experience.valueOf(command.getExperience()));
         if (command.getPublishSessionChanged())
-            events().publish(RuntimeEvents.Type.SESSION_CHANGED, session.view().name());
+            events().publish(RuntimeEvents.Type.SESSION_CHANGED, transition.getAfter().getView());
     }
 
     public synchronized void onCinemaPlayback(boolean playing) {
         com.postlain.foundation.PortableCoreCommandPlan.Decision command =
-                com.postlain.foundation.PortableCoreCommandPlan.cinema(
-                        state().name(), playing, session.view().name());
+                coordinator.cinema(state().name(), playing);
         if (command.getAction() == com.postlain.foundation.PortableCoreCommandPlan.Action.BEGIN_CINEMA) {
             media.begin(CoreProMediaSession.Channel.CINEMA);
             resources.setExperience(CoreProResourcePolicy.Experience.valueOf(command.getExperience()));
@@ -107,14 +113,18 @@ public final class CoreProRuntime {
 
     private void updateExperience() {
         resources.setExperience(CoreProResourcePolicy.Experience.valueOf(
-                com.postlain.foundation.PortableCoreOrchestration.experienceFor(session.view().name())));
+                coordinator.experience()));
     }
 
     public PlatformIdentity identity() { return lifecycle.identity(); }
     public UniversalRuntime.State state() { return lifecycle.state(); }
     public RuntimeEvents events() { return lifecycle.events(); }
     public Map<String, Capability> platformCapabilities() { return lifecycle.capabilities().snapshot(); }
-    public synchronized CoreProSessionState session() { return session; }
+    public synchronized CoreProSessionState session() {
+        com.postlain.foundation.PortableCoreProCoordinator.SessionSnapshot current = coordinator.session();
+        return CoreProSessionState.restore(CoreProSessionState.SCHEMA,
+                current.getView(), current.getConsoleTab());
+    }
     public CoreProResourcePolicy.Budget resourceBudget() { return resources.snapshot(); }
     public void recordFrame(long durationNanos) { frameTimeline.record(durationNanos); }
     public CoreProFrameTimeline.Snapshot frameStatistics() { return frameTimeline.snapshot(); }
@@ -140,7 +150,7 @@ public final class CoreProRuntime {
         }
         com.postlain.foundation.PortableCoreOrchestration.Diagnostic data =
             new com.postlain.foundation.PortableCoreOrchestration.Diagnostic(
-                identity().platformKey(), state().name(), session.consoleTab().name(),
+                identity().platformKey(), state().name(), coordinator.session().getConsoleTab(),
                 budget.pressure.name(), budget.experience.name(),
                 budget.optionalAnimationAllowed, budget.backgroundSyncAllowed,
                 budget.maximumOwnedIoJobs, events().snapshot().size(),
