@@ -238,21 +238,21 @@ override fun openAndroidSetting(action: String): Unit {
 override fun text(s: String, size: Float, color: Int, bold: Boolean): TextView {
         var v: TextView = TextView(this)
  v.setText(s)
- if(consoleLandscape())v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(size))
+ if(consoleLandscape())v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(size).toFloat())
 else v.setTextSize(size)
  v.setTextColor(prism.snapshot().resolveLegacyColor(color))
 
         v.setGravity(Gravity.CENTER_VERTICAL)
  v.setIncludeFontPadding(false)
 
-        v.setTypeface(android.graphics.Typeface.create(prism.snapshot().fontFamily,bold?1:0))
+        v.setTypeface(android.graphics.Typeface.create(prism.snapshot().fontFamily,if (bold) 1 else 0))
  return v
 
     }
 override fun shape(color: Int, stroke: Int, radius: Float): GradientDrawable {
         var d: GradientDrawable = GradientDrawable()
  d.setColor(prism.snapshot().resolveLegacyColor(color))
- d.setCornerRadius(dp(radius))
+ d.setCornerRadius(dp(radius).toFloat())
 
         if(stroke!=0)d.setStroke(dp(1),prism.snapshot().resolveLegacyColor(stroke))
  return d
@@ -265,19 +265,21 @@ fun installAssets(): Unit {
 
     }
 fun asset(name: String): String {
-        var f: File = File(getFilesDir(),name)
-
-        try(var in: InputStream = getAssets().open(name)
-var out: FileOutputStream = FileOutputStream(f)){
-            var b: ByteArray =ByteArray(8192)
-
-var n: Int = 0
-while((n=in.read(b))>0)out.write(b,0,n)
-return f.getAbsolutePath()
-
-        }catch (e: Exception){return ""
+    val destination = File(filesDir, name)
+    return try {
+        assets.open(name).use { input ->
+            FileOutputStream(destination).use { output ->
+                val bytes = ByteArray(8192)
+                while (true) {
+                    val count = input.read(bytes)
+                    if (count <= 0) break
+                    output.write(bytes, 0, count)
+                }
+            }
+        }
+        destination.absolutePath
+    } catch (_: Exception) { "" }
 }
-    }
 override fun isGame(a: ResolveInfo): Boolean {
         try{return a.activityInfo.applicationInfo.category==ApplicationInfo.CATEGORY_GAME
 }catch (e: Exception){return false
@@ -294,7 +296,7 @@ q.addCategory(Intent.CATEGORY_LAUNCHER)
             if(r.activityInfo!=null&&!getPackageName().equals(r.activityInfo.packageName))apps.add(r)
 
         }
-        apps.sort(Comparator.comparing({ a -> a.loadLabel(getPackageManager()).toString().toLowerCase(Locale.ROOT))) }
+        apps.sortBy { it.loadLabel(packageManager).toString().lowercase(Locale.ROOT) }
     }
 fun loadSelectedApps(): Unit {
         selectedPackages.clear()
@@ -308,7 +310,7 @@ break
 }
     }
 override fun persistSelectedApps(): Unit {
-        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet(KEY_SELECTED_APPS,HashSet<>(selectedPackages)).apply()
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet(KEY_SELECTED_APPS,HashSet(selectedPackages)).apply()
 
         selected=null
 
@@ -317,28 +319,25 @@ break
 }
     }
 override fun selectedApps(): MutableList<ResolveInfo> {
-        var result: MutableList<ResolveInfo> = ArrayList<>()
+        val result = ArrayList<ResolveInfo>()
 
         for (app in apps)if(selectedPackages.contains(app.activityInfo.packageName))result.add(app)
 
         return result
 
     }
-fun firstGame(): ResolveInfo {var chosen: MutableList<ResolveInfo> = selectedApps()
-return chosen.isEmpty()?null:chosen.get(0)
-}
+fun firstGame(): ResolveInfo? = selectedApps().firstOrNull()
 fun corePermissionStatus(key: com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key): String {
-        if(corePro == null) return "UNKNOWN"
+        if(!::corePro.isInitialized) return "UNKNOWN"
 
-        com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Entry entry =
-                corePro.capabilities().get(key)
+        val entry = corePro.capabilities().get(key)
 
         return (if (entry == null) "UNKNOWN" else entry.status.name())
 
     }
 override fun requestCoreHomeRole(): Unit {
         try {
-            android.app.role.RoleManager manager=getSystemService(android.app.role.RoleManager::class.java)
+            val manager = getSystemService(android.app.role.RoleManager::class.java)
 
             if(manager!=null && manager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
                 if(manager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
@@ -407,105 +406,85 @@ override fun coreDiagnosticReport(): String {
         return b.toString()
 
     }
-override fun showAndroidAppPicker(): Unit
+abstract override fun showAndroidAppPicker(): Unit
 override fun panel(heading: String, content: View): android.app.Dialog {return panel(heading,content,false)
 }
 override fun compactPanel(heading: String, content: View): android.app.Dialog {return panel(heading,content,true)
 }
 private fun panel(heading: String, content: View, compact: Boolean): android.app.Dialog {
-        var origin: View = getCurrentFocus()
-
-        android.app.Dialog dialog=android.app.Dialog(this)
-
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-
-        var body: LinearLayout = LinearLayout(this)
-
-        body.setOrientation(LinearLayout.VERTICAL)
-
-        body.setPadding(ux(30),uy(18),ux(30),uy(18))
-
-        body.setBackground(v3Glass(0xef18293e.toInt(),0xf10a1425.toInt(),0x607ea5c9,16))
-
-        var title: TextView = cinematicText(heading,38,false)
-
-        body.addView(title,LinearLayout.LayoutParams(-1,uy(64)))
-
-        if(compact){
-            var scroll: ScrollView = object : ScrollView(this) {
-                override protected void onMeasure(int width,int height){
-                    var limit: Int =Math.round(getResources().getDisplayMetrics().heightPixels*.48f)
-
-                    super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(limit,View.MeasureSpec.AT_MOST))
-
-                }
-            }
-
-            scroll.addView(content,ScrollView.LayoutParams(-1,-2))
-
-            body.addView(scroll,LinearLayout.LayoutParams(-1,-2))
-
-        }else body.addView(content,LinearLayout.LayoutParams(-1,0,1))
-
-        var close: TextView = v3Action(L("system.close"),false)
-
-        LinearLayout.LayoutParams cp=LinearLayout.LayoutParams(ux(210),uy(65))
-
-        cp.gravity=Gravity.RIGHT
-cp.topMargin=uy(19)
-body.addView(close,cp)
-
-        close.setOnClickListener({ v ->cue(2)
-dialog.dismiss()
-})
-
-        dialog.setContentView(body)
-
-        dialog.setOnDismissListener({ d ->if(origin!=null&&origin.isAttachedToWindow()&&!origin.isInTouchMode())origin.requestFocus()
-})
-
-        dialog.setOnKeyListener({ d,key,event ->
-            if(key==KeyEvent.KEYCODE_BUTTON_B){if(event.getAction()==KeyEvent.ACTION_UP)dialog.dismiss()
-return true
-}
-            if(key==KeyEvent.KEYCODE_BUTTON_A){var focused: View = dialog.getCurrentFocus()
-if(event.getAction()==KeyEvent.ACTION_UP&&focused!=null&&focused.isClickable())focused.performClick()
-return true
-}
-            return false
-
-        })
-
-        var w: Window = dialog.getWindow()
-
-        if(w!=null)w.setBackgroundDrawableResource(android.R.color.transparent)
-
-        dialog.setOnShowListener({ d ->
-            var window: Window = dialog.getWindow()
-
-            if(window!=null){
-                window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels*(compact?.52f:.70f)),
-                    compact?WindowManager.LayoutParams.WRAP_CONTENT:Math.round(getResources().getDisplayMetrics().heightPixels*.87f))
-
-                window.getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
-
-            }
-        })
-
-        return dialog
-
+    val priorFocus = currentFocus
+    val dialog = android.app.Dialog(this)
+    dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+    val body = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(ux(30f), uy(18f), ux(30f), uy(18f))
+        background = v3Glass(0xef18293e.toInt(), 0xf10a1425.toInt(), 0x607ea5c9, 16)
     }
+    val title = cinematicText(heading, 38f, false)
+    body.addView(title, LinearLayout.LayoutParams(-1, uy(64f)))
+    if (compact) {
+        val scroll = object : ScrollView(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val limit = (resources.displayMetrics.heightPixels * .48f).toInt()
+                super.onMeasure(widthMeasureSpec,
+                    View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
+            }
+        }
+        scroll.addView(content, ScrollView.LayoutParams(-1, -2))
+        body.addView(scroll, LinearLayout.LayoutParams(-1, -2))
+    } else {
+        body.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+    }
+    val close = v3Action(L("system.close"), false)
+    val closeParams = LinearLayout.LayoutParams(ux(210f), uy(65f)).apply {
+        gravity = Gravity.RIGHT
+        topMargin = uy(19f)
+    }
+    body.addView(close, closeParams)
+    close.setOnClickListener { cue(2); dialog.dismiss() }
+    dialog.setContentView(body)
+    dialog.setOnDismissListener {
+        if (priorFocus?.isAttachedToWindow == true && !priorFocus.isInTouchMode)
+            priorFocus.requestFocus()
+    }
+    dialog.setOnKeyListener { _, code, event ->
+        when (code) {
+            KeyEvent.KEYCODE_BUTTON_B -> {
+                if (event.action == KeyEvent.ACTION_UP) dialog.dismiss()
+                true
+            }
+            KeyEvent.KEYCODE_BUTTON_A -> {
+                val focused = dialog.currentFocus
+                if (event.action == KeyEvent.ACTION_UP && focused?.isClickable == true)
+                    focused.performClick()
+                true
+            }
+            else -> false
+        }
+    }
+    dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+    dialog.setOnShowListener {
+        dialog.window?.apply {
+            val width = (resources.displayMetrics.widthPixels *
+                (if (compact) .52f else .70f)).toInt()
+            val height = if (compact) WindowManager.LayoutParams.WRAP_CONTENT
+                else (resources.displayMetrics.heightPixels * .87f).toInt()
+            setLayout(width, height)
+            decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        }
+    }
+    return dialog
+}
 fun immersive(): Unit {
-        if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams p=getWindow().getAttributes()
+        if(android.os.Build.VERSION.SDK_INT>=28){val p = window.attributes
 p.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 getWindow().setAttributes(p)
  }
         getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
 
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or 
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or 
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
 
         getWindow().setStatusBarColor(Color.TRANSPARENT)
@@ -518,95 +497,66 @@ if(hasFocus)immersive()
 var experienceConfig: PostlainExperienceConfig = PostlainExperienceConfig.DEFAULT
 private var lastExperienceVersion: String = ""
 private fun applySignedExperience(): Unit {
-        var version: String = com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.moduleVersion(this,"experience-postlain")
-
-        if(version.equals(lastExperienceVersion))return
-
-        org.json.JSONObject payload = com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.dataModule(this,"experience-postlain")
-
-        var candidate: PostlainExperienceConfig = PostlainExperienceConfig.DEFAULT
-
-        if(payload!=null){
-            try{candidate=PostlainExperienceConfig.from(payload)
-}
-            catch (invalid: Exception){
-                PostlainLogger.error("modules","EXPERIENCE_PAYLOAD_REJECTED",invalid)
-
-            }
+    val version = com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.moduleVersion(this, "experience-postlain")
+    if (version == lastExperienceVersion) return
+    val payload = com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.dataModule(this, "experience-postlain")
+    var candidate = PostlainExperienceConfig.DEFAULT
+    if (payload != null) {
+        try { candidate = PostlainExperienceConfig.from(payload) }
+        catch (invalid: Exception) {
+            PostlainLogger.error("modules", "EXPERIENCE_PAYLOAD_REJECTED", invalid)
         }
-        experienceConfig=candidate
-
-        lastExperienceVersion=version
-
-        if(nav!=null){
-            var current: View = getCurrentFocus()
-
-            var index: Int =(current!=null&&(if (current.getParent()==nav)) nav.indexOfChild(current) else -1)
-
-            buildNav()
-
-            if(index>=0&&index<nav.getChildCount())nav.getChildAt(index).requestFocus()
-
-        }
-        if(stage!=null&&"HOME".equals(tab)){
-            var hero: View = stage.findViewWithTag("postlain-home-hero")
-
-            if(hero!=null&&hero.getLayoutParams() is FrameLayout.LayoutParams){
-                FrameLayout.LayoutParams p=(hero.getLayoutParams() as FrameLayout.LayoutParams)
-
-                p.leftMargin=ux(candidate.homeHeroLeft)
-
-                p.topMargin=uy(candidate.homeHeroTop)
-
-                hero.setLayoutParams(p)
-
-            }
-            var rail: View = stage.findViewWithTag("postlain-home-rail")
-
-            if(rail!=null&&rail.getLayoutParams() is FrameLayout.LayoutParams){
-                FrameLayout.LayoutParams p=(rail.getLayoutParams() as FrameLayout.LayoutParams)
-
-                p.height=uy(candidate.homeRailHeight)
-
-                p.bottomMargin=uy(candidate.homeRailBottom)
-
-                rail.setLayoutParams(p)
-
-            }
-            var title: View = stage.findViewWithTag("postlain-home-title")
-
-            if(title is TextView)
-                ((title as TextView)).setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(candidate.homeHeroTitleSize))
-
-        }
-        if(stage!=null&&!"HOME".equals(tab)&&
-           com.postlain.foundation.PortableCorePolicy.activationDecision(
-               true,true,!features().updaterSafeForModuleActivation())
-               == com.postlain.foundation.ActivationDecision.HOT_RELOAD){
-            var activeTab: String = tab
-
-            showTab(activeTab)
-
-        }
-        PostlainLogger.info("modules","EXPERIENCE_APPLIED",(if (payload==null) "bundled" else version))
-
     }
+    experienceConfig = candidate
+    lastExperienceVersion = version
+    if (::nav.isInitialized) {
+        val focused = currentFocus
+        val index = if (focused?.parent === nav) nav.indexOfChild(focused) else -1
+        buildNav()
+        if (index >= 0 && index < nav.childCount) nav.getChildAt(index).requestFocus()
+    }
+    if (::stage.isInitialized && tab == "HOME") {
+        val hero = stage.findViewWithTag<View>("postlain-home-hero")
+        (hero?.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.leftMargin = ux(candidate.homeHeroLeft.toFloat())
+            params.topMargin = uy(candidate.homeHeroTop.toFloat())
+            hero.layoutParams = params
+        }
+        val rail = stage.findViewWithTag<View>("postlain-home-rail")
+        (rail?.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.height = uy(candidate.homeRailHeight.toFloat())
+            params.bottomMargin = uy(candidate.homeRailBottom.toFloat())
+            rail.layoutParams = params
+        }
+        val title = stage.findViewWithTag<View>("postlain-home-title")
+        if (title is TextView) title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+            dp(candidate.homeHeroTitleSize.toFloat()).toFloat())
+    }
+    if (::stage.isInitialized && tab != "HOME" &&
+        com.postlain.foundation.PortableCorePolicy.activationDecision(
+            true, true, !features().updaterSafeForModuleActivation()) ==
+            com.postlain.foundation.ActivationDecision.HOT_RELOAD) {
+        showTab(tab)
+    }
+    PostlainLogger.info("modules", "EXPERIENCE_APPLIED",
+        if (payload == null) "bundled" else version)
+}
 private fun safeThemeFont(theme: org.json.JSONObject, name: String, fallback: String): String {
         var font: String = theme.optString(name,fallback)
 
-        return font.matches("[a-z][a-z0-9-]{2,32}")?font:fallback
+        return if (font.matches(Regex("[a-z][a-z0-9-]{2,32}"))) font else fallback
 
     }
 private fun applySignedTheme(): Unit {
-        if(lingua==null||!com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(
+        if(!::lingua.isInitialized || !com.postlain.kl7gpusystem.prism.PrismTheme.DEFAULT_ID.equals(
             lingua.experiencePreferences().theme().id))return
 
-        org.json.JSONObject theme=com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.dataModule(this,"theme-postlain")
+        val theme = com.postlain.kl7gpusystem.lingua.CoreModuleCatalog.dataModule(this,"theme-postlain")
 
         if(theme==null||theme.optInt("schema")!=1||!"postlain.default".equals(theme.optString("id")))return
 
         try{
-            com.postlain.kl7gpusystem.prism.PrismTheme updated=
+            val updated =
                 com.postlain.kl7gpusystem.prism.PrismTheme("postlain.default",
                 Color.parseColor(theme.getString("background")),
                 Color.parseColor(theme.getString("text")),
@@ -627,7 +577,7 @@ if("SYSTEM".equals(tab))rebuildSystemWithFocus()
 
         }
     }
-public override fun onCreate(state: Bundle): Unit {
+public override fun onCreate(state: Bundle?): Unit {
         super.onCreate(state)
 
         lingua=com.postlain.kl7gpusystem.lingua.AndroidLinguaController(this)
@@ -647,7 +597,7 @@ public override fun onCreate(state: Bundle): Unit {
 
         })
 
-        lingua.runtime().addListener((localeTag,revision)->handler.post({ onLinguaRevision(localeTag,revision))) }
+        lingua.runtime().addListener { localeTag, revision -> handler.post { onLinguaRevision(localeTag, revision) } }
         lingua.startRemoteUpdate()
 
         corePro=com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge(this)
@@ -673,7 +623,7 @@ public override fun onCreate(state: Bundle): Unit {
         sounds=android.media.SoundPool.Builder().setMaxStreams(1).setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build()).build()
 
-        var files: IntArray ={getResources().getIdentifier("move","raw",getPackageName()),getResources().getIdentifier("confirm","raw",getPackageName()),getResources().getIdentifier("back","raw",getPackageName())}
+        val files = intArrayOf(resources.getIdentifier("move","raw",packageName), resources.getIdentifier("confirm","raw",packageName), resources.getIdentifier("back","raw",packageName))
 
         for (i in 0 until (files.length))cues[i]=sounds.load(this,files[i],1)
 
