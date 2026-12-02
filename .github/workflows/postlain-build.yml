@@ -820,11 +820,11 @@ jobs:
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaPackContractTest
           python3 ci/forge/autorepair.py --task lingua_worker --output "$RUNNER_TEMP/postlain-autorepair-lingua-worker.json"
           python3 ci/verify_game_runtime_kotlin_contract.py
-          python3 ci/forge/autorepair.py --task logging --output "$RUNNER_TEMP/postlain-autorepair-logging.json"
-          python3 ci/forge/autorepair.py --task storage --output "$RUNNER_TEMP/postlain-autorepair-storage.json"
+          python3 ci/verify_android_kotlin_integrations.py
+
           node ci/test_continuum_modules.mjs
           python3 ci/verify_ota_release_hosts.py
-          python3 ci/forge/autorepair.py --task architecture --output "$RUNNER_TEMP/postlain-autorepair-architecture.json"
+
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
           javac -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
