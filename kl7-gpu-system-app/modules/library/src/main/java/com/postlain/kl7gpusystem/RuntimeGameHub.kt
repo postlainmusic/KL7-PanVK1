@@ -15,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
-import java.util.List
 import java.util.Locale
 
 /**
@@ -246,9 +245,9 @@ private fun renderBase(section: String): Unit {
 
         body.setOrientation(LinearLayout.VERTICAL)
 
-        body.setGravity(Gravity.TOP|Gravity.LEFT)
+        body.setGravity(Gravity.TOP or Gravity.LEFT)
 
-        scroll.addView(body,ScrollView.LayoutParams(-1,-2))
+        scroll.addView(body,FrameLayout.LayoutParams(-1,-2))
 
         currentBody=body
 
