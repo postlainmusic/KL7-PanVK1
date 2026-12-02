@@ -1183,8 +1183,9 @@ if(key.isEmpty())return ""
 
     }
 override fun chooseHeroArtwork(): Unit {
-        if(heroArtKey().isEmpty()){showInfo("CHOOSE A GAME","Add a game to your library first, then assign its own artwork.")
-return
+        if (heroArtKey().isEmpty()) {
+ showInfo("CHOOSE A GAME", "Add a game to your library first, then assign its own artwork.")
+ return
 }
         var pick: Intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
 pick.setType("image/*")
