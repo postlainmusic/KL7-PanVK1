@@ -15,5 +15,3 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
-//
-}
