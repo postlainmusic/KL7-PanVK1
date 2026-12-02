@@ -99,7 +99,7 @@ jobs:
           retention-days: 14
   detect:
     needs: [forge-check]
-    if: github.event_name == 'workflow_dispatch' && needs.forge-check.result == 'success'
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && needs.forge-check.result == 'success'
     name: (ANDROID) Detect independent changes
     runs-on: ubuntu-24.04
     outputs:
@@ -133,7 +133,7 @@ jobs:
 
   quality:
     needs: [forge-check]
-    if: github.event_name == 'workflow_dispatch' && needs.forge-check.result == 'success'
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && needs.forge-check.result == 'success'
     name: (ANDROID) Foundation and engineering quality gates
     runs-on: ubuntu-24.04
     timeout-minutes: 20
