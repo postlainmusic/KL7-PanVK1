@@ -187,14 +187,13 @@ return
      if(!safe(a)){installRequested=false
 return
 }
-     if(activeUi==null||!activeUi.isShowing()){
+     if(activeUi?.isShowing() != true){
        activeUi=PostlainUpdateDialog.showAuto(a,code(a),pending,
          pref(a).getString("pending_version","Update"),"Verified update ready",false)
 
      }
-     if(activeUi!=null){activeUi.verified()
-activeUi.installing()
-}
+     activeUi?.verified()
+      activeUi?.installing()
      stage(a,"INSTALL_REQUESTED")
 
      install(a,apk)
@@ -206,12 +205,10 @@ activeUi.installing()
 
     pref(a).edit().remove("pending").remove("file").apply()
 
-    MAIN.post({if(activeUi!=null)activeUi.error("Cached update verification failed",{activeUi.dismiss()
-activeUi=null
-check(a,true)
-})
-else check(a,true)
-})
+    MAIN.post { val dialog = activeUi
+      if (dialog != null) dialog.error("Cached update verification failed", Runnable { dialog.dismiss(); activeUi = null; check(a, true) })
+      else check(a, true)
+    }
 
    }
   })
@@ -221,7 +218,7 @@ else check(a,true)
   if(!safe(a)){pref(a).edit().putLong(KEY_CHECKED_AT,0).apply()
 return
 }
-  if(activeUi!=null&&activeUi.isShowing())return
+  if(activeUi?.isShowing() == true)return
 
   var ui: PostlainUpdateDialog = PostlainUpdateDialog.showAuto(a,code(a),latest,versionName,changelog,mandatory)
 
@@ -266,14 +263,15 @@ throw IOException("HTTP "+status)
   }throw IOException("Too many redirects")
 
  }
-@JvmStatic private fun text(link: String): String {fetch(link).use { input ->
+@JvmStatic private fun text(link: String): String = fetch(link).use { input ->
  ByteArrayOutputStream().use { out ->
   var buf: ByteArray =ByteArray(8192)
 
 var n: Int = 0
 while(true) { n=input.read(buf); if(n==-1) break;out.write(buf,0,n)
 if(out.size()>512*1024)throw IOException("Metadata oversized")
-}return out.toString("UTF-8")
+}
+ return@use out.toString("UTF-8")
  }
  }
 @JvmStatic public fun check(a: Activity, manual: Boolean): Unit {
@@ -293,7 +291,7 @@ if(out.size()>512*1024)throw IOException("Metadata oversized")
 
   if(!manual&&now-pref(a).getLong(KEY_CHECKED_AT,0L)<CHECK_INTERVAL_MS)return
 
-  if(busy||installRequested||(activeUi!=null&&activeUi.isShowing())){if(manual)show(a,"Update already in progress")
+  if(busy||installRequested||(activeUi?.isShowing() == true)){if(manual)show(a,"Update already in progress")
 return
 }busy=true
 
@@ -347,7 +345,7 @@ return
    MAIN.post({if(a.isDestroyed()||a.isFinishing())return
 
     if(manual){
-      if(activeUi!=null&&activeUi.isShowing())return
+      if(activeUi?.isShowing() == true)return
 
       activeUi=PostlainUpdateDialog.show(a,code(a),latest,versionName,changelog,mandatory,
        ui->{manualRequested=true
@@ -517,7 +515,7 @@ return
 
    stage(a,"ANDROID_PERMISSION_REQUIRED")
 
-   if(activeUi!=null)activeUi.error("Android installation permission is required.",{ retry(a)) }
+   activeUi?.error("Android installation permission is required.", Runnable { retry(a) })
    show(a,"Allow POSTLAIN to install its verified updates")
 
    a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+a.getPackageName())))
@@ -547,7 +545,7 @@ return
 var n: Int = 0
 while(true) { n=input.read(b); if(n==-1) break; out.write(b,0,n) }
 session.fsync(out)
-
+    }
     }
     var callback: Intent = Intent(a,a.getClass()).setAction("com.postlain.kl7gpusystem.UPDATE_RESULT").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
@@ -561,7 +559,7 @@ session.fsync(out)
 
    stage(a,"INSTALL_FAILED")
 
-   MAIN.post({if(activeUi!=null)activeUi.error("Installation failed: "+ex.javaClass.simpleName,{ retry(a)) }})
+   MAIN.post { activeUi?.error("Installation failed: "+ex.javaClass.simpleName, Runnable { retry(a) }) }
 
    show(a,"Installation failed: "+ex.getMessage())
 
@@ -606,7 +604,7 @@ a.startActivity(consent)
 
    installRequested=false
 
-   if(activeUi!=null)activeUi.error("Android installation did not complete.",{ retry(a)) }
+   activeUi?.error("Android installation did not complete.", Runnable { retry(a) })
    show(a,"Installation incomplete. APK kept for retry.")
 
   }else {
