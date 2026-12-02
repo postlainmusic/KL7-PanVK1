@@ -74,14 +74,15 @@ page.addView(controls,filters)
 
         val widths = intArrayOf(210,190,196,255,220)
 
-        remove.setOnClickListener({ v ->host.featureSelected()?.takeIf { host.featureSelectedPackages().contains(it.activityInfo.packageName) }?.let { host.showGameDetails(it) } ?:
-host.showInfo(host.L("library.remove"),host.L("library.select_first"))
+        remove.setOnClickListener({ v ->val chosen = host.featureSelected()
+if (chosen != null && host.featureSelectedPackages().contains(chosen.activityInfo.packageName)) host.showGameDetails(chosen)
+else host.showInfo(host.L("library.remove"), host.L("library.select_first"))
 })
 
         for (i in 0 until (actions.size)){
-            val lp = LinearLayout.LayoutParams(host.ux(widths[i]),host.uy(65))
+            val lp = LinearLayout.LayoutParams(host.ux(widths[i]),host.uy(65f))
 
-            lp.rightMargin=host.ux(17)
+            lp.rightMargin=host.ux(17f)
 controls.addView(actions[i],lp)
 
         }
@@ -105,13 +106,13 @@ query.setHint(host.L("library.search_hint"))
             var form: LinearLayout = LinearLayout(host)
 form.setOrientation(LinearLayout.VERTICAL)
 
-            form.addView(query,LinearLayout.LayoutParams(-1,host.dp(55)))
+            form.addView(query,LinearLayout.LayoutParams(-1,host.dp(55f)))
 
             val d = host.panel(host.L("library.search_title"),form)
 
             var submit: TextView = host.v3Action(host.L("library.search"),true)
 
-            form.addView(submit,LinearLayout.LayoutParams(-1,host.dp(52)))
+            form.addView(submit,LinearLayout.LayoutParams(-1,host.dp(52f)))
 
             submit.setOnClickListener({ button ->host.featureSetSearch(query.getText().toString().trim())
 d.dismiss()
@@ -125,9 +126,9 @@ host.showTab("LIBRARY")
         add.setOnClickListener({ v -> host.showAndroidAppPicker()) }
         var addFolder: TextView = host.v3Action(host.configText("IMPORT FOLDER","NHẬP THƯ MỤC"),false)
 
-        val folderButton = LinearLayout.LayoutParams(host.ux(255),host.uy(65))
+        val folderButton = LinearLayout.LayoutParams(host.ux(255f),host.uy(65f))
 
-        folderButton.leftMargin=host.ux(12)
+        folderButton.leftMargin=host.ux(12f)
 controls.addView(addFolder,folderButton)
 
         addFolder.setOnClickListener({ v -> RuntimeGameCatalog.choose(host)) }
@@ -138,7 +139,7 @@ controls.addView(addFolder,folderButton)
         for (game in games){
             normalizedLabels.add(game.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT))
 
-            playedAt.add(host.getPreferences(host.MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0))
+            playedAt.add(host.getPreferences(android.content.Context.MODE_PRIVATE).getLong("played_"+game.activityInfo.packageName,0))
 
         }
         var visibleGames: MutableList<ResolveInfo> = ArrayList<>()
@@ -189,8 +190,8 @@ cell.setClickable(true)
             val gp = GridLayout.LayoutParams()
 
             gp.width=cellW
-gp.height=cardH+host.uy(35)
-gp.setMargins(geometry.gap/2,host.uy(12),geometry.gap-geometry.gap/2,host.uy(13))
+gp.height=cardH+host.uy(35f)
+gp.setMargins(geometry.gap/2,host.uy(12f),geometry.gap-geometry.gap/2,host.uy(13f))
 
             grid.addView(cell,gp)
 
@@ -205,7 +206,7 @@ card.setClipChildren(false)
 
             cell.addView(card,LinearLayout.LayoutParams(-1,cardH))
 
-            var art: String = host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).getString("hero_art_"+pkg,"")
+            val art = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getString("hero_art_"+pkg,"") ?: ""
 
             var image: ImageView = ImageView(host)
 
@@ -234,7 +235,7 @@ image.setScaleType(ImageView.ScaleType.FIT_CENTER)
 
             val ip = FrameLayout.LayoutParams(cellW/3,cellW/3,Gravity.LEFT|Gravity.CENTER_VERTICAL)
 
-            ip.leftMargin=host.ux(14)
+            ip.leftMargin=host.ux(14f)
 card.addView(image,ip)
 
             var label: TextView = host.cinematicText(name,25f,true)
@@ -243,18 +244,18 @@ card.addView(image,ip)
 label.setMaxLines(2)
 label.setGravity(Gravity.CENTER_VERTICAL)
 
-            (if (label.setTextColor(Color.luminance(host.iconEdgeColor(appIcon))>.42) 0xff132033.toInt() else Color.WHITE))
+            label.setTextColor(if (Color.luminance(host.iconEdgeColor(appIcon)) > .42) 0xff132033.toInt() else Color.WHITE)
 
             val titlePos = FrameLayout.LayoutParams(cellW*5/9,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL)
 
-            titlePos.rightMargin=host.ux(14)
+            titlePos.rightMargin=host.ux(14f)
 card.addView(label,titlePos)
 
-            var platform: TextView = host.cinematicText(host.isGame(game)?host.L("library.game"):host.L("library.app"),17f,false)
+            var platform: TextView = host.cinematicText(if (host.isGame(game)) host.L("library.game") else host.L("library.app"),17f,false)
 
             platform.setTextColor(0xff9cb5ce.toInt())
 
-            cell.addView(platform,LinearLayout.LayoutParams(-1,host.uy(35)))
+            cell.addView(platform,LinearLayout.LayoutParams(-1,host.uy(35f)))
 
             cell.setOnClickListener({ v ->host.featureSetSelected(game)
 host.showGameDetails(game)
@@ -262,7 +263,7 @@ host.showGameDetails(game)
 
             cell.setOnLongClickListener({ v ->host.featureSetSelected(game)
 host.showGameDetails(game)
-return true
+true
 })
 
             cell.setOnFocusChangeListener({ v,focus ->
@@ -271,8 +272,8 @@ host.featureSetSelected(game)
 }
                 card.setBackground(host.adaptiveCard(appIcon,focus))
 
-                cell.animate().scaleX(focus?1.055f:1f).scaleY(focus?1.055f:1f)
-                    .setDuration(host.v3MotionEnabled()?220:0).start()
+                cell.animate().scaleX(if (focus) 1.055f else 1f).scaleY(if (focus) 1.055f else 1f)
+                    .setDuration(if (host.v3MotionEnabled()) 220L else 0L).start()
 
             })
 
@@ -288,7 +289,7 @@ host.openHomeOverlay()
         var scroll: ScrollView = ScrollView(host)
 scroll.setVerticalScrollBarEnabled(false)
 
-        sheet.addView(scroll,LinearLayout.LayoutParams(-1,host.uy(490)))
+        sheet.addView(scroll,LinearLayout.LayoutParams(-1,host.uy(490f)))
 
         var list: LinearLayout = LinearLayout(host)
 list.setOrientation(LinearLayout.VERTICAL)
@@ -315,7 +316,7 @@ icon.setImageDrawable(game.loadIcon(host.getPackageManager()))
 
             var label: TextView = host.cinematicText(game.loadLabel(host.getPackageManager()).toString(),26f,true)
 
-            val lp = LinearLayout.LayoutParams(0,-1,1)
+            val lp = LinearLayout.LayoutParams(0, -1, 1f)
 lp.leftMargin=host.ux(22f)
 
             row.addView(label,lp)
@@ -329,14 +330,14 @@ list.addView(row,rp)
             row.setBackground(host.v3Glass(0x17324b67,0x10151e30,0,12))
 
             row.setOnFocusChangeListener({ v,f ->if(f)host.cue(0)
-row.setBackground(host.v3Glass(f?0x865e7e9c.toInt():0x17324b67,0x10151e30,f?0xffd9e8ff.toInt():0,12))
+row.setBackground(host.v3Glass(if (f) 0x865e7e9c.toInt() else 0x17324b67,0x10151e30,if (f) 0xffd9e8ff.toInt() else 0,12))
 })
 
             row.setOnClickListener({ v ->host.cue(1)
-host.featureSelectedPackages().add(pkg)
+(host.featureSelectedPackages() as MutableSet<String>).add(pkg)
 host.persistSelectedApps()
 
-                host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).edit().putString("focused_game",pkg).apply()
+                host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putString("focused_game",pkg).apply()
 
                 if("SYSTEM".equals(host.featureTab())){
                     host.rebuildSystemWithFocus()
@@ -353,7 +354,7 @@ host.showTab("HOME")
 
         host.homeAction(sheet,"○  "+host.L("library.back"),host.L("library.close_picker"),host::closeHomeOverlay)
 
-        var focus: View = host.firstFocusable(list)?.requestFocus()
+        host.firstFocusable(list)?.requestFocus()
 
     
     }
