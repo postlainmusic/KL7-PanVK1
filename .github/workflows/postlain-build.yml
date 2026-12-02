@@ -3,9 +3,8 @@ run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
 # POSTLAIN production APK build: verify source-keyed Core/Android FORGE after refactor.
 
 on:
+  # Package APK on demand; routine pushes run FastCheck.
   workflow_dispatch:
-  push:
-    branches: [postlain-console-v4]
 
 permissions:
   contents: read
