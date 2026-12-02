@@ -30,7 +30,7 @@ class PortableCoreProTest {
   assertEquals("NONE",media.channel())
  }
  @Test fun navigationAndState() {
-  assertEquals("CINEMA",PortableNavigationReducer.reduce("HOME","NEXT_SECTION",true))
+  assertEquals("LIBRARY",PortableNavigationReducer.reduce("HOME","NEXT_SECTION",true))
   assertEquals("HOME",PortableNavigationReducer.reduce("SYSTEM","BACK",true))
   assertEquals("PHONE" to "CINEMA",PortableSessionPolicy.enter("CINEMA","CINEMA","PHONE"))
   assertEquals("HOME" to "HOME",PortableSessionPolicy.restore(999,"SYSTEM","SYSTEM"))
