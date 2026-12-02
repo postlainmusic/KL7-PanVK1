@@ -46,11 +46,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Locate preinstalled Android SDK
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          test -x "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" || test -x "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/16.0/bin/sdkmanager"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
       - name: Install Android platform and build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          SDKMGR="$(find "${ANDROID_HOME}"/cmdline-tools -path "*/bin/sdkmanager" -type f | head -n 1)"
+          "$SDKMGR" --install "platforms;android-35" "build-tools;35.0.0"
       - name: Compile app and active Android modules without APK packaging
         run: gradle --no-daemon --build-cache --parallel -p kl7-gpu-system-app :app:compileDebugKotlin :app:compileDebugJavaWithJavac
