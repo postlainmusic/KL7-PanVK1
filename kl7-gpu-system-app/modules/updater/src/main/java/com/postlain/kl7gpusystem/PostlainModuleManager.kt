@@ -37,8 +37,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Secure data/driver package provisioning. It does not grant Android execution privileges. */
-class PostlainModuleManager {
-private constructor() {}
+class PostlainModuleManager private constructor() {
 companion object {
 private val ENDPOINT: String = "https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/manifest"
 private val PREFIX: String = "https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/"
@@ -46,16 +45,17 @@ private val PREFIX: String = "https://postlain-continuum.postlain-music.workers.
     // Development-channel pin. Rotate to a distinct module identity for production.
 private val PUBLIC_KEY: String = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaSjMIgL4uuSOHreUfmHnNlwm1iz+A0V/upqTc8D3zPEpmldixRa8atSRsJ02jGtlbylARBuxLBybb2wMWuEMdw=="
 private val CHECK_INTERVAL: Long = 2L*60*1000
-private val MAX_PACKAGE: Long = 128L*1024*1024,MAX_PAYLOAD=110L*1024*1024
-private @JvmField val IO: ExecutorService = Executors.newSingleThreadExecutor(r->{
-        Thread t=Thread(r,"POSTLAIN-ModuleManager");t.setDaemon(true);return t;
-    })
-private @JvmField val MAIN: Handler = Handler(Looper.getMainLooper())
+private const val MAX_PACKAGE: Long = 128L * 1024 * 1024
+private const val MAX_PAYLOAD: Long = 110L * 1024 * 1024
+private val IO: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "POSTLAIN-ModuleManager").apply { isDaemon = true }
+    }
+private val MAIN: Handler = Handler(Looper.getMainLooper())
 @Volatile private var busy: Boolean = false
-@Volatile private var callbackOwner: java.lang.ref.WeakReference<Activity> = java.lang.ref.WeakReference<>(null)
-@Volatile private lateinit var activationCallback: Runnable
+@Volatile private var callbackOwner: java.lang.ref.WeakReference<Activity> = java.lang.ref.WeakReference(null)
+@Volatile private var activationCallback: Runnable? = null
 @JvmStatic public fun observeActivation(activity: Activity, callback: Runnable): Unit {
-        callbackOwner=java.lang.ref.WeakReference<>(activity)
+        callbackOwner=java.lang.ref.WeakReference(activity)
 
         activationCallback=callback
 
@@ -89,7 +89,7 @@ activationCallback=null
     /** Read-only inventory of signed, installed modules. */@JvmStatic public fun inventory(context: Context): String {
         var entries: JSONObject = installed(context)
 
-        var ids: Array<String> ={"panvk-kl7","analyzer-rules","lingua-en","lingua-vi","theme-postlain","experience-postlain"}
+        val ids = arrayOf("panvk-kl7", "analyzer-rules", "lingua-en", "lingua-vi", "theme-postlain", "experience-postlain")
 
         var out: StringBuilder = StringBuilder(status(context)).append("\n")
 
@@ -166,14 +166,15 @@ connection.setReadTimeout(25000)
         try{
             if(connection.getResponseCode()!=200)throw IOException("Module catalog HTTP "+connection.getResponseCode())
 
-            try(var in: InputStream = BufferedInputStream(connection.getInputStream())
-
-                var out: ByteArrayOutputStream = ByteArrayOutputStream()){
+            BufferedInputStream(connection.inputStream).use { input ->
+            ByteArrayOutputStream().use { out ->
                 var buffer: ByteArray =ByteArray(4096)
 
 var n: Int = 0
 
-                while((n=in.read(buffer))!=-1){
+                while (true) {
+                    n = input.read(buffer)
+                    if (n == -1) break
                     out.write(buffer,0,n)
 
                     if(out.size()>128*1024)throw IOException("Module catalog too large")
@@ -287,7 +288,8 @@ private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
 
     }
 @JvmStatic private fun requireId(module: JSONObject): String {
-        var id: String = module.getString("id"),version=module.getString("version")
+        val id = module.getString("id")
+        val version = module.getString("version")
 
         if(!id.matches("[a-z][a-z0-9-]{2,63}")||
            !version.matches("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?"))
@@ -324,7 +326,9 @@ var total: Long =0
 
 var n: Int = 0
 
-            while((n=source.read(buffer))!=-1){
+            while (true) {
+                n = source.read(buffer)
+                if (n == -1) break
                 total+=n
 if(total>limit)throw IOException("Module payload too large")
 
@@ -358,7 +362,8 @@ out.write(buffer,0,n)
 
     }
 @JvmStatic private fun preparePayload(archive: File, parent: File, module: JSONObject): File {
-        var id: String = module.getString("id"),version=module.getString("version")
+        val id = module.getString("id")
+        val version = module.getString("version")
 
         var candidate: File = File(parent,id+"-"+version+".candidate")
 
@@ -370,7 +375,7 @@ out.write(buffer,0,n)
  
             if(zip.size()!=2)throw SecurityException("Unexpected module ZIP entries")
 
-            var entries: MutableSet<String> = HashSet<>()
+            var entries: MutableSet<String> = HashSet()
 
             var enumeration: Enumeration<out ZipEntry> = zip.entries()
 
@@ -387,15 +392,16 @@ out.write(buffer,0,n)
             if(metadata==null||metadata.getSize()>8192||metadata.getSize()<1)
                 throw SecurityException("Missing module metadata")
 
-            JSONObject internal
+            var internal: JSONObject
 
-            try(var input: InputStream = zip.getInputStream(metadata)
-
-                var output: ByteArrayOutputStream = ByteArrayOutputStream()){
+            zip.getInputStream(metadata).use { input ->
+            ByteArrayOutputStream().use { output ->
                 var buf: ByteArray =ByteArray(1024)
 
 var n: Int = 0
-while((n=input.read(buf))!=-1){
+while (true) {
+                n = input.read(buf)
+                if (n == -1) break
                     output.write(buf,0,n)
 if(output.size()>8192)throw SecurityException("Module metadata oversized")
 
@@ -476,12 +482,16 @@ var actual: String = ""
         }
     }
 @JvmStatic private fun copyFile(input: File, output: File): Unit {
-        try(var src: FileInputStream = FileInputStream(input)
-var dst: FileOutputStream = FileOutputStream(output)){
+        FileInputStream(input).use { src ->
+            FileOutputStream(output).use { dst ->
             var bytes: ByteArray =ByteArray(65536)
 
 var n: Int = 0
-while((n=src.read(bytes))!=-1)dst.write(bytes,0,n)
+while (true) {
+                n = src.read(bytes)
+                if (n == -1) break
+                dst.write(bytes, 0, n)
+            }
 
             dst.getFD().sync()
 
@@ -513,9 +523,11 @@ while((n=src.read(bytes))!=-1)dst.write(bytes,0,n)
 
             if(!folder.isDirectory()&&!folder.mkdirs())throw IOException("Module mirror directory missing")
 
-            var id: String = module.getString("id"),filename=id+"-"+module.getString("version")+".pkg"
+            val id = module.getString("id")
+            val filename = id + "-" + module.getString("version") + ".pkg"
 
-            var target: File = File(folder,filename),temp=File(folder,filename+".tmp")
+            val target = File(folder, filename)
+            val temp = File(folder, filename + ".tmp")
 
             copyFile(archive,temp)
 
@@ -598,7 +610,8 @@ out.getFD().sync()
 
     }
 @JvmStatic private fun stagedArchive(context: Context, module: JSONObject): File {
-        var id: String = requireId(module),version=module.getString("version")
+        val id = requireId(module)
+        val version = module.getString("version")
 
         var folder: File = context.getDir("postlain-module-staging",Context.MODE_PRIVATE)
 
@@ -616,7 +629,11 @@ out.getFD().sync()
 
 var read: Int = 0
 
-                    while((read=in.read(buffer))!=-1)hash.update(buffer,0,read)
+                    while (true) {
+                        read = in.read(buffer)
+                        if (read == -1) break
+                        hash.update(buffer, 0, read)
+                    }
 
                 }
                 valid=hex(hash.digest()).equals(module.getString("sha256"))
@@ -629,15 +646,16 @@ var read: Int = 0
         }
         PostlainDownloadSession.download(module.getString("url"),archive,module.getString("sha256"),
             object : PostlainDownloadSession.Listener {
-                override public void progress(long bytes,long total,double speed){}
-                override public void reconnect(int attempt,long delay){}
+                override fun progress(bytes: Long, total: Long, speed: Double) {}
+                override fun reconnect(attempt: Int, delay: Long) {}
             })
 
         return archive
 
     }
 @JvmStatic private fun install(context: Context, module: JSONObject, archive: File, generation: Int): Unit {
-        var id: String = requireId(module),version=module.getString("version")
+        val id = requireId(module)
+        val version = module.getString("version")
 
         var modules: File = context.getDir("postlain-module-code",Context.MODE_PRIVATE)
 
@@ -755,7 +773,7 @@ value.put("path",active.getAbsolutePath())
 @JvmStatic public fun moduleVersion(context: Context, id: String): String {
         var active: JSONObject = installed(context).optJSONObject(id)
 
-        return (if (active==null) "bundled" else active.optString("version"),"bundled")
+        return if (active == null) "bundled" else active.optString("version", "bundled")
 
     }
 @JvmStatic public fun driverDirectory(context: Context): String {
@@ -900,7 +918,7 @@ return
                     activated=true
 
                 }
-                val var changed: Boolean = activated
+                val changed: Boolean = activated
 
                 pref(context).edit().putLong("last_check",System.currentTimeMillis()).apply()
 
@@ -915,7 +933,7 @@ return
                 MAIN.post({
                     if(!activity.isDestroyed()&&PostlainUpdater.isSafeForModuleActivation()){
                         if(changed&&callbackOwner.get()==activity&&activationCallback!=null)
-                            activationCallback.run()
+                            activationCallback?.run()
 
                         PostlainUpdateNotice.showPending(activity)
 
