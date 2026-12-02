@@ -1717,8 +1717,8 @@ return true
 }
         if(key==KeyEvent.KEYCODE_BUTTON_L2||key==KeyEvent.KEYCODE_BUTTON_R2){
             if("HOME".equals(tab)&&!quickOpen){
-                var i: Int =homeCards.indexOf(getCurrentFocus())
-if(i>=0)homeCards.get(Math.min(homeCards.size()-1,Math.max(0,i+(if ((key==KeyEvent.KEYCODE_BUTTON_R2) 3 else -3)))).requestFocus())
+                val i = homeCards.indexOf(currentFocus)
+if(i>=0)homeCards[Math.min(homeCards.size-1,Math.max(0,i+if (key==KeyEvent.KEYCODE_BUTTON_R2) 3 else -3))].requestFocus()
 
                 return true
 
