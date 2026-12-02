@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: postlain-android-${{ github.event_name == 'schedule' && (github.event.schedule == '13 2 * * 0' && 'weekly' || 'diagnostics') || github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   detect:
