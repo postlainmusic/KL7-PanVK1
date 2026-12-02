@@ -67,6 +67,6 @@ for name,owner in {
 for name,marker in (("home","PortableConsoleHome.initialIndex"),
                     ("library","PortableConsoleLibrary.selectIndices"),
                     ("system","PortableConsoleSystem.safeCategory")):
-    body=(ROOT/f"kl7-gpu-system-app/modules/{name}/src/main/java/com/postlain/kl7gpusystem/{name.title()}Screen.java").read_text()
+    body=(ROOT/f"kl7-gpu-system-app/modules/{name}/src/main/java/com/postlain/kl7gpusystem/{name.title()}Screen.kt").read_text()
     assert marker in body,(name,marker)
 print("POSTLAIN KOTLIN COMMONMAIN DOMAIN OWNERSHIP SOURCE PASS")

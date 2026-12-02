@@ -11,8 +11,8 @@ ROOT_BUILD=(ROOT/"kl7-gpu-system-app/build.gradle.kts").read_text()
 ANDROID_BUILD=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
 POLICY=MODULE/"src/commonMain/kotlin/com/postlain/foundation/PortableCorePolicy.kt"
 TEST=MODULE/"src/commonTest/kotlin/com/postlain/foundation/PortableCorePolicyTest.kt"
-ANDROID_CONFIG=(ROOT/"kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/PostlainExperienceConfig.java").read_text()
-ANDROID_HOST=(ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").read_text()
+ANDROID_CONFIG=(ROOT/"kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/PostlainExperienceConfig.kt").read_text()
+ANDROID_HOST=(ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt").read_text()
 FORGE=(ROOT/"ci/modular/detect_changes.py").read_text()
 WORKFLOW=(ROOT/".github/workflows/postlain-build.yml").read_text()
 
@@ -82,14 +82,14 @@ assert "PortableCatalogStore" in (ROOT / "platform/core/src/main/java/com/postla
 assert "PortablePreferenceCodec" in (ROOT / "platform/core/src/main/java/com/postlain/platform/ExperiencePreferences.java").read_text()
 assert "PortableDomainValidation" in (ROOT / "platform/core/src/main/java/com/postlain/platform/FoundationOperations.java").read_text()
 runtime=(ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProRuntime.java").read_text()
-adapter=(ROOT / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.java").read_text()
+adapter=(ROOT / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/AndroidUniversalPlatformHost.kt").read_text()
 assert "projectModuleCapabilities" in runtime and "projectModuleCapabilities" in adapter
 assert "android.home_role" not in runtime and "android.home_role" in adapter
 for name in ("PortableMigrationTest.kt", "PortableCatalogStoreTest.kt","PortableDomainValidationTest.kt"):
     assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation" / name).is_file(), name
 # Android capability identifiers are Android host details, not portable core declarations.
-assert not (ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java").exists()
-assert (ROOT / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.java").is_file()
+assert not (ROOT / "platform/core/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.kt").exists()
+assert (ROOT / "kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/corepro/CoreProCapabilities.kt").is_file()
 assert "PortableCatalogParser.parse" in (ROOT / "platform/core/src/main/java/com/postlain/platform/BundledCatalogs.java").read_text()
 assert "PortableCloudPolicy.trustedOrigin" in (ROOT / "platform/core/src/main/java/com/postlain/platform/CloudBoundary.java").read_text()
 assert (MODULE / "src/commonTest/kotlin/com/postlain/foundation/PortableCatalogParserTest.kt").is_file()
