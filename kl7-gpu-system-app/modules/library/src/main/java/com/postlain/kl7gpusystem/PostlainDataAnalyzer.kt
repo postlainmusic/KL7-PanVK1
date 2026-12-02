@@ -167,34 +167,26 @@ break
 
                 var signature: String = "OTHER"
 
-                try { val in = context.getContentResolver().openInputStream(child.getUri())
- 
-                    if(in==null)throw java.io.IOException("No input stream")
-
-                    var magic: ByteArray =ByteArray(4)
-
-                    var read: Int =0
-
-                    while(read<magic.size){
-                        var n: Int =in.read(magic,read,magic.size-read)
-
-                        if(n<0)break
-
-                        if(n==0)break
-
-                        read+=n
-
+                try {
+                    val magic = ByteArray(4)
+                    var read = 0
+                    context.contentResolver.openInputStream(child.uri)?.use { input ->
+                        while (read < magic.size) {
+                            val count = input.read(magic, read, magic.size - read)
+                            if (count <= 0) break
+                            read += count
+                        }
+                    } ?: throw java.io.IOException("No input stream")
+                    signature = signedRecognition(recognition, name, magic, read) ?: when {
+                        name.endsWith(".rpf", ignoreCase = true) ->
+                            if (read >= 3 && magic[0] == 'R'.code.toByte() &&
+                                magic[1] == 'P'.code.toByte() && magic[2] == 'F'.code.toByte())
+                                "RPF_HEADER_" + (if (read >= 4) magic[3].toInt().toChar() else '?')
+                            else "RPF_UNRECOGNIZED"
+                        name.endsWith(".dat", ignoreCase = true) -> "METADATA_CANDIDATE"
+                        else -> "OTHER"
                     }
-                    val recognized: String? = signedRecognition(recognition,name,magic,read)
-
-                    if(recognized!=null)signature=recognized
-
-                    else if(name.toLowerCase(Locale.ROOT).endsWith(".rpf")) {
-                        signature = if (read >= 3 && magic[0] == 'R'.code.toByte() && magic[1] == 'P'.code.toByte() && magic[2] == 'F'.code.toByte()) "RPF_HEADER_" + (if (read >= 4) magic[3].toInt().toChar() else '?') else "RPF_UNRECOGNIZED"
-
-                    } else if(name.toLowerCase(Locale.ROOT).endsWith(".dat"))signature="METADATA_CANDIDATE"
-
-                }catch (e: Exception){
+                } catch (e: Exception) {
                     signature="READ_ERROR"
 
                     errors++
@@ -241,11 +233,10 @@ break
 
         var data: ByteArray =report.toString(2).toByteArray(StandardCharsets.UTF_8)
 
-        try { val out = FileOutputStream(target)
- out.write(data)
-out.fd.sync()
- out.close()
-}
+        FileOutputStream(target).use { out ->
+            out.write(data)
+            out.fd.sync()
+        }
         PostlainLogger.info("gtav","DATA_ANALYZER_SCAN",
             "FILES="+files+" BYTES="+bytes+" COMPLETE="+complete+" ERRORS="+errors)
 
