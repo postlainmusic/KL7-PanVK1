@@ -1,0 +1,156 @@
+name: (ANDROID) POSTLAIN Build Benchmark
+run-name: (ANDROID) Build Benchmark · ${{ github.ref_name }}
+on:
+  push:
+    branches: [postlain-console-v4]
+    paths: ['.github/workflows/temp-build-benchmark.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postlain-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: (ANDROID) Source vs binary reproducible APK timings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Configure Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Restore verified portable Core JVM
+        id: core
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/postlain-portable-core
+          key: postlain-portable-core-v3-${{ runner.os }}-${{ hashFiles('platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'kl7-gpu-system-app/build.gradle.kts', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/gradle.properties') }}
+      - name: Restore source-keyed verified binary module bundle
+        id: binary
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            build/forge/android-aar
+            build/forge/android-maven
+          key: postlain-forge-binary-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py') }}
+      - name: Restore approved shader and icon assembly bundle
+        id: assets
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/postlain-assembly-assets
+          key: postlain-assembly-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py') }}
+      - name: Verify benchmark prerequisites without modifying source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps.core.outputs.cache-hit }}" = true || { echo "::error::Portable Core cache unavailable; benchmark cannot compare modes"; exit 1; }
+          test "${{ steps.binary.outputs.cache-hit }}" = true || { echo "::error::Verified binary bundle cache unavailable; benchmark cannot compare modes"; exit 1; }
+          test "${{ steps.assets.outputs.cache-hit }}" = true || { echo "::error::Approved assets cache unavailable; benchmark cannot compare modes"; exit 1; }
+          (cd "$RUNNER_TEMP/postlain-portable-core" && sha256sum --check --strict SHA256SUMS)
+          (cd "$RUNNER_TEMP/postlain-assembly-assets" && sha256sum --check --strict SHA256SUMS)
+          python3 ci/forge/android_aar_catalog.py verify --output build/forge/android-aar
+          python3 ci/forge/binary_repository.py verify --aars build/forge/android-aar --repo build/forge/android-maven
+          mapfile -t jars < <(find "$RUNNER_TEMP/postlain-portable-core/core" -maxdepth 1 -type f -name '*-jvm.jar')
+          test "${#jars[@]}" -eq 1
+          echo "BENCH_CORE_JAR=${jars[0]}" >> "$GITHUB_ENV"
+          stage="$RUNNER_TEMP/postlain-assembly-assets"
+          install -Dm644 "$stage/postlain_master.png" kl7-gpu-system-app/app/src/main/res/drawable-nodpi/postlain_master.png
+          for name in panvk_compute.comp.spv kl7_scene.vert.spv kl7_scene.frag.spv; do
+            install -Dm644 "$stage/$name" "kl7-gpu-system-app/app/src/main/assets/$name"
+          done
+          python3 ci/verify_postlain_brand.py --staged
+          python3 ci/forge/verify_shaders.py
+          base64 --decode kl7-gpu-system-app/app/ci-debug.keystore.b64 > kl7-gpu-system-app/app/ci-debug.keystore
+
+      - name: Benchmark binary and source APK modes on same runner
+        shell: bash
+        env:
+          POSTLAIN_FORGE_METRICS: ${{ runner.temp }}/postlain-benchmark/stages.jsonl
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/postlain-benchmark"
+          for mode in binary source; do
+            # Reset project outputs between modes; Gradle's user-home dependency
+            # cache stays shared. This is controlled incremental, not a cold machine.
+            rm -rf kl7-gpu-system-app/app/build kl7-gpu-system-app/app/.cxx
+            for folder in kl7-gpu-system-app/modules/*/build platform/core/build platform/experience/build platform/kmp-core/build; do
+              if [[ -d "$folder" ]]; then rm -rf "$folder"; fi
+            done
+            args=(-PAPP_VERSION_CODE=100800 -PAPP_VERSION_NAME=0.8-benchmark
+                  "-PPOSTLAIN_PREBUILT_CORE_JAR=$BENCH_CORE_JAR")
+            if [[ "$mode" == binary ]]; then
+              args+=("-PPOSTLAIN_FORGE_MAVEN_REPO=$GITHUB_WORKSPACE/build/forge/android-maven"
+                     "-PPOSTLAIN_FORGE_COORDINATES=$GITHUB_WORKSPACE/build/forge/android-maven/coordinates.properties")
+            fi
+            for pass in first repeat; do
+              stage="${mode}_${pass}"
+              echo "::group::BENCHMARK $stage"
+              if ! python3 ci/forge/measure.py --stage "$stage" -- \
+                gradle -p kl7-gpu-system-app --no-daemon --build-cache --parallel \
+                --configuration-cache --console=plain "${args[@]}" :app:assembleDebug \
+                > "$RUNNER_TEMP/postlain-benchmark/$stage.log" 2>&1; then
+                tail -n 100 "$RUNNER_TEMP/postlain-benchmark/$stage.log"
+                echo "::error::$stage failed; no performance winner can be declared"
+                exit 1
+              fi
+              tail -n 12 "$RUNNER_TEMP/postlain-benchmark/$stage.log"
+              if [[ "$mode" == binary ]] && grep -Eq '^> Task :(modules|platform-core|platform-experience|platform-kmp-core)(:|$)' "$RUNNER_TEMP/postlain-benchmark/$stage.log"; then
+                echo "::error::Binary mode unexpectedly compiled first-party project modules"
+                exit 1
+              fi
+              apk=kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
+              test -s "$apk"
+              unzip -t "$apk" >/dev/null
+              if unzip -Z1 "$apk" | grep -q 'libvulkan_panfrost.so'; then
+                echo "::error::APK contains forbidden standalone PanVK driver"
+                exit 1
+              fi
+              "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+              sha256sum "$apk" | awk '{print $1}' > "$RUNNER_TEMP/postlain-benchmark/$stage.sha256"
+              echo "::endgroup::"
+            done
+          done
+          python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'postlain-benchmark'
+          rows=[json.loads(x) for x in (root/'stages.jsonl').read_text().splitlines()]
+          required={'binary_first','binary_repeat','source_first','source_repeat'}
+          if {x['stage'] for x in rows}!=required or any(x['exit_code'] for x in rows):
+              raise SystemExit('Incomplete comparison')
+          sec={x['stage']:x['seconds'] for x in rows}
+          for mode in ('binary','source'):
+              print('BENCHMARK',mode,'first=',sec[mode+'_first'],'s repeat=',sec[mode+'_repeat'],'s')
+          winner=min(('binary','source'), key=lambda m:sec[m+'_repeat'])
+          (root/'summary.json').write_text(json.dumps({
+              'schema':1,'source':'measured_same_runner','commit':os.environ['GITHUB_SHA'],
+              'scope':'APK_assemble_only','baseline':'current_modular_tree',
+              'cache_policy':'shared_gradle_user_home; project_outputs_reset_between_modes',
+              'historical_monolith':'NOT_MEASURED',
+              'winner_by_repeat_seconds':winner,'measurements':rows
+          },indent=2)+'\n')
+          PY
+      - name: Upload benchmark evidence, no APK or release
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Build-Benchmark
+          path: |
+            ${{ runner.temp }}/postlain-benchmark/*.json
+            ${{ runner.temp }}/postlain-benchmark/*.jsonl
+            ${{ runner.temp }}/postlain-benchmark/*.log
+            ${{ runner.temp }}/postlain-benchmark/*.sha256
+          if-no-files-found: warn
+          retention-days: 30
