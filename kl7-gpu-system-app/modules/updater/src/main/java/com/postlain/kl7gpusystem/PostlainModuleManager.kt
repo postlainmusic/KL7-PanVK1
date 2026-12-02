@@ -183,6 +183,7 @@ var n: Int = 0
                 return out.toString(StandardCharsets.UTF_8.name())
 
             }
+            }
         }finally{connection.disconnect()
 }
     }
@@ -409,6 +410,7 @@ if(output.size()>8192)throw SecurityException("Module metadata oversized")
                 internal=JSONObject(output.toString(StandardCharsets.UTF_8.name()))
 
             }
+            }
             if(internal.getInt("schema")!=1||!id.equals(internal.getString("id"))||
                !version.equals(internal.getString("version"))||
                !module.getString("kind").equals(internal.getString("kind"))||
@@ -417,7 +419,7 @@ if(output.size()>8192)throw SecurityException("Module metadata oversized")
 
             var driver: Boolean = "driver".equals(module.getString("kind"))
 
-            var payload: String = driver?"payload/libvulkan_panfrost.so":"payload/data.json"
+            var payload: String = if (driver) "payload/libvulkan_panfrost.so" else "payload/data.json"
 
             if(!payload.equals(internal.getString("payload")))
                 throw SecurityException("Unsupported module payload")
@@ -427,7 +429,7 @@ if(output.size()>8192)throw SecurityException("Module metadata oversized")
             if(entry==null||entry.getSize()>MAX_PAYLOAD||entry.getSize()<1||
                !entries.contains(payload))throw SecurityException("Missing module payload")
 
-            var target: File = File(candidate,driver?"libvulkan_panfrost.so":"data.json")
+            var target: File = File(candidate,if (driver) "libvulkan_panfrost.so" else "data.json")
 
 var actual: String = ""
 
@@ -495,6 +497,7 @@ while (true) {
 
             dst.getFD().sync()
 
+            }
         }
     }
 @JvmStatic private fun sharedFolder(module: JSONObject): String {
@@ -785,7 +788,7 @@ value.put("path",active.getAbsolutePath())
 
         var library: File = File(folder,"libvulkan_panfrost.so")
 
-        return integrityHealthy(context,"panvk-kl7",entry)?folder.getAbsolutePath():null
+        return if (integrityHealthy(context,"panvk-kl7",entry)) folder.absolutePath else null
 
     }
 @JvmStatic public fun prefetch(context: Context, completion: Runnable): Unit {
@@ -835,8 +838,7 @@ return
 
                 if(driverSeen&&!driverAccepted)PostlainLogger.warn("gpu","DRIVER_NOT_ELIGIBLE",deviceDescription())
 
-                state(context,pending?"WAITING_FOR_IDLE":!driverSeen?"DRIVER_NOT_PUBLISHED":
-                    !driverAccepted?"DRIVER_NOT_ELIGIBLE":"UP_TO_DATE")
+                state(context, if (pending) "WAITING_FOR_IDLE" else if (!driverSeen) "DRIVER_NOT_PUBLISHED" else if (!driverAccepted) "DRIVER_NOT_ELIGIBLE" else "UP_TO_DATE")
 
             }catch (error: Exception){
                 PostlainLogger.error("modules","BACKGROUND_PREFETCH_FAILED",error)
@@ -926,9 +928,7 @@ return
 
                 if(driverSeen&&!driverAccepted)PostlainLogger.warn("gpu","DRIVER_NOT_ELIGIBLE",deviceDescription())
 
-                state(context,!driverSeen?"DRIVER_NOT_PUBLISHED":
-                    !driverAccepted?"DRIVER_NOT_ELIGIBLE":
-                    !driverReady?"DRIVER_NOT_INSTALLED":"UP_TO_DATE")
+                state(context, if (!driverSeen) "DRIVER_NOT_PUBLISHED" else if (!driverAccepted) "DRIVER_NOT_ELIGIBLE" else if (!driverReady) "DRIVER_NOT_INSTALLED" else "UP_TO_DATE")
 
                 MAIN.post({
                     if(!activity.isDestroyed()&&PostlainUpdater.isSafeForModuleActivation()){
