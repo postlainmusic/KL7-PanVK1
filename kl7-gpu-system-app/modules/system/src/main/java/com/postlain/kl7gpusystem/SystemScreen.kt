@@ -300,7 +300,7 @@ detail.setPadding(0,host.uy(12f),0,host.uy(16f))
 
             content.addView(check,LinearLayout.LayoutParams(host.ux(230f),host.uy(66f)))
 
-            check.setOnClickListener({ v -> host.featureDiagnosticsCheck() }))
+            check.setOnClickListener { host.featureDiagnosticsCheck() }
         }
         val dialog = host.compactPanel(host.L("system.diagnostics"),content)
 
@@ -456,7 +456,7 @@ host.showTab("HOME")
                 " · Android still controls every installation",{ host.showInfo("INSTALL PERMISSION","This setting does not grant silent APK installation.") }
             host.settingRow(body,host.L("device.usage_access"),
                 host.featureCorePermissionStatus("USAGE_ACCESS")+
-                " · Not requested in this build",{ host.showInfo(host.L("device.usage_access"),"POSTLAIN does not currently declare usage statistics access. No permission is requested.") }
+                " · Not requested in this build",{ host.showInfo(host.L("device.usage_access"),"POSTLAIN does not currently declare usage statistics access. No permission is requested.") })
         }else if("ADVANCED DIAGNOSTICS".equals(host.featureSystemSection())){
             host.settingRow(body,host.L("diag.cap"),"",{ host.openSystemSection("CORE PRO+") })
             host.settingRow(body,host.L("graphics.report"),"",{ host.openSystemSection("GRAPHICS & ENGINE") })
