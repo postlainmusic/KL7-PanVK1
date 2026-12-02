@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.*
 import android.view.*
 import android.widget.*
-import java.util.*
+import java.util.Locale
 
 /** Separate SYSTEM presentation. Navigation and lifecycle remain owned by FeatureHost. */
 class SystemScreen {
@@ -39,7 +39,7 @@ return
         var left: LinearLayout = LinearLayout(host)
 left.setOrientation(LinearLayout.VERTICAL)
 
-        leftScroll.addView(left,ScrollView.LayoutParams(-1,-2))
+        leftScroll.addView(left,FrameLayout.LayoutParams(-1,-2))
 
         var divider: View = View(host)
 divider.setBackgroundColor(0x66768faa)
@@ -86,11 +86,11 @@ right.setOrientation(LinearLayout.VERTICAL)
             entry.setOnFocusChangeListener { _, _ -> styleSection(host,entry,section) }
 
             entry.setOnClickListener({ view ->
-                if(section.name().equals(host.featureV3SystemCategory()))return@setOnClickListener@setOnClickListener
+                if(section.name.equals(host.featureV3SystemCategory()))return@setOnClickListener
 
                 host.cue(1)
 
-                host.featureSetV3SystemCategory(section.name())
+                host.featureSetV3SystemCategory(section.name)
 
                 for (index in 0 until (left.getChildCount())){
                     var item: TextView = (left.getChildAt(index) as TextView)
@@ -100,7 +100,7 @@ right.setOrientation(LinearLayout.VERTICAL)
                 }
                 scroll.scrollTo(0,0)
 
-                host.v3SystemRight(right,section.name())
+                host.v3SystemRight(right,section.name)
 
             })
 
@@ -112,7 +112,7 @@ right.setOrientation(LinearLayout.VERTICAL)
     
     }
 @JvmStatic private fun styleSection(host: FeatureHost, entry: TextView, section: Section): Unit {
-        var selected: Boolean = section.name().equals(host.featureV3SystemCategory())
+        var selected: Boolean = section.name.equals(host.featureV3SystemCategory())
 
         entry.setSelected(selected)
 
@@ -421,7 +421,7 @@ back.setTextColor(if (focus) Color.WHITE else 0xffc5dcf3.toInt())
 scroll.setVerticalScrollBarEnabled(false)
 
         scroll.setClipToPadding(false)
-page.addView(scroll,LinearLayout.LayoutParams(-1,0,1))
+page.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
 
         var body: LinearLayout = LinearLayout(host)
 body.setOrientation(LinearLayout.VERTICAL)
@@ -468,7 +468,7 @@ host.showTab("HOME")
 
             report.setTextIsSelectable(true)
 
-            report.setGravity(Gravity.TOP|Gravity.LEFT)
+            report.setGravity(Gravity.TOP or Gravity.LEFT)
 
             report.setPadding(host.dp(16f),host.dp(14f),host.dp(16f),host.dp(16f))
 
@@ -547,7 +547,7 @@ host.showTab("SYSTEM")
             }
             host.settingRow(body,host.L("system.controller.layout"),"D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",{ host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys.") })
         }else if("ANDROID GAMES".equals(host.featureSystemSection())){
-            host.settingRow(body,host.L("games.installed"),host.featureSelectedPackages().size()+" selected apps",host::showAndroidAppPicker)
+            host.settingRow(body,host.L("games.installed"),host.featureSelectedPackages().size+" selected apps",host::showAndroidAppPicker)
 
         }else if("GAME BOOSTER".equals(host.featureSystemSection())){
             var note: TextView = host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12f,host.featureMuted(),false)
@@ -559,7 +559,7 @@ body.addView(note)
         }else if("ANDROID CONFIGURATION".equals(host.featureSystemSection())){
             val mode = host.windowManager.defaultDisplay.mode
 
-            host.settingRow(body,host.configText("Display","Màn hình"),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" · "+Math.round(mode.getRefreshRate())+" Hz",{ host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS) })
+            host.settingRow(body,host.configText("Display","Màn hình"),mode.physicalWidth+" × "+mode.physicalHeight+" · "+Math.round(mode.refreshRate)+" Hz",{ host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS) })
             host.settingRow(body,"Wi-Fi","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_WIFI_SETTINGS) })
             host.settingRow(body,"Bluetooth","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) })
             host.settingRow(body,host.configText("Sound","Âm thanh"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_SOUND_SETTINGS) })
@@ -570,7 +570,7 @@ body.addView(note)
             host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),Runnable { host.benchmark(true) })
             var report: TextView = host.text(host.configText("Reading graphics capabilities…","Đang đọc cấu hình đồ họa…"),10f,Color.rgb(190,205,223),false)
 
-            report.setGravity(Gravity.TOP|Gravity.LEFT)
+            report.setGravity(Gravity.TOP or Gravity.LEFT)
 report.setTextIsSelectable(true)
 
             report.setPadding(host.dp(14f),host.dp(14f),host.dp(14f),host.dp(14f))
