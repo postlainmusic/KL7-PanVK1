@@ -47,7 +47,7 @@ internal class AppFeaturePort(private val host:MainActivity):CoreFeaturePort {
     override fun cancelWelcome()=WelcomeExperience.cancel()
     override fun handleWelcomeKey(event:KeyEvent):Boolean=WelcomeExperience.handleKey(event)
     override fun updaterSafeForModuleActivation():Boolean=PostlainUpdater.isSafeForModuleActivation()
-    override fun updaterResult(intent:Intent?)=PostlainUpdater.result(host,intent ?: return false)
+    override fun updaterResult(intent:Intent?) { if (intent != null) PostlainUpdater.result(host,intent) }
     override fun updaterInit()=PostlainUpdater.init(host)
     override fun updaterForeground(foreground:Boolean)=PostlainUpdater.foreground(host,foreground)
     override fun updaterActivityState(playback:Boolean,outsideLauncher:Boolean)=
