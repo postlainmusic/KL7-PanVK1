@@ -304,7 +304,7 @@ q.addCategory(Intent.CATEGORY_LAUNCHER)
 fun loadSelectedApps(): Unit {
         selectedPackages.clear()
 
-        selectedPackages.addAll(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet(KEY_SELECTED_APPS,Collections.emptySet()))
+        selectedPackages.addAll(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet(KEY_SELECTED_APPS,emptySet()) ?: emptySet())
 
         selected=null
 
@@ -1067,12 +1067,12 @@ override fun rebuildSystemWithFocus(): Unit {
 
     }
 private fun restoreSystemFocus(tag: Any?): Unit {
-        if(tag==null||stage==null)return
+        if(tag==null || !::stage.isInitialized)return
 
         val row = stage.findViewWithTag<View>(tag)
 
         if(row!=null)row.post({
-            if(row.isAttachedToWindow()&&!row.isInTouchMode())row.requestFocus()
+            if(row.isAttachedToWindow && !row.isInTouchMode)row.requestFocus()
 
         })
 
@@ -1420,7 +1420,7 @@ override fun cue(index: Int): Unit {
 
         if(index==0)lastMove=now
 
-        if(index<0||index>=cues.length||cues[index]==0)return
+        if(index<0||index>=cues.size||cues[index]==0)return
 
         sounds.play(cues[index],.60f,.60f,1,0,1f)
 
@@ -1436,7 +1436,7 @@ protected override fun onActivityResult(requestCode: Int, resultCode: Int, data:
         if(requestCode==REQUEST_HOME_ROLE_CORE) {
             if(::corePro.isInitialized)corePro.refreshNow()
 
-            if("PERMISSIONS".equals(systemSection)&&stage!=null)showTab("SYSTEM")
+            if("PERMISSIONS".equals(systemSection)&&::stage.isInitialized)showTab("SYSTEM")
 
             return
 
@@ -1665,7 +1665,7 @@ action.run()
 
     }
 public override fun onKeyDown(key: Int, e: KeyEvent): Boolean {
-        if(stage==null || getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))return super.onKeyDown(key,e)
+        if(!::stage.isInitialized || getPreferences(MODE_PRIVATE).getBoolean("phone_mode",false))return super.onKeyDown(key,e)
 
         if((key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE||
                 key==KeyEvent.KEYCODE_BUTTON_B)&&dismissGameHubDrawer())return true
@@ -1794,7 +1794,7 @@ return true
 
     }
 override fun firstFocusable(view: View): View? {
-        if(view==null||view.getVisibility()!=View.VISIBLE||!view.isEnabled())return null
+        if(view.visibility!=View.VISIBLE||!view.isEnabled)return null
 
         if(view.isFocusable())return view
 
