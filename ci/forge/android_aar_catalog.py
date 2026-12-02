@@ -45,7 +45,10 @@ def lifecycle():
     if not isinstance(policy, dict) or policy.get("cinema") != "SUSPENDED":
         raise ValueError("CINEMA_SUSPENDED: Cinema must not enter this APK build")
     known = set(analyze()["modules"])
-    if set(policy) - known or any(state not in STATES for state in policy.values()):
+    # SUSPENDED modules can be absent from Gradle intentionally.
+    # Keep the policy explicit without admitting them to the active build.
+    known_with_suspended = known | {name for name, state in policy.items() if state == "SUSPENDED"}
+    if set(policy) - known_with_suspended or any(state not in STATES for state in policy.values()):
         raise ValueError("Invalid module lifecycle name or state")
     # FROZEN is a future state; unlike SUSPENDED it needs a separately
     # verified binary repository before it is safe to consume.
