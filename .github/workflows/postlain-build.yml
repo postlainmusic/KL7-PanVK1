@@ -1055,23 +1055,29 @@ jobs:
         if: github.event_name != 'pull_request'
         run: python3 ci/apk_inventory.py kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
       - name: Attest validated development APK
-        if: github.event_name != 'pull_request' && env.FORGE_AUTOREPAIR_PATCHED != 'true'
+        if: github.event_name != 'pull_request' && github.event.repository.private == false && env.FORGE_AUTOREPAIR_PATCHED != 'true'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
       - name: Attest resolved Android dependency SBOM
-        if: github.event_name != 'pull_request' && env.FORGE_AUTOREPAIR_PATCHED != 'true'
+        if: github.event_name != 'pull_request' && github.event.repository.private == false && env.FORGE_AUTOREPAIR_PATCHED != 'true'
         uses: actions/attest@v4
         with:
           subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
           sbom-path: ${{ runner.temp }}/forge-reports/postlain-sbom.spdx.json
 
       - name: Verify APK build provenance
-        if: github.event_name != 'pull_request' && env.FORGE_AUTOREPAIR_PATCHED != 'true'
+        if: github.event_name != 'pull_request' && github.event.repository.private == false && env.FORGE_AUTOREPAIR_PATCHED != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh attestation verify kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/postlain-build.yml"
 
+      - name: Document unavailable GitHub attestation for private personal repository
+        if: github.event_name != 'pull_request' && github.event.repository.private == true && env.FORGE_AUTOREPAIR_PATCHED != 'true'
+        shell: bash
+        run: |
+          echo '::notice::GitHub artifact attestations are unavailable for user-owned private repositories. APK signature, SHA-256 and native inventory were validated; GitHub provenance attestation was NOT created.'
+          echo 'GitHub provenance attestation: NOT AVAILABLE for private personal repository. This is distinct from APK signature and SHA-256 verification.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload KL7 GPU SYSTEM APK
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
