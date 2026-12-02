@@ -115,7 +115,7 @@ object HomeScreen {
         val railTail = host.ux(config.homeRailTail.toFloat())
         rail.setPadding(railStart, host.uy(config.homeRailTopPadding.toFloat()),
             railTail, host.uy(config.homeRailBottomPadding.toFloat()))
-        scroll.addView(rail, HorizontalScrollView.LayoutParams(-2, -1))
+        scroll.addView(rail, android.widget.FrameLayout.LayoutParams(-2, -1))
 
         val prefs = host.getSharedPreferences(host.featurePrefs(), 0)
         val focusedGame = prefs.getString("focused_game", "") ?: ""
