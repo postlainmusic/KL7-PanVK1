@@ -1,0 +1,938 @@
+package com.postlain.kl7gpusystem
+
+import android.app.Activity
+import com.postlain.platform.VerifiedPayload
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.charset.StandardCharsets
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.PublicKey
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
+import java.util.Enumeration
+import java.util.HashSet
+import java.util.Locale
+import java.util.Set
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Secure data/driver package provisioning. It does not grant Android execution privileges. */
+class PostlainModuleManager {
+private constructor() {}
+companion object {
+private val ENDPOINT: String = "https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/manifest"
+private val PREFIX: String = "https://postlain-continuum.postlain-music.workers.dev/v3/android/developer/modules/"
+
+    // Development-channel pin. Rotate to a distinct module identity for production.
+private val PUBLIC_KEY: String = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaSjMIgL4uuSOHreUfmHnNlwm1iz+A0V/upqTc8D3zPEpmldixRa8atSRsJ02jGtlbylARBuxLBybb2wMWuEMdw=="
+private val CHECK_INTERVAL: Long = 2L*60*1000
+private val MAX_PACKAGE: Long = 128L*1024*1024,MAX_PAYLOAD=110L*1024*1024
+private @JvmField val IO: ExecutorService = Executors.newSingleThreadExecutor(r->{
+        Thread t=Thread(r,"POSTLAIN-ModuleManager");t.setDaemon(true);return t;
+    })
+private @JvmField val MAIN: Handler = Handler(Looper.getMainLooper())
+@Volatile private var busy: Boolean = false
+@Volatile private var callbackOwner: java.lang.ref.WeakReference<Activity> = java.lang.ref.WeakReference<>(null)
+@Volatile private lateinit var activationCallback: Runnable
+@JvmStatic public fun observeActivation(activity: Activity, callback: Runnable): Unit {
+        callbackOwner=java.lang.ref.WeakReference<>(activity)
+
+        activationCallback=callback
+
+    }
+@JvmStatic public fun stopObserving(activity: Activity): Unit {
+        if(callbackOwner.get()==activity){callbackOwner.clear()
+activationCallback=null
+}
+    }
+@JvmStatic private fun pref(c: Context): SharedPreferences {
+        return c.getApplicationContext().getSharedPreferences("postlain_modules",Context.MODE_PRIVATE)
+
+    }
+@JvmStatic public fun wifiOnly(c: Context): Boolean {return pref(c).getBoolean("wifi_only",false)
+}
+@JvmStatic public fun toggleWifiOnly(c: Context): Unit {
+        pref(c).edit().putBoolean("wifi_only",!wifiOnly(c)).putLong("last_check",0).apply()
+
+        PostlainModuleBackgroundJob.schedule(c)
+
+    }
+@JvmStatic public fun status(c: Context): String {
+        var p: SharedPreferences = pref(c)
+
+        var stored: JSONObject = installed(c)
+
+        return p.getString("state","NOT_INITIALIZED")+" · "+stored.length()+" installed · generation "+p.getInt("generation",0)
+
+    }
+
+    /** Read-only inventory of signed, installed modules. */@JvmStatic public fun inventory(context: Context): String {
+        var entries: JSONObject = installed(context)
+
+        var ids: Array<String> ={"panvk-kl7","analyzer-rules","lingua-en","lingua-vi","theme-postlain","experience-postlain"}
+
+        var out: StringBuilder = StringBuilder(status(context)).append("\n")
+
+        out.append("Device: ").append(deviceDescription()).append("\n")
+
+        out.append("PanVK target: Mali-G57 MC2 / 0x90930010.toInt(); GPU probe NOT VERIFIED\n\n")
+
+        for (id in ids){
+            var item: JSONObject = entries.optJSONObject(id)
+
+            if(item==null){
+                out.append(id).append(" · NOT INSTALLED")
+
+                if("panvk-kl7".equals(id))out.append(" · TECNO KL7 target")
+
+                out.append("\n")
+continue
+
+            }
+            var path: File = File(item.optString("path",""))
+
+            var data: File = File(path,"driver".equals(item.optString("kind"))?"libvulkan_panfrost.so":"data.json")
+
+            out.append(id).append(" · ").append(item.optString("version","unknown"))
+                .append(integrityHealthy(context,id,item)?" · INTEGRITY OK":" · REPAIR REQUIRED").append("\n")
+
+        }
+        return out.toString()
+
+    }
+@JvmStatic private fun state(c: Context, value: String): Unit {
+        pref(c).edit().putString("state",value).apply()
+
+        PostlainLogger.info("modules","STATE",value)
+
+    }
+@JvmStatic public fun networkAllowed(context: Context): Boolean {
+        if(!wifiOnly(context))return true
+
+        var manager: ConnectivityManager = context.getSystemService(ConnectivityManager::class.java)
+
+        if(manager==null)return false
+
+        var capabilities: NetworkCapabilities = manager.getNetworkCapabilities(manager.getActiveNetwork())
+
+        return capabilities!=null&&capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+
+    }
+@JvmStatic private fun installed(context: Context): JSONObject {
+        try{return JSONObject(pref(context).getString("installed","{}"))
+}
+        catch (error: Exception){return JSONObject()
+}
+    }
+@JvmStatic private fun readLimited(url: String): String {
+        var target: URL = URL(url)
+
+        if(!"https".equals(target.getProtocol())||
+           !"postlain-continuum.postlain-music.workers.dev".equals(target.getHost())||
+           !"/v3/android/developer/modules/manifest".equals(target.getPath()))
+            throw SecurityException("Untrusted module catalog endpoint")
+
+        var connection: HttpURLConnection = (target.openConnection() as HttpURLConnection)
+
+        connection.setConnectTimeout(12000)
+connection.setReadTimeout(25000)
+
+        connection.setInstanceFollowRedirects(false)
+
+        connection.setRequestProperty("Cache-Control","no-cache")
+
+        connection.setRequestProperty("User-Agent","POSTLAIN-Console/Modules")
+
+        try{
+            if(connection.getResponseCode()!=200)throw IOException("Module catalog HTTP "+connection.getResponseCode())
+
+            try(var in: InputStream = BufferedInputStream(connection.getInputStream())
+
+                var out: ByteArrayOutputStream = ByteArrayOutputStream()){
+                var buffer: ByteArray =ByteArray(4096)
+
+var n: Int = 0
+
+                while((n=in.read(buffer))!=-1){
+                    out.write(buffer,0,n)
+
+                    if(out.size()>128*1024)throw IOException("Module catalog too large")
+
+                }
+                return out.toString(StandardCharsets.UTF_8.name())
+
+            }
+        }finally{connection.disconnect()
+}
+    }
+@JvmStatic private fun authenticatedManifest(encoded: String): JSONObject {
+        var envelope: JSONObject = JSONObject(encoded)
+
+        if(envelope.getInt("schema")!=1||!"ES256".equals(envelope.getString("algorithm"))||
+           !"postlain-modules-v1".equals(envelope.getString("purpose")))
+            throw SecurityException("Wrong module envelope")
+
+        var payload: ByteArray =Base64.decode(envelope.getString("payload"),Base64.DEFAULT)
+
+        var signed: ByteArray =Base64.decode(envelope.getString("signature"),Base64.DEFAULT)
+
+        if(payload.length>65536||signed.length>100)throw SecurityException("Oversized signature envelope")
+
+        var key: PublicKey = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(
+            Base64.decode(PUBLIC_KEY,Base64.DEFAULT)))
+
+        var verifier: Signature = Signature.getInstance("SHA256withECDSA")
+
+        verifier.initVerify(key)
+verifier.update(payload)
+
+        if(!verifier.verify(signed))throw SecurityException("Module manifest signature rejected")
+
+        var manifest: JSONObject = JSONObject(String(payload,StandardCharsets.UTF_8))
+
+        if(manifest.getInt("schema")!=1||!"postlain-modules-v1".equals(manifest.getString("purpose"))||
+           !"developer".equals(manifest.getString("channel"))||
+           manifest.getLong("generation")<0||manifest.getLong("generation")>Integer.MAX_VALUE||
+           manifest.getJSONArray("modules").length()>64)
+            throw SecurityException("Malformed signed module catalog")
+
+        return manifest
+
+    }
+private val PANVK_PROFILE: String = "tecno-kl7-mali-g57-mc2-v1"
+@JvmStatic private fun hardwareIdentity(input: String): String {
+        return (if (input==null) "" else input.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]"),"")
+
+    }
+@JvmStatic private fun hardwareStatus(module: JSONObject): String {
+        if(!"panvk-kl7".equals(module.optString("id")))return "SUPPORTED"
+
+        var hw: JSONObject = module.optJSONObject("hardware")
+
+        if(hw==null)return "DRIVER_METADATA_MISSING"
+
+        if(!PANVK_PROFILE.equals(hw.optString("profile"))||
+           !"TECNO".equals(hw.optString("manufacturer"))||
+           !"KL7".equals(hw.optString("device"))||
+           !"Mali-G57 MC2".equals(hw.optString("gpu"))||
+           !"0x90930010.toInt()".equalsIgnoreCase(hw.optString("gpuId"))||
+           !"Valhall".equals(hw.optString("architecture"))||
+           !"Mali JM".equals(hw.optString("kernelInterface"))||
+           !"r54p1".equals(hw.optString("uapiReference"))||
+           !"unverified".equals(hw.optString("qualification")))
+           return "DRIVER_METADATA_INVALID"
+
+        if(!"TECNO".equals(hardwareIdentity(Build.MANUFACTURER)))return "MANUFACTURER_MISMATCH"
+
+        if(!"KL7".equals(hardwareIdentity(Build.DEVICE))&&
+           !"KL7".equals(hardwareIdentity(Build.PRODUCT))&&
+           !"KL7".equals(hardwareIdentity(Build.MODEL))&&
+           !"TECNOKL7".equals(hardwareIdentity(Build.MODEL))&&
+           !"TECNOSPARK30PRO".equals(hardwareIdentity(Build.MODEL)))
+           return "DEVICE_MISMATCH"
+
+        // GPU-ID is a target declaration, not proof of GPU or kernel support.
+        return "TARGET_MATCH_NATIVE_GPU_UNVERIFIED"
+
+    }
+@JvmStatic private fun deviceDescription(): String {
+        return Build.MANUFACTURER+" "+Build.MODEL+"; device="+Build.DEVICE+
+            "; product="+Build.PRODUCT+"; sdk="+Build.VERSION.SDK_INT
+
+    }
+@JvmStatic private fun compatibilityStatus(module: JSONObject): String {
+        if(Build.VERSION.SDK_INT<module.optInt("minSdk",Integer.MAX_VALUE))return "SDK_TOO_OLD"
+
+        var arm64: Boolean = false
+
+        for (abi in Build.SUPPORTED_ABIS)if("arm64-v8a".equals(abi))arm64=true
+
+        if(!arm64||!"arm64-v8a".equals(module.optString("abi")))return "ABI_MISMATCH"
+
+        if("runtime".equals(module.optString("kind")))return "RUNTIME_NOT_SUPPORTED"
+
+        return hardwareStatus(module)
+
+    }
+@JvmStatic private fun supported(module: JSONObject): Boolean {
+        var reason: String = compatibilityStatus(module)
+
+        if("panvk-kl7".equals(module.optString("id"))){
+            if(reason.startsWith("TARGET_MATCH"))PostlainLogger.info("gpu","DRIVER_TARGET_MATCH",reason+" "+deviceDescription())
+
+            else PostlainLogger.warn("gpu","DRIVER_TARGET_REJECTED",reason+" "+deviceDescription())
+
+        }
+        return "SUPPORTED".equals(reason)||"TARGET_MATCH_NATIVE_GPU_UNVERIFIED".equals(reason)
+
+    }
+@JvmStatic private fun requireId(module: JSONObject): String {
+        var id: String = module.getString("id"),version=module.getString("version")
+
+        if(!id.matches("[a-z][a-z0-9-]{2,63}")||
+           !version.matches("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?"))
+            throw SecurityException("Invalid module identifier")
+
+        var url: String = module.getString("url")
+
+        if(!url.startsWith(PREFIX)||!url.substring(PREFIX.length()).matches(
+            "[0-9]{1,20}/[0-9]{1,10}/"+id+"/"+java.util.regex.Pattern.quote(version)+"\\.pkg"))
+            throw SecurityException("Untrusted module artifact URL")
+
+        if(!module.getString("sha256").matches("[a-f0-9]{64}")||
+           module.getLong("size")<256||module.getLong("size")>MAX_PACKAGE)
+            throw SecurityException("Invalid module artifact metadata")
+
+        return id
+
+    }
+@JvmStatic private fun hex(digest: ByteArray): String {
+        var result: StringBuilder = StringBuilder()
+
+        for (b in digest)result.append(String.format(Locale.ROOT,"%02x",b&255))
+
+        return result.toString()
+
+    }
+@JvmStatic private fun streamPayload(source: InputStream, destination: File, limit: Long): String {
+        var sha: MessageDigest = MessageDigest.getInstance("SHA-256")
+var total: Long =0
+
+        try { val out = FileOutputStream(destination)
+ 
+            var buffer: ByteArray =ByteArray(32768)
+
+var n: Int = 0
+
+            while((n=source.read(buffer))!=-1){
+                total+=n
+if(total>limit)throw IOException("Module payload too large")
+
+                sha.update(buffer,0,n)
+out.write(buffer,0,n)
+
+            }
+            out.getFD().sync()
+
+        }
+        if(total<1)throw IOException("Empty module payload")
+
+        return hex(sha.digest())
+
+    }
+@JvmStatic private fun deleteOwned(folder: File): Unit {
+        if(!folder.exists())return
+
+        if(java.nio.file.Files.isSymbolicLink(folder.toPath()))
+            throw IOException("Cannot clean linked module directory")
+
+        if(folder.isDirectory()){
+            var children: Array<File> = folder.listFiles()
+
+            if(children==null)throw IOException("Cannot enumerate module directory")
+
+            for (child in children)deleteOwned(child)
+
+        }
+        if(!folder.delete())throw IOException("Cannot clean module path")
+
+    }
+@JvmStatic private fun preparePayload(archive: File, parent: File, module: JSONObject): File {
+        var id: String = module.getString("id"),version=module.getString("version")
+
+        var candidate: File = File(parent,id+"-"+version+".candidate")
+
+        if(candidate.exists())deleteOwned(candidate)
+
+        if(!candidate.mkdir())throw IOException("Unable to stage extracted module")
+
+        try { val zip = ZipFile(archive)
+ 
+            if(zip.size()!=2)throw SecurityException("Unexpected module ZIP entries")
+
+            var entries: MutableSet<String> = HashSet<>()
+
+            var enumeration: Enumeration<out ZipEntry> = zip.entries()
+
+            while(enumeration.hasMoreElements()){
+                var entry: ZipEntry = enumeration.nextElement()
+
+                if(entry.isDirectory()||!entries.add(entry.getName())||
+                   entry.getName().startsWith("/")||entry.getName().contains(".."))
+                    throw SecurityException("Untrusted module ZIP path")
+
+            }
+            var metadata: ZipEntry = zip.getEntry("module.json")
+
+            if(metadata==null||metadata.getSize()>8192||metadata.getSize()<1)
+                throw SecurityException("Missing module metadata")
+
+            JSONObject internal
+
+            try(var input: InputStream = zip.getInputStream(metadata)
+
+                var output: ByteArrayOutputStream = ByteArrayOutputStream()){
+                var buf: ByteArray =ByteArray(1024)
+
+var n: Int = 0
+while((n=input.read(buf))!=-1){
+                    output.write(buf,0,n)
+if(output.size()>8192)throw SecurityException("Module metadata oversized")
+
+                }
+                internal=JSONObject(output.toString(StandardCharsets.UTF_8.name()))
+
+            }
+            if(internal.getInt("schema")!=1||!id.equals(internal.getString("id"))||
+               !version.equals(internal.getString("version"))||
+               !module.getString("kind").equals(internal.getString("kind"))||
+               !module.getString("activation").equals(internal.getString("activation")))
+                throw SecurityException("Module metadata mismatch")
+
+            var driver: Boolean = "driver".equals(module.getString("kind"))
+
+            var payload: String = driver?"payload/libvulkan_panfrost.so":"payload/data.json"
+
+            if(!payload.equals(internal.getString("payload")))
+                throw SecurityException("Unsupported module payload")
+
+            var entry: ZipEntry = zip.getEntry(payload)
+
+            if(entry==null||entry.getSize()>MAX_PAYLOAD||entry.getSize()<1||
+               !entries.contains(payload))throw SecurityException("Missing module payload")
+
+            var target: File = File(candidate,driver?"libvulkan_panfrost.so":"data.json")
+
+var actual: String = ""
+
+            try { val input = zip.getInputStream(entry)
+ actual=streamPayload(input,target,MAX_PAYLOAD)
+}
+            if(!actual.equals(internal.getString("payloadSha256"))||
+               target.length()!=internal.getLong("payloadBytes"))
+                throw SecurityException("Module contents differ from package metadata")
+
+            if(!driver){
+                if(target.length()>8*1024*1024)throw SecurityException("Data module too large")
+
+                try { val in = FileInputStream(target)
+ 
+                    var data: ByteArray =in.readNBytes((target.length()).toInt())
+
+                    JSONObject(String(data,StandardCharsets.UTF_8))
+
+                }
+            }
+            if(driver){
+                var outer: JSONObject = module.optJSONObject("hardware")
+
+                var inner: JSONObject = internal.optJSONObject("hardware")
+
+                if(outer==null||inner==null||!outer.toString().equals(inner.toString()))
+                    throw SecurityException("Driver hardware metadata mismatch")
+
+                try { val elf = FileInputStream(target)
+ 
+                    var header: ByteArray =elf.readNBytes(20)
+
+                    if(header.length!=20||header[0]!=0x7f||header[1]!='E'||header[2]!='L'||header[3]!='F'||
+                       header[4]!=2||header[5]!=1||(header[16]&255)!=3||
+                       (header[18]&255)!=183)
+                        throw SecurityException("PanVK driver must be AArch64 ET_DYN ELF")
+
+                }
+            }
+            if(!target.setReadOnly())throw IOException("Module payload must be immutable")
+
+            if(!candidate.setReadable(true,true))throw IOException("Module directory not accessible")
+
+            return candidate
+
+        }catch (failure: Exception){
+            try{deleteOwned(candidate)
+}catch (ignored: IOException){}
+            throw failure
+
+        }
+    }
+@JvmStatic private fun copyFile(input: File, output: File): Unit {
+        try(var src: FileInputStream = FileInputStream(input)
+var dst: FileOutputStream = FileOutputStream(output)){
+            var bytes: ByteArray =ByteArray(65536)
+
+var n: Int = 0
+while((n=src.read(bytes))!=-1)dst.write(bytes,0,n)
+
+            dst.getFD().sync()
+
+        }
+    }
+@JvmStatic private fun sharedFolder(module: JSONObject): String {
+        var type: String = module.optString("kind")
+
+        if("driver".equals(type))return "Drivers"
+
+        if("runtime".equals(type))return "Runtimes"
+
+        if(module.optString("id").startsWith("lingua-"))return "Languages"
+
+        if(module.optString("id").startsWith("theme-"))return "Themes"
+
+        if(module.optString("id").startsWith("analyzer-"))return "Analyzer"
+
+        return "Modules"
+
+    }
+@JvmStatic private fun mirror(context: Context, archive: File, module: JSONObject, all: JSONObject): Unit {
+        if(!PostlainStorage.hasAllFilesAccess())return
+
+        try{
+            PostlainStorage.ensure(context)
+
+            var folder: File = File(PostlainStorage.publicDataPath(),sharedFolder(module))
+
+            if(!folder.isDirectory()&&!folder.mkdirs())throw IOException("Module mirror directory missing")
+
+            var id: String = module.getString("id"),filename=id+"-"+module.getString("version")+".pkg"
+
+            var target: File = File(folder,filename),temp=File(folder,filename+".tmp")
+
+            copyFile(archive,temp)
+
+            if(target.exists()&&!target.delete())throw IOException("Cannot replace module mirror")
+
+            if(!temp.renameTo(target))throw IOException("Cannot activate module mirror")
+
+            var old: Array<File> = folder.listFiles()
+
+            if(old!=null)for (file in old)if(file.isFile()&&
+                file.getName().startsWith(id+"-")&&file.getName().endsWith(".pkg")&&
+                !file.getName().equals(filename))file.delete()
+
+            var manifests: File = File(PostlainStorage.publicDataPath(),"Manifests")
+
+            if(!manifests.isDirectory())manifests.mkdirs()
+
+            var tempManifest: File = File(manifests,"installed.json.tmp")
+
+            try { val out = FileOutputStream(tempManifest)
+ 
+                out.write(all.toString(2).getBytes(StandardCharsets.UTF_8))
+out.getFD().sync()
+
+            }
+            var finalManifest: File = File(manifests,"installed.json")
+
+            if(finalManifest.exists()&&!finalManifest.delete())throw IOException("Unable to replace installed manifest")
+
+            if(!tempManifest.renameTo(finalManifest))throw IOException("Unable to commit installed manifest")
+
+        }catch (failure: Exception){
+            PostlainLogger.error("modules","MODULE_MIRROR_FAILED",failure)
+
+        }
+    }
+
+    /** Only use app-owned, bounded, digest-verified payloads; metadata alone is not trust. */@JvmStatic private fun integrityHealthy(context: Context, id: String, entry: JSONObject): Boolean {
+        if(entry==null||id==null||!id.matches("[a-z][a-z0-9-]{2,63}"))return false
+
+        var version: String = entry.optString("version","")
+
+        var digest: String = entry.optString("payloadSha256","")
+
+        if(!version.matches("[0-9]{1,7}\\.[0-9]{1,7}\\.[0-9]{1,7}(?:-[a-z0-9.-]{1,24})?")||
+           !digest.matches("[a-f0-9]{64}"))return false
+
+        try{
+            var owned: File = context.getDir("postlain-module-code",Context.MODE_PRIVATE).getCanonicalFile()
+
+            var expected: File = File(owned,id+"-"+version).getCanonicalFile()
+
+            var configured: File = File(entry.optString("path","")).getCanonicalFile()
+
+            if(!owned.equals(expected.getParentFile())||!expected.equals(configured))
+                return false
+
+            var payload: File = File(expected,"driver".equals(entry.optString("kind"))?
+                "libvulkan_panfrost.so":"data.json")
+
+            return VerifiedPayload.matches(payload,digest,MAX_PAYLOAD)
+
+        }catch (failure: Exception){
+            PostlainLogger.warn("modules","MODULE_INTEGRITY_INVALID",id)
+
+            return false
+
+        }
+    }
+@JvmStatic private fun verifiedActive(context: Context, module: JSONObject): Boolean {
+        var current: JSONObject = installed(context).optJSONObject(module.optString("id"))
+
+        if(current==null||!module.optString("sha256").equals(current.optString("sha256")))return false
+
+        var dir: File = File(current.optString("path",""))
+
+        var data: File = File(dir,"driver".equals(module.optString("kind"))?"libvulkan_panfrost.so":"data.json")
+
+        return integrityHealthy(context,module.optString("id"),current)
+
+    }
+@JvmStatic private fun stagedArchive(context: Context, module: JSONObject): File {
+        var id: String = requireId(module),version=module.getString("version")
+
+        var folder: File = context.getDir("postlain-module-staging",Context.MODE_PRIVATE)
+
+        var archive: File = File(folder,id+"-"+version+".pkg")
+
+        if(archive.isFile()){
+            var valid: Boolean = false
+
+            if(archive.length()==module.getLong("size")){
+                var hash: MessageDigest = MessageDigest.getInstance("SHA-256")
+
+                try { val in = FileInputStream(archive)
+ 
+                    var buffer: ByteArray =ByteArray(65536)
+
+var read: Int = 0
+
+                    while((read=in.read(buffer))!=-1)hash.update(buffer,0,read)
+
+                }
+                valid=hex(hash.digest()).equals(module.getString("sha256"))
+
+            }
+            if(valid)return archive
+
+            if(!archive.delete())throw IOException("Cannot remove corrupt staged module")
+
+        }
+        PostlainDownloadSession.download(module.getString("url"),archive,module.getString("sha256"),
+            object : PostlainDownloadSession.Listener {
+                override public void progress(long bytes,long total,double speed){}
+                override public void reconnect(int attempt,long delay){}
+            })
+
+        return archive
+
+    }
+@JvmStatic private fun install(context: Context, module: JSONObject, archive: File, generation: Int): Unit {
+        var id: String = requireId(module),version=module.getString("version")
+
+        var modules: File = context.getDir("postlain-module-code",Context.MODE_PRIVATE)
+
+        if("panvk-kl7".equals(id)&&
+           !"TARGET_MATCH_NATIVE_GPU_UNVERIFIED".equals(hardwareStatus(module)))
+            throw SecurityException("PanVK target rejected: "+hardwareStatus(module))
+
+        var candidate: File = preparePayload(archive,modules,module)
+
+        var candidatePayload: File = File(candidate,"driver".equals(module.getString("kind"))?
+            "libvulkan_panfrost.so":"data.json")
+
+        var payloadDigest: String = VerifiedPayload.sha256(candidatePayload,MAX_PAYLOAD)
+
+        var active: File = File(modules,id+"-"+version)
+
+        var all: JSONObject = installed(context),previous=all.optJSONObject(id)
+
+        var backup: File = File(modules,id+"-"+version+".rollback")
+
+        if(backup.exists())deleteOwned(backup)
+
+        if(active.exists()&&!active.renameTo(backup))throw IOException("Cannot protect previous module")
+
+        if(!candidate.renameTo(active)){
+            if(backup.exists()&&!backup.renameTo(active))
+                PostlainLogger.warn("modules","RESTORE_FAILED",id)
+
+            throw IOException("Module activation rename failed")
+
+        }
+        var value: JSONObject = JSONObject()
+
+        value.put("version",version)
+value.put("sha256",module.getString("sha256"))
+
+        value.put("kind",module.getString("kind"))
+value.put("path",active.getAbsolutePath())
+
+        value.put("payloadSha256",payloadDigest)
+
+        value.put("generation",generation)
+
+        all.put(id,value)
+
+        if(!pref(context).edit().putString("installed",all.toString())
+            .putInt("generation",Math.max(pref(context).getInt("generation",0),generation)).commit()){
+            deleteOwned(active)
+
+            if(backup.exists()&&!backup.renameTo(active))
+                PostlainLogger.warn("modules","RESTORE_FAILED",id)
+
+            throw IOException("Module registry could not be committed")
+
+        }
+        mirror(context,archive,module,all)
+
+        // A committed registry is not runtime qualification. Retain the previous
+        // installed payload so a later recovery path can restore it.
+        File[] leftovers=modules.listFiles()
+
+        if(leftovers!=null)for (dir in leftovers){
+            if(!dir.isDirectory()||java.nio.file.Files.isSymbolicLink(dir.toPath())||
+               !dir.getName().startsWith(id+"-")||dir.equals(active))continue
+
+            if(previous!=null&&dir.getAbsolutePath().equals(previous.optString("path","")))continue
+
+            if(dir.getName().endsWith(".candidate")){
+                try{deleteOwned(dir)
+}catch (error: IOException){PostlainLogger.error("modules","MODULE_CLEANUP_FAILED",error)
+}
+            }
+        }
+        var old: String = (if (previous==null) "not installed" else previous.optString("version"),"unknown")
+
+        PostlainUpdateNotice.recordModule(context,id,old,version,module.optString("changelog",""))
+
+        if(!archive.delete())PostlainLogger.warn("modules","STAGING_CLEANUP","Package retained for later cleanup")
+
+        PostlainLogger.info("modules","ACTIVATED",id+" version "+version+" (driver gameplay unverified)")
+
+    }
+@JvmStatic public fun dataModule(context: Context, id: String): JSONObject {
+        if(id==null||!id.matches("[a-z][a-z0-9-]{2,63}"))return null
+
+        var active: JSONObject = installed(context).optJSONObject(id)
+
+        if(active==null||"driver".equals(active.optString("kind")))return null
+
+        var dir: File = File(active.optString("path",""))
+
+        var file: File = File(dir,"data.json")
+
+        if(!file.isFile()||file.length()<1||file.length()>8L*1024*1024)return null
+
+        if(!integrityHealthy(context,id,active)){
+            PostlainLogger.warn("modules","DATA_MODULE_REPAIR_REQUIRED",id)
+
+            return null
+
+        }
+        try { val in = FileInputStream(file)
+ 
+            var data: ByteArray =in.readNBytes((file.length()).toInt())
+
+            return JSONObject(String(data,StandardCharsets.UTF_8))
+
+        }catch (error: Exception){
+            PostlainLogger.error("modules","DATA_MODULE_READ_FAILED",error)
+
+            return null
+
+        }
+    }
+@JvmStatic public fun moduleVersion(context: Context, id: String): String {
+        var active: JSONObject = installed(context).optJSONObject(id)
+
+        return (if (active==null) "bundled" else active.optString("version"),"bundled")
+
+    }
+@JvmStatic public fun driverDirectory(context: Context): String {
+        var entry: JSONObject = installed(context).optJSONObject("panvk-kl7")
+
+        if(entry==null)return null
+
+        var folder: File = File(entry.optString("path",""))
+
+        var library: File = File(folder,"libvulkan_panfrost.so")
+
+        return integrityHealthy(context,"panvk-kl7",entry)?folder.getAbsolutePath():null
+
+    }
+@JvmStatic public fun prefetch(context: Context, completion: Runnable): Unit {
+        if(context==null){completion.run()
+return
+}
+        if(busy||!PostlainUpdater.enabled(context)||!networkAllowed(context)){
+            completion.run()
+return
+
+        }
+        busy=true
+
+        IO.execute({
+            try{
+                var manifest: JSONObject = authenticatedManifest(readLimited(ENDPOINT))
+
+                var generation: Int =manifest.getInt("generation")
+
+                if(generation<pref(context).getInt("generation",0))
+                    throw SecurityException("Background manifest rollback")
+
+                var modules: JSONArray = manifest.getJSONArray("modules")
+
+                var pending: Boolean = false,driverSeen=false,driverAccepted=false
+
+                for (i in 0 until (modules.length()))
+                    if("panvk-kl7".equals(modules.getJSONObject(i).optString("id")))driverSeen=true
+
+                for (i in 0 until (modules.length())){
+                    var module: JSONObject = modules.getJSONObject(i)
+
+                    if(!supported(module))continue
+
+                    var id: String = requireId(module)
+
+                    if("panvk-kl7".equals(id))driverAccepted=true
+
+                    if(verifiedActive(context,module))continue
+
+                    stagedArchive(context,module)
+
+                    pending=true
+
+                }
+                if(!driverSeen)PostlainLogger.warn("gpu","DRIVER_NOT_PUBLISHED","panvk-kl7 not in signed manifest")
+
+                if(driverSeen&&!driverAccepted)PostlainLogger.warn("gpu","DRIVER_NOT_ELIGIBLE",deviceDescription())
+
+                state(context,pending?"WAITING_FOR_IDLE":!driverSeen?"DRIVER_NOT_PUBLISHED":
+                    !driverAccepted?"DRIVER_NOT_ELIGIBLE":"UP_TO_DATE")
+
+            }catch (error: Exception){
+                PostlainLogger.error("modules","BACKGROUND_PREFETCH_FAILED",error)
+
+                state(context,"BACKGROUND_RETRY")
+
+            }finally{
+                busy=false
+completion.run()
+
+            }
+        })
+
+    }
+@JvmStatic public fun check(activity: Activity, manual: Boolean): Unit {
+        if(activity==null||activity.isDestroyed()||activity.isFinishing()||busy||
+           !PostlainUpdater.enabled(activity))return
+
+        if(!networkAllowed(activity)){state(activity,"WAITING_FOR_NETWORK_POLICY")
+return
+}
+        var now: Long =System.currentTimeMillis()
+
+        if(!manual&&now-pref(activity).getLong("last_check",0)<CHECK_INTERVAL)return
+
+        busy=true
+
+        var context: Context = activity.getApplicationContext()
+
+        IO.execute({
+            try{
+                state(context,"CHECKING")
+
+                var manifest: JSONObject = authenticatedManifest(readLimited(ENDPOINT))
+
+                var generation: Int =manifest.getInt("generation")
+
+                if(generation<pref(context).getInt("generation",0))
+                    throw SecurityException("Module catalog generation rollback")
+
+                var modules: JSONArray = manifest.getJSONArray("modules")
+
+                var activated: Boolean = false,driverSeen=false,driverAccepted=false,driverReady=false
+
+                for (i in 0 until (modules.length()))
+                    if("panvk-kl7".equals(modules.getJSONObject(i).optString("id")))driverSeen=true
+
+                for (i in 0 until (modules.length())){
+                    var module: JSONObject = modules.getJSONObject(i)
+
+                    if(!supported(module))continue
+
+                    var id: String = requireId(module)
+
+                    if("panvk-kl7".equals(id))driverAccepted=true
+
+                    if(verifiedActive(context,module)){
+                        if("panvk-kl7".equals(id))driverReady=true
+
+                        continue
+
+                    }
+                    state(context,"DOWNLOADING_"+id)
+
+                    var archive: File = stagedArchive(context,module)
+
+                    if(!PostlainUpdater.isSafeForModuleActivation()){
+                        state(context,"WAITING_FOR_IDLE")
+
+                        return
+
+                    }
+                    state(context,"VERIFYING_"+id)
+
+                    install(context,module,archive,generation)
+
+                    if("panvk-kl7".equals(id))driverReady=true
+
+                    activated=true
+
+                }
+                val var changed: Boolean = activated
+
+                pref(context).edit().putLong("last_check",System.currentTimeMillis()).apply()
+
+                if(!driverSeen)PostlainLogger.warn("gpu","DRIVER_NOT_PUBLISHED","panvk-kl7 not in signed manifest")
+
+                if(driverSeen&&!driverAccepted)PostlainLogger.warn("gpu","DRIVER_NOT_ELIGIBLE",deviceDescription())
+
+                state(context,!driverSeen?"DRIVER_NOT_PUBLISHED":
+                    !driverAccepted?"DRIVER_NOT_ELIGIBLE":
+                    !driverReady?"DRIVER_NOT_INSTALLED":"UP_TO_DATE")
+
+                MAIN.post({
+                    if(!activity.isDestroyed()&&PostlainUpdater.isSafeForModuleActivation()){
+                        if(changed&&callbackOwner.get()==activity&&activationCallback!=null)
+                            activationCallback.run()
+
+                        PostlainUpdateNotice.showPending(activity)
+
+                    }
+                })
+
+            }catch (error: Exception){
+                state(context,"MODULE_UPDATE_FAILED")
+
+                PostlainLogger.error("modules","MODULE_UPDATE_FAILED",error)
+
+            }finally{busy=false
+}
+        })
+
+    }
+}
+
+}
+

@@ -70,8 +70,8 @@ class PortableMediaState {
 
 object PortableSessionPolicy {
     @JvmStatic fun resourceExperience(view: String): String =
-        if (view == "CINEMA") "CINEMA" else "ESSENTIAL"
-    private val views = setOf("HOME", "LIBRARY", "CINEMA", "SYSTEM", "PHONE")
+        "ESSENTIAL"
+    private val views = setOf("HOME", "LIBRARY", "SYSTEM", "PHONE")
     @JvmStatic fun safeView(raw: String?): String = if (raw != null && raw in views) raw else "HOME"
     @JvmStatic fun enter(current: String, consoleTab: String, next: String): Pair<String, String> =
         next to (if (next == "PHONE") consoleTab else next)
@@ -90,7 +90,7 @@ object PortableHandoffPolicy {
 }
 
 object PortableNavigationReducer {
-    private val tabs = listOf("HOME", "CINEMA", "LIBRARY", "SYSTEM")
+    private val tabs = listOf("HOME", "LIBRARY", "SYSTEM")
     @JvmStatic fun reduce(active: String?, action: String?, pressed: Boolean): String? {
         if (active == null || action == null || !pressed) return active
         val index = tabs.indexOf(active)

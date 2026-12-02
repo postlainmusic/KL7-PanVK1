@@ -34,6 +34,11 @@ object PortableConsoleLibrary {
         val query = normalizedQuery.orEmpty()
         return indices.filter { normalizedLabels[it].contains(query) }
     }
+
+    @JvmStatic fun filterSelected(active: String?, expected: String): Boolean =
+        (active ?: "NAME") == expected
+
+    @JvmStatic fun hasSearch(query: String?): Boolean = !query.isNullOrEmpty()
 }
 
 object PortableConsoleSystem {
@@ -51,4 +56,6 @@ object PortableConsoleSystem {
         if (category in categories) category!! else "APPEARANCE"
     @JvmStatic fun detailTitleKey(section: String?): String? = titles[section]
     @JvmStatic fun deviceProfileIndex(profile: String?): Int = profiles.indexOf(profile)
+    @JvmStatic fun categorySelected(active: String?, category: String?): Boolean =
+        safeCategory(active) == safeCategory(category)
 }

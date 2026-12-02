@@ -16,7 +16,7 @@ object PortableAppearance {
     }
 
     @JvmStatic fun navigationSections(): List<String> =
-        listOf("HOME", "CINEMA", "LIBRARY", "SYSTEM")
+        listOf("HOME", "LIBRARY", "SYSTEM")
 
     @JvmStatic fun developmentMessage(locale: String?): String =
         if (locale?.lowercase()?.startsWith("vi") == true)
