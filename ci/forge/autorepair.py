@@ -26,7 +26,7 @@ GUARDS = {
 }
 MAX_LOG = 96_000
 MISSING = re.compile(r"FileNotFoundError: \[Errno 2\] No such file or directory: ['\"]([^'\"\n]{1,300}\.java)['\"]")
-NODE_MISSING = re.compile(r"Error: ENOENT: no such file or directory, open ['\\"]([^'\\"\\n]{1,300}\\.java)['\\"]")
+NODE_MISSING = re.compile(r"""Error: ENOENT: no such file or directory, open ['"]([^'"\n]{1,300}\.java)['"]""")
 RESOURCE = re.compile(r'(?:AAPT:\s*)?error:\s*resource\s+drawable/postlain_master\s+.*not found', re.I)
 
 
