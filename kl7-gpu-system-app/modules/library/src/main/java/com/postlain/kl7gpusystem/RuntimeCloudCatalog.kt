@@ -16,7 +16,7 @@ internal object RuntimeCloudCatalog {
             var status="Cloud catalog: unavailable (offline profile retained)"
             var connection:HttpURLConnection?=null
             try {
-                connection=(URL("$BASE/v1/catalog?device="+if(kl7)"kl7" else "generic").openConnection() as HttpURLConnection)
+                connection=(URL("$BASE/v1/catalog?device=" + (if (kl7) "kl7" else "generic")).openConnection() as HttpURLConnection)
                 connection.connectTimeout=4000
                 connection.readTimeout=4000
                 connection.instanceFollowRedirects=false
