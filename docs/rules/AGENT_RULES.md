@@ -19,7 +19,7 @@ These rules govern AI coding behavior for POSTLAIN. They are **not** product arc
 
 ## 3. Documentation and repository navigation
 12. Each real directory has a concise `PHD.md` when the owner-approved directory documentation convention is rolled out. It maps the actual files, their purpose and dependencies without copying source code or generating essays.
-13. When editing directory A, update its `PHD.md` immediately after finishing changes in A and **before moving to directory B**. New subcomponents get their own map and rules; remove or refresh obsolete entries as structure changes.
+13. When editing directory A, update its `PHD.md` immediately after finishing changes in A and **before moving to directory B**. New subcomponents get their own map and specifically named `<COMPONENT_NAME>_RULES.md` as prescribed by `PROJECT_RULES.md`; remove or refresh obsolete entries as structure changes.
 14. At the start of work, quickly survey existing `PHD.md` maps to understand the repository. Read actual implementation and dependent contracts only to the extent necessary for the task.
 15. Keep a root `PLOG.md` with concise completed-task entries: Vietnam local date/time, goal, substantive changes, affected scope, CI outcome and actual commit. Read historical entries when useful, not as a compulsory ceremony. Do not duplicate raw action logs.
 16. All recorded log timestamps use normal Vietnam local date and time; no UTC annotation is required.
@@ -34,6 +34,6 @@ These rules govern AI coding behavior for POSTLAIN. They are **not** product arc
 
 ## Scope and precedence
 - Apply these work rules to coding/software-development tasks, not unrelated conversation topics.
-- Project-wide constraints live in `PROJECT_RULES.md`. Per-component `COMPONENT_RULES.md` will be created only for real components and applies only to that component. It may specialize but not override project safety constraints.
+- Project-wide constraints live in `PROJECT_RULES.md`. The component-rule creation policy is defined in `PROJECT_RULES.md`. Only real, approved components get a locally named `<COMPONENT_NAME>_RULES.md` (for example `updater/UPDATER_RULES.md`). AI creates and maintains these files automatically; each applies only to its component and cannot override project safeguards.
 - The repository currently has no compilable launcher, CI build workflow or implemented component; **do not invent a build task**, simulated success or placeholder implementation.
 - Never alter `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/`, unrelated personal data, original branding, feedback or retained research. Ask before irreversible, high-risk operations.

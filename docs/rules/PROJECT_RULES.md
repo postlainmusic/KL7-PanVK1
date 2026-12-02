@@ -13,7 +13,7 @@ These are the project-wide decisions and boundaries of POSTLAIN. Agent working b
 ## Code and architecture boundaries
 - The future Foundation Core, Core Controller, services, platform adapters, libraries, module packaging and game runtimes are **not yet architecturally approved**. Agree on each technical issue with the owner before coding.
 - Aim for small, portable, independent components and rapid selective builds. Component boundaries, cached artifacts and dependency graphs must be verified, not assumed. Changing the executable package may still require APK assembly even when Core compilation is cached.
-- New components get their **own** `COMPONENT_RULES.md` and `PHD.md`. If component B later splits into C and D, C/D have their own rules. No automatic blanket inheritance of B-specific requirements. All obey these project-wide safeguards.
+- The **component-rule creation policy lives in this `PROJECT_RULES.md`**, not in a global `COMPONENT_RULES.md`. When an approved, real component is created, the AI automatically creates a short, component-specific rule file **inside that component** named `<COMPONENT_NAME>_RULES.md` (for example `updater/UPDATER_RULES.md`) and its directory map `PHD.md`. Rules must describe that component's actual responsibilities, interfaces, dependencies, safety constraints and verification requirements, not copy generic rules. When B is split into C and D, AI creates `C_RULES.md` and `D_RULES.md` inside their respective component directories, and updates B's documentation. No automatic blanket inheritance of B-only constraints; every component must obey this project's shared safety boundaries.
 - A component only depends on explicitly required interfaces/contracts of other components. Avoid circular dependencies and surprise global configuration changes.
 - Do not silently regenerate obsolete architecture, restore removed source, copy private third-party implementations, or add build workflows without owner approval.
 - Isolate `driver_build_only/` GPU research from the launcher and its APK build. Driver build scope must remain independent.
@@ -26,10 +26,12 @@ These are the project-wide decisions and boundaries of POSTLAIN. Agent working b
 - Do not enforce unmeasured APK-size, CI-duration, FPS, memory or startup budgets. Establish baselines before performance claims.
 
 ## Documentation
-- Two active top-level rule sets: this file and `AGENT_RULES.md`.
+- Exactly two active project-wide rule sets: this file and `AGENT_RULES.md`. Individual `<COMPONENT_NAME>_RULES.md` files are local to their own components, not a third project-wide rule set.
+- The AI owns creating and maintaining component-local rule files automatically as components are actually created, changed, split, merged or retired. It must not invent component directories or rule files in advance.
+- Before editing a component, read its local rules. For dependent components, inspect only the necessary contracts or local rules, not every unrelated component.
 - `PHD.md` will be a short directory map, updated after code edits in each directory before moving to the next.
 - `PLOG.md` will be the single root changelog for completed tasks, timestamped in Vietnam local time. Historical reads are optional and contextual.
 - Treat files under `docs/guides/` as preserved historical design references and observations, **not** additional binding rules when they conflict with the latest owner-approved plan.
 
 ## Current status
-This repository is a documentation/research baseline with no runnable launcher or build workflow. The present request is rules cleanup only; it does not authorize source creation or APK compilation.
+This repository is a documentation/research baseline with no runnable launcher or build workflow. The current task only clarifies component-rule naming and ownership; it does not authorize source creation, component scaffolding or APK compilation.
