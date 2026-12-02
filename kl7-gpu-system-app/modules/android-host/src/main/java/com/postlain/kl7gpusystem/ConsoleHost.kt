@@ -660,11 +660,12 @@ features().updaterInit()
 fun playStartupSound(): Unit {
         // Original stereo boot chime with warm chord, stereo air and decaying tail.
         Thread({
-            val var rate: Int =32000,frames=Math.round(rate*1.45f)
+            val rate = 32000
+            val frameSamples = Math.round(rate * 1.45f)
 
-            var pcm: ShortArray =ShortArray(frames*2)
+            var pcm: ShortArray =ShortArray(frameSamples * 2)
 
-            for (i in 0 until (frames)){
+            for (i in 0 until frameSamples) {
                 var t: Double =(i).toDouble()/rate
 
                 var env: Double =Math.min(1,t*17)*Math.exp(-2.7*t)
@@ -676,12 +677,12 @@ fun playStartupSound(): Unit {
 
                 var shine: Double =Math.sin(2*Math.PI*(650+180*t)*t)*.07*Math.exp(-8*t)
 
-                pcm[2*i]=(short)((chord+shine)*env*10500)
+                pcm[2*i] = ((chord+shine)*env*10500).toInt().toShort()
 
-                pcm[2*i+1]=(short)((chord+shine*.8+Math.sin(2*Math.PI*329.63*t+.3)*.09)*env*9500)
+                pcm[2*i+1] = ((chord+shine*.8+Math.sin(2*Math.PI*329.63*t+.3)*.09)*env*9500).toInt().toShort()
 
             }
-            var track: AudioTrack = null
+            var track: AudioTrack? = null
 
             try{
                 track=AudioTrack.Builder().setAudioAttributes(
@@ -690,15 +691,15 @@ fun playStartupSound(): Unit {
                     .setAudioFormat(AudioFormat.Builder().setSampleRate(rate)
                         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                    .setBufferSizeInBytes(pcm.length*2).setTransferMode(AudioTrack.MODE_STATIC).build()
+                    .setBufferSizeInBytes(pcm.size*2).setTransferMode(AudioTrack.MODE_STATIC).build()
 
-                track.write(pcm,0,pcm.length)
+                track?.write(pcm,0,pcm.size)
 
-                track.play()
+                track?.play()
 Thread.sleep(1540)
 
             }catch (ignored: Exception){}finally{
-                if(track!=null)try{track.release()
+                if(track!=null)try{track?.release()
 }catch (ignored: Exception){}
             }
         },"POSTLAIN-Boot-Chime").start()
@@ -727,7 +728,7 @@ stage.setTranslationY(uy(22))
 stage.animate().alpha(1f).translationY(0).setStartDelay(550).setDuration(850).start()
 
                 handler.postDelayed({
-                    if(isFinishing()||isDestroyed())return
+                    if(isFinishing()||isDestroyed())return@postDelayed
 
                     features().storageFirstRun()
 
@@ -741,25 +742,29 @@ homeFooter.animate().alpha(1f).setStartDelay(1150).setDuration(400).start()
             },this::L)
 
     }
-class SegmentedSpinner : View() {
+inner class SegmentedSpinner : View(this@ConsoleHost) {
 var p: Paint = Paint(3)
-var angle: Float = 0
+var angle: Float = 0f
 var running: Boolean = true
-constructor() {super(ConsoleHost.this)
+init {
 setAlpha(0f)
-post(object : Runnable {public void run(){if(!running)return
-angle+=7
-invalidate()
-postDelayed(this,16)
-}})
+post(object : Runnable {
+ override fun run() { if (!running) return
+  angle += 7f
+  invalidate()
+  postDelayed(this, 16)
+ }
+})
 }
 protected override fun onDraw(c: Canvas): Unit {super.onDraw(c)
-var x: Float =getWidth()/2f,y=getHeight()/2f,r=dp(11)
+val x = width / 2f
+ val y = height / 2f
+ val r = dp(11f).toFloat()
 p.setStyle(Paint.Style.STROKE)
-p.setStrokeWidth(dp(2))
+p.setStrokeWidth(dp(2f).toFloat())
 p.setStrokeCap(Paint.Cap.ROUND)
 
-            for (i in 0 until (8)){p.setColor(Color.argb(55+i*22,150,198,244))
+            for (i in 0 until 8) { p.setColor(Color.argb(55+i*22,150,198,244))
 c.drawArc(x-r,y-r,x+r,y+r,angle+i*45,24,false,p)
 }}
 }
@@ -797,7 +802,7 @@ fun buildConsole(): Unit {
 
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER)
 
-        FrameLayout.LayoutParams brand=FrameLayout.LayoutParams(ux(92),uy(84),Gravity.LEFT|Gravity.CENTER_VERTICAL)
+        val brand = FrameLayout.LayoutParams(ux(92f),uy(84f),Gravity.LEFT or Gravity.CENTER_VERTICAL)
 
         brand.leftMargin=ux(45)
 
@@ -806,7 +811,7 @@ fun buildConsole(): Unit {
         var wordmark: TextView = cinematicText("POSTLAIN",24,false)
 wordmark.setLetterSpacing(.25f)
 wordmark.setTextColor(0xffc1ccdc.toInt())
-FrameLayout.LayoutParams wp=FrameLayout.LayoutParams(ux(240),-1,Gravity.LEFT)
+val wp = FrameLayout.LayoutParams(ux(240f),-1,Gravity.LEFT)
 wp.leftMargin=ux(151)
 wordmark.setGravity(Gravity.CENTER_VERTICAL)
 bar.addView(wordmark,wp)
@@ -829,7 +834,7 @@ bar.addView(wordmark,wp)
 
         clock.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT)
 
-        FrameLayout.LayoutParams c=FrameLayout.LayoutParams(ux(120),-1,Gravity.RIGHT|Gravity.TOP)
+        val c = FrameLayout.LayoutParams(ux(120f),-1,Gravity.RIGHT or Gravity.TOP)
 
         c.rightMargin=ux(44)
 
@@ -837,7 +842,7 @@ bar.addView(wordmark,wp)
 
         var hud: ConsoleStatusIcons = ConsoleStatusIcons(this)
 
-        FrameLayout.LayoutParams hudPos=FrameLayout.LayoutParams(ux(210),uy(67),Gravity.RIGHT|Gravity.CENTER_VERTICAL)
+        val hudPos = FrameLayout.LayoutParams(ux(210f),uy(67f),Gravity.RIGHT or Gravity.CENTER_VERTICAL)
 
         hudPos.rightMargin=ux(186)
 bar.addView(hud,hudPos)
@@ -847,7 +852,7 @@ bar.addView(hud,hudPos)
         hints.setTextColor(0xffafc4d8.toInt())
 hints.setGravity(Gravity.CENTER_VERTICAL)
 
-        FrameLayout.LayoutParams hintPos=FrameLayout.LayoutParams(-1,uy(76),Gravity.BOTTOM)
+        val hintPos = FrameLayout.LayoutParams(-1,uy(76f),Gravity.BOTTOM)
 
         hintPos.leftMargin=ux(92)
 shell.addView(hints,hintPos)
@@ -906,7 +911,7 @@ name.setSingleLine(false)
 
             underline.setBackgroundColor(n.equals(tab)?0xffb1d6ff.toInt():Color.TRANSPARENT)
 
-            LinearLayout.LayoutParams line=LinearLayout.LayoutParams(com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineWidth,navScale),com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineHeight,getResources().getDisplayMetrics().heightPixels/(com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT).toDouble()))
+            val line = LinearLayout.LayoutParams(com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineWidth,navScale),com.postlain.experience.ExperienceLayout.px(experienceConfig.navUnderlineHeight,getResources().getDisplayMetrics().heightPixels/(com.postlain.experience.ExperienceTokens.REFERENCE_HEIGHT).toDouble()))
 
             line.bottomMargin=dp(6)
 
@@ -1115,7 +1120,7 @@ override fun addSystemOption(body: LinearLayout, title: String, value: String, d
 
         row.addView(side,LinearLayout.LayoutParams(-2,-2))
 
-        LinearLayout.LayoutParams layout=LinearLayout.LayoutParams(-1,-2)
+        val layout = LinearLayout.LayoutParams(-1,-2)
 
         layout.bottomMargin=uy(3)
 
@@ -1302,14 +1307,10 @@ var previous: Rect = Rect(icon.getBounds())
 icon.draw(canvas)
 icon.setBounds(previous)
 
-        var rgb: LongArray ={0,0,0}
+        val rgb = longArrayOf(0L, 0L, 0L)
 var count: Int =0
 
-        for(var y: Int =0
-y<72
-y+=2)for(var x: Int =0
-x<72
-x+=2){
+        for (y in 0 until 72 step 2) for (x in 0 until 72 step 2) {
             if(x>=12&&x<60&&y>=12&&y<60)continue
 
             var color: Int =bitmap.getPixel(x,y)
@@ -1323,7 +1324,7 @@ count++
         }
         bitmap.recycle()
 
-        return (if (count==0) 0xff283b59.toInt() else Color.rgb((int)(rgb[0]/count)),(int)(rgb[1]/count),(int)(rgb[2]/count))
+        return if (count == 0) 0xff283b59.toInt() else Color.rgb((rgb[0]/count).toInt(), (rgb[1]/count).toInt(), (rgb[2]/count).toInt())
 
     }
 fun ambientColor(icon: android.graphics.drawable.Drawable): Int {
@@ -1364,15 +1365,15 @@ override fun cinematicText(content: String, designSize: Float, medium: Boolean):
         var rtl: Boolean = ::lingua.isInitialized&&lingua.runtime().isRtl()
 
         // System font fallback handles complex scripts; do not force a Latin-only theme face.
-        String themed=medium?prism.snapshot().mediumFontFamily:prism.snapshot().lightFontFamily
+        val themed = if (medium) prism.snapshot().mediumFontFamily else prism.snapshot().lightFontFamily
 
-        v.setTypeface(Typeface.create(rtl?"sans-serif":themed,Typeface.NORMAL))
+        v.setTypeface(Typeface.create(if (rtl) "sans-serif" else themed, Typeface.NORMAL))
 
         v.setTextLocale(java.util.Locale.forLanguageTag(linguaLocaleTag()))
 
         v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG)
 
-        v.setLayoutDirection(rtl?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR)
+        v.setLayoutDirection(if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
 
         v.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY)
 
@@ -1382,13 +1383,13 @@ v.setEllipsize(android.text.TextUtils.TruncateAt.END)
         return v
 
     }
-fun home(): Unit
+abstract fun home(): Unit
 val images: android.util.LruCache<String,Bitmap> = object : android.util.LruCache<String,Bitmap>(16*1024*1024) {
-        @Override protected int sizeOf(String key,Bitmap image){return image.getAllocationByteCount();}
+        override fun sizeOf(key: String, image: Bitmap): Int = image.allocationByteCount
     }
 val artworkWorker: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newFixedThreadPool(2)
-override fun loadHomeArtwork(target: ImageView, previous: ImageView, source: String): Unit
-override fun loadCover(target: ImageView, source: String, width: Int, fade: Boolean): Unit
+abstract override fun loadHomeArtwork(target: ImageView, previous: ImageView, source: String): Unit
+abstract override fun loadCover(target: ImageView, source: String, width: Int, fade: Boolean): Unit
 protected override fun onPause(): Unit {if(mainBackground!=null)mainBackground.setSceneAnimated(false)
 if(corePro!=null)corePro.background()
 features().updaterForeground(false)
@@ -1485,14 +1486,14 @@ v.setClickable(true)
         return v
 
     }
-override fun showHomeOptions(game: ResolveInfo): Unit
-override fun openHomeOverlay(): Unit
-override fun closeHomeOverlay(): Unit
-override fun homeSheet(title: String, w: Int): LinearLayout
-override fun homeAction(parent: LinearLayout, title: String, subtitle: String, action: Runnable): Unit
-override fun showGameDetails(game: ResolveInfo): Unit
-fun dismissGameHubDrawer(): Boolean
-fun isGameHubShowing(): Boolean
+abstract override fun showHomeOptions(game: ResolveInfo): Unit
+abstract override fun openHomeOverlay(): Unit
+abstract override fun closeHomeOverlay(): Unit
+abstract override fun homeSheet(title: String, w: Int): LinearLayout
+abstract override fun homeAction(parent: LinearLayout, title: String, subtitle: String, action: Runnable): Unit
+abstract override fun showGameDetails(game: ResolveInfo): Unit
+abstract fun dismissGameHubDrawer(): Boolean
+abstract fun isGameHubShowing(): Boolean
 override fun launch(a: ResolveInfo): Unit {
         features().updaterActivityState(false,true)
 
@@ -1530,11 +1531,11 @@ override fun cue(index: Int): Unit {
 
     }
 var search: String = ""
-fun features(): CoreFeaturePort
-fun library(): Unit
-fun startStoreInstall(packageName: String): Unit {if(storeInstall!=null)storeInstall.openStore(packageName)
+abstract fun features(): CoreFeaturePort
+abstract fun library(): Unit
+fun startStoreInstall(packageName: String): Unit {if(::storeInstall.isInitialized)storeInstall.openStore(packageName)
 }
-protected override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent): Unit {
+protected override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Unit {
         super.onActivityResult(requestCode,resultCode,data)
 
         if(requestCode==REQUEST_HOME_ROLE_CORE) {
@@ -1552,7 +1553,7 @@ protected override fun onActivityResult(requestCode: Int, resultCode: Int, data:
 
         }
         if(requestCode==REQUEST_HERO_ART&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
-            android.net.Uri uri=data.getData()
+            val uri = data.data ?: return
 
             try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }catch (ignored: Exception){}
@@ -1603,16 +1604,16 @@ override fun phoneMode(phone: Boolean): Unit {
         for (app in apps) settingRow(list, app.loadLabel(getPackageManager()).toString(),
                 app.activityInfo.packageName, { launch(app)) }
     }
-fun system(): Unit
-override fun v3SystemRight(right: LinearLayout, category: String): Unit
+abstract fun system(): Unit
+abstract override fun v3SystemRight(right: LinearLayout, category: String): Unit
 val frames: LongArray = LongArray(1800)
 var frameCount: Int = 0
 var lateFrames: Int = 0
-override fun showTimings(): Unit
-override fun openSystemSection(section: String): Unit
-override fun systemDetail(): Unit
-override fun showScaleChoices(): Unit
-override fun settingRow(parent: LinearLayout, heading: String, detail: String, action: Runnable): Unit
+abstract override fun showTimings(): Unit
+abstract override fun openSystemSection(section: String): Unit
+abstract override fun systemDetail(): Unit
+abstract override fun showScaleChoices(): Unit
+abstract override fun settingRow(parent: LinearLayout, heading: String, detail: String, action: Runnable): Unit
 override fun showInfo(title: String, message: String): Unit {
         var detail: TextView = cinematicText(message,25,false)
 
@@ -1621,8 +1622,8 @@ override fun showInfo(title: String, message: String): Unit {
         compactPanel(title,detail).show()
 
     }
-fun showMediaSources(): Unit
-fun systemPanel(): LinearLayout
+open fun showMediaSources(): Unit = Unit
+abstract fun systemPanel(): LinearLayout
 override fun benchmark(privateDriver: Boolean): Unit {
         if(probeRunning)return
 
@@ -1822,7 +1823,7 @@ fun quickItem(parent: LinearLayout, label: String, action: Runnable): Unit {
 
         item.setBackground(v3Glass(0x224e6a84,0x1b14253b,0,11))
 
-        LinearLayout.LayoutParams lp=LinearLayout.LayoutParams(-1,uy(86))
+        val lp = LinearLayout.LayoutParams(-1,uy(86f))
 lp.bottomMargin=uy(10)
 
         parent.addView(item,lp)
@@ -2126,17 +2127,17 @@ override fun featureExperienceConfig(): PostlainExperienceConfig {return experie
 }
 override fun featureHomeCards(): ArrayList<View> {return homeCards
 }
-override fun featureSelected(): ResolveInfo {return selected
+override fun featureSelected(): ResolveInfo? {return selected
 }
-override fun featureSetSelected(value: ResolveInfo): Unit {selected=value
+override fun featureSetSelected(value: ResolveInfo?): Unit {selected=value
 }
 override fun featureQuickOpen(): Boolean {return quickOpen
 }
 override fun featureSetQuickOpen(value: Boolean): Unit {quickOpen=value
 }
-override fun featureQuickReturn(): View {return quickReturn
+override fun featureQuickReturn(): View? {return quickReturn
 }
-override fun featureSetQuickReturn(value: View): Unit {quickReturn=value
+override fun featureSetQuickReturn(value: View?): Unit {quickReturn=value
 }
 override fun featureHomeFooter(): View {return homeFooter
 }
@@ -2182,7 +2183,7 @@ override fun featureMuted(): Int {return MUTED
 }
 override fun featureTextColor(): Int {return TEXT
 }
-override fun featureBackgroundView(): View {return (if (mainBackground==null) null else mainBackground.view())
+override fun featureBackgroundView(): View {return if (::mainBackground.isInitialized) mainBackground.view() else window.decorView
 }
 override fun featureDiagnosticsEnabled(): Boolean {return diagnostics.enabled()
 }
@@ -2197,7 +2198,7 @@ override fun featureDiagnosticsDeviceId(): String {return diagnostics.deviceId()
 override fun featureDiagnosticsCheck(): Unit {diagnostics.checkNow()
 }
 override fun featureDiagnosticsManualReport(callback: java.util.function.Consumer<ReportResult>): Unit {
-        diagnostics.manualReport({ result -> callback.accept(ReportResult.valueOf(result.name()))) }
+        diagnostics.manualReport(java.util.function.Consumer { result -> callback.accept(ReportResult.valueOf(result.name)) })
     }
 override fun featureCorePermissionStatus(capability: String): String {
         return corePermissionStatus(com.postlain.kl7gpusystem.corepro.CoreProCapabilities.Key.valueOf(capability))
