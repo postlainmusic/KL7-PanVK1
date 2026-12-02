@@ -1241,8 +1241,8 @@ override fun adaptiveCard(icon: android.graphics.drawable.Drawable, focused: Boo
 
         var g: GradientDrawable = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,intArrayOf(edge,edge,end))
 
-        g.setCornerRadius(ux(22))
-g.setStroke(Math.max(1,ux(1)),focused?0xffe5f2ff.toInt():0x33ffffff)
+        g.setCornerRadius(ux(22f).toFloat())
+g.setStroke(Math.max(1,ux(1f)),if (focused) 0xffe5f2ff.toInt() else 0x33ffffff)
 
         return g
 
@@ -1254,12 +1254,12 @@ override fun ux(x: Float): Int {return Math.round(getResources().getDisplayMetri
 override fun uy(y: Float): Int {return Math.round(getResources().getDisplayMetrics().heightPixels*y/1080f)
 }
 override fun cinematicText(content: String, designSize: Float, medium: Boolean): TextView {
-        var v: TextView = text(content,12,Color.WHITE,false)
+        var v: TextView = text(content,12f,Color.WHITE,false)
 
         var factor: Float =Math.min(getResources().getDisplayMetrics().widthPixels/1920f,
             getResources().getDisplayMetrics().heightPixels/1080f)
 
-        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(1,designSize*factor))
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(1f,designSize*factor))
 
         var rtl: Boolean = ::lingua.isInitialized&&lingua.runtime().isRtl()
 
@@ -1359,32 +1359,23 @@ protected override fun onDestroy(): Unit {
 
     }
 fun heroAction(label: String, primary: Boolean): TextView {
-        var v: TextView = text(label,12,primary?Color.WHITE:TEXT,true)
-
-        v.setMinHeight(dp(34))
-
-        v.setGravity(Gravity.CENTER)
-v.setPadding(dp(20),0,dp(20),0)
-
-        v.setBackground(shape(primary?Color.rgb(35,105,170):0xB51A2635.toInt(),
-            primary?Color.rgb(135,194,242):Color.rgb(104,125,151),4))
-
-        v.setFocusable(true)
-v.setClickable(true)
-
-        v.setOnFocusChangeListener({ view,focused ->
-            view.animate().scaleX(focused?1.045f:1f).scaleY(focused?1.045f:1f)
-                .setDuration(130).start()
-
-            view.setBackground(shape(focused?Color.rgb(43,119,188):
-                (primary?Color.rgb(35,105,170):0xB51A2635.toInt()),
-                focused?Color.WHITE:(primary?Color.rgb(135,194,242):Color.rgb(104,125,151)),4))
-
-        })
-
-        return v
-
+    val button = text(label, 12f, if (primary) Color.WHITE else TEXT, true)
+    button.minimumHeight = dp(34f)
+    button.gravity = Gravity.CENTER
+    button.setPadding(dp(20f), 0, dp(20f), 0)
+    val normal = if (primary) Color.rgb(35, 105, 170) else 0xB51A2635.toInt()
+    val stroke = if (primary) Color.rgb(135, 194, 242) else Color.rgb(104, 125, 151)
+    button.background = shape(normal, stroke, 4f)
+    button.isFocusable = true
+    button.isClickable = true
+    button.setOnFocusChangeListener { _, focused ->
+        button.animate().scaleX(if (focused) 1.045f else 1f)
+            .scaleY(if (focused) 1.045f else 1f).setDuration(130).start()
+        button.background = shape(if (focused) Color.rgb(43, 119, 188) else normal,
+            if (focused) Color.WHITE else stroke, 4f)
     }
+    return button
+}
 abstract override fun showHomeOptions(game: ResolveInfo): Unit
 abstract override fun openHomeOverlay(): Unit
 abstract override fun closeHomeOverlay(): Unit
@@ -1472,8 +1463,7 @@ override fun phoneMode(phone: Boolean): Unit {
 
         features().updaterActivityState(false,false)
 
-        setRequestedOrientation(phone ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT :
-                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
+        requestedOrientation = if (phone) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 
         if (!phone) {buildConsole()
  showTab("HOME")
@@ -1489,7 +1479,7 @@ override fun phoneMode(phone: Boolean): Unit {
 
         setContentView(page)
 
-        settingRow(page, "KL7 Console", "Switch to landscape", { phoneMode(false)) }
+        settingRow(page, "KL7 Console", "Switch to landscape", Runnable { phoneMode(false) })
         var scroll: ScrollView = ScrollView(this)
 
         page.addView(scroll)
@@ -1501,7 +1491,7 @@ override fun phoneMode(phone: Boolean): Unit {
         scroll.addView(list)
 
         for (app in apps) settingRow(list, app.loadLabel(getPackageManager()).toString(),
-                app.activityInfo.packageName, { launch(app)) }
+                app.activityInfo.packageName, Runnable { launch(app) })
     }
 abstract fun system(): Unit
 abstract override fun v3SystemRight(right: LinearLayout, category: String): Unit
@@ -1898,51 +1888,41 @@ return true
 
 
 
-    /** Home-only GPU shader; does not alter the approved welcome scene. */class HomeAtmosphere : View() {
-val paint: Paint = Paint(3)
-lateinit var shader: android.graphics.RuntimeShader
-val start: Long = android.os.SystemClock.uptimeMillis()
-var motion: Boolean = false
-constructor(c: android.content.Context, motion: Boolean) {super(c)
-this.motion=motion
-
-            android.graphics.RuntimeShader compiled=null
-
-            if(android.os.Build.VERSION.SDK_INT>=33){
-                try{compiled=android.graphics.RuntimeShader(
-                    "uniform float2 resolution; uniform float time; "+
-                    "half4 main(float2 frag){float2 p=frag/resolution; var x: Float =p.x; var y: Float =p.y; "+
-                    "float3 col=float3(0.0); var a: Float =0.0; "+
-                    "for (i in 0 until (3)){var k: Float =float(i); var edge: Float =0.85+k*0.095-0.19*x+0.105*sin(x*4.5+k*0.8+time*0.13); "+
-                    "var d: Float =y-edge; var glow: Float =exp(-abs(d)*65.0); var core: Float =exp(-abs(d)*480.0); "+
-                    "var sweep: Float =0.35+0.65*pow(0.5+0.5*cos(x*7.0-time*0.25+k),4.0); "+
-                    "var body: Float =smoothstep(0.0,0.025,d)*(1.0-smoothstep(0.035,0.17,d)); "+
-                    "float3 hue=mix(float3(0.28,0.48,0.95),float3(0.67,0.40,0.94),0.5+0.5*sin(x*4.0+k)); "+
-                    "col+=hue*(glow*0.19+core*0.52*sweep+body*0.07); a+=glow*0.18+core*0.52*sweep+body*0.08;} "+
+    /** GPU atmosphere uses the original AGSL scene and honors reduced motion. */
+    class HomeAtmosphere(context: android.content.Context, var motion: Boolean) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val started = android.os.SystemClock.uptimeMillis()
+        private val shader: android.graphics.RuntimeShader? =
+            if (android.os.Build.VERSION.SDK_INT >= 33) try {
+                android.graphics.RuntimeShader(
+                    "uniform float2 resolution; uniform float time; " +
+                    "half4 main(float2 frag){float2 p=frag/resolution; float x=p.x; float y=p.y; " +
+                    "float3 col=float3(0.0); float a=0.0; " +
+                    "for(int i=0;i<3;i++){float k=float(i); float edge=0.85+k*0.095-0.19*x+0.105*sin(x*4.5+k*0.8+time*0.13); " +
+                    "float d=y-edge; float glow=exp(-abs(d)*65.0); float core=exp(-abs(d)*480.0); " +
+                    "float sweep=0.35+0.65*pow(0.5+0.5*cos(x*7.0-time*0.25+k),4.0); " +
+                    "float body=smoothstep(0.0,0.025,d)*(1.0-smoothstep(0.035,0.17,d)); " +
+                    "float3 hue=mix(float3(0.28,0.48,0.95),float3(0.67,0.40,0.94),0.5+0.5*sin(x*4.0+k)); " +
+                    "col+=hue*(glow*0.19+core*0.52*sweep+body*0.07); a+=glow*0.18+core*0.52*sweep+body*0.08;} " +
                     "return half4(half3(min(col,float3(1.0))),half(clamp(a,0.0,1.0))); }")
+            } catch (_: RuntimeException) { null } else null
 
-                }catch (ignored: RuntimeException){}
-            }shader=compiled
-
+        override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+            super.onWindowFocusChanged(hasWindowFocus)
+            if (hasWindowFocus) invalidate()
         }
-public override fun onWindowFocusChanged(focus: Boolean): Unit {super.onWindowFocusChanged(focus)
-if(focus)invalidate()
-}
-protected override fun onDraw(c: Canvas): Unit {super.onDraw(c)
-if(shader==null||getWidth()==0||getHeight()==0||!c.isHardwareAccelerated())return
 
-            shader.setFloatUniform("resolution",(getWidth()).toFloat(),(getHeight()).toFloat())
-
-            shader.setFloatUniform("time",motion?(android.os.SystemClock.uptimeMillis()-start)/1000f:0f)
-
-            paint.setShader(shader)
-c.drawRect(0,0,getWidth(),getHeight(),paint)
-
-            if(motion&&isShown()&&hasWindowFocus())postInvalidateDelayed(33)
-
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val effect = shader ?: return
+            if (width == 0 || height == 0 || !canvas.isHardwareAccelerated) return
+            effect.setFloatUniform("resolution", width.toFloat(), height.toFloat())
+            effect.setFloatUniform("time", if (motion) (android.os.SystemClock.uptimeMillis()-started)/1000f else 0f)
+            paint.shader = effect
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+            if (motion && isShown && hasWindowFocus()) postInvalidateDelayed(33)
         }
-}
-
+    }
 
     // Android UI contract implementation; all mutable state stays in the concrete host.
 override fun featureStage(): FrameLayout {return stage
