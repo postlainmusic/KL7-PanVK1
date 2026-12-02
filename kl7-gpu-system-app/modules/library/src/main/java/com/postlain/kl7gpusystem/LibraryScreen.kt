@@ -17,7 +17,8 @@ import android.widget.*
 import android.media.AudioTrack
 import android.media.AudioFormat
 import android.media.AudioAttributes
-import java.util.*
+import java.util.ArrayList
+import java.util.Locale
 import java.io.*
 
 /** Separate LIBRARY presentation. Navigation and lifecycle remain owned by FeatureHost. */
@@ -43,11 +44,11 @@ header.setGravity(Gravity.CENTER_VERTICAL)
 
         var heading: TextView = host.cinematicText(host.L("nav.library"),51f,false)
 
-        header.addView(heading,LinearLayout.LayoutParams(0,-1,1))
+        header.addView(heading,LinearLayout.LayoutParams(0,-1,1f))
 
         val games: List<ResolveInfo> = host.selectedApps()
 
-        var count: TextView = host.cinematicText(host.linguaFormat("library.count",games.size()),24,false)
+        var count: TextView = host.cinematicText(host.linguaFormat("library.count",games.size),24,false)
 
         count.setTextColor(0xffb6c8db.toInt())
 header.addView(count)
@@ -132,9 +133,9 @@ host.showTab("LIBRARY")
 controls.addView(addFolder,folderButton)
 
         addFolder.setOnClickListener { RuntimeGameCatalog.choose(host) }
-        var normalizedLabels: MutableList<String> = ArrayList<>(games.size())
+        var normalizedLabels: MutableList<String> = ArrayList<>(games.size)
 
-        var playedAt: MutableList<Long> = ArrayList<>(games.size())
+        var playedAt: MutableList<Long> = ArrayList<>(games.size)
 
         for (game in games){
             normalizedLabels.add(game.loadLabel(host.getPackageManager()).toString().toLowerCase(Locale.ROOT))
@@ -154,7 +155,7 @@ scroll.setVerticalScrollBarEnabled(false)
         scroll.setClipToPadding(false)
 scroll.setClipChildren(false)
 
-        page.addView(scroll,LinearLayout.LayoutParams(-1,0,1))
+        page.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
 
         var available: Int =Math.max(1,host.getResources().getDisplayMetrics().widthPixels-host.ux(host.featureExperienceConfig().libraryPaddingLeft+host.featureExperienceConfig().libraryPaddingRight))
 
@@ -233,7 +234,7 @@ card.setClipChildren(false)
             image.setImageDrawable(appIcon)
 image.setScaleType(ImageView.ScaleType.FIT_CENTER)
 
-            val ip = FrameLayout.LayoutParams(cellW/3,cellW/3,Gravity.LEFT|Gravity.CENTER_VERTICAL)
+            val ip = FrameLayout.LayoutParams(cellW/3,cellW/3,Gravity.LEFT or Gravity.CENTER_VERTICAL)
 
             ip.leftMargin=host.ux(14f)
 card.addView(image,ip)
@@ -246,7 +247,7 @@ label.setGravity(Gravity.CENTER_VERTICAL)
 
             label.setTextColor(if (Color.luminance(host.iconEdgeColor(appIcon)) > .42) 0xff132033.toInt() else Color.WHITE)
 
-            val titlePos = FrameLayout.LayoutParams(cellW*5/9,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL)
+            val titlePos = FrameLayout.LayoutParams(cellW*5/9,-1,Gravity.RIGHT or Gravity.CENTER_VERTICAL)
 
             titlePos.rightMargin=host.ux(14f)
 card.addView(label,titlePos)
