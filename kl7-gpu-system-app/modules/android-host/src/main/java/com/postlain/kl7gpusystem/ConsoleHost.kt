@@ -22,155 +22,117 @@ import java.io.*
 
 
 abstract class ConsoleHost : FeatureHost() {
-fun nativeSystemReport(): String
-fun nativeStockSurfaceReport(vertexShaderPath: String, fragmentShaderPath: String, surface: Surface): String
-fun nativePanvkReport(nativeLibraryDir: String, computeShaderPath: String, vertexShaderPath: String, fragmentShaderPath: String, surface: Surface): String
+external override fun nativeSystemReport(): String
+external fun nativeStockSurfaceReport(vertexShaderPath: String, fragmentShaderPath: String, surface: Surface): String
+external fun nativePanvkReport(nativeLibraryDir: String, computeShaderPath: String, vertexShaderPath: String, fragmentShaderPath: String, surface: Surface): String
 val prism: com.postlain.kl7gpusystem.prism.PrismRuntime = com.postlain.kl7gpusystem.prism.PrismRuntime()
 private lateinit var lingua: com.postlain.kl7gpusystem.lingua.AndroidLinguaController
 fun resetInterfaceTheme(): Unit {
-        if (lingua != null) lingua.resetTheme()
+        if (::lingua.isInitialized) lingua.resetTheme()
 
         prism.reset()
 
     }
-fun L(key: String): String {return (if (lingua==null) key else lingua.text(key))
+override fun L(key: String): String {return if (!::lingua.isInitialized) key else lingua.text(key)
 }
-fun linguaFormat(key: String, vararg args: Array<Any>): String {
-        if(lingua==null)return key
+override fun linguaFormat(key: String, vararg args: Any): String {
+        if(!::lingua.isInitialized)return key
 
         try{return android.icu.text.MessageFormat(lingua.text(key),java.util.Locale.forLanguageTag(linguaLocaleTag())).format(args)
 }
         catch (bad: IllegalArgumentException){return lingua.runtime().format(key,args)
 }
     }
-fun interfaceLanguage(): String {return (if (lingua==null) "en" else lingua.preference())
+override fun interfaceLanguage(): String {return if (!::lingua.isInitialized) "en" else lingua.preference()
 }
-fun linguaAvailable(tag: String): Boolean {return lingua!=null&&lingua.available(tag)
+fun linguaAvailable(tag: String): Boolean {return ::lingua.isInitialized&&lingua.available(tag)
 }
-fun linguaLocaleTag(): String {return (if (lingua==null) "en" else lingua.runtime().selected())
+override fun linguaLocaleTag(): String {return if (!::lingua.isInitialized) "en" else lingua.runtime().selected()
 }
-fun linguaRegionTag(): String {return (if (lingua==null) "en" else lingua.regionalLocale())
+override fun linguaRegionTag(): String {return if (!::lingua.isInitialized) "en" else lingua.regionalLocale()
 }
-fun linguaRegionPreference(): String {return (if (lingua==null) "system" else lingua.regionalPreference())
+fun linguaRegionPreference(): String {return if (!::lingua.isInitialized) "system" else lingua.regionalPreference()
 }
-fun chooseRegion(selection: String): Unit {if(lingua!=null)lingua.chooseRegion(selection)
+fun chooseRegion(selection: String): Unit {if(::lingua.isInitialized)lingua.chooseRegion(selection)
 }
-fun linguaAudioPreference(): String {return (if (lingua==null) "auto" else lingua.mediaAudio())
+fun linguaAudioPreference(): String {return if (!::lingua.isInitialized) "auto" else lingua.mediaAudio()
 }
-fun linguaSubtitlePreference(): String {return (if (lingua==null) "auto" else lingua.mediaSubtitle())
+fun linguaSubtitlePreference(): String {return if (!::lingua.isInitialized) "auto" else lingua.mediaSubtitle()
 }
-fun chooseMediaAudio(language: String): Unit {if(lingua!=null)lingua.chooseMediaAudio(language)
+fun chooseMediaAudio(language: String): Unit {if(::lingua.isInitialized)lingua.chooseMediaAudio(language)
 }
-fun chooseMediaSubtitle(language: String): Unit {if(lingua!=null)lingua.chooseMediaSubtitle(language)
+fun chooseMediaSubtitle(language: String): Unit {if(::lingua.isInitialized)lingua.chooseMediaSubtitle(language)
 }
-fun showLanguagePicker(): Unit {
-        if(lingua==null)return
-
-        java.util.List<String> tags=lingua.runtime().catalogTags()
-
-        java.util.ArrayList<String> codes=java.util.ArrayList<>()
-
-        java.util.ArrayList<String> names=java.util.ArrayList<>()
-
-        codes.add("system")
-names.add(L("language.system"))
-
-        java.util.Locale ui=java.util.Locale.forLanguageTag(linguaLocaleTag())
-
-        for (tag in tags){
-            codes.add(tag)
-
-            java.util.Locale candidate=java.util.Locale.forLanguageTag(tag)
-
-            names.add(candidate.getDisplayName(candidate)+" · "+candidate.getDisplayName(ui))
-
-        }
-        showSystemChoices(L("language.interface"),names.toArray(arrayOfNulls<String>(0)),
-            codes.indexOf(interfaceLanguage()),index->chooseInterfaceLanguage(codes.get(index)))
-
+override fun showLanguagePicker(): Unit {
+    if (!::lingua.isInitialized) return
+    val tags = lingua.runtime().catalogTags()
+    val codes = arrayListOf("system")
+    val names = arrayListOf(L("language.system"))
+    val uiLocale = Locale.forLanguageTag(linguaLocaleTag())
+    for (tag in tags) {
+        codes.add(tag)
+        val candidate = Locale.forLanguageTag(tag)
+        names.add(candidate.getDisplayName(candidate) + " · " + candidate.getDisplayName(uiLocale))
     }
+    showSystemChoices(L("language.interface"), names.toTypedArray(),
+        codes.indexOf(interfaceLanguage()), java.util.function.IntConsumer { index ->
+            chooseInterfaceLanguage(codes[index])
+        })
+}
 fun selectRegion(): Unit {
-        var values: Array<String> ={"system","en-US","vi-VN","fr-FR","de-DE","ja-JP","zh-CN","ar-SA","hi-IN"}
-
-        var names: Array<String> ={L("language.region.system"),"United States","Việt Nam","France","Deutschland","日本","中国","السعودية","भारत"}
-
-        showSystemChoices(L("language.region"),names,java.util.Arrays.asList(values).indexOf(linguaRegionPreference()),
-            index->chooseRegion(values[index]))
-
-    }
-fun showSystemChoices(heading: String, labels: Array<String>, selected: Int, onChoice: java.util.function.IntConsumer): Unit {
-        var origin: View = getCurrentFocus()
-
-        var choices: LinearLayout = LinearLayout(this)
-
-        choices.setOrientation(LinearLayout.VERTICAL)
-
-        android.app.Dialog dialog=compactPanel(heading,choices)
-
-        var initial: View = null
-
-        for (index in 0 until (labels.length)){
-            val var choice: Int =index
-
-            var option: TextView = (if (cinematicText((index==selected) "✓   " else "     ")+labels[index]),29,index==selected)
-
-            option.setContentDescription(labels[index]+(index==selected?", selected":""))
-
-            option.setFocusable(true)
-option.setClickable(true)
-
-            option.setPadding(ux(20),uy(12),ux(20),uy(12))
-
-            option.setMinHeight(uy(72))
-
-            choices.addView(option,LinearLayout.LayoutParams(-1,-2))
-
-            styleSystemRow(option,false)
-
-            option.setOnFocusChangeListener((view,focused)->styleSystemRow(view,focused))
-
-            option.setOnClickListener({ view ->dialog.dismiss()
-onChoice.accept(choice)
-})
-
-            if(initial==null||index==selected)initial=option
-
+    val values = arrayOf("system", "en-US", "vi-VN", "fr-FR", "de-DE", "ja-JP", "zh-CN", "ar-SA", "hi-IN")
+    val names = arrayOf(L("language.region.system"), "United States", "Việt Nam", "France",
+        "Deutschland", "日本", "中国", "السعودية", "भारत")
+    showSystemChoices(L("language.region"), names,
+        values.indexOf(linguaRegionPreference()),
+        java.util.function.IntConsumer { index -> chooseRegion(values[index]) })
+}
+override fun showSystemChoices(heading: String, labels: Array<String>, selected: Int,
+                               onChoice: java.util.function.IntConsumer): Unit {
+    val origin = currentFocus
+    val choices = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val dialog = compactPanel(heading, choices)
+    var first: View? = null
+    for ((index, label) in labels.withIndex()) {
+        val caption = (if (index == selected) "✓   " else "     ") + label
+        val option = cinematicText(caption, 29f, index == selected)
+        option.contentDescription = label + if (index == selected) ", selected" else ""
+        option.isFocusable = true
+        option.isClickable = true
+        option.setPadding(ux(20f), uy(12f), ux(20f), uy(12f))
+        option.minimumHeight = uy(72f)
+        choices.addView(option, LinearLayout.LayoutParams(-1, -2))
+        styleSystemRow(option, false)
+        option.setOnFocusChangeListener { view, focused -> styleSystemRow(view, focused) }
+        option.setOnClickListener {
+            dialog.dismiss()
+            onChoice.accept(index)
         }
-        dialog.setOnKeyListener({ window,key,event ->
-            if(key==KeyEvent.KEYCODE_BUTTON_B){
-                if(event.getAction()==KeyEvent.ACTION_UP)dialog.dismiss()
-
-                return true
-
-            }
-            if(key==KeyEvent.KEYCODE_BUTTON_A){
-                var current: View = dialog.getCurrentFocus()
-
-                if(event.getAction()==KeyEvent.ACTION_UP&&current!=null&&current.isClickable())
-                    current.performClick()
-
-                return true
-
-            }
-            return false
-
-        })
-
-        dialog.setOnDismissListener({ window ->
-            if(origin!=null&&origin.isAttachedToWindow()&&!origin.isInTouchMode())origin.requestFocus()
-
-        })
-
-        var focused: View = initial
-
-        dialog.show()
-
-        if(focused!=null)focused.post({
-            if(dialog.isShowing()&&!focused.isInTouchMode())focused.requestFocus()
-
-        })
-
+        if (first == null || index == selected) first = option
     }
+    dialog.setOnKeyListener { _, key, event ->
+        when (key) {
+            KeyEvent.KEYCODE_BUTTON_B -> {
+                if (event.action == KeyEvent.ACTION_UP) dialog.dismiss()
+                true
+            }
+            KeyEvent.KEYCODE_BUTTON_A -> {
+                val focused = dialog.currentFocus
+                if (event.action == KeyEvent.ACTION_UP && focused?.isClickable == true)
+                    focused.performClick()
+                true
+            }
+            else -> false
+        }
+    }
+    dialog.setOnDismissListener {
+        if (origin?.isAttachedToWindow == true && !origin.isInTouchMode) origin.requestFocus()
+    }
+    dialog.show()
+    first?.let { focus ->
+        focus.post { if (dialog.isShowing && !focus.isInTouchMode) focus.requestFocus() }
+    }
+}
 fun onLinguaRevision(localeTag: String, revision: Long): Unit {
         if(stage==null||isFinishing()||isDestroyed())return
 
@@ -181,7 +143,7 @@ fun onLinguaRevision(localeTag: String, revision: Long): Unit {
 
     }
 fun chooseInterfaceLanguage(selection: String): Unit {
-        if(lingua==null)return
+        if(!::lingua.isInitialized)return
 
         try {
             lingua.choose(selection)
@@ -198,52 +160,57 @@ val firmware: PostlainFirmware = PostlainFirmware(this)
 private lateinit var corePro: com.postlain.kl7gpusystem.corepro.AndroidCoreProBridge
 val apps: MutableList<ResolveInfo> = ArrayList<>()
 val selectedPackages: MutableSet<String> = LinkedHashSet<>()
-lateinit var storeInstall: StoreInstallCoordinator
+internal lateinit var storeInstall: StoreInstallCoordinator
 lateinit var root: LinearLayout
 lateinit var nav: LinearLayout
 lateinit var footer: LinearLayout
 lateinit var stage: FrameLayout
 lateinit var overlayHost: FrameLayout
-var tab: String = "HOME", filter="NAME", computePath="", vertexPath="", fragmentPath="", systemSection=""
-lateinit var selected: ResolveInfo
+var tab: String = "HOME"
+var filter: String = "NAME"
+var computePath: String = ""
+var vertexPath: String = ""
+var fragmentPath: String = ""
+var systemSection: String = ""
+var selected: ResolveInfo? = null
 val homeCards: ArrayList<View> = ArrayList<>()
 var focusIndex: Int = 0
-var quickOpen: Boolean = false, probeRunning=false, probeRequested=false
+var quickOpen: Boolean = false
+var probeRunning: Boolean = false
+var probeRequested: Boolean = false
 lateinit var gpuSurface: SurfaceView
 lateinit var stockStatus: TextView
 lateinit var panvkStatus: TextView
 fun consoleUnit(): Float {
-        android.util.DisplayMetrics m=getResources().getDisplayMetrics()
+        val m = resources.displayMetrics
 
         return Math.min(m.widthPixels/960f,m.heightPixels/540f)
 
     }
 fun consoleLandscape(): Boolean {return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
 }
-fun dp(n: Float): Int {return Math.round(n*(consoleLandscape()?consoleUnit():getResources().getDisplayMetrics().density))
+override fun dp(n: Float): Int {return Math.round(n * (if (consoleLandscape()) consoleUnit() else resources.displayMetrics.density))
 }
-fun deviceProfile(): String {return getSharedPreferences(PREFS,MODE_PRIVATE).getString("device_profile","balanced")
+override fun deviceProfile(): String {return getSharedPreferences(PREFS,MODE_PRIVATE).getString("device_profile","balanced") ?: "balanced"
 }
-fun configText(en: String, vi: String): String {return linguaLocaleTag().startsWith("vi")?vi:en
+override fun configText(en: String, vi: String): String {return if (linguaLocaleTag().startsWith("vi")) vi else en
 }
-fun profileLabel(): String {switch(deviceProfile()){
-        case "battery":return configText("Battery saver","Tiết kiệm pin")
-
-        case "performance":return configText("Smooth display","Màn hình mượt")
-
-        default:return configText("Balanced","Cân bằng")
-
-    }}
-fun applyDeviceConfiguration(): Unit {
-        WindowManager.LayoutParams attrs=getWindow().getAttributes()
+override fun profileLabel(): String = when (deviceProfile()) {
+        "battery" -> configText("Battery saver", "Tiết kiệm pin")
+        "performance" -> configText("Smooth display", "Màn hình mượt")
+        else -> configText("Balanced", "Cân bằng")
+    }
+override fun applyDeviceConfiguration(): Unit {
+        val attrs = window.attributes
 
         attrs.preferredDisplayModeId=0
 
-        android.view.Display display=getWindowManager().getDefaultDisplay()
+        val display = windowManager.defaultDisplay
 
-        android.view.Display.Mode current=display.getMode(), best=current
+        val current = display.mode
+        var best = current
 
-        var profile: String = deviceProfile()
+        val profile = deviceProfile()
 
         for (mode in display.getSupportedModes()){
             if(mode.getPhysicalWidth()!=current.getPhysicalWidth()||mode.getPhysicalHeight()!=current.getPhysicalHeight())continue
@@ -262,13 +229,13 @@ fun applyDeviceConfiguration(): Unit {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
     }
-fun openAndroidSetting(action: String): Unit {
+override fun openAndroidSetting(action: String): Unit {
         try{startActivity(android.content.Intent(action))
 }
         catch (ex: Exception){showInfo(configText("Android settings","Cài đặt Android"),configText("Not available on this device.","Thiết bị không hỗ trợ."))
 }
     }
-fun text(s: String, size: Float, color: Int, bold: Boolean): TextView {
+override fun text(s: String, size: Float, color: Int, bold: Boolean): TextView {
         var v: TextView = TextView(this)
  v.setText(s)
  if(consoleLandscape())v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(size))
@@ -282,7 +249,7 @@ else v.setTextSize(size)
  return v
 
     }
-fun shape(color: Int, stroke: Int, radius: Float): GradientDrawable {
+override fun shape(color: Int, stroke: Int, radius: Float): GradientDrawable {
         var d: GradientDrawable = GradientDrawable()
  d.setColor(prism.snapshot().resolveLegacyColor(color))
  d.setCornerRadius(dp(radius))
@@ -311,14 +278,14 @@ return f.getAbsolutePath()
         }catch (e: Exception){return ""
 }
     }
-fun isGame(a: ResolveInfo): Boolean {
+override fun isGame(a: ResolveInfo): Boolean {
         try{return a.activityInfo.applicationInfo.category==ApplicationInfo.CATEGORY_GAME
 }catch (e: Exception){return false
 }
     }
 
     // This catalog exists only for the explicit user picker; it never enrolls apps automatically.
-fun scanApps(): Unit {
+override fun scanApps(): Unit {
         apps.clear()
  var q: Intent = Intent(Intent.ACTION_MAIN)
 q.addCategory(Intent.CATEGORY_LAUNCHER)
@@ -340,7 +307,7 @@ fun loadSelectedApps(): Unit {
 break
 }
     }
-fun persistSelectedApps(): Unit {
+override fun persistSelectedApps(): Unit {
         getSharedPreferences(PREFS,MODE_PRIVATE).edit().putStringSet(KEY_SELECTED_APPS,HashSet<>(selectedPackages)).apply()
 
         selected=null
@@ -349,7 +316,7 @@ fun persistSelectedApps(): Unit {
 break
 }
     }
-fun selectedApps(): MutableList<ResolveInfo> {
+override fun selectedApps(): MutableList<ResolveInfo> {
         var result: MutableList<ResolveInfo> = ArrayList<>()
 
         for (app in apps)if(selectedPackages.contains(app.activityInfo.packageName))result.add(app)
@@ -369,7 +336,7 @@ fun corePermissionStatus(key: com.postlain.kl7gpusystem.corepro.CoreProCapabilit
         return (if (entry == null) "UNKNOWN" else entry.status.name())
 
     }
-fun requestCoreHomeRole(): Unit {
+override fun requestCoreHomeRole(): Unit {
         try {
             android.app.role.RoleManager manager=getSystemService(android.app.role.RoleManager::class.java)
 
@@ -394,7 +361,7 @@ fun requestCoreHomeRole(): Unit {
 
         }
     }
-fun requestCoreNotifications(): Unit {
+override fun requestCoreNotifications(): Unit {
         if(android.os.Build.VERSION.SDK_INT<33) {
             showInfo("NOTIFICATIONS","Android notification runtime permission is not required on this OS version.")
 
@@ -420,7 +387,7 @@ public override fun onRequestPermissionsResult(requestCode: Int, permissions: Ar
 
         }
     }
-fun coreDiagnosticReport(): String {
+override fun coreDiagnosticReport(): String {
         if(corePro==null)return "CORE PRO+ not initialized"
 
         var b: StringBuilder = StringBuilder(corePro.diagnosticReport())
@@ -440,10 +407,10 @@ fun coreDiagnosticReport(): String {
         return b.toString()
 
     }
-fun showAndroidAppPicker(): Unit
-fun panel(heading: String, content: View): android.app.Dialog {return panel(heading,content,false)
+override fun showAndroidAppPicker(): Unit
+override fun panel(heading: String, content: View): android.app.Dialog {return panel(heading,content,false)
 }
-fun compactPanel(heading: String, content: View): android.app.Dialog {return panel(heading,content,true)
+override fun compactPanel(heading: String, content: View): android.app.Dialog {return panel(heading,content,true)
 }
 private fun panel(heading: String, content: View, compact: Boolean): android.app.Dialog {
         var origin: View = getCurrentFocus()
@@ -672,7 +639,7 @@ public override fun onCreate(state: Bundle): Unit {
         applySignedTheme()
 
         features().observeModuleActivation({
-            if(lingua!=null)lingua.refreshModuleCatalogs()
+            if(::lingua.isInitialized)lingua.refreshModuleCatalogs()
 
             applySignedTheme()
 
@@ -1016,13 +983,13 @@ showTab(n)
 
         }
     }
-fun v3MotionEnabled(): Boolean {
+override fun v3MotionEnabled(): Boolean {
         return !"battery".equals(deviceProfile()) && prism.snapshot().motion && firmware.animationsEnabled()
                 && !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduce_motion",false)
                 && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("background_motion",true)
 
     }
-fun v3Glass(high: Int, low: Int, border: Int, corner: Int): GradientDrawable {
+override fun v3Glass(high: Int, low: Int, border: Int, corner: Int): GradientDrawable {
         var d: GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(prism.snapshot().resolveLegacyColor(high),prism.snapshot().resolveLegacyColor(low)))
 
         d.setCornerRadius(dp(corner))
@@ -1112,7 +1079,7 @@ v.setClickable(true)
         return v
 
     }
-fun v3Toggle(body: LinearLayout, name: String, key: String, defaultValue: Boolean): Unit {
+override fun v3Toggle(body: LinearLayout, name: String, key: String, defaultValue: Boolean): Unit {
         var control: Switch = Switch(this)
 
         control.setText(name)
@@ -1145,11 +1112,11 @@ fun v3Toggle(body: LinearLayout, name: String, key: String, defaultValue: Boolea
         })
 
     }
-fun v3Option(body: LinearLayout, title: String, value: String, description: String, action: Runnable): Unit {
+override fun v3Option(body: LinearLayout, title: String, value: String, description: String, action: Runnable): Unit {
         addSystemOption(body,title,value,description,action)
 
     }
-fun addSystemOption(body: LinearLayout, title: String, value: String, description: String, action: Runnable): TextView {
+override fun addSystemOption(body: LinearLayout, title: String, value: String, description: String, action: Runnable): TextView {
         var row: LinearLayout = LinearLayout(this)
 
         row.setGravity(Gravity.CENTER_VERTICAL)
@@ -1222,7 +1189,7 @@ private fun styleSystemRow(row: View, focused: Boolean): Unit {
             focused?0xffbedfff.toInt():0,8))
 
     }
-fun refreshSystemSetting(body: LinearLayout): Unit {
+override fun refreshSystemSetting(body: LinearLayout): Unit {
         var focused: View = body.findFocus()
 
         var tag: Any = (if (focused==null) null else focused.getTag())
@@ -1232,7 +1199,7 @@ fun refreshSystemSetting(body: LinearLayout): Unit {
         restoreSystemFocus(tag)
 
     }
-fun rebuildSystemWithFocus(): Unit {
+override fun rebuildSystemWithFocus(): Unit {
         var focused: View = getCurrentFocus()
 
         var tag: Any = (if (focused==null) null else focused.getTag())
@@ -1253,7 +1220,7 @@ private fun restoreSystemFocus(tag: Any): Unit {
         })
 
     }
-fun backFromSystemDetail(): Unit {
+override fun backFromSystemDetail(): Unit {
         var section: String = systemSection
 
         systemSection=("CORE PRO+".equals(section)||"GRAPHICS & ENGINE".equals(section))
@@ -1276,7 +1243,7 @@ fun stopGlassRecursive(view: View): Unit {
 
         }
     }
-fun showTab(name: String): Unit {
+override fun showTab(name: String): Unit {
         if(overlayHost!=null&&overlayHost.getTag() is Runnable)
             ((overlayHost.getTag() as Runnable)).run()
 
@@ -1359,7 +1326,7 @@ if(key.isEmpty())return ""
         return getSharedPreferences(PREFS,MODE_PRIVATE).getString("hero_art_"+key,"")
 
     }
-fun chooseHeroArtwork(): Unit {
+override fun chooseHeroArtwork(): Unit {
         if(heroArtKey().isEmpty()){showInfo("CHOOSE A GAME","Add a game to your library first, then assign its own artwork.")
 return
 }
@@ -1373,7 +1340,7 @@ pick.setType("image/*")
         startActivityForResult(pick,REQUEST_HERO_ART)
 
     }
-fun iconEdgeColor(icon: android.graphics.drawable.Drawable): Int {
+override fun iconEdgeColor(icon: android.graphics.drawable.Drawable): Int {
         if(icon==null)return 0xff283b59.toInt()
 
         var bitmap: Bitmap = Bitmap.createBitmap(72,72,Bitmap.Config.ARGB_8888)
@@ -1417,7 +1384,7 @@ fun ambientColor(icon: android.graphics.drawable.Drawable): Int {
             Math.min(75,19+Color.blue(sample)/7))
 
     }
-fun adaptiveCard(icon: android.graphics.drawable.Drawable, focused: Boolean): GradientDrawable {
+override fun adaptiveCard(icon: android.graphics.drawable.Drawable, focused: Boolean): GradientDrawable {
         var edge: Int =iconEdgeColor(icon)
 
         var end: Int =Color.rgb((Color.red(edge)*3+100)/4,(Color.green(edge)*3+120)/4,(Color.blue(edge)*3+150)/4)
@@ -1432,11 +1399,11 @@ g.setStroke(Math.max(1,ux(1)),focused?0xffe5f2ff.toInt():0x33ffffff)
     }
 
     // Full-HD design coordinates, scaled to the actual viewport.
-fun ux(x: Float): Int {return Math.round(getResources().getDisplayMetrics().widthPixels*x/1920f)
+override fun ux(x: Float): Int {return Math.round(getResources().getDisplayMetrics().widthPixels*x/1920f)
 }
-fun uy(y: Float): Int {return Math.round(getResources().getDisplayMetrics().heightPixels*y/1080f)
+override fun uy(y: Float): Int {return Math.round(getResources().getDisplayMetrics().heightPixels*y/1080f)
 }
-fun cinematicText(content: String, designSize: Float, medium: Boolean): TextView {
+override fun cinematicText(content: String, designSize: Float, medium: Boolean): TextView {
         var v: TextView = text(content,12,Color.WHITE,false)
 
         var factor: Float =Math.min(getResources().getDisplayMetrics().widthPixels/1920f,
@@ -1444,7 +1411,7 @@ fun cinematicText(content: String, designSize: Float, medium: Boolean): TextView
 
         v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.max(1,designSize*factor))
 
-        var rtl: Boolean = lingua!=null&&lingua.runtime().isRtl()
+        var rtl: Boolean = ::lingua.isInitialized&&lingua.runtime().isRtl()
 
         // System font fallback handles complex scripts; do not force a Latin-only theme face.
         String themed=medium?prism.snapshot().mediumFontFamily:prism.snapshot().lightFontFamily
@@ -1470,8 +1437,8 @@ val images: android.util.LruCache<String,Bitmap> = object : android.util.LruCach
         @Override protected int sizeOf(String key,Bitmap image){return image.getAllocationByteCount();}
     }
 val artworkWorker: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newFixedThreadPool(2)
-fun loadHomeArtwork(target: ImageView, previous: ImageView, source: String): Unit
-fun loadCover(target: ImageView, source: String, width: Int, fade: Boolean): Unit
+override fun loadHomeArtwork(target: ImageView, previous: ImageView, source: String): Unit
+override fun loadCover(target: ImageView, source: String, width: Int, fade: Boolean): Unit
 protected override fun onPause(): Unit {if(mainBackground!=null)mainBackground.setSceneAnimated(false)
 if(corePro!=null)corePro.background()
 features().updaterForeground(false)
@@ -1490,18 +1457,18 @@ features().updaterResult(i)
 public override fun onConfigurationChanged(configuration: android.content.res.Configuration): Unit {
         super.onConfigurationChanged(configuration)
 
-        if(lingua!=null){lingua.syncPlatformLocale(false)
+        if(::lingua.isInitialized){lingua.syncPlatformLocale(false)
 lingua.refreshSystemLocale()
 }
     }
 protected override fun onResume(): Unit {super.onResume()
-if(lingua!=null)lingua.refreshModuleCatalogs()
+if(::lingua.isInitialized)lingua.refreshModuleCatalogs()
 applySignedTheme()
 applySignedExperience()
 features().storageResume()
 PostlainLogger.syncPublic()
 applyDeviceConfiguration()
-if(lingua!=null)lingua.refreshSystemLocale()
+if(::lingua.isInitialized)lingua.refreshSystemLocale()
 if(mainBackground!=null)mainBackground.setSceneAnimated(v3MotionEnabled()&&"HOME".equals(tab))
 if(corePro!=null)corePro.foreground()
 features().updaterForeground(true)
@@ -1516,7 +1483,7 @@ protected override fun onDestroy(): Unit {
 
         if(corePro!=null)corePro.stop()
 
-        if(lingua!=null)lingua.shutdown()
+        if(::lingua.isInitialized)lingua.shutdown()
 
         diagnostics.shutdown()
 
@@ -1568,15 +1535,15 @@ v.setClickable(true)
         return v
 
     }
-fun showHomeOptions(game: ResolveInfo): Unit
-fun openHomeOverlay(): Unit
-fun closeHomeOverlay(): Unit
-fun homeSheet(title: String, w: Int): LinearLayout
-fun homeAction(parent: LinearLayout, title: String, subtitle: String, action: Runnable): Unit
-fun showGameDetails(game: ResolveInfo): Unit
+override fun showHomeOptions(game: ResolveInfo): Unit
+override fun openHomeOverlay(): Unit
+override fun closeHomeOverlay(): Unit
+override fun homeSheet(title: String, w: Int): LinearLayout
+override fun homeAction(parent: LinearLayout, title: String, subtitle: String, action: Runnable): Unit
+override fun showGameDetails(game: ResolveInfo): Unit
 fun dismissGameHubDrawer(): Boolean
 fun isGameHubShowing(): Boolean
-fun launch(a: ResolveInfo): Unit {
+override fun launch(a: ResolveInfo): Unit {
         features().updaterActivityState(false,true)
 
         try{var i: Intent = Intent(Intent.ACTION_MAIN)
@@ -1596,7 +1563,7 @@ lateinit var sounds: android.media.SoundPool
 lateinit var homeAudio: CoreFeaturePort.Audio
 val cues: IntArray = IntArray(3)
 var lastMove: Long = 0L
-fun cue(index: Int): Unit {
+override fun cue(index: Int): Unit {
         if(homeAudio!=null && getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true) && homeAudio.cue(index))return
 
         if(sounds==null || !getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui_sound",true))return
@@ -1648,7 +1615,7 @@ return
 
         }
     }
-fun phoneMode(phone: Boolean): Unit {
+override fun phoneMode(phone: Boolean): Unit {
         getPreferences(MODE_PRIVATE).edit().putBoolean("phone_mode", phone).apply()
 
         if(phone&&corePro!=null)corePro.recordView("PHONE")
@@ -1687,16 +1654,16 @@ fun phoneMode(phone: Boolean): Unit {
                 app.activityInfo.packageName, { launch(app)) }
     }
 fun system(): Unit
-fun v3SystemRight(right: LinearLayout, category: String): Unit
+override fun v3SystemRight(right: LinearLayout, category: String): Unit
 val frames: LongArray = LongArray(1800)
 var frameCount: Int = 0
 var lateFrames: Int = 0
-fun showTimings(): Unit
-fun openSystemSection(section: String): Unit
-fun systemDetail(): Unit
-fun showScaleChoices(): Unit
-fun settingRow(parent: LinearLayout, heading: String, detail: String, action: Runnable): Unit
-fun showInfo(title: String, message: String): Unit {
+override fun showTimings(): Unit
+override fun openSystemSection(section: String): Unit
+override fun systemDetail(): Unit
+override fun showScaleChoices(): Unit
+override fun settingRow(parent: LinearLayout, heading: String, detail: String, action: Runnable): Unit
+override fun showInfo(title: String, message: String): Unit {
         var detail: TextView = cinematicText(message,25,false)
 
         detail.setTextColor(0xffd3e0ee.toInt())
@@ -1706,7 +1673,7 @@ fun showInfo(title: String, message: String): Unit {
     }
 fun showMediaSources(): Unit
 fun systemPanel(): LinearLayout
-fun benchmark(privateDriver: Boolean): Unit {
+override fun benchmark(privateDriver: Boolean): Unit {
         if(probeRunning)return
 
         var body: LinearLayout = LinearLayout(this)
@@ -2051,7 +2018,7 @@ return true
         return true
 
     }
-fun firstFocusable(view: View): View {
+override fun firstFocusable(view: View): View {
         if(view==null||view.getVisibility()!=View.VISIBLE||!view.isEnabled())return null
 
         if(view.isFocusable())return view
