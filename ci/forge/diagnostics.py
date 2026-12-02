@@ -15,6 +15,10 @@ PATTERNS = [
     ('KOTLIN_UNRESOLVED', re.compile(r'\be:\s*(\S+\.kt):(\d+):(\d+):\s*Unresolved reference:?\s*([^\r\n]*)'), 'P0', 'Check declaration, imports, package and owning module dependency'),
     ('KOTLIN_COMPILE', re.compile(r'\be:\s*(\S+\.kt):(\d+):(\d+):\s*([^\r\n]+)'), 'P1', 'Review compiler diagnostic and affected declarations'),
     ('JAVA_COMPILE', re.compile(r'(\S+\.java):(\d+):\s*error:\s*([^\r\n]+)'), 'P1', 'Review Java compiler diagnostic and module APIs'),
+    ('PYTHON_MISSING_FILE', re.compile(r"""FileNotFoundError: \[Errno 2\] No such file or directory: ['"]([^'"\n]{1,300})['"]"""), 'P1', 'Check source migration and existing target'),
+    ('NODE_MISSING_FILE', re.compile(r"""Error: ENOENT: no such file or directory, open ['"]([^'"\n]{1,300})['"]"""), 'P1', 'Check source migration and existing target'),
+    ('NATIVE_COMPILE', re.compile(r'([^\s:]+\.(?:cpp|cc|c|h|hpp)):(\d+):\d+:\s*(?:fatal )?error:\s*([^\r\n]+)'), 'P1', 'Inspect native compiler error and referenced API'),
+    ('PYTHON_ASSERTION', re.compile(r'\bAssertionError(?::\s*([^\r\n]*))?'), 'P1', 'Review source contract against implementation'),
     ('GRADLE_RESOLUTION', re.compile(r'(?:Could not resolve|Could not find)\s+([\w.:-]+)', re.I), 'P1', 'Inspect Gradle coordinates, repositories and dependency metadata'),
     ('GRADLE_TASK', re.compile(r"Execution failed for task '(:[^']+)'"), 'P2', 'Inspect the earliest preceding compiler or resource failure'),
 ]
@@ -48,11 +52,13 @@ def diagnose(log, exit_code, index=None):
                 continue
             groups = m.groups()
             where, line_number = None, None
-            if code in ('KOTLIN_UNRESOLVED', 'KOTLIN_COMPILE', 'JAVA_COMPILE'):
+            if code in ('KOTLIN_UNRESOLVED', 'KOTLIN_COMPILE', 'JAVA_COMPILE', 'NATIVE_COMPILE'):
                 where = local_path(groups[0]); line_number = int(groups[1])
                 detail = groups[-1]
             else:
-                detail = groups[0]
+                detail = groups[0] if groups and groups[0] is not None else code
+            if code in ('PYTHON_MISSING_FILE', 'NODE_MISSING_FILE'):
+                where = local_path(detail)
             if code == 'AAPT_RESOURCE_MISSING':
                 source = re.search(r'([^\s:]+AndroidManifest\.xml):(\d+)', line)
                 if source:

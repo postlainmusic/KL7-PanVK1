@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'ci/forge'))
 from autorepair import GUARDS, approved_icon_patch, repair_guard, stale_java_path_patch
+from repair_intelligence import RepairMemory, plan, signature
 
 
 class AutoRepairTests(unittest.TestCase):
@@ -71,6 +72,40 @@ class AutoRepairTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual(metadata['state'], 'REPAIRED_EPHEMERAL')
             self.assertIn('X.kt', guard.read_text())
+
+    def test_node_failure_classification_and_retry_memory(self):
+        sample = ("Error: ENOENT: no such file or directory, open "
+                  "'kl7-gpu-system-app/modules/android-host/src/main/java/X.java'")
+        finding = plan(sample, 1, 'lingua_worker')
+        self.assertEqual(finding['category'], 'SOURCE_MIGRATION')
+        self.assertEqual(finding['root_code'], 'NODE_MISSING_FILE')
+        with tempfile.TemporaryDirectory() as d:
+            memory = RepairMemory(Path(d) / 'memory.sqlite3')
+            key = signature('lingua_worker', 'STALE_JAVA_READ_PATH', b'fixture', finding)
+            self.assertIsNone(memory.previous(key))
+            memory.record(key, 'STALE_JAVA_READ_PATH', 'ROLLED_BACK')
+            self.assertEqual(memory.previous(key)['outcome'], 'ROLLED_BACK')
+            self.assertEqual(memory.previous(key)['observations'], 1)
+            memory.close()
+
+    def test_memory_rejects_bad_signature_and_outcome(self):
+        with tempfile.TemporaryDirectory() as d:
+            memory = RepairMemory(Path(d) / 'memory.sqlite3')
+            with self.assertRaises(ValueError):
+                memory.record('unsafe', 'rule', 'PASS')
+            with self.assertRaises(ValueError):
+                memory.record('a' * 64, 'rule', 'DECEPTIVE_PASS')
+            memory.close()
+
+    def test_classifies_compiler_and_affected_module(self):
+        log = ('e: kl7-gpu-system-app/modules/home/src/main/java/Widget.kt:8:4: '
+               'Unresolved reference: legacyValue')
+        index = {'graph': {'reverse_dependencies': {'home': ['android-host'],
+                                                    'android-host': ['app']}}}
+        finding = plan(log, 1, 'gradle', index)
+        self.assertEqual(finding['category'], 'KOTLIN_API')
+        self.assertEqual(finding['affected_modules'], ['android-host', 'app', 'home'])
+        self.assertFalse(finding['automatic_patch_allowed'])
 
     def test_icon_is_strictly_scoped(self):
         with tempfile.TemporaryDirectory() as d:

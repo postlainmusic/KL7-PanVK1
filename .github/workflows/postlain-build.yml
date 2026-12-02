@@ -132,14 +132,14 @@ jobs:
           path: |
             build/forge/android-aar
             build/forge/android-maven
-          key: postlain-forge-binary-bundle-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py', '.github/workflows/postlain-build.yml') }}
+          key: postlain-forge-binary-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py') }}
       - name: Look up signed-off shader and icon assembly bundle
         id: assets-proof
         uses: actions/cache/restore@v4
         with:
           lookup-only: true
           path: ${{ runner.temp }}/postlain-assembly-assets
-          key: postlain-assembly-bundle-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py', '.github/workflows/postlain-build.yml') }}
+          key: postlain-assembly-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py') }}
       - name: Decide safe job-level reuse
         id: cache-plan
         shell: bash
@@ -628,7 +628,7 @@ jobs:
           path: |
             build/forge/android-aar
             build/forge/android-maven
-          key: postlain-forge-binary-bundle-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py', '.github/workflows/postlain-build.yml') }}
+          key: postlain-forge-binary-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py') }}
       - name: Upload verified independent Android AAR catalog
         uses: actions/upload-artifact@v4
         with:
@@ -714,7 +714,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/postlain-assembly-assets
-          key: postlain-assembly-bundle-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py', '.github/workflows/postlain-build.yml') }}
+          key: postlain-assembly-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py') }}
       - name: Upload verified assembly assets
         uses: actions/upload-artifact@v4
         with:
@@ -791,7 +791,21 @@ jobs:
           echo "POSTLAIN_PREBUILT_CORE_JAR=${CORE_JARS[0]}" >> "$GITHUB_ENV"
           echo "POSTLAIN_KMP_CP=$KMP_CP" >> "$GITHUB_ENV"
 
+      - name: Restore bounded FORGE repair memory
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/postlain-forge-repairs
+          key: forge-repair-memory-v1-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            forge-repair-memory-v1-${{ runner.os }}-
+      - name: Load FORGE repository context for repair diagnosis
+        uses: actions/download-artifact@v4
+        with:
+          name: POSTLAIN-FORGE-Intelligence
+          path: ${{ runner.temp }}/postlain-forge-context
       - name: Verify module architecture and Core PRO+ contracts
+        env:
+          POSTLAIN_FORGE_INDEX: ${{ runner.temp }}/postlain-forge-context/knowledge.json
         run: |
           python3 tools/repo_intelligence.py --out "$RUNNER_TEMP/postlain-repo-inventory.json"
           python3 ci/verify_core_proplus.py
@@ -815,6 +829,12 @@ jobs:
           mkdir -p /tmp/postlain-prism-test
           javac -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
           java -cp "/tmp/postlain-prism-test:$POSTLAIN_KMP_CP" PrismContractTest
+      - name: Preserve bounded repair history across CI runs
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/postlain-forge-repairs
+          key: forge-repair-memory-v1-${{ runner.os }}-${{ github.run_id }}
       - name: Upload bounded FORGE AutoRepair evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -833,7 +853,7 @@ jobs:
           path: |
             build/forge/android-aar
             build/forge/android-maven
-          key: postlain-forge-binary-bundle-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py', '.github/workflows/postlain-build.yml') }}
+          key: postlain-forge-binary-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/**/*.gradle.kts', 'kl7-gpu-system-app/gradle.properties', 'kl7-gpu-system-app/settings.gradle.kts', 'kl7-gpu-system-app/modules/*/src/**', 'platform/core/src/**', 'platform/core/build.gradle.kts', 'platform/kmp-core/src/**', 'platform/kmp-core/build.gradle.kts', 'platform/experience/src/**', 'platform/experience/build.gradle.kts', 'ci/forge/android_aar_catalog.py', 'ci/forge/binary_repository.py') }}
       - name: Rehydrate cached binary module inputs and verify checksums
         if: needs.detect.outputs.aar_bundle_reuse == 'true'
         shell: bash
@@ -873,7 +893,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/postlain-assembly-assets
-          key: postlain-assembly-bundle-v1-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py', '.github/workflows/postlain-build.yml') }}
+          key: postlain-assembly-bundle-v2-${{ runner.os }}-${{ hashFiles('kl7-gpu-system-app/shaders/**', 'appicon/appicon.png', 'ci/forge/verify_shaders.py') }}
       - name: Download independently prepared APK assembly assets
         if: github.event_name != 'pull_request' && needs.detect.outputs.assets_reuse != 'true'
         uses: actions/download-artifact@v4
@@ -972,6 +992,8 @@ jobs:
           echo "POSTLAIN_FORGE_METRICS=$RUNNER_TEMP/forge-reports/stages.jsonl" >> "$GITHUB_ENV"
 
       - name: Build POSTLAIN Core APK without bundled PanVK
+        env:
+          POSTLAIN_FORGE_INDEX: ${{ runner.temp }}/postlain-forge-context/knowledge.json
         id: assemble
         if: github.event_name != 'pull_request'
         working-directory: kl7-gpu-system-app
