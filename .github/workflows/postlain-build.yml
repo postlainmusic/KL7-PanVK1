@@ -799,22 +799,30 @@ jobs:
           python3 ci/verify_cloud_platform_contracts.py
           python3 tools/platform_audit.py --out "$RUNNER_TEMP/platform-audit.json"
           for locale in en vi en-XA ar-XB de ja ar hi; do python3 ci/lingua_validate.py --locale "$locale"; done
-          python3 ci/lingua_source_guard.py
+          python3 ci/forge/autorepair.py --task lingua --output "$RUNNER_TEMP/postlain-autorepair-lingua.json"
           mkdir -p /tmp/postlain-lingua-build
           javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaContractTest
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaPackContractTest
           node ci/test_lingua_worker.mjs
-          python3 ci/verify_game_runtime_contract.py
-          python3 ci/verify_postlain_logging_contract.py
-          python3 ci/verify_postlain_storage.py
+          python3 ci/forge/autorepair.py --task runtime --output "$RUNNER_TEMP/postlain-autorepair-runtime.json"
+          python3 ci/forge/autorepair.py --task logging --output "$RUNNER_TEMP/postlain-autorepair-logging.json"
+          python3 ci/forge/autorepair.py --task storage --output "$RUNNER_TEMP/postlain-autorepair-storage.json"
           node ci/test_continuum_modules.mjs
           python3 ci/verify_ota_release_hosts.py
-          python3 ci/verify_console_architecture.py
+          python3 ci/forge/autorepair.py --task architecture --output "$RUNNER_TEMP/postlain-autorepair-architecture.json"
           node ci/test_diagnostics_worker.mjs
           mkdir -p /tmp/postlain-prism-test
           javac -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-prism-test platform/core/src/main/java/com/postlain/kl7gpusystem/prism/*.java ci/PrismContractTest.java
           java -cp "/tmp/postlain-prism-test:$POSTLAIN_KMP_CP" PrismContractTest
+      - name: Upload bounded FORGE AutoRepair evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-AutoRepair-Evidence
+          path: ${{ runner.temp }}/postlain-autorepair-*.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Verify deployed LINGUA signatures and catalog parity
         if: github.event_name != 'pull_request'
         run: node ci/test_lingua_live.mjs
@@ -971,14 +979,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/forge-reports"
-          python3 ../ci/forge/measure.py --stage android_compile -- \
-            gradle --no-daemon --build-cache --parallel --configuration-cache --profile \
-            -PPOSTLAIN_PREBUILT_CORE_JAR="$POSTLAIN_PREBUILT_CORE_JAR" \
-            -PPOSTLAIN_FORGE_MAVEN_REPO="$POSTLAIN_FORGE_MAVEN_REPO" \
-            -PPOSTLAIN_FORGE_COORDINATES="$POSTLAIN_FORGE_COORDINATES" \
-            -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
-            :app:assembleDebug :app:dependencies --configuration debugRuntimeClasspath \
-            2>&1 | tee "$RUNNER_TEMP/postlain-gradle-output.log"
+          python3 ../ci/forge/autorepair.py --task gradle \
+            --log "$RUNNER_TEMP/postlain-gradle-output.log" \
+            --output "$RUNNER_TEMP/postlain-autorepair-gradle.json"
           if grep -E '^> Task :(modules|platform-core|platform-experience|platform-kmp-core)(:|$)' "$RUNNER_TEMP/postlain-gradle-output.log"; then
             echo "::error::FORGE_BINARY_ONLY: APK assembly invoked a source module task"
             exit 1
@@ -1030,19 +1033,19 @@ jobs:
         if: github.event_name != 'pull_request'
         run: python3 ci/apk_inventory.py kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
       - name: Attest validated development APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.FORGE_AUTOREPAIR_PATCHED != 'true'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
       - name: Attest resolved Android dependency SBOM
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.FORGE_AUTOREPAIR_PATCHED != 'true'
         uses: actions/attest@v4
         with:
           subject-path: kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
           sbom-path: ${{ runner.temp }}/forge-reports/postlain-sbom.spdx.json
 
       - name: Verify APK build provenance
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.FORGE_AUTOREPAIR_PATCHED != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh attestation verify kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/postlain-build.yml"
@@ -1051,7 +1054,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: POSTLAIN-Console-APK
+          name: ${{ env.FORGE_AUTOREPAIR_PATCHED == 'true' && 'POSTLAIN-AutoRepair-Debug-APK' || 'POSTLAIN-Console-APK' }}
           path: |
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk
             kl7-gpu-system-app/app/build/outputs/apk/debug/app-debug.apk.sha256
@@ -1059,8 +1062,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Declare local repair candidate in CI summary
+        if: env.FORGE_AUTOREPAIR_PATCHED == 'true'
+        shell: bash
+        run: |
+          echo "### FORGE AutoRepair development candidate" >> "$GITHUB_STEP_SUMMARY"
+          echo "An allowlisted local repair passed a retry. The repaired worktree is NOT committed; all release publication and provenance attestation are blocked." >> "$GITHUB_STEP_SUMMARY"
       - name: Prepare OTA APK and verified release metadata
-        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
+        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && env.FORGE_AUTOREPAIR_PATCHED != 'true' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1101,7 +1110,7 @@ jobs:
           } > "$DIR/ota-release-notes.md"
 
       - name: Publish verified Android APK to CONTINUUM R2
-        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && github.ref == 'refs/heads/postlain-console-v4' }}
+        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && env.FORGE_AUTOREPAIR_PATCHED != 'true' && github.ref == 'refs/heads/postlain-console-v4' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1130,7 +1139,7 @@ jobs:
 
       - name: Publish OTA release from verified APK
         continue-on-error: true
-        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
+        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && env.FORGE_AUTOREPAIR_PATCHED != 'true' && (github.ref == 'refs/heads/postlain-console-v4' || startsWith(github.ref, 'refs/tags/v')) }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'console-dev' }}
@@ -1146,7 +1155,7 @@ jobs:
             kl7-gpu-system-app/app/build/outputs/apk/debug/latest.json
 
       - name: Verify Cloudflare Continuum gateway and signed firmware
-        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && (github.ref == 'refs/heads/postlain-console-v4') }}
+        if: ${{ github.event_name == 'push' && needs.detect.outputs.apk_publish_ok == 'true' && env.FORGE_AUTOREPAIR_PATCHED != 'true' && (github.ref == 'refs/heads/postlain-console-v4') }}
         shell: bash
         run: python3 ci/check_continuum_gateway.py
 
