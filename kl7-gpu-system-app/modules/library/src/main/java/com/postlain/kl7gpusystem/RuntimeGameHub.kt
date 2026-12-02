@@ -339,7 +339,7 @@ private fun overview(): Unit {
 
         settings.setOnKeyListener(this::handleBack)
 
-        settings.setOnClickListener({ v -> settings()) }
+        settings.setOnClickListener { settings() }
         var options: TextView = host.v3Action("OPTIONS",false)
 
         val more = LinearLayout.LayoutParams(px(180f),py(61f))
@@ -350,7 +350,7 @@ private fun overview(): Unit {
 
         options.setOnKeyListener(this::handleBack)
 
-        options.setOnClickListener({ v -> options()) }
+        options.setOnClickListener { options() }
 
         var profile: GtaRuntimeProfile = RuntimeSettingsStore.current(host,type,folder)
 
@@ -526,7 +526,7 @@ private fun action(label: String, onClick: Runnable): TextView {
 
         button.setOnKeyListener(this::handleBack)
 
-        button.setOnClickListener({ v -> onClick.run()) }
+        button.setOnClickListener { onClick.run() }
         return button
 
     }
