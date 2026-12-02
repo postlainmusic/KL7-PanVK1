@@ -182,9 +182,9 @@ host.rebuildSystemWithFocus()
             host.v3Option(right,host.L("device.permissions"),host.L("status.manage"),
                 host.L("desc.permissions"),
                 { host.openSystemSection("PERMISSIONS") }
-            host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),{ host.phoneMode(true) }
-            host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),{ host.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }
-            host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),{ host.openSystemSection("DISPLAY") }
+            host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),{ host.phoneMode(true) })
+            host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),{ host.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) })
+            host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),{ host.openSystemSection("DISPLAY") })
             }
         Section.LIBRARY -> {
             host.v3Option(right,host.L("games.installed"),"›","",host::showAndroidAppPicker)
@@ -656,7 +656,7 @@ body.addView(about)
 
         val labels = arrayOf(host.configText("Battery saver · lower refresh, less motion","Tiết kiệm pin · tần số thấp, ít hiệu ứng"),
             host.configText("Balanced · system refresh","Cân bằng · tần số hệ thống"),
-            host.configText("Smooth display · highest supported refresh","Màn hình mượt · tần số tối đa hỗ trợ")}
+            host.configText("Smooth display · highest supported refresh","Màn hình mượt · tần số tối đa hỗ trợ"))
 
         host.showSystemChoices(host.configText("Device profile","Cấu hình thiết bị"),labels,com.postlain.foundation.PortableConsoleSystem.deviceProfileIndex(host.deviceProfile()),java.util.function.IntConsumer { index ->
             host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putString("device_profile",values[index]).remove("console_ui_scale").apply()
