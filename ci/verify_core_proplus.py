@@ -45,7 +45,7 @@ for anchor in ("AndroidCoreProBridge(this)", "corePro.start()",
                "corePro.foreground()", "corePro.background()",
                "corePro.stop()", "corePro.recordFrame(", "recordOwnCinemaPlayback("):
     assert anchor in host, f"Missing lifecycle bridge: {anchor}"
-main_activity = (BASE / "app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
+main_activity = (BASE / "app/src/main/java/com/postlain/kl7gpusystem/MainActivity.kt").read_text()
 assert 'recordOwnCinemaPlayback(false)' in main_activity, (
     "Suspended Cinema must never report active playback"
 )
@@ -104,17 +104,17 @@ for module in graph:
 for source in SHARED.glob("CorePro*.java"):
     content = source.read_text()
     assert not re.search(r'^import\s+android\.', content, re.MULTILINE), f"Android leaked into portable core: {source.name}"
-system = (BASE / "modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.java").read_text()
+system = (BASE / "modules/system/src/main/java/com/postlain/kl7gpusystem/SystemScreen.kt").read_text()
 assert 'host.coreDiagnosticReport()' in system and '"CORE PRO+"'.lower() in system.lower()
 assert 'String coreDiagnosticReport()' in host
 assert "PRODUCTION_SIGNING_BLOCKED" in (ROOT / ".github/workflows/postlain-build.yml").read_text()
 print(f"CORE PRO+ MODULE DAG, PORTABILITY AND SECURITY GUARDS: PASS ({len(graph)} modules)")
 
 # Source-level guard: inactive tabs must not keep cinematic background redraws alive.
-background = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/MainBackground.java").read_text()
-glass = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeGlass.java").read_text()
-artwork = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeArtworkView.java").read_text()
-diagnostics = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.java").read_text()
+background = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/MainBackground.kt").read_text()
+glass = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeGlass.kt").read_text()
+artwork = (BASE / "modules/background/src/main/java/com/postlain/kl7gpusystem/HomeArtworkView.kt").read_text()
+diagnostics = (BASE / "modules/android-host/src/main/java/com/postlain/kl7gpusystem/DiagnosticsAgent.kt").read_text()
 assert "setSceneAnimated(boolean enabled)" in background
 assert 'setSceneAnimated(v3MotionEnabled()&&"HOME".equals(name))' in host
 assert "motion&&active&&isShown()" in glass
