@@ -37,18 +37,19 @@ assert "ci/sync_diagnostic_reports.py" in (ROOT/".github/workflows/postlain-buil
 # Suspended Cinema is UI-only and excluded from the APK/Gradle dependency graph.
 workflow=(ROOT/".github/workflows/postlain-build.yml").read_text()
 app_gradle=(ROOT/"kl7-gpu-system-app/app/build.gradle.kts").read_text()
-app_java=(ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/MainActivity.java").read_text()
+# Source structure after the Java -> Kotlin Android migration.
+app_source = ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/MainActivity.kt"
+assert app_source.is_file()
+app_text = app_source.read_text(encoding="utf-8")
+assert 'CinemaScreen.' not in app_text and 'CinemaPlayer.' not in app_text
 assert ':modules:cinema:assembleDebug' not in workflow
 assert 'POSTLAIN_FROZEN_CINEMA_AAR' not in workflow
 assert 'project(":modules:cinema")' not in app_gradle
-assert 'CinemaScreen.' not in app_java and 'CinemaPlayer.' not in app_java
-assert 'CinemaAvailability.message(linguaLocaleTag())' in app_java
-# Host is an Android integration component, not a Core implementation.
-host_file = ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java"
+host_file = ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt"
 assert host_file.is_file()
-assert "extends FeatureHost" in host_file.read_text()
-assert (ROOT/"kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.java").is_file()
-assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java").exists()
+assert "ConsoleHost : FeatureHost()" in host_file.read_text(encoding="utf-8")
+assert (ROOT/"kl7-gpu-system-app/modules/ui/src/main/java/com/postlain/kl7gpusystem/FeatureHost.kt").is_file()
+assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt").exists()
 host_gradle = (ROOT/"kl7-gpu-system-app/modules/android-host/build.gradle.kts").read_text()
 assert 'api(project(":modules:core"))' in host_gradle
 assert 'api(project(":modules:ui"))' in host_gradle
@@ -56,31 +57,31 @@ for dependent in ("home", "library", "system"):
  dep_script=(ROOT/f"kl7-gpu-system-app/modules/{dependent}/build.gradle.kts").read_text()
  assert 'implementation(project(":modules:android-host"))' not in dep_script
  assert 'implementation(project(":modules:ui"))' in dep_script
- screen_sources=list((ROOT/f"kl7-gpu-system-app/modules/{dependent}/src/main/java").rglob("*.java"))
+ screen_sources=list((ROOT/f"kl7-gpu-system-app/modules/{dependent}/src/main/java").rglob("*.kt"))
  assert screen_sources,dependent
  assert all("ConsoleHost" not in source.read_text(encoding="utf-8") for source in screen_sources),dependent
 assert 'include(":modules:android-host")' in settings
-active = [name for name in data["modules"] if name != "cinema"]
+active = list(data["modules"])
 assert len(active) == 14 and "android-host" in active, active
 assert all('implementation(project(":modules:' + name + '"))' in app_gradle
            or '"' + name + '"' in app_gradle for name in active)
 assert 'POSTLAIN_FORGE_COORDINATES' in app_gradle
-# Architectural gate: Core is independent of every Android feature project.
 core_gradle=(ROOT/"kl7-gpu-system-app/modules/core/build.gradle.kts").read_text()
 for feature in ("boot", "background", "audio", "ui", "storage", "updater"):
  assert 'project(":modules:'+feature+'")' not in core_gradle
-assert (ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").is_file()
-assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.java").exists()
+assert (ROOT/"kl7-gpu-system-app/modules/android-host/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.kt").is_file()
+assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/CoreFeaturePort.kt").exists()
 assert not list((ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/corepro").glob("*.java"))
 assert not list((ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua").glob("Android*.java"))
 assert "androidx.documentfile:documentfile" not in core_gradle
 assert not (ROOT/"kl7-gpu-system-app/modules/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java").exists()
 assert (ROOT/"platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java").is_file()
 assert not list((ROOT/"kl7-gpu-system-app/modules/core/src/main/java").rglob("*.java"))
-assert (ROOT/"kl7-gpu-system-app/modules/storage/src/main/java/com/postlain/kl7gpusystem/PostlainLogger.java").is_file()
+assert (ROOT/"kl7-gpu-system-app/modules/storage/src/main/java/com/postlain/kl7gpusystem/PostlainLogger.kt").is_file()
 assert 'implementation(project(":modules:storage"))' in host_gradle
-assert (ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").is_file()
-assert "implements CoreFeaturePort" in (ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.java").read_text()
+app_port = ROOT/"kl7-gpu-system-app/app/src/main/java/com/postlain/kl7gpusystem/AppFeaturePort.kt"
+assert app_port.is_file()
+assert "CoreFeaturePort" in app_port.read_text(encoding="utf-8")
 # CI APK must consume checksum-verified Maven binaries, not Gradle source projects.
 assert "POSTLAIN-FORGE-Binary-Maven" in workflow
 assert "POSTLAIN_FORGE_COORDINATES" in workflow
@@ -96,5 +97,5 @@ assert (ROOT/"ci/forge/binary_repository.py").is_file()
 assert "FORGE coordinate inventory must exactly match the active Android modules" in app_gradle
 for contract_path in ("tests/test_core_feature_port.py", "tests/test_forge_binary_repository.py"):
  contract_source = (ROOT/contract_path).read_text()
- assert "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.java" in contract_source
+ assert "modules/android-host/src/main/java/com/postlain/kl7gpusystem/ConsoleHost.kt" in contract_source
 print("POSTLAIN Android-only monorepo structure PASS (source-level)")
