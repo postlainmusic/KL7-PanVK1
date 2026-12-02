@@ -429,7 +429,7 @@ body.setOrientation(LinearLayout.VERTICAL)
         scroll.addView(body)
 
         if("PERSONALIZATION".equals(host.featureSystemSection())){
-            host.settingRow(body,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),{ host.showScaleChoices()) }
+            host.settingRow(body,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),Runnable { host.showScaleChoices() })
             host.settingRow(body,host.L("games.artwork"),host.L("games.artwork_description"),{host.featureSetSystemSection("")
 host.showTab("HOME")
 })
@@ -536,8 +536,7 @@ host.showTab("SYSTEM")
 
                 connected=true
 
-                host.settingRow(body,device.getName(),host.L("controller.gamepad"),()->host.showInfo(device.getName(),
-                    host.L("controller.devices")+" · "+device.getDescriptor()))
+                host.settingRow(body,device.name,host.L("controller.gamepad"),Runnable { host.showInfo(device.name, host.L("controller.devices")+" · "+device.descriptor) })
 
             }
             if(!connected){
@@ -567,8 +566,8 @@ body.addView(note)
             host.settingRow(body,host.configText("Battery","Pin"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)) }
             host.settingRow(body,host.configText("Apps","Ứng dụng"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_APPLICATION_SETTINGS)) }
         }else if("GRAPHICS & ENGINE".equals(host.featureSystemSection())){
-            host.settingRow(body,host.L("graphics.benchmark"),host.L("graphics.stock_vulkan"),{ host.benchmark(false)) }
-            host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),{ host.benchmark(true)) }
+            host.settingRow(body,host.L("graphics.benchmark"),host.L("graphics.stock_vulkan"),Runnable { host.benchmark(false) })
+            host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),Runnable { host.benchmark(true) })
             var report: TextView = host.text(host.configText("Reading graphics capabilities…","Đang đọc cấu hình đồ họa…"),10,Color.rgb(190,205,223),false)
 
             report.setGravity(Gravity.TOP|Gravity.LEFT)
@@ -619,13 +618,13 @@ host.openSystemSection("MODULE CENTER")
         }else if("STORAGE & UPDATES".equals(host.featureSystemSection())){
             host.settingRow(body,host.L("updates.version"),PostlainUpdater.version(host)+" · Build "+PostlainUpdater.code(host),{})
 
-            host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),{ PostlainStorage.request(host)) }
+            host.settingRow(body,host.L("updates.storage"),PostlainStorage.status(host),Runnable { PostlainStorage.request(host) })
             host.settingRow(body,"AUTO UPDATE",if (PostlainUpdater.enabled(host)) "Enabled" else "Disabled",{PostlainUpdater.toggle(host)
 host.showTab("SYSTEM")
 })
 
-            host.settingRow(body,host.L("updates.check"),host.L("updates.download_verified"),{ PostlainUpdater.check(host,true)) }
-            host.settingRow(body,"MODULE STATUS",PostlainModuleManager.status(host),{ PostlainModuleManager.check(host,true)) }
+            host.settingRow(body,host.L("updates.check"),host.L("updates.download_verified"),Runnable { PostlainUpdater.check(host,true) })
+            host.settingRow(body,"MODULE STATUS",PostlainModuleManager.status(host),Runnable { PostlainModuleManager.check(host,true) })
             host.settingRow(body,"MODULE NETWORK",if (PostlainModuleManager.wifiOnly(host)) "Wi-Fi only" else "Wi-Fi + mobile",
                 {PostlainModuleManager.toggleWifiOnly(host)
 host.showTab("SYSTEM")
