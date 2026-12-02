@@ -1,9 +1,17 @@
-name: (ANDROID) (APK) Build
-run-name: (ANDROID) (APK) Build · ${{ github.ref_name }}
+name: (ANDROID) POSTLAIN
+run-name: (ANDROID) POSTLAIN · ${{ github.ref_name }}
 # POSTLAIN production APK build: verify source-keyed Core/Android FORGE after refactor.
 
 on:
-  # Package APK on demand; routine pushes run FastCheck.
+  push:
+    branches: [postlain-console-v4]
+    paths:
+      - 'kl7-gpu-system-app/**'
+      - 'platform/**'
+      - 'ci/**'
+      - 'tools/**'
+      - 'tests/**'
+      - '.github/workflows/postlain-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -14,8 +22,84 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  forge-check:
+    name: (ANDROID) FORGE scan, diagnostics and source compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Restore incremental repository knowledge
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/postlain-forge
+          key: forge-knowledge-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            forge-knowledge-${{ runner.os }}-
+      - name: Run FORGE scan, regression tests and structure gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/postlain-forge"
+          python3 -m unittest discover -s tests -p test_forge_intelligence.py -v
+          python3 ci/forge/intelligence.py \
+            --cache "$HOME/.cache/postlain-forge/knowledge.sqlite3" \
+            --output "$RUNNER_TEMP/postlain-forge/knowledge.json"
+          python3 ci/verify_repo_structure.py
+      - name: Prepare installed Android SDK platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMGR="$(find "$ANDROID_HOME"/cmdline-tools -path '*/bin/sdkmanager' -type f | head -n 1)"
+          test -n "$SDKMGR"
+          "$SDKMGR" --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile Kotlin JVM and Android sources without APK packaging
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon --build-cache --parallel --console=plain -p kl7-gpu-system-app \
+            :platform-kmp-core:jvmTest :app:compileDebugKotlin :app:compileDebugJavaWithJavac \
+            2>&1 | tee "$RUNNER_TEMP/postlain-forge/compiler.log"
+          compiler_status=${PIPESTATUS[0]}
+          set -e
+          python3 ci/forge/diagnostics.py \
+            --log "$RUNNER_TEMP/postlain-forge/compiler.log" \
+            --index "$RUNNER_TEMP/postlain-forge/knowledge.json" \
+            --output "$RUNNER_TEMP/postlain-forge/resolution-queue.json" \
+            --summary "$GITHUB_STEP_SUMMARY" \
+            --exit-code "$compiler_status"
+          exit "$compiler_status"
+      - name: Preserve incremental knowledge cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/postlain-forge
+          key: forge-knowledge-${{ runner.os }}-${{ github.run_id }}
+      - name: Upload sanitized FORGE diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-FORGE-Intelligence
+          path: |
+            ${{ runner.temp }}/postlain-forge/knowledge.json
+            ${{ runner.temp }}/postlain-forge/resolution-queue.json
+          if-no-files-found: warn
+          retention-days: 14
   detect:
-    if: github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0'
+    needs: [forge-check]
+    if: github.event_name == 'workflow_dispatch' && needs.forge-check.result == 'success'
     name: (ANDROID) Detect independent changes
     runs-on: ubuntu-24.04
     outputs:
@@ -48,7 +132,8 @@ jobs:
           if-no-files-found: error
 
   quality:
-    if: github.event_name != 'schedule' || github.event.schedule == '13 2 * * 0'
+    needs: [forge-check]
+    if: github.event_name == 'workflow_dispatch' && needs.forge-check.result == 'success'
     name: (ANDROID) Foundation and engineering quality gates
     runs-on: ubuntu-24.04
     timeout-minutes: 20
