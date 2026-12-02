@@ -40,6 +40,13 @@ abstract class FeatureHost : Activity() {
     abstract fun text(value: String, size: Float, color: Int, bold: Boolean): TextView
     abstract fun cinematicText(value: String, size: Float, medium: Boolean): TextView
     abstract fun shape(color: Int, border: Int, radius: Float): GradientDrawable
+    open fun ux(size: Int): Int = ux(size.toFloat())
+    open fun uy(size: Int): Int = uy(size.toFloat())
+    open fun dp(size: Int): Int = dp(size.toFloat())
+    open fun text(value: String, size: Int, color: Int, bold: Boolean): TextView = text(value, size.toFloat(), color, bold)
+    open fun cinematicText(value: String, size: Int, medium: Boolean): TextView = cinematicText(value, size.toFloat(), medium)
+    open fun shape(color: Int, border: Int, radius: Int): GradientDrawable = shape(color, border, radius.toFloat())
+
     abstract fun v3Glass(high: Int, low: Int, border: Int, corner: Int): GradientDrawable
     abstract fun adaptiveCard(icon: Drawable, focused: Boolean): GradientDrawable
     abstract fun v3Action(label: String, filled: Boolean): TextView

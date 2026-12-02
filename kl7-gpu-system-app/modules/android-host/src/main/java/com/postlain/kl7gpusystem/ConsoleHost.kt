@@ -189,7 +189,7 @@ fun consoleUnit(): Float {
     }
 fun consoleLandscape(): Boolean {return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
 }
-fun dp(n: Int): Int = dp(n.toFloat())
+override fun dp(n: Int): Int = dp(n.toFloat())
 override fun dp(n: Float): Int {return Math.round(n * (if (consoleLandscape()) consoleUnit() else resources.displayMetrics.density))
 }
 override fun deviceProfile(): String {return getSharedPreferences(PREFS,MODE_PRIVATE).getString("device_profile","balanced") ?: "balanced"
@@ -236,7 +236,7 @@ override fun openAndroidSetting(action: String): Unit {
         catch (ex: Exception){showInfo(configText("Android settings","Cài đặt Android"),configText("Not available on this device.","Thiết bị không hỗ trợ."))
 }
     }
-fun text(s: String, size: Int, color: Int, bold: Boolean): TextView = text(s, size.toFloat(), color, bold)
+override fun text(s: String, size: Int, color: Int, bold: Boolean): TextView = text(s, size.toFloat(), color, bold)
 override fun text(s: String, size: Float, color: Int, bold: Boolean): TextView {
         var v: TextView = TextView(this)
  v.setText(s)
@@ -251,7 +251,7 @@ else v.setTextSize(size)
  return v
 
     }
-fun shape(color: Int, stroke: Int, radius: Int): GradientDrawable = shape(color, stroke, radius.toFloat())
+override fun shape(color: Int, stroke: Int, radius: Int): GradientDrawable = shape(color, stroke, radius.toFloat())
 override fun shape(color: Int, stroke: Int, radius: Float): GradientDrawable {
         var d: GradientDrawable = GradientDrawable()
  d.setColor(prism.snapshot().resolveLegacyColor(color))
@@ -1251,13 +1251,13 @@ g.setStroke(Math.max(1,ux(1f)),if (focused) 0xffe5f2ff.toInt() else 0x33ffffff)
     }
 
     // Full-HD design coordinates, scaled to the actual viewport.
-fun ux(x: Int): Int = ux(x.toFloat())
+override fun ux(x: Int): Int = ux(x.toFloat())
 override fun ux(x: Float): Int {return Math.round(getResources().getDisplayMetrics().widthPixels*x/1920f)
 }
-fun uy(y: Int): Int = uy(y.toFloat())
+override fun uy(y: Int): Int = uy(y.toFloat())
 override fun uy(y: Float): Int {return Math.round(getResources().getDisplayMetrics().heightPixels*y/1080f)
 }
-fun cinematicText(content: String, designSize: Int, medium: Boolean): TextView = cinematicText(content, designSize.toFloat(), medium)
+override fun cinematicText(content: String, designSize: Int, medium: Boolean): TextView = cinematicText(content, designSize.toFloat(), medium)
 override fun cinematicText(content: String, designSize: Float, medium: Boolean): TextView {
         var v: TextView = text(content,12f,Color.WHITE,false)
 
