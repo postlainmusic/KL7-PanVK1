@@ -437,7 +437,7 @@ host.showTab("HOME")
         }else if("PERMISSIONS".equals(host.featureSystemSection())){
             var explanation: TextView = host.text(
                 "Permissions are managed by Android. POSTLAIN will only request a permission when you select it. "+
-                "These controls cannot bypass OS restrictions.",12,host.featureMuted(),false)
+                "These controls cannot bypass OS restrictions.",12f,host.featureMuted(),false)
 
             explanation.setPadding(0,host.dp(10f),0,host.dp(16f))
 
@@ -453,7 +453,7 @@ host.showTab("HOME")
 
             host.settingRow(body,host.L("device.apk_permission"),
                 host.featureCorePermissionStatus("PACKAGE_INSTALL_REQUEST")+
-                " · Android still controls every installation",{ host.showInfo("INSTALL PERMISSION","This setting does not grant silent APK installation.") }
+                " · Android still controls every installation",{ host.showInfo("INSTALL PERMISSION","This setting does not grant silent APK installation.") })
             host.settingRow(body,host.L("device.usage_access"),
                 host.featureCorePermissionStatus("USAGE_ACCESS")+
                 " · Not requested in this build",{ host.showInfo(host.L("device.usage_access"),"POSTLAIN does not currently declare usage statistics access. No permission is requested.") })
