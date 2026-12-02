@@ -1,4 +1,4 @@
-plugins { id("com.android.library") }
+plugins { id("com.android.library"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "com.postlain.kl7gpusystem.background"
     compileSdk = 35
@@ -10,3 +10,6 @@ android {
 }
 
 dependencies { api(project(":modules:artwork")); implementation(project(":platform-experience")) }
+
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

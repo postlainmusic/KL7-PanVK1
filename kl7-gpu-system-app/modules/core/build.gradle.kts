@@ -1,4 +1,4 @@
-plugins { id("com.android.library") }
+plugins { id("com.android.library"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "com.postlain.kl7gpusystem.core"
     compileSdk = 35
@@ -25,3 +25,6 @@ dependencies {
     // here: platform KMP/JVM owns portable logic, Android Host owns adapters,
     // and Storage owns the Android-specific logger.
 }
+
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

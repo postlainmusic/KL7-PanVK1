@@ -1,4 +1,4 @@
-plugins { id("com.android.library") }
+plugins { id("com.android.library"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "com.postlain.kl7gpusystem.system"
     compileSdk = 35
@@ -21,3 +21,6 @@ dependencies {
     implementation(project(":modules:updater"))
     implementation(project(":modules:gpu"))
 }
+
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
