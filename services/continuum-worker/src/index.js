@@ -71,7 +71,7 @@ async function signedFirmware(env){
 }
 
 
-const REPO="postlainmusic/KL7-PanVK1";
+const REPO="postlainmusic/postlain_launcher";
 const REF="refs/heads/postlain-console-v4";
 const noStore={"cache-control":"no-store","content-type":"text/plain; charset=utf-8"};
 const reply=(body,status=200)=>new Response(body,{status,headers:noStore});
