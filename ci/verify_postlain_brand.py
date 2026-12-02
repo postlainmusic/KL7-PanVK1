@@ -35,8 +35,8 @@ def verify(require_staged=False):
         raise ValueError("Android splash must use approved @drawable/postlain_master")
     for key in ("android:windowSplashScreenBackground",
                 "android:windowSplashScreenIconBackgroundColor"):
-        if items.get(key, "").lower() != "#02050c":
-            raise ValueError(f"{key} must use the POSTLAIN dark boot background")
+        if items.get(key, "").lower() != "#ffffff":
+            raise ValueError(f"{key} must preserve the approved white Android splash background")
     boot = BOOT.read_text(encoding="utf-8")
     if ('setImageResource(activity.resources.getIdentifier("postlain_master"' not in boot
             or 'val splash = FrameLayout(activity).apply { setBackgroundColor(0xff02050c.toInt()) }' not in boot
