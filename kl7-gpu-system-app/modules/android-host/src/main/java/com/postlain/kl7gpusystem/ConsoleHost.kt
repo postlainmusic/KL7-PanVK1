@@ -17,7 +17,9 @@ import android.widget.*
 import android.media.AudioTrack
 import android.media.AudioFormat
 import android.media.AudioAttributes
-import java.util.*
+import java.util.ArrayList
+import java.util.LinkedHashSet
+import java.util.Locale
 import java.io.*
 
 
@@ -335,7 +337,7 @@ fun corePermissionStatus(key: com.postlain.kl7gpusystem.corepro.CoreProCapabilit
 
         val entry = corePro.capabilities().get(key)
 
-        return (if (entry == null) "UNKNOWN" else entry.status.name())
+        return (if (entry == null) "UNKNOWN" else entry.status.name)
 
     }
 override fun requestCoreHomeRole(): Unit {
@@ -398,7 +400,7 @@ override fun coreDiagnosticReport(): String {
 
         b.append("ANDROID CAPABILITIES (read-only)\n")
 
-        for (entry in corePro.capabilities().values()) {
+        for (entry in corePro.capabilities().values) {
             b.append(entry.key).append(": ").append(entry.status).append("\n")
 
             if(!entry.reason.isEmpty())b.append("  ").append(entry.reason).append("\n")
@@ -433,7 +435,7 @@ private fun panel(heading: String, content: View, compact: Boolean): android.app
                     View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
             }
         }
-        scroll.addView(content, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(content, FrameLayout.LayoutParams(-1, -2))
         body.addView(scroll, LinearLayout.LayoutParams(-1, -2))
     } else {
         body.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -670,7 +672,7 @@ fun playStartupSound(): Unit {
             for (i in 0 until frameSamples) {
                 var t: Double =(i).toDouble()/rate
 
-                var env: Double =Math.min(1,t*17)*Math.exp(-2.7*t)
+                var env: Double =Math.min(1.0,t*17)*Math.exp(-2.7*t)
 
                 var chord: Double =Math.sin(2*Math.PI*146.83*t)*.36
                     +Math.sin(2*Math.PI*220*t)*.33
@@ -721,13 +723,13 @@ fun showWelcome(): Unit {
                 shell.setAlpha(1f)
 
                 header.setAlpha(0f)
-header.setTranslationY(-uy(30))
-header.animate().alpha(1f).translationY(0).setStartDelay(480).setDuration(650).start()
+header.setTranslationY(-uy(30).toFloat())
+header.animate().alpha(1f).translationY(0f).setStartDelay(480).setDuration(650).start()
 
                 stage.animate().cancel()
 stage.setAlpha(0f)
-stage.setTranslationY(uy(22))
-stage.animate().alpha(1f).translationY(0).setStartDelay(550).setDuration(850).start()
+stage.setTranslationY(uy(22).toFloat())
+stage.animate().alpha(1f).translationY(0f).setStartDelay(550).setDuration(850).start()
 
                 handler.postDelayed({
                     if(isFinishing()||isDestroyed())return@postDelayed
@@ -767,7 +769,7 @@ p.setStrokeWidth(dp(2f).toFloat())
 p.setStrokeCap(Paint.Cap.ROUND)
 
             for (i in 0 until 8) { p.setColor(Color.argb(55+i*22,150,198,244))
-c.drawArc(x-r,y-r,x+r,y+r,angle+i*45,24,false,p)
+c.drawArc(x-r,y-r,x+r,y+r,(angle+i*45).toFloat(),24f,false,p)
 }}
 }
 lateinit var shell: FrameLayout
@@ -787,7 +789,7 @@ fun buildConsole(): Unit {
 
         shell.addView(mainBackground.view(),FrameLayout.LayoutParams(-1,-1))
 
-        tabTransition=ConsoleTabTransition((palette,phase,energy)->mainBackground.setEnvironment(palette,phase,energy),uy(14))
+        tabTransition=ConsoleTabTransition({ palette, phase, energy -> mainBackground.setEnvironment(palette,phase,energy) },uy(14).toFloat())
 
         stage=FrameLayout(this)
 
@@ -828,13 +830,13 @@ bar.addView(wordmark,wp)
 
         clock.setTextColor(Color.WHITE)
 
-        clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(23))
+        clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(23).toFloat())
 
         clock.setFormat24Hour("HH:mm")
 
         clock.setFormat12Hour("h:mm")
 
-        clock.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT)
+        clock.setGravity(Gravity.CENTER_VERTICAL or Gravity.RIGHT)
 
         val c = FrameLayout.LayoutParams(ux(120f),-1,Gravity.RIGHT or Gravity.TOP)
 
@@ -1192,7 +1194,7 @@ pick.setType("image/*")
 
         pick.addCategory(Intent.CATEGORY_OPENABLE)
 
-        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
 
         startActivityForResult(pick,REQUEST_HERO_ART)
 
@@ -1747,13 +1749,13 @@ public override fun onGenericMotionEvent(event: MotionEvent): Boolean {
 
         var y: Float = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
 
-        if (x == 0 && y == 0) { x = event.getAxisValue(MotionEvent.AXIS_X)
+        if (x == 0f && y == 0f) { x = event.getAxisValue(MotionEvent.AXIS_X)
  y = event.getAxisValue(MotionEvent.AXIS_Y)
  }
         if (Math.max(Math.abs(x), Math.abs(y)) < .55f) { heldDirection=0
  return true
  }
-        var direction: Int = (if (Math.abs(x)>Math.abs(y)) (if ((x>0) View.FOCUS_RIGHT else View.FOCUS_LEFT)) else (if ((y>0) View.FOCUS_DOWN else View.FOCUS_UP)))
+        val direction: Int = if (Math.abs(x)>Math.abs(y)) (if (x>0f) View.FOCUS_RIGHT else View.FOCUS_LEFT) else (if (y>0f) View.FOCUS_DOWN else View.FOCUS_UP)
 
         if (heldDirection!=direction || event.getEventTime()-lastNavigation>=180) {
             val focus: View? = currentFocus
