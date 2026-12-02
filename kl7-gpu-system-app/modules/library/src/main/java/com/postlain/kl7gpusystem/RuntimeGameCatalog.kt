@@ -359,7 +359,7 @@ private val MAX_CHILDREN: Int = 2048
 
                     cell.addView(type,LinearLayout.LayoutParams(-1,host.uy(35f)))
 
-                    cell.setOnClickListener({ v -> details(host,game)) }
+                    cell.setOnClickListener { details(host,game) }
                     cell.setOnFocusChangeListener({ v,focus ->
                         if(focus)host.cue(0)
 
