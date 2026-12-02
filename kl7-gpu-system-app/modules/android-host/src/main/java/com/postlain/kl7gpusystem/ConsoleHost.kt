@@ -1624,198 +1624,125 @@ override fun showInfo(title: String, message: String): Unit {
     }
 open fun showMediaSources(): Unit = Unit
 abstract fun systemPanel(): LinearLayout
-override fun benchmark(privateDriver: Boolean): Unit {
-        if(probeRunning)return
-
-        var body: LinearLayout = LinearLayout(this)
-
-        body.setOrientation(LinearLayout.VERTICAL)
-
-        var surface: SurfaceView = SurfaceView(this)
-
-        body.addView(surface,LinearLayout.LayoutParams(-1,0,1))
-
-        var run: TextView = heroAction("Run at 960 × 540",true)
-
-        var high: TextView = heroAction("Run at 1280 × 720",false)
-
-        body.addView(run)
-
-        body.addView(high)
-
-        android.app.Dialog dialog=panel(privateDriver?"Private PanVK":"Stock Vulkan",body)
-
-        val var width: IntArray ={0}
-
-        surface.getHolder().addCallback(object : android.view.SurfaceHolder.Callback {
-            public void surfaceCreated(android.view.SurfaceHolder holder){}
-            public void surfaceDestroyed(android.view.SurfaceHolder holder){}
-            public void surfaceChanged(android.view.SurfaceHolder holder,int format,int w,int h){
-                if(width[0]==0 || w!=width[0] || probeRunning)return
-
-                width[0]=0
-
-                probeRunning=true
-
-                var target: Surface = holder.getSurface()
-
-                var selected: String = features().driverDirectory()
-
-                var dir: String = (if (selected!=null) selected else getApplicationInfo().nativeLibraryDir)
-
-                Thread({
-var result: String = ""
-
-                    try{
-                        result=privateDriver?nativePanvkReport(dir,computePath,vertexPath,fragmentPath,target):
-                                nativeStockSurfaceReport(vertexPath,fragmentPath,target)
-
-                    }catch (err: Exception){
-                        PostlainLogger.error("gpu","BENCHMARK_JNI_EXCEPTION",err)
-
-                        result=err.javaClass.simpleName
-
+override fun benchmark(privateDriver: Boolean) {
+    if (probeRunning) return
+    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val surface = SurfaceView(this)
+    body.addView(surface, LinearLayout.LayoutParams(-1, 0, 1f))
+    val run = heroAction("Run at 960 × 540", true)
+    val high = heroAction("Run at 1280 × 720", false)
+    body.addView(run)
+    body.addView(high)
+    val dialog = panel(if (privateDriver) "Private PanVK" else "Stock Vulkan", body)
+    val requestedWidth = intArrayOf(0)
+    surface.holder.addCallback(object : android.view.SurfaceHolder.Callback {
+        override fun surfaceCreated(holder: android.view.SurfaceHolder) = Unit
+        override fun surfaceDestroyed(holder: android.view.SurfaceHolder) = Unit
+        override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, w: Int, h: Int) {
+            if (requestedWidth[0] == 0 || w != requestedWidth[0] || probeRunning) return
+            requestedWidth[0] = 0
+            probeRunning = true
+            val target = holder.surface
+            val dir = features().driverDirectory() ?: applicationInfo.nativeLibraryDir
+            Thread({
+                val result = try {
+                    if (privateDriver) nativePanvkReport(dir, computePath, vertexPath, fragmentPath, target)
+                    else nativeStockSurfaceReport(vertexPath, fragmentPath, target)
+                } catch (error: Exception) {
+                    PostlainLogger.error("gpu", "BENCHMARK_JNI_EXCEPTION", error)
+                    error.javaClass.simpleName
+                }
+                PostlainLogger.captureReport("gpu",
+                    if (privateDriver) "PANVK_BENCHMARK" else "STOCK_VULKAN_BENCHMARK", result)
+                val report = (if (privateDriver) "Private PanVK" else "Stock Vulkan") +
+                    " · " + w + " × " + h + "\n" + result
+                runOnUiThread {
+                    probeRunning = false
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    dialog.dismiss()
+                    val scroll = ScrollView(this@ConsoleHost)
+                    val output = text(report, 12f, TEXT, false)
+                    output.setTextIsSelectable(true)
+                    scroll.addView(output)
+                    val results = panel("Benchmark report", scroll)
+                    output.setOnLongClickListener {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, report)
+                        startActivity(Intent.createChooser(send, "Share report"))
+                        true
                     }
-                    PostlainLogger.captureReport("gpu",privateDriver?"PANVK_BENCHMARK":"STOCK_VULKAN_BENCHMARK",result)
-
-                    val var report: String = (privateDriver?"Private PanVK":"Stock Vulkan")+" · "+w+" × "+h+"\n"+result
-
-                    runOnUiThread({
-                        probeRunning=false
-
-                        if(isDestroyed()||isFinishing())return
-
-                        dialog.dismiss()
-
-                        var scroll: ScrollView = ScrollView(ConsoleHost.this)
-
-                        var output: TextView = text(report,12,TEXT,false)
-
-                        output.setTextIsSelectable(true)
-
-                        scroll.addView(output)
-
-                        android.app.Dialog results=panel("Benchmark report",scroll)
-
-                        output.setOnLongClickListener({ v ->
-                            var send: Intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,report)
-
-                            startActivity(Intent.createChooser(send,"Share report"))
-return true
-
-                        })
-
-                        results.show()
-
-                    })
-
-                },"Vulkan benchmark").start()
-
-            }
-        })
-
-        run.setOnClickListener({ v ->width[0]=960
-surface.getHolder().setFixedSize(960,540)
-})
-
-        high.setOnClickListener({ v ->width[0]=1280
-surface.getHolder().setFixedSize(1280,720)
-})
-
-        dialog.show()
-
+                    results.show()
+                }
+            }, "Vulkan benchmark").start()
+        }
+    })
+    run.setOnClickListener { requestedWidth[0] = 960; surface.holder.setFixedSize(960, 540) }
+    high.setOnClickListener { requestedWidth[0] = 1280; surface.holder.setFixedSize(1280, 720) }
+    dialog.show()
+}
+fun toggleQuick() {
+    if (quickOpen) { closeHomeOverlay(); return }
+    openHomeOverlay()
+    val sheet = homeSheet("CONTROL CENTER", 1050)
+    val audio = getSystemService(android.media.AudioManager::class.java)
+    val volumeRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+    sheet.addView(volumeRow, LinearLayout.LayoutParams(-1, uy(75f)))
+    volumeRow.addView(cinematicText("VOLUME", 22f, false), LinearLayout.LayoutParams(ux(235f), -1))
+    val volume = SeekBar(this)
+    volume.max = audio?.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) ?: 100
+    volume.progress = audio?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) ?: 0
+    volumeRow.addView(volume, LinearLayout.LayoutParams(0, -1, 1f))
+    volume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+            if (fromUser) audio?.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, value, 0)
+        }
+        override fun onStartTrackingTouch(bar: SeekBar) = Unit
+        override fun onStopTrackingTouch(bar: SeekBar) = Unit
+    })
+    val brightnessRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+    sheet.addView(brightnessRow, LinearLayout.LayoutParams(-1, uy(75f)))
+    brightnessRow.addView(cinematicText("BRIGHTNESS", 22f, false), LinearLayout.LayoutParams(ux(235f), -1))
+    val brightness = SeekBar(this)
+    brightness.max = 100
+    val current = window.attributes.screenBrightness
+    brightness.progress = if (current < 0f) 65 else Math.round(current * 100)
+    brightnessRow.addView(brightness, LinearLayout.LayoutParams(0, -1, 1f))
+    brightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+            if (!fromUser) return
+            val params = window.attributes
+            params.screenBrightness = Math.max(.05f, value / 100f)
+            window.attributes = params
+        }
+        override fun onStartTrackingTouch(bar: SeekBar) = Unit
+        override fun onStopTrackingTouch(bar: SeekBar) = Unit
+    })
+    val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+    val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100) ?: 100
+    val controllers = InputDevice.getDeviceIds().count { id ->
+        val device = InputDevice.getDevice(id)
+        device != null && device.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD
     }
-fun toggleQuick(): Unit {
-        if(quickOpen){closeHomeOverlay()
-return
+    val batteryLabel = if (level < 0) "--" else (level * 100 / scale.coerceAtLeast(1)).toString()
+    val statusLabel = cinematicText("BATTERY  " + batteryLabel + "%     CONTROLLERS  " + controllers, 19f, false)
+    statusLabel.setTextColor(0xffadc9e4.toInt())
+    sheet.addView(statusLabel, LinearLayout.LayoutParams(-1, uy(51f)))
+    homeAction(sheet, "▦  Library", "Manage installed games", Runnable {
+        closeHomeOverlay()
+        showTab("LIBRARY")
+    })
+    homeAction(sheet, "⚙  System", "Audio and controller settings", Runnable {
+        closeHomeOverlay()
+        showTab("SYSTEM")
+    })
+    homeAction(sheet, "▣  Phone mode", "Switch to portrait launcher", Runnable {
+        closeHomeOverlay()
+        phoneMode(true)
+    })
+    homeAction(sheet, "○  Back", "Return to the console", Runnable { closeHomeOverlay() })
+    firstFocusable(sheet)?.requestFocus()
 }
-        openHomeOverlay()
-var sheet: LinearLayout = homeSheet("CONTROL CENTER",1050)
-
-        android.media.AudioManager audio=(android.media.AudioManager)getSystemService(AUDIO_SERVICE)
-
-        var vr: LinearLayout = LinearLayout(this)
-vr.setGravity(Gravity.CENTER_VERTICAL)
-
-        sheet.addView(vr,LinearLayout.LayoutParams(-1,uy(75)))
-
-        var vl: TextView = cinematicText("VOLUME",22,false)
-vr.addView(vl,LinearLayout.LayoutParams(ux(235),-1))
-
-        var volume: SeekBar = SeekBar(this)
-volume.setMax(audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC))
-
-        volume.setProgress(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
-
-        vr.addView(volume,LinearLayout.LayoutParams(0,-1,1))
-
-        volume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            public void onProgressChanged(SeekBar bar,int value,boolean fromUser){if(fromUser)audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,value,0)
-}
-            public void onStartTrackingTouch(SeekBar bar){}public void onStopTrackingTouch(SeekBar bar){}
-        })
-
-        var lr: LinearLayout = LinearLayout(this)
-lr.setGravity(Gravity.CENTER_VERTICAL)
-
-        sheet.addView(lr,LinearLayout.LayoutParams(-1,uy(75)))
-
-        var bl: TextView = cinematicText("BRIGHTNESS",22,false)
-lr.addView(bl,LinearLayout.LayoutParams(ux(235),-1))
-
-        var brightness: SeekBar = SeekBar(this)
-brightness.setMax(100)
-
-        var current: Float =getWindow().getAttributes().screenBrightness
-
-        (if (brightness.setProgress(current<0) 65 else Math.round(current*100)))
-lr.addView(brightness,LinearLayout.LayoutParams(0,-1,1))
-
-        brightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            public void onProgressChanged(SeekBar bar,int value,boolean fromUser){if(!fromUser)return
-
-                android.view.WindowManager.LayoutParams params=getWindow().getAttributes()
-
-                params.screenBrightness=Math.max(.05f,value/100f)
-getWindow().setAttributes(params)
-}
-            public void onStartTrackingTouch(SeekBar bar){}public void onStopTrackingTouch(SeekBar bar){}
-        })
-
-        var power: Intent = registerReceiver(null,android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-
-        var level: Int =(if (power==null) -1 else power.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL),-1)
-
-        var scale: Int =(if (power==null) 100 else power.getIntExtra(android.os.BatteryManager.EXTRA_SCALE),100)
-
-        var controllers: Int =0
-
-        for (id in InputDevice.getDeviceIds()){var d: InputDevice = InputDevice.getDevice(id)
-if(d!=null&&(d.getSources()&InputDevice.SOURCE_GAMEPAD)==InputDevice.SOURCE_GAMEPAD)controllers++
-}
-        var status: TextView = cinematicText("BATTERY  "+(if ((level<0) "--" else (level*100/Math.max(1),scale))+"%")+"     CONTROLLERS  "+controllers,19,false)
-
-        status.setTextColor(0xffadc9e4.toInt())
-sheet.addView(status,LinearLayout.LayoutParams(-1,uy(51)))
-
-        homeAction(sheet,"▦  Library","Manage installed games",{closeHomeOverlay()
-showTab("LIBRARY")
-})
-
-        homeAction(sheet,"⚙  System","Audio and controller settings",{closeHomeOverlay()
-showTab("SYSTEM")
-})
-
-        homeAction(sheet,"▣  Phone mode","Switch to portrait launcher",{closeHomeOverlay()
-phoneMode(true)
-})
-
-        homeAction(sheet,"○  Back","Return to the console",this::closeHomeOverlay)
-
-        var first: View = firstFocusable(sheet)
-if(first!=null)first.requestFocus()
-
-    }
 fun quickItem(parent: LinearLayout, label: String, action: Runnable): Unit {
         var item: TextView = cinematicText(label,28,false)
 
