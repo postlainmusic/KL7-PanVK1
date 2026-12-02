@@ -86,7 +86,7 @@ companion object {
                !RuntimeEngineProtocol.supports(
                   meta.getString(RuntimeEngineProtocol.META_TYPES),type))continue
 
-            var label: String = String.valueOf(candidate.loadLabel(pm))
+            var label: String = candidate.loadLabel(pm).toString()
 
             if(label.isEmpty())label=activity.packageName
 
@@ -107,7 +107,7 @@ companion object {
         }
         // Re-query immediately before dispatch: an uninstalled/replaced engine
         // must not receive a persisted library folder without selection.
-        boolean stillAvailable=false
+        var stillAvailable = false
 
         for (current in find(host,type,folder)){
             if(current.packageName.equals(engine.packageName)&&
