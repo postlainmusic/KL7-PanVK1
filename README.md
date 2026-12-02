@@ -1,20 +1,18 @@
 # POSTLAIN LAUNCHER
 
-**Status (2026-12-02):** clean repository containing requirements, original assets, feedback, diagnostics and retained device research. No runnable Android APK or native GPU driver build system yet.
+**Status (2026-12-03):** documentation-only baseline. No runnable Android APK or native GPU driver build system yet.
 
 | Path | Role |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Short ChatGPT work guide |
-| [docs/rules/](docs/rules/) | Launcher engineering, product and security requirements |
-| [docs/guides/](docs/guides/) | Approved original UI and launcher design references |
+| [Agent Rules](docs/rules/AGENT_RULES.md) | Instructions for AI agents working on this repo |
+| [Project Rules](docs/rules/PROJECT_RULES.md) | Project-wide requirements and safety boundaries |
+| [docs/guides/](docs/guides/) | Preserved design references and historical observations |
 | [assets/branding/](assets/branding/) | Original metallic P app icon |
 | [assets/design/](assets/design/) | Historical design reference |
-| [diagnostics/](diagnostics/) | Sanitized metadata and engineering observations |
+| [diagnostics/](diagnostics/) | Sanitized diagnostic metadata |
 | [feedback/](feedback/) | Original screenshots and video |
-| [driver_build_only/](driver_build_only/) | **Isolated KL7 driver research, future GPU build scope and driver rules** |
+| [driver_build_only/](driver_build_only/) | Isolated KL7 GPU/driver research; no launcher APK dependency |
 
-The driver folder is separate from launcher build, update and release logic. It currently holds research rather than executable source; mere folder separation does not prove build isolation until future CI dependencies are configured and measured.
+Before a coding task, agents read the two active rule files. New components will have their own `COMPONENT_RULES.md` only after the component is actually created and its scope agreed. A future `PHD.md` describes each directory's contents and a root `PLOG.md` records completed changes; these are documentation conventions, not extra rule sets.
 
-[Engineering rules](docs/rules/POSTLAIN_RULES.md) · [Driver-only rules](driver_build_only/RULES.md) · [Device research](driver_build_only/research/gpu/KL7_DEVICE_HISTORY.md).
-
-Historical documents were removed from the working tree by owner decision. Git history and releases/tags are separate; the repo cleanup has not altered personal phone data or the separate backup repository.
+This repository has no Android source or GitHub Actions build workflow. Its current research and user assets are retained unchanged. Older deleted content remains available through Git history. Folder separation alone does not establish independent build caching.

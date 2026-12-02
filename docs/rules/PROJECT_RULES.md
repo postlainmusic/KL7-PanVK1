@@ -1,31 +1,35 @@
 # POSTLAIN | Project Rules
 
-Scope: durable product boundaries and approved direction for POSTLAIN. This file does **not** approve a specific Core implementation.
+These are the project-wide decisions and boundaries of POSTLAIN. Agent working behavior is defined separately in [Agent Rules](AGENT_RULES.md). Per-component rules belong only to components that actually exist.
 
-## Product direction
-- POSTLAIN is a multi-platform ecosystem. Development priority: Android first, followed by Windows, macOS, iOS, Linux and Web, subject to future owner decisions and platform constraints.
-- Prioritize the console-style, landscape launcher experience first. Preserve the premium cinematic, minimal visual direction without copying copyrighted platform assets.
-- Preserve the original metallic silver P branding at `assets/branding/appicon.png`.
-- HOME, LIBRARY and SYSTEM are the initial console destinations. CINEMA is incomplete and must not be presented as a functioning player until implemented and validated.
-- Support real device input and accessibility, including controller navigation and EGP7601 mapping/remapping when implemented. The current documentation-only repository has no working components.
+## Product and scope
+- POSTLAIN is an offline-first, multi-platform ecosystem; optional accounts are a future product choice.
+- Target order: Android first, then Windows, macOS, iOS, Linux and Web. Platform-specific implementation decisions must be validated separately.
+- First product focus: premium landscape console launcher, cinematic experience with minimal, responsive interaction. PS5 is a benchmark for interaction and layout, **not** authorization to copy Sony trademarks, sounds, code or copyrighted artwork.
+- Preserve approved metallic silver P at `assets/branding/appicon.png`, user feedback and original design research.
+- Initial console destinations: HOME, LIBRARY, SYSTEM. CINEMA is not currently implemented and cannot be represented as working. Touch and controller support (including EGP7601 remapping) must be proven on real devices when implemented.
+- Product licensing, trial/pricing, distribution, and exact performance targets are not automatically build gates before separate design, implementation and validation.
 
-## Architecture decisions are pending
-- No Core, Core Control, service, component, plugin, platform adapter, language engine, theme engine or build system is approved merely by appearing in earlier discussions or documentation.
-- Discuss and agree technical responsibilities and boundaries before implementation, one issue at a time.
-- Favor portability, independent change surfaces and measurable build efficiency as goals, not unverified promises.
-- Keep GPU/driver development isolated from launcher code and launcher APK builds.
+## Code and architecture boundaries
+- The future Foundation Core, Core Controller, services, platform adapters, libraries, module packaging and game runtimes are **not yet architecturally approved**. Agree on each technical issue with the owner before coding.
+- Aim for small, portable, independent components and rapid selective builds. Component boundaries, cached artifacts and dependency graphs must be verified, not assumed. Changing the executable package may still require APK assembly even when Core compilation is cached.
+- New components get their **own** `COMPONENT_RULES.md` and `PHD.md`. If component B later splits into C and D, C/D have their own rules. No automatic blanket inheritance of B-specific requirements. All obey these project-wide safeguards.
+- A component only depends on explicitly required interfaces/contracts of other components. Avoid circular dependencies and surprise global configuration changes.
+- Do not silently regenerate obsolete architecture, restore removed source, copy private third-party implementations, or add build workflows without owner approval.
+- Isolate `driver_build_only/` GPU research from the launcher and its APK build. Driver build scope must remain independent.
 
-## Product safeguards
-- Android integration must respect non-root restrictions and user consent; becoming default HOME requires explicit user approval on the device.
-- Protect user data and game files. Use official/authorized integrations for third-party media, services and app discovery.
-- Offline-first and optional account are product direction; commercial trial/licensing and release architecture require separate approval.
-- No arbitrary FPS, APK-size, startup, memory or CI-time promises. Measure on the actual target hardware before setting numerical targets.
-- Build success, prototypes and mockups do not count as real-device product acceptance.
+## Security and integrity
+- Support Android non-root and platform permission/consent rules. Do not bypass OS security, silently install APKs, or claim access the OS will not grant.
+- Preserve user games, game saves, source files and other private data. Never modify `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/`.
+- No credentials, tokens, private keys or sensitive identifiers in repository commits or reports. Validate downloaded code and third-party licenses before future integrations.
+- Preserve a known-good rollback path for future releases. Document actual evidence; do not infer graphics activation or working gameplay from a loader test.
+- Do not enforce unmeasured APK-size, CI-duration, FPS, memory or startup budgets. Establish baselines before performance claims.
 
-## References
-- [Product and design specification](PRODUCT_AND_DESIGN.md)
-- [Engineering rules](POSTLAIN_RULES.md)
-- [Security and acceptance](SECURITY_AND_ACCEPTANCE.md)
-- [Driver-only rules](../../driver_build_only/RULES.md)
+## Documentation
+- Two active top-level rule sets: this file and `AGENT_RULES.md`.
+- `PHD.md` will be a short directory map, updated after code edits in each directory before moving to the next.
+- `PLOG.md` will be the single root changelog for completed tasks, timestamped in Vietnam local time. Historical reads are optional and contextual.
+- Treat files under `docs/guides/` as preserved historical design references and observations, **not** additional binding rules when they conflict with the latest owner-approved plan.
 
-Changes to these project decisions require explicit owner approval; record new decisions without silently overriding older evidence.
+## Current status
+This repository is a documentation/research baseline with no runnable launcher or build workflow. The present request is rules cleanup only; it does not authorize source creation or APK compilation.
