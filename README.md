@@ -1,20 +1,18 @@
 # POSTLAIN LAUNCHER
 
-**Current state:** clean research-only rebuild baseline (2026-12-02). Default branch: main. No APK/native driver source or build workflows currently exist. No build has been run after this cleanup.
+**Clean rebuild baseline, 2026-12-02.** Default branch: `main`. No runnable APK source, native GPU source, build tooling or GitHub Actions workflows. This repo is ready for architecture/build design, **not** an APK compilation today.
 
 | Directory | Purpose |
-| --- | --- |
-| [docs/rules/](docs/rules/) | Current product and engineering rules |
-| [docs/architecture/](docs/architecture/) | Current repository organization |
-| [docs/guides/](docs/guides/) | Original launcher/design references |
-| [docs/history/](docs/history/) | Previous implementation architecture, plans and reports. Historical only |
-| [research/devices/](research/devices/) | Physical-device evidence |
-| [research/gpu/](research/gpu/) | Previously recorded GPU hardware, Vulkan, kbase and experiments |
-| [diagnostics/reports/](diagnostics/reports/) | Sanitized diagnostic metadata and preserved engineering measurements |
-| [assets/branding/](assets/branding/) | Original metallic P app icon |
-| [assets/design/](assets/design/) | Design archive |
-| [feedback/](feedback/) | Original screenshots and video |
+|---|---|
+| [docs/rules/](docs/rules/) | Four consolidated engineering and product rule files |
+| [docs/guides/](docs/guides/) | Original launcher design decisions and approved visual guidance |
+| [research/gpu/](research/gpu/) | KL7 hardware, Vulkan, JM/kbase and historical experiments |
+| [research/devices/](research/devices/) | Historical physical-device acceptance observations |
+| [diagnostics/reports/](diagnostics/reports/) | Sanitized metadata and engineering measurements |
+| [assets/branding/](assets/branding/) | Approved metallic POSTLAIN P app icon |
+| [assets/design/](assets/design/) | Preserved design reference |
+| [feedback/](feedback/) | Original user screenshots, video and feedback |
 
-[Operating instructions](AGENTS.md) · [Engineering rules](docs/rules/POSTLAIN_RULES.md) · [GPU history](research/gpu/KL7_DEVICE_HISTORY.md)
+Start: [AGENTS.md](AGENTS.md) · [Unified rules](docs/rules/POSTLAIN_RULES.md) · [GPU history](research/gpu/KL7_DEVICE_HISTORY.md).
 
-**No files on the phone were changed by this Git repository cleanup.** The previous code and build pipelines remain historical Git commits but are not active. New app/module/driver architecture must be built in a separate task.
+All old architecture status, phase plans, build experiments and migrations from `docs/history/` have been removed from the working tree at owner's request. Older Git history remains reachable; this cleanup does not purge git commits, releases, tags or modify device storage. A new Core/modules/Android/GPU build implementation requires a separate task.
