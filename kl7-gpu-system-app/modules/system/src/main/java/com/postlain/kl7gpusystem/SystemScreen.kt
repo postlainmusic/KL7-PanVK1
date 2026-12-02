@@ -9,16 +9,9 @@ import java.util.*
 
 /** Separate SYSTEM presentation. Navigation and lifecycle remain owned by FeatureHost. */
 class SystemScreen {
-private constructor() {}
-private enum class Section {
-fun APPEARANCE("system.group.appearance"),
-        LANGUAGE("language.title"),
-        DEVICE("system.group.device"),
-        LIBRARY("system.group.library"),
-        SUPPORT("system.group.support"): 
-lateinit var label: String
-constructor(label: String) {this.label=label
-}
+
+private enum class Section(val label: String) {
+ APPEARANCE("system.group.appearance"), LANGUAGE("language.title"), DEVICE("system.group.device"), LIBRARY("system.group.library"), SUPPORT("system.group.support")
 }
 companion object {
 @JvmStatic fun render(host: FeatureHost): Unit {
@@ -51,7 +44,7 @@ left.setOrientation(LinearLayout.VERTICAL)
         var divider: View = View(host)
 divider.setBackgroundColor(0x66768faa)
 
-        LinearLayout.LayoutParams dpv=LinearLayout.LayoutParams(Math.max(1,host.ux(2)),-1)
+        val dpv = LinearLayout.LayoutParams(Math.max(1,host.ux(2f)),-1)
 
         dpv.leftMargin=host.ux(host.featureExperienceConfig().systemDividerLeft)
 dpv.rightMargin=host.ux(host.featureExperienceConfig().systemDividerRight)
@@ -74,7 +67,7 @@ right.setOrientation(LinearLayout.VERTICAL)
 
             entry.setGravity(Gravity.CENTER_VERTICAL)
 
-            entry.setPadding(host.ux(19),0,host.ux(12),0)
+            entry.setPadding(host.ux(19f),0,host.ux(12f),0)
 
             entry.setFocusable(true)
 
@@ -84,9 +77,9 @@ right.setOrientation(LinearLayout.VERTICAL)
 
             entry.setTag(section)
 
-            LinearLayout.LayoutParams row=LinearLayout.LayoutParams(-1,host.uy(76))
+            val row = LinearLayout.LayoutParams(-1,host.uy(76f))
 
-            row.bottomMargin=host.uy(4)
+            row.bottomMargin=host.uy(4f)
 
             left.addView(entry,row)
 
@@ -138,7 +131,7 @@ right.setOrientation(LinearLayout.VERTICAL)
 
         heading.setGravity(Gravity.CENTER_VERTICAL)
 
-        parent.addView(heading,LinearLayout.LayoutParams(-1,host.uy(66)))
+        parent.addView(heading,LinearLayout.LayoutParams(-1,host.uy(66f)))
 
     }
 @JvmStatic fun v3SystemRight(host: FeatureHost, right: LinearLayout, category: String): Unit {
@@ -152,8 +145,8 @@ right.setOrientation(LinearLayout.VERTICAL)
         case APPEARANCE:
             host.v3Option(right,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),host.configText("Display refresh and launcher motion","Tần số quét và hiệu ứng launcher"),host::showScaleChoices)
 
-            host.v3Option(right,host.configText("Keep screen awake","Giữ màn hình sáng"),host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).getBoolean("keep_awake",false)?"ON":"OFF","",{
-                android.content.SharedPreferences prefs=host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE)
+            host.v3Option(right,host.configText("Keep screen awake","Giữ màn hình sáng"),host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("keep_awake",false)?"ON":"OFF","",{
+                android.content.SharedPreferences prefs=host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE)
 
                 prefs.edit().putBoolean("keep_awake",!prefs.getBoolean("keep_awake",false)).apply()
 
@@ -249,7 +242,7 @@ host.refreshSystemSetting(right)
             var connection: TextView = host.addSystemOption(right,host.L("diag.connection"),host.featureDiagnosticsStatus(),"",
                 { showDiagnostics(host)) }
             connection.post(object : Runnable {
-                public void run(){if(connection.isAttachedToWindow()){
+                public void run(){if(connection.isAttachedToWindow){
                     connection.setText(host.featureDiagnosticsStatus())
 connection.postDelayed(this,1000)
 
@@ -306,7 +299,7 @@ break
             }
         })
 
-        if(status.isAttachedToWindow())PostlainUpdater.observeState(host,listener)
+        if(status.isAttachedToWindow)PostlainUpdater.observeState(host,listener)
 
         update.accept(PostlainUpdater.state(host))
 
@@ -328,18 +321,18 @@ content.setOrientation(LinearLayout.VERTICAL)
         var detail: TextView = host.cinematicText(host.featureDiagnosticsDetail(),23,false)
 
         detail.setTextColor(0xffb9c8dc.toInt())
-detail.setPadding(0,host.uy(12),0,host.uy(16))
+detail.setPadding(0,host.uy(12f),0,host.uy(16f))
 
         content.addView(detail,LinearLayout.LayoutParams(-1,-2))
 
         if(host.featureDiagnosticsEnabled()){
             var check: TextView = host.v3Action(host.L("status.check"),false)
 
-            content.addView(check,LinearLayout.LayoutParams(host.ux(230),host.uy(66)))
+            content.addView(check,LinearLayout.LayoutParams(host.ux(230f),host.uy(66f)))
 
             check.setOnClickListener({ v -> host.featureDiagnosticsCheck()) }
         }
-        android.app.Dialog dialog=host.compactPanel(host.L("system.diagnostics"),content)
+        val dialog = host.compactPanel(host.L("system.diagnostics"),content)
 
         dialog.show()
 
@@ -362,12 +355,12 @@ content.setOrientation(LinearLayout.VERTICAL)
 
         var allow: TextView = host.v3Action(host.L("system.diagnostics.allow"),true)
 
-        LinearLayout.LayoutParams row=LinearLayout.LayoutParams(-1,host.uy(72))
-row.topMargin=host.uy(20)
+        val row = LinearLayout.LayoutParams(-1,host.uy(72f))
+row.topMargin=host.uy(20f)
 
         content.addView(allow,row)
 
-        android.app.Dialog dialog=host.compactPanel(host.L("system.diagnostics"),content)
+        val dialog = host.compactPanel(host.L("system.diagnostics"),content)
 
         allow.setOnClickListener({ v ->dialog.dismiss()
 confirm.run()
@@ -379,7 +372,7 @@ confirm.run()
 @JvmStatic private fun sendReport(host: FeatureHost): Unit {
         var message: TextView = host.cinematicText(host.L("system.report.sending"),25,false)
 
-        android.app.Dialog progress=host.compactPanel(host.L("system.report.send"),message)
+        val progress = host.compactPanel(host.L("system.report.send"),message)
 
         progress.show()
 
@@ -403,7 +396,7 @@ confirm.run()
 
     }
 @JvmStatic fun showTimings(host: FeatureHost): Unit {
-        var count: Int =Math.min(host.featureFrameCount(),host.featureFrames().length)
+        var count: Int =Math.min(host.featureFrameCount(),host.featureFrames().size)
 
         if(count==0){host.showInfo("Performance",host.L("graphics.no_frames"))
 return
@@ -437,7 +430,7 @@ return
         var page: LinearLayout = LinearLayout(host)
 page.setOrientation(LinearLayout.VERTICAL)
 
-        page.setPadding(host.ux(98),host.uy(123),host.ux(125),host.uy(112))
+        page.setPadding(host.ux(98f),host.uy(123f),host.ux(125f),host.uy(112f))
 
         scene.addView(page,FrameLayout.LayoutParams(-1,-1))
 
@@ -452,11 +445,11 @@ back.setClickable(true)
 back.setTextColor(focus?Color.WHITE:0xffc5dcf3.toInt())
 })
 
-        page.addView(back,LinearLayout.LayoutParams(-1,host.uy(68)))
+        page.addView(back,LinearLayout.LayoutParams(-1,host.uy(68f)))
 
         var title: TextView = host.cinematicText(detailTitle(host),38,false)
 
-        page.addView(title,LinearLayout.LayoutParams(-1,host.uy(103)))
+        page.addView(title,LinearLayout.LayoutParams(-1,host.uy(103f)))
 
         var scroll: ScrollView = ScrollView(host)
 scroll.setVerticalScrollBarEnabled(false)
@@ -480,7 +473,7 @@ host.showTab("HOME")
                 "Permissions are managed by Android. POSTLAIN will only request a permission when you select it. "+
                 "These controls cannot bypass OS restrictions.",12,host.featureMuted(),false)
 
-            explanation.setPadding(0,host.dp(10),0,host.dp(16))
+            explanation.setPadding(0,host.dp(10f),0,host.dp(16f))
 
             body.addView(explanation,LinearLayout.LayoutParams(-1,-2))
 
@@ -511,7 +504,7 @@ host.showTab("HOME")
 
             report.setGravity(Gravity.TOP|Gravity.LEFT)
 
-            report.setPadding(host.dp(16),host.dp(14),host.dp(16),host.dp(16))
+            report.setPadding(host.dp(16f),host.dp(14f),host.dp(16f),host.dp(16f))
 
             report.setBackground(host.shape(0xff09111e.toInt(),0xff304257.toInt(),8))
 
@@ -530,9 +523,9 @@ var result: String = ""
                 }
                 PostlainLogger.captureReport("gpu","GRAPHICS_SYSTEM_REPORT",result)
 
-                val var value: String = result
+                val value: String = result
 
-                host.runOnUiThread({if(report.isAttachedToWindow())report.setText(value)
+                host.runOnUiThread({if(report.isAttachedToWindow)report.setText(value)
 })
 
             },"graphics-report").start()
@@ -540,26 +533,26 @@ var result: String = ""
         }else if("DISPLAY".equals(host.featureSystemSection())){
             var note: TextView = host.text("4K ASSET PIPELINE\\nArtwork and textures may be stored at 3840 × 2160. POSTLAIN renders at the active display mode and uses higher-resolution output only when Android exposes a supported 4K mode.\\n\\n"+DisplayCapability.report(host),11,host.featureMuted(),false)
 
-            note.setPadding(0,host.dp(8),0,host.dp(18))
+            note.setPadding(0,host.dp(8f),0,host.dp(18f))
 body.addView(note)
 
             host.settingRow(body,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),host::showScaleChoices)
 
             host.settingRow(body,host.L("appearance.fullscreen"),host.L("appearance.fullscreen_description"),{ host.showInfo(host.L("appearance.fullscreen"),"Android immersive fullscreen is already enabled for KL7 Console.")) }
         }else if("AUDIO".equals(host.featureSystemSection())){
-            var ui: Boolean = host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).getBoolean("ui_sound",true)
+            var ui: Boolean = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("ui_sound",true)
 
             host.settingRow(body,host.L("audio.navigation"),ui?"On":"Off",{
-                host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).edit().putBoolean("ui_sound",!ui).apply()
+                host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putBoolean("ui_sound",!ui).apply()
 
                 host.showTab("SYSTEM")
 
             })
 
-            var enabled: Boolean = host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).getBoolean("startup_sound",true)
+            var enabled: Boolean = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("startup_sound",true)
 
             host.settingRow(body,host.L("audio.startup"),enabled?"ON  •  plays during the welcome sequence":"OFF  •  welcome sequence is silent",{
-                host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply()
+                host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putBoolean("startup_sound",!enabled).apply()
 
                 host.featureSetSystemSection("AUDIO")
 host.showTab("SYSTEM")
@@ -594,7 +587,7 @@ host.showTab("SYSTEM")
         }else if("GAME BOOSTER".equals(host.featureSystemSection())){
             var note: TextView = host.text("POSTLAIN can provide launcher-side features such as direct game launch and its own Quick Access. Android does not grant a normal app authority to overclock the CPU/GPU, change another app's process priority or force hidden vendor performance modes. No fake performance switches are shown here.",12,host.featureMuted(),false)
 
-            note.setPadding(0,host.dp(10),0,host.dp(16))
+            note.setPadding(0,host.dp(10f),0,host.dp(16f))
 body.addView(note)
 
             host.settingRow(body,host.L("device.launcher_mode"),"Immersive console shell is active",{ host.showInfo(host.L("device.launcher_mode"),"KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground.")) }
@@ -615,7 +608,7 @@ body.addView(note)
             report.setGravity(Gravity.TOP|Gravity.LEFT)
 report.setTextIsSelectable(true)
 
-            report.setPadding(host.dp(14),host.dp(14),host.dp(14),host.dp(14))
+            report.setPadding(host.dp(14f),host.dp(14f),host.dp(14f),host.dp(14f))
 
             report.setBackground(host.shape(Color.rgb(7,13,22),Color.rgb(37,54,75),5))
 body.addView(report,LinearLayout.LayoutParams(-1,-2))
@@ -627,9 +620,9 @@ var result: String = ""
 }
                 catch (failure: Exception){result="Graphics report unavailable: "+failure.javaClass.simpleName
 }
-                val var value: String = result
+                val value: String = result
 
-                host.runOnUiThread({if(report.isAttachedToWindow())report.setText(value)
+                host.runOnUiThread({if(report.isAttachedToWindow)report.setText(value)
 })
 
             },"graphics-report").start()
@@ -639,7 +632,7 @@ var result: String = ""
 
             inventory.setTextIsSelectable(true)
 
-            inventory.setPadding(host.dp(16),host.dp(14),host.dp(16),host.dp(16))
+            inventory.setPadding(host.dp(16f),host.dp(14f),host.dp(16f),host.dp(16f))
 
             inventory.setBackground(host.shape(0xff09111e.toInt(),0xff304257.toInt(),8))
 
@@ -676,7 +669,7 @@ host.showTab("SYSTEM")
         }else if("ABOUT POSTLAIN".equals(host.featureSystemSection())){
             var about: TextView = host.text("POSTLAIN LAUNCHER\nKL7 CONSOLE\n\nTECNO KL7  •  Android\nPrivate ARM64 graphics stack",13,host.featureTextColor(),false)
 
-            about.setPadding(0,host.dp(14),0,host.dp(14))
+            about.setPadding(0,host.dp(14f),0,host.dp(14f))
 body.addView(about)
 
         }
@@ -701,7 +694,7 @@ body.addView(about)
             host.configText("Smooth display · highest supported refresh","Màn hình mượt · tần số tối đa hỗ trợ")}
 
         host.showSystemChoices(host.configText("Device profile","Cấu hình thiết bị"),labels,com.postlain.foundation.PortableConsoleSystem.deviceProfileIndex(host.deviceProfile()),index->{
-            host.getSharedPreferences(host.featurePrefs(),host.MODE_PRIVATE).edit().putString("device_profile",values[index]).remove("console_ui_scale").apply()
+            host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).edit().putString("device_profile",values[index]).remove("console_ui_scale").apply()
 
             host.applyDeviceConfiguration()
 host.rebuildSystemWithFocus()
@@ -713,7 +706,7 @@ host.rebuildSystemWithFocus()
         var row: LinearLayout = LinearLayout(host)
 row.setOrientation(LinearLayout.VERTICAL)
 
-        row.setPadding(host.ux(22),host.uy(14),host.ux(20),host.uy(12))
+        row.setPadding(host.ux(22f),host.uy(14f),host.ux(20f),host.uy(12f))
 
         row.setBackground(host.v3Glass(0x2a7896b7,0x1c13243a,0,13))
 
@@ -724,16 +717,16 @@ row.setClickable(true)
 
         var title: TextView = host.cinematicText(heading,24,false)
 
-        row.addView(title,LinearLayout.LayoutParams(-1,host.uy(41)))
+        row.addView(title,LinearLayout.LayoutParams(-1,host.uy(41f)))
 
         var subtitle: TextView = host.cinematicText(detail,17,false)
 
         subtitle.setTextColor(0xffadc3d8.toInt())
-row.addView(subtitle,LinearLayout.LayoutParams(-1,host.uy(31)))
+row.addView(subtitle,LinearLayout.LayoutParams(-1,host.uy(31f)))
 
-        LinearLayout.LayoutParams lp=LinearLayout.LayoutParams(-1,host.uy(100))
+        val lp = LinearLayout.LayoutParams(-1,host.uy(100f))
 
-        lp.bottomMargin=host.uy(9)
+        lp.bottomMargin=host.uy(9f)
 parent.addView(row,lp)
 
         row.setOnClickListener({ v ->host.cue(1)
