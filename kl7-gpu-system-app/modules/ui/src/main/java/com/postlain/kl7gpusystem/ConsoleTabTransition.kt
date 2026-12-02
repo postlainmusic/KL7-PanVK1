@@ -6,7 +6,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 
 /** Tab environment transitions, no fullscreen tint overlays. */
-internal class ConsoleTabTransition(
+class ConsoleTabTransition(
     private val sink: EnvironmentSink,
     private val verticalShift: Float
 ) {
