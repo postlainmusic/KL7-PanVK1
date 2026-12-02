@@ -804,7 +804,7 @@ jobs:
           javac -encoding UTF-8 -cp "$POSTLAIN_KMP_CP" -d /tmp/postlain-lingua-build platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaRuntime.java platform/core/src/main/java/com/postlain/kl7gpusystem/lingua/LinguaPackVerifier.java ci/LinguaContractTest.java ci/LinguaPackContractTest.java
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaContractTest
           java -cp "/tmp/postlain-lingua-build:$POSTLAIN_KMP_CP" LinguaPackContractTest
-          node ci/test_lingua_worker.mjs
+          python3 ci/forge/autorepair.py --task lingua_worker --output "$RUNNER_TEMP/postlain-autorepair-lingua-worker.json"
           python3 ci/forge/autorepair.py --task runtime --output "$RUNNER_TEMP/postlain-autorepair-runtime.json"
           python3 ci/forge/autorepair.py --task logging --output "$RUNNER_TEMP/postlain-autorepair-logging.json"
           python3 ci/forge/autorepair.py --task storage --output "$RUNNER_TEMP/postlain-autorepair-storage.json"

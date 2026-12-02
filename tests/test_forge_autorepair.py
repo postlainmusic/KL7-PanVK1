@@ -58,6 +58,20 @@ class AutoRepairTests(unittest.TestCase):
             self.assertIsNone(stale_java_path_patch(root, other,
                 "FileNotFoundError: [Errno 2] No such file or directory: 'kl7-gpu-system-app/modules/android-host/src/main/java/X.java'"))
 
+    def test_node_legacy_path_repair(self):
+        with tempfile.TemporaryDirectory() as d:
+            root, _ = self.make_repo(d, 'pass\n')
+            guard = root / GUARDS['lingua_worker']
+            guard.write_text(
+                'import {readFileSync} from "node:fs";\n'
+                'import assert from "node:assert/strict";\n'
+                'assert.ok(readFileSync("kl7-gpu-system-app/modules/android-host/src/main/java/X.java","utf8").includes("class X"));\n',
+                encoding='utf-8')
+            metadata, rc = repair_guard(root, 'lingua_worker')
+            self.assertEqual(rc, 0)
+            self.assertEqual(metadata['state'], 'REPAIRED_EPHEMERAL')
+            self.assertIn('X.kt', guard.read_text())
+
     def test_icon_is_strictly_scoped(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

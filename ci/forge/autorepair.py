@@ -22,9 +22,11 @@ GUARDS = {
     'runtime': 'ci/verify_game_runtime_contract.py',
     'architecture': 'ci/verify_console_architecture.py',
     'ui': 'ci/verify_ui_sync.py',
+    'lingua_worker': 'ci/test_lingua_worker.mjs',
 }
 MAX_LOG = 96_000
 MISSING = re.compile(r"FileNotFoundError: \[Errno 2\] No such file or directory: ['\"]([^'\"\n]{1,300}\.java)['\"]")
+NODE_MISSING = re.compile(r"Error: ENOENT: no such file or directory, open ['\\"]([^'\\"\\n]{1,300}\\.java)['\\"]")
 RESOURCE = re.compile(r'(?:AAPT:\s*)?error:\s*resource\s+drawable/postlain_master\s+.*not found', re.I)
 
 
@@ -41,6 +43,15 @@ def run(command, cwd, log_path=None, timeout=480):
     if log_path:
         log_path.parent.mkdir(parents=True, exist_ok=True)
         log_path.write_bytes(raw)
+    failure = MISSING.search(log) or NODE_MISSING.search(log)
+    if rc and failure:
+        print('::warning::FORGE_LEGACY_PATH: ' + Path(failure.group(1)).name)
+    elif rc and 'AssertionError' in log:
+        print('::warning::FORGE_CONTRACT_ASSERTION: needs targeted source review')
+    elif rc and RESOURCE.search(log):
+        print('::warning::FORGE_GENERATED_ICON_MISSING')
+    elif rc:
+        print('::warning::FORGE_UNCLASSIFIED_FAILURE: see sanitized resolution queue')
     print(f'FORGE AutoRepair command exit={rc}; raw output stays in runner')
     return rc, log
 
@@ -51,7 +62,7 @@ def stale_java_path_patch(root, verifier, log):
     allowed = {Path(v).name for v in GUARDS.values()}
     if verifier.parent != (root / 'ci').resolve() or verifier.name not in allowed:
         return None
-    matches = MISSING.findall(log)
+    matches = MISSING.findall(log) + NODE_MISSING.findall(log)
     if len(set(matches)) != 1:
         return None
     missing = Path(matches[0])
@@ -113,7 +124,8 @@ def repair_guard(root, name, output=None):
     verifier = root / GUARDS[name]
     if not verifier.is_file():
         return report('BLOCKED', None, 0, output), 2
-    rc, log = run([sys.executable, str(verifier)], root)
+    command = [sys.executable if verifier.suffix == '.py' else 'node', str(verifier)]
+    rc, log = run(command, root)
     if rc == 0:
         return report('PASS', None, 1, output), 0
     proposal = stale_java_path_patch(root, verifier, log)
@@ -125,7 +137,7 @@ def repair_guard(root, name, output=None):
     except SyntaxError:
         return report('REJECTED_SYNTAX', rule, 1, output), rc
     verifier.write_text(candidate, encoding='utf-8')
-    rc2, _ = run([sys.executable, str(verifier)], root)
+    rc2, _ = run(command, root)
     if rc2 != 0:
         verifier.write_text(original, encoding='utf-8')
         return report('ROLLED_BACK', rule, 2, output), rc2
