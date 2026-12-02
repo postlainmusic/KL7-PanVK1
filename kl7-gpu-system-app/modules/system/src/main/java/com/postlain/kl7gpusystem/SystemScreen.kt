@@ -155,7 +155,7 @@ host.rebuildSystemWithFocus()
 
             })
 
-            host.v3Option(right,host.configText("Android device settings","Cài đặt thiết bị Android"),"›","",{ host.openSystemSection("ANDROID CONFIGURATION")) }
+            host.v3Option(right,host.configText("Android device settings","Cài đặt thiết bị Android"),"›","",{ host.openSystemSection("ANDROID CONFIGURATION") }
             host.v3Toggle(right,host.L("appearance.motion"),"background_motion",true)
 
             host.v3Toggle(right,host.L("appearance.reduce"),"reduce_motion",false)
@@ -177,14 +177,14 @@ host.rebuildSystemWithFocus()
                 host.L("language.region.system"),null)
             }
         Section.DEVICE -> {
-            host.v3Option(right,host.L("controller.devices"),"›","",{ host.openSystemSection("CONTROLLER")) }
+            host.v3Option(right,host.L("controller.devices"),"›","",{ host.openSystemSection("CONTROLLER") }
 
             host.v3Option(right,host.L("device.permissions"),host.L("status.manage"),
                 host.L("desc.permissions"),
-                { host.openSystemSection("PERMISSIONS")) }
-            host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),{ host.phoneMode(true)) }
-            host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),{ host.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))) }
-            host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),{ host.openSystemSection("DISPLAY")) }
+                { host.openSystemSection("PERMISSIONS") }
+            host.v3Option(right,host.L("device.phone"),host.L("status.switch"),host.L("desc.phone"),{ host.phoneMode(true) }
+            host.v3Option(right,host.L("device.home"),host.L("status.open"),host.L("desc.home"),{ host.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }
+            host.v3Option(right,host.L("device.display"),host.L("status.view"),host.L("desc.display"),{ host.openSystemSection("DISPLAY") }
             }
         Section.LIBRARY -> {
             host.v3Option(right,host.L("games.installed"),"›","",host::showAndroidAppPicker)
@@ -194,7 +194,7 @@ host.rebuildSystemWithFocus()
                 host.L("updates.build")+" "+PostlainUpdater.code(host),null)
 
             var updateStatus: TextView = host.addSystemOption(right,host.L("updates.check"),"","",
-                { PostlainUpdater.check(host,true)) }
+                { PostlainUpdater.check(host,true) }
             observeUpdateStatus(host,updateStatus)
 
             host.v3Option(right,host.L("updates.auto"),if (PostlainUpdater.enabled(host)) host.L("status.on") else host.L("status.off"),
@@ -203,7 +203,7 @@ host.refreshSystemSetting(right)
 })
 
             host.v3Option(right,"MODULAR PLATFORM",PostlainModuleManager.status(host),
-                "Manage and inspect installed modules",{ host.openSystemSection("MODULE CENTER")) }
+                "Manage and inspect installed modules",{ host.openSystemSection("MODULE CENTER") }
             host.v3Option(right,"MODULE NETWORK",if (PostlainModuleManager.wifiOnly(host)) "Wi-Fi only" else "Wi-Fi + mobile data",
                 "Network policy for independent components",{
                     PostlainModuleManager.toggleWifiOnly(host)
@@ -212,7 +212,7 @@ host.refreshSystemSetting(right)
                 })
 
             host.v3Option(right,host.L("system.storage.folder"),if (PostlainStorage.ready(host)) host.L("state.connected") else host.L("status.setup"),
-                PostlainStorage.status(host),{ PostlainStorage.request(host)) }
+                PostlainStorage.status(host),{ PostlainStorage.request(host) }
             subheading(host,right,"system.diagnostics")
 
             host.v3Option(right,host.L("diag.remote"),if (host.featureDiagnosticsEnabled()) host.L("status.on") else host.L("status.off"),
@@ -232,7 +232,7 @@ host.refreshSystemSetting(right)
                 })
 
             var connection: TextView = host.addSystemOption(right,host.L("diag.connection"),host.featureDiagnosticsStatus(),"",
-                { showDiagnostics(host)) }
+                { showDiagnostics(host) }
             connection.post(object : Runnable {
                 override fun run() { if (connection.isAttachedToWindow) {
                     connection.setText(host.featureDiagnosticsStatus())
@@ -243,7 +243,7 @@ connection.postDelayed(this,1000)
 
             host.v3Option(right,host.L("system.report.send"),"›","",{ confirmDiagnostics(host,Runnable { sendReport(host) }) })
             host.v3Option(right,host.L("system.diagnostics.advanced"),"›","",
-                { host.openSystemSection("ADVANCED DIAGNOSTICS")) }
+                { host.openSystemSection("ADVANCED DIAGNOSTICS") }
             }
         }
     }
@@ -300,7 +300,7 @@ detail.setPadding(0,host.uy(12f),0,host.uy(16f))
 
             content.addView(check,LinearLayout.LayoutParams(host.ux(230f),host.uy(66f)))
 
-            check.setOnClickListener({ v -> host.featureDiagnosticsCheck()) }
+            check.setOnClickListener({ v -> host.featureDiagnosticsCheck() }
         }
         val dialog = host.compactPanel(host.L("system.diagnostics"),content)
 
@@ -406,7 +406,7 @@ page.setOrientation(LinearLayout.VERTICAL)
 back.setFocusable(true)
 back.setClickable(true)
 
-        back.setOnClickListener({ v -> host.backFromSystemDetail()) }
+        back.setOnClickListener({ v -> host.backFromSystemDetail() }
         back.setOnFocusChangeListener({ v,focus ->if(focus)host.cue(0)
 back.setTextColor(if (focus) Color.WHITE else 0xffc5dcf3.toInt())
 })
@@ -453,16 +453,16 @@ host.showTab("HOME")
 
             host.settingRow(body,host.L("device.apk_permission"),
                 host.featureCorePermissionStatus("PACKAGE_INSTALL_REQUEST")+
-                " · Android still controls every installation",{ host.showInfo("INSTALL PERMISSION","This setting does not grant silent APK installation.")) }
+                " · Android still controls every installation",{ host.showInfo("INSTALL PERMISSION","This setting does not grant silent APK installation.") }
             host.settingRow(body,host.L("device.usage_access"),
                 host.featureCorePermissionStatus("USAGE_ACCESS")+
-                " · Not requested in this build",{ host.showInfo(host.L("device.usage_access"),"POSTLAIN does not currently declare usage statistics access. No permission is requested.")) }
+                " · Not requested in this build",{ host.showInfo(host.L("device.usage_access"),"POSTLAIN does not currently declare usage statistics access. No permission is requested.") }
         }else if("ADVANCED DIAGNOSTICS".equals(host.featureSystemSection())){
-            host.settingRow(body,host.L("diag.cap"),"",{ host.openSystemSection("CORE PRO+")) }
-            host.settingRow(body,host.L("graphics.report"),"",{ host.openSystemSection("GRAPHICS & ENGINE")) }
+            host.settingRow(body,host.L("diag.cap"),"",{ host.openSystemSection("CORE PRO+") }
+            host.settingRow(body,host.L("graphics.report"),"",{ host.openSystemSection("GRAPHICS & ENGINE") }
             host.settingRow(body,host.L("graphics.frames"),"",host::showTimings)
 
-            host.settingRow(body,host.L("diag.pair"),"",{ host.showInfo(host.L("diag.pair"),host.featureDiagnosticsDeviceId())) }
+            host.settingRow(body,host.L("diag.pair"),"",{ host.showInfo(host.L("diag.pair"),host.featureDiagnosticsDeviceId()) }
         }else if("CORE PRO+".equals(host.featureSystemSection())){
             var report: TextView = host.text(host.coreDiagnosticReport(),11,host.featureMuted(),false)
 
@@ -504,7 +504,7 @@ body.addView(note)
 
             host.settingRow(body,host.configText("Device profile","Cấu hình thiết bị"),host.profileLabel(),host::showScaleChoices)
 
-            host.settingRow(body,host.L("appearance.fullscreen"),host.L("appearance.fullscreen_description"),{ host.showInfo(host.L("appearance.fullscreen"),"Android immersive fullscreen is already enabled for KL7 Console.")) }
+            host.settingRow(body,host.L("appearance.fullscreen"),host.L("appearance.fullscreen_description"),{ host.showInfo(host.L("appearance.fullscreen"),"Android immersive fullscreen is already enabled for KL7 Console.") }
         }else if("AUDIO".equals(host.featureSystemSection())){
             val ui: Boolean = host.getSharedPreferences(host.featurePrefs(),android.content.Context.MODE_PRIVATE).getBoolean("ui_sound",true)
 
@@ -545,7 +545,7 @@ host.showTab("SYSTEM")
                 body.addView(empty,LinearLayout.LayoutParams(-1,-2))
 
             }
-            host.settingRow(body,host.L("system.controller.layout"),"D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",{ host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys.")) }
+            host.settingRow(body,host.L("system.controller.layout"),"D-pad / Left stick: Navigate\nA / Cross: Confirm\nB / Circle: Back\nY / Triangle: Quick Access\nOptions / Menu: Quick Access",{ host.showInfo("CONTROLS","The console listens to standard Android gamepad and keyboard navigation keys.") }
         }else if("ANDROID GAMES".equals(host.featureSystemSection())){
             host.settingRow(body,host.L("games.installed"),host.featureSelectedPackages().size()+" selected apps",host::showAndroidAppPicker)
 
@@ -555,16 +555,16 @@ host.showTab("SYSTEM")
             note.setPadding(0,host.dp(10f),0,host.dp(16f))
 body.addView(note)
 
-            host.settingRow(body,host.L("device.launcher_mode"),"Immersive console shell is active",{ host.showInfo(host.L("device.launcher_mode"),"KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground.")) }
+            host.settingRow(body,host.L("device.launcher_mode"),"Immersive console shell is active",{ host.showInfo(host.L("device.launcher_mode"),"KL7 Console uses fullscreen immersive mode while POSTLAIN is in the foreground.") }
         }else if("ANDROID CONFIGURATION".equals(host.featureSystemSection())){
             val mode = host.windowManager.defaultDisplay.mode
 
-            host.settingRow(body,host.configText("Display","Màn hình"),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" · "+Math.round(mode.getRefreshRate())+" Hz",{ host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS)) }
-            host.settingRow(body,"Wi-Fi","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
-            host.settingRow(body,"Bluetooth","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
-            host.settingRow(body,host.configText("Sound","Âm thanh"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
-            host.settingRow(body,host.configText("Battery","Pin"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)) }
-            host.settingRow(body,host.configText("Apps","Ứng dụng"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_APPLICATION_SETTINGS)) }
+            host.settingRow(body,host.configText("Display","Màn hình"),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" · "+Math.round(mode.getRefreshRate())+" Hz",{ host.openAndroidSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS) }
+            host.settingRow(body,"Wi-Fi","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_WIFI_SETTINGS) }
+            host.settingRow(body,"Bluetooth","›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) }
+            host.settingRow(body,host.configText("Sound","Âm thanh"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_SOUND_SETTINGS) }
+            host.settingRow(body,host.configText("Battery","Pin"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS) }
+            host.settingRow(body,host.configText("Apps","Ứng dụng"),"›",{ host.openAndroidSetting(android.provider.Settings.ACTION_APPLICATION_SETTINGS) }
         }else if("GRAPHICS & ENGINE".equals(host.featureSystemSection())){
             host.settingRow(body,host.L("graphics.benchmark"),host.L("graphics.stock_vulkan"),Runnable { host.benchmark(false) })
             host.settingRow(body,host.L("graphics.panvk"),host.L("graphics.experimental"),Runnable { host.benchmark(true) })
