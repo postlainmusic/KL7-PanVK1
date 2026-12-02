@@ -26,7 +26,7 @@ import java.util.Set
 
 
 class RuntimeGameCatalog {
-private constructor() {}
+
 private class Game {
 lateinit var id: String
 lateinit var title: String
@@ -71,12 +71,12 @@ private val MAX_CHILDREN: Int = 2048
                 "Không mở được trình chọn thư mục."))
 }
     }
-@JvmStatic fun onFolderResult(host: FeatureHost, code: Int, result: Int, data: Intent): Boolean {
+@JvmStatic fun onFolderResult(host: FeatureHost, code: Int, result: Int, data: Intent?): Boolean {
         if(code!=REQUEST_FOLDER)return false
 
         if(result!=Activity.RESULT_OK||data==null||data.getData()==null)return true
 
-        var uri: Uri = data.getData()
+        val uri: Uri = data.data ?: return true
 
         var flags: Int =data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION
 
@@ -95,16 +95,16 @@ private val MAX_CHILDREN: Int = 2048
 
         }
         Thread({
-            var failure: String = null
+            var failure: String? = null
 
             try{
-                var folder: DocumentFile = DocumentFile.fromTreeUri(host,uri)
+                val folder: DocumentFile? = DocumentFile.fromTreeUri(host,uri)
 
                 if(folder==null||!folder.isDirectory()||!folder.canRead())
                     throw IllegalArgumentException("Selected folder is not accessible")
 
                 var saved: MutableSet<String> = HashSet<>(
-                    host.getSharedPreferences(PREFS,0).getStringSet(KEY,Collections.emptySet()))
+                    host.getSharedPreferences(PREFS,0).getStringSet(KEY,emptySet()) ?: emptySet())
 
                 saved.add(uri.toString())
 
@@ -114,10 +114,10 @@ private val MAX_CHILDREN: Int = 2048
                 failure=(if (error.getMessage()==null) "Import failed" else error.getMessage())
 
             }
-            val var problem: String = failure
+            val problem = failure
 
             host.runOnUiThread({
-                if(host.isFinishing()||host.isDestroyed())return
+                if(host.isFinishing || host.isDestroyed) return@runOnUiThread
 
                 if(problem!=null)host.showInfo("GAME IMPORT",problem)
 
@@ -141,18 +141,18 @@ private val MAX_CHILDREN: Int = 2048
         var roots: ArrayList<DocumentFile> = ArrayList<>()
 
         if(PostlainStorage.hasAllFilesAccess()){
-            java.io.File games=java.io.File(PostlainStorage.publicPath(),"Games")
+            val games = java.io.File(PostlainStorage.publicPath(),"Games")
 
             if(games.isDirectory())roots.add(DocumentFile.fromFile(games))
 
         }else{
-            var games: DocumentFile = PostlainStorage.folder(host,"Games")
+            val games = PostlainStorage.folder(host,"Games")
 
             if(games!=null&&games.isDirectory())roots.add(games)
 
         }
-        var selected: MutableSet<String> = host.getSharedPreferences(PREFS,0)
-            .getStringSet(KEY,Collections.emptySet())
+        val selected: Set<String> = host.getSharedPreferences(PREFS,0)
+            .getStringSet(KEY,emptySet()) ?: emptySet()
 
         for (raw in selected){
             try{
@@ -170,7 +170,7 @@ private val MAX_CHILDREN: Int = 2048
                 }
                 if(!canReadTree(host,uri))continue
 
-                var folder: DocumentFile = DocumentFile.fromTreeUri(host,uri)
+                val folder: DocumentFile? = DocumentFile.fromTreeUri(host,uri)
 
                 if(folder!=null&&folder.isDirectory()&&folder.canRead())roots.add(folder)
 
@@ -186,7 +186,7 @@ private val MAX_CHILDREN: Int = 2048
 
         var entries: Array<DocumentFile> = directory.listFiles()
 
-        if(entries.length>MAX_CHILDREN)return result
+        if(entries.size>MAX_CHILDREN)return result
 
         for (file in entries){
             if(filesOnly&&file.isFile())result.add(GameFolderSignature.lower(file.getName()))
@@ -197,18 +197,18 @@ private val MAX_CHILDREN: Int = 2048
         return result
 
     }
-@JvmStatic private fun recognize(folder: DocumentFile, files: MutableMap<String,DocumentFile>, directories: MutableMap<String,DocumentFile>): Game {
-        var nestedGame: DocumentFile = directories.get("game")
+@JvmStatic private fun recognize(folder: DocumentFile, files: MutableMap<String,DocumentFile>, directories: MutableMap<String,DocumentFile>): Game? {
+        val nestedGame: DocumentFile? = directories["game"]
 
-        var directFiles: MutableSet<String> = files.keySet()
+        val directFiles: Set<String> = files.keys
 
-        var directFolders: MutableSet<String> = directories.keySet()
+        val directFolders: Set<String> = directories.keys
 
-        var nestedFiles: MutableSet<String> = names(nestedGame,true)
+        val nestedFiles: Set<String> = nestedGame?.let { names(it, true) } ?: emptySet()
 
-        var nestedFolders: MutableSet<String> = names(nestedGame,false)
+        val nestedFolders: Set<String> = nestedGame?.let { names(it, false) } ?: emptySet()
 
-        var update: DocumentFile = directories.get("update")
+        var update: DocumentFile? = directories["update"]
 
         if(update==null&&nestedGame!=null){
             for (child in nestedGame.listFiles()){
@@ -221,11 +221,10 @@ private val MAX_CHILDREN: Int = 2048
                 }
             }
         }
-        GameFolderSignature.Result recognized=GameFolderSignature.detect(
-            directFiles,directFolders,nestedFiles,nestedFolders,names(update,true))
+        val recognized = GameFolderSignature.detect(
+            directFiles,directFolders,nestedFiles,nestedFolders,update?.let { names(it, true) } ?: emptySet())
 
-        return (if (recognized==null) null else Game(folder.getUri().toString()),
-            recognized.title,recognized.type,recognized.status,folder.getUri())
+        return if (recognized == null) null else Game(folder.uri.toString(), recognized.title, recognized.type, recognized.status, folder.uri)
 
     }
 @JvmStatic private fun discover(host: FeatureHost): MutableList<Game> {
@@ -254,13 +253,13 @@ private val MAX_CHILDREN: Int = 2048
 
             scanned++
 
-            DocumentFile[] children
+            var children: Array<DocumentFile>
 
             try{children=folder.listFiles()
 }
             catch (error: RuntimeException){continue
 }
-            if(children.length>MAX_CHILDREN)continue
+            if(children.size>MAX_CHILDREN)continue
 
             var files: MutableMap<String,DocumentFile> = HashMap<>()
 
@@ -274,7 +273,7 @@ private val MAX_CHILDREN: Int = 2048
                 else if(child.isFile())files.put(name,child)
 
             }
-            var game: Game = recognize(folder,files,dirs)
+            val game: Game? = recognize(folder,files,dirs)
 
             if(game!=null){
                 games.add(game)
@@ -295,7 +294,7 @@ private val MAX_CHILDREN: Int = 2048
 
             }
         }
-        games.sort(Comparator.comparing({ g -> g.title.toLowerCase(Locale.ROOT))) }
+        games.sortBy { it.title.lowercase(Locale.ROOT) }
         return games
 
     }
@@ -304,7 +303,7 @@ private val MAX_CHILDREN: Int = 2048
             var games: MutableList<Game> = discover(host)
 
             host.runOnUiThread({
-                if(host.isDestroyed()||host.isFinishing()||!grid.isAttachedToWindow())return
+                if(host.isDestroyed || host.isFinishing || !grid.isAttachedToWindow) return@runOnUiThread
 
                 for (game in games){
                     if(!game.title.toLowerCase(Locale.ROOT)
@@ -318,13 +317,13 @@ private val MAX_CHILDREN: Int = 2048
 
                     cell.setClickable(true)
 
-                    GridLayout.LayoutParams gp=GridLayout.LayoutParams()
+                    val gp = GridLayout.LayoutParams()
 
                     gp.width=cellWidth
 
-                    gp.height=cardHeight+host.uy(35)
+                    gp.height=cardHeight+host.uy(35f)
 
-                    gp.setMargins(gap/2,host.uy(12),gap-gap/2,host.uy(13))
+                    gp.setMargins(gap/2,host.uy(12f),gap-gap/2,host.uy(13f))
 
                     grid.addView(cell,gp)
 
@@ -334,13 +333,13 @@ private val MAX_CHILDREN: Int = 2048
                         GradientDrawable.Orientation.TL_BR,
                         intArrayOf(0xff294968.toInt(),0xff0a1327.toInt()))
 
-                    background.setCornerRadius(host.ux(22))
+                    background.setCornerRadius(host.ux(22f))
 
                     card.setBackground(background)
 
                     cell.addView(card,LinearLayout.LayoutParams(-1,cardHeight))
 
-                    var title: TextView = host.cinematicText(game.title,27,true)
+                    var title: TextView = host.cinematicText(game.title,27f,true)
 
                     title.setSingleLine(false)
 
@@ -348,25 +347,25 @@ private val MAX_CHILDREN: Int = 2048
 
                     title.setGravity(Gravity.CENTER)
 
-                    title.setPadding(host.ux(14),0,host.ux(14),0)
+                    title.setPadding(host.ux(14f),0,host.ux(14f),0)
 
                     card.addView(title,FrameLayout.LayoutParams(-1,-1))
 
-                    var type: TextView = host.cinematicText("Runtime · "+game.status,16,false)
+                    var type: TextView = host.cinematicText("Runtime · "+game.status,16f,false)
 
                     type.setTextColor(0xffc4d4e8.toInt())
 
                     type.setEllipsize(android.text.TextUtils.TruncateAt.END)
 
-                    cell.addView(type,LinearLayout.LayoutParams(-1,host.uy(35)))
+                    cell.addView(type,LinearLayout.LayoutParams(-1,host.uy(35f)))
 
                     cell.setOnClickListener({ v -> details(host,game)) }
                     cell.setOnFocusChangeListener({ v,focus ->
                         if(focus)host.cue(0)
 
-                        cell.animate().scaleX(focus?1.055f:1f)
-                            .scaleY(focus?1.055f:1f)
-                            .setDuration(host.v3MotionEnabled()?220:0).start()
+                        cell.animate().scaleX(if (focus) 1.055f else 1f)
+                            .scaleY(if (focus) 1.055f else 1f)
+                            .setDuration(if (host.v3MotionEnabled()) 220L else 0L).start()
 
                     })
 
@@ -377,7 +376,7 @@ private val MAX_CHILDREN: Int = 2048
 
     }
 @JvmStatic private fun details(host: FeatureHost, game: Game): Unit {
-        var engines: MutableList<GameRuntimeBridge.Engine> = GameRuntimeBridge.find(host,game.type,game.folder)
+        val engines = GameRuntimeBridge.find(host,game.type,game.folder)
 
         RuntimeGameHub.open(host,game.title,game.type,game.folder,game.status,engines)
 
