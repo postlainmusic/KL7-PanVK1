@@ -80,6 +80,12 @@ struct WorkerSlot {
     std::atomic<bool> join_safe{false}; // Published after ctx->mutex unlock.
 };
 
+struct plf_arena {
+    size_t capacity;
+    size_t used;
+    unsigned char* aligned_base;
+};
+
 struct plf_context {
     std::mutex mutex;
     std::condition_variable has_tasks;
@@ -1054,6 +1060,58 @@ plf_status runtime_trim(plf_context* ctx, uint32_t flags) noexcept {
     return PLF_OK;
 }
 
+/* ABI 1.6: fixed-capacity scratch reuse, one malloc, no hidden global pool.
+ * Callers serialize arena operations and own every returned pointer lifetime. */
+plf_status arena_create(size_t capacity, plf_arena** out) noexcept {
+    if (!out) return PLF_INVALID_ARGUMENT;
+    *out = nullptr;
+    constexpr size_t max_alignment = 4096;
+    constexpr size_t padding = max_alignment - 1;
+    if (!capacity || capacity > std::numeric_limits<size_t>::max() -
+            sizeof(plf_arena) - padding) return PLF_INVALID_ARGUMENT;
+    void* block = std::malloc(sizeof(plf_arena) + capacity + padding);
+    if (!block) return PLF_OUT_OF_MEMORY;
+    void* candidate = static_cast<unsigned char*>(block) + sizeof(plf_arena);
+    size_t space = capacity + padding;
+    void* aligned = std::align(max_alignment, capacity, candidate, space);
+    if (!aligned) {
+        std::free(block);
+        return PLF_INTERNAL_ERROR;
+    }
+    *out = new (block) plf_arena{capacity, 0, static_cast<unsigned char*>(aligned)};
+    return PLF_OK;
+}
+plf_status arena_allocate(plf_arena* arena, size_t bytes,
+                          size_t alignment, void** out) noexcept {
+    if (!out) return PLF_INVALID_ARGUMENT;
+    *out = nullptr;
+    if (!arena || !alignment || alignment > 4096 ||
+        (alignment & (alignment - 1))) return PLF_INVALID_ARGUMENT;
+    const auto needed = bytes ? bytes : 1u;
+    const auto rounded = (arena->used + alignment - 1) & ~(alignment - 1);
+    if (rounded > arena->capacity || needed > arena->capacity - rounded)
+        return PLF_OUT_OF_MEMORY;
+    *out = arena->aligned_base + rounded;
+    arena->used = rounded + needed;
+    return PLF_OK;
+}
+plf_status arena_reset(plf_arena* arena) noexcept {
+    if (!arena) return PLF_INVALID_ARGUMENT;
+    arena->used = 0;
+    return PLF_OK;
+}
+plf_status arena_stats(plf_arena* arena, plf_arena_stats* out) noexcept {
+    if (!arena || !out || out->struct_size < sizeof(plf_arena_stats))
+        return PLF_INVALID_ARGUMENT;
+    *out = plf_arena_stats{static_cast<uint32_t>(sizeof(plf_arena_stats)), 0,
+                           static_cast<uint64_t>(arena->capacity),
+                           static_cast<uint64_t>(arena->used)};
+    return PLF_OK;
+}
+void arena_destroy(plf_arena* arena) noexcept {
+    std::free(arena);
+}
+
 const char* status_name(plf_status status) noexcept {
     switch (status) {
         case PLF_OK: return "ok";
@@ -1086,7 +1144,8 @@ const plf_api_v1 API = {
     service_release, service_unregister_versioned, task_submit_cooperative,
     task_cancel_request, task_cancel_requested, event_unsubscribe_wait, logger_clear_wait,
     context_create_ex, task_submit_priority, task_wait_for, task_wait_idle_for, runtime_stats,
-    runtime_policy_apply, runtime_metrics, runtime_lifecycle, runtime_trim
+    runtime_policy_apply, runtime_metrics, runtime_lifecycle, runtime_trim,
+    arena_create, arena_allocate, arena_reset, arena_stats, arena_destroy
 };
 } // namespace
 
@@ -1094,8 +1153,19 @@ const plf_api_v1 API = {
  * The v1.0 view is provider-owned and never advertises appended pointers.
  */
 namespace {
-const plf_api_v1 API_1_4 = [] {
+const plf_api_v1 API_1_5 = [] {
     auto table = API;
+    table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, arena_create));
+    table.minor = 5;
+    table.arena_create = nullptr;
+    table.arena_allocate = nullptr;
+    table.arena_reset = nullptr;
+    table.arena_stats = nullptr;
+    table.arena_destroy = nullptr;
+    return table;
+}();
+const plf_api_v1 API_1_4 = [] {
+    auto table = API_1_5;
     table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, runtime_lifecycle));
     table.minor = 4;
     table.runtime_lifecycle = nullptr;
@@ -1159,5 +1229,6 @@ extern "C" PLF_PUBLIC const plf_api_v1* plf_get_api(uint32_t major, uint32_t min
         (min_minor == 1 ? &API_1_1 :
          (min_minor == 2 ? &API_1_2 :
           (min_minor == 3 ? &API_1_3 :
-           (min_minor == 4 ? &API_1_4 : &API))));
+           (min_minor == 4 ? &API_1_4 :
+            (min_minor == 5 ? &API_1_5 : &API)))));
 }

@@ -139,6 +139,17 @@ typedef struct plf_lifecycle_snapshot {
     uint32_t reserved;
     uint64_t live_workers;
 } plf_lifecycle_snapshot;
+/* ABI 1.6: caller-owned, single-thread scratch arena. Returned memory is
+ * invalidated by arena_reset or arena_destroy; never pass it to buffer_release.
+ * Supports 1..4096-byte power-of-two alignment, never grows automatically.
+ */
+typedef struct plf_arena plf_arena;
+typedef struct plf_arena_stats {
+    uint32_t struct_size;
+    uint32_t reserved;
+    uint64_t capacity_bytes;
+    uint64_t used_bytes;
+} plf_arena_stats;
 typedef struct plf_runtime_metrics {
     uint32_t struct_size;
     uint32_t reserved;
@@ -163,7 +174,7 @@ typedef struct plf_runtime_stats {
     uint64_t log_callbacks_inflight;
 } plf_runtime_stats;
 enum {
-    PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 5,
+    PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 6,
     PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512,
     PLF_MAX_WORKERS = 16, PLF_MAX_CONFIGURED_PENDING_TASKS = 4096,
     PLF_MAX_CONFIGURED_TRACKED_TASKS = 8192
@@ -231,6 +242,12 @@ typedef struct plf_api_v1 {
      * Tracked results and user-owned config/services are never discarded. */
     plf_status (*runtime_lifecycle)(plf_context*, plf_lifecycle_snapshot*);
     plf_status (*runtime_trim)(plf_context*, uint32_t flags);
+    /* ABI 1.6: optional bounded allocation reuse without global pools. */
+    plf_status (*arena_create)(size_t capacity_bytes, plf_arena**);
+    plf_status (*arena_allocate)(plf_arena*, size_t bytes, size_t alignment, void**);
+    plf_status (*arena_reset)(plf_arena*);
+    plf_status (*arena_stats)(plf_arena*, plf_arena_stats*);
+    void (*arena_destroy)(plf_arena*);
 } plf_api_v1;
 
 /* Returned table lives for the process lifetime. A consumer must check minor

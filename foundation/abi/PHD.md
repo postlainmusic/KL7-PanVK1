@@ -10,3 +10,5 @@ All C callers must negotiate `plf_get_api` and check `struct_size`; device/toolc
 - ABI1.4 `flags=PLF_RUNTIME_METRICS_ENABLE` opts into per-task counters; without it only explicit runtime snapshots are available.
 
 - ABI1.5 appends portable lifecycle phases and explicit trim flags; older 1.0–1.4 negotiated table pointers remain null beyond negotiated prefix.
+
+- ABI1.6 appends caller-owned single-thread scratch arena creation/allocation/reset/stats/destroy (power-of-two alignment up to 4096, no implicit growth). ABI1.5 view is frozen.

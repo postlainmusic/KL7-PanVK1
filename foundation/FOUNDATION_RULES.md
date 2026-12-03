@@ -15,3 +15,5 @@ The Foundation owns only portable C++20 mechanisms: bounded task execution (sing
 - ABI 1.4 policy is opt-in. Controllers select bounded resource ceilings; old strict priority and ABI 1.0–1.3 defaults remain intact. No platform CPU privileges or permanent background monitoring. Only accept measured tradeoffs.
 
 - ABI1.5 `runtime_trim` is explicit, opt-in, quiescent-only and never discards caller-owned state, borrowed services or unreleased tracked task records; no process-wide cache or background cleaner.
+
+- ABI1.6 scratch arenas are explicit fixed-capacity optional resources: caller-serialized, memory invalidated on reset/destroy, not compatible with buffer_release. No hidden allocator cache or implicit extra worker.

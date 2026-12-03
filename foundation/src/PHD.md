@@ -16,3 +16,5 @@
 - C++20 transparent string-view hashing removes temporary heap string allocations from long-key read/lookup/erase paths. Small-handler synchronous event publish uses inline slots (four subscriptions) before heap overflow.
 
 - ABI1.5 exposes derived lifecycle snapshot and explicit quiescent `runtime_trim`: joins retired worker slots, releases empty task queue blocks/maps while retaining tracked results, config and registered services. No background compaction thread.
+
+- ABI1.6 optional bounded scratch arena: one allocation, aligned bump-allocation, explicit reset/reuse and destroy, no global cache and no per-buffer free or background maintenance.

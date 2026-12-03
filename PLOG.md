@@ -205,3 +205,6 @@ Implemented portable on-demand lifecycle phases (dormant, active, cooldown, quie
 
 ## 2026-12-04 05:10 | ABI1.5 lifecycle regression test
 Extended frozen ABI negotiation checks for 1.4 and 1.5; added C++ lifecycle test that checks dormant/active/cooldown/quiescent snapshots, trim denial when active, reclaiming worker storage while preserving tracked result/config/service, and 30 trim/restart cycles. CI acceptance pending, DEVICE NOT TESTED.
+
+## 2026-12-04 05:20 | ABI1.6 explicit scratch allocation reuse
+Added opt-in fixed-capacity single-allocation arena with 1..4096-byte aligned bump allocation, reset reuse, stats and destroy; completely absent until called, no allocator pooling hidden in legacy C ABI. ABI1.5 view remains frozen. Tests/benchmark and CI verification still required; DEVICE NOT TESTED.
