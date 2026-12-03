@@ -1,0 +1,23 @@
+find_package(Threads REQUIRED)
+add_library(postlain_foundation STATIC src/foundation.cpp)
+add_library(postlain::foundation ALIAS postlain_foundation)
+target_compile_features(postlain_foundation PUBLIC cxx_std_20)
+target_include_directories(postlain_foundation PUBLIC
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>
+)
+target_link_libraries(postlain_foundation PUBLIC Threads::Threads)
+if(MSVC)
+    target_compile_options(postlain_foundation PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(postlain_foundation PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(postlain_foundation_abi_test tests/abi_test.c)
+    target_link_libraries(postlain_foundation_abi_test PRIVATE postlain::foundation)
+    add_test(NAME postlain_foundation_abi_test COMMAND postlain_foundation_abi_test)
+    add_executable(postlain_foundation_sdk_test tests/sdk_test.cpp)
+    target_compile_features(postlain_foundation_sdk_test PRIVATE cxx_std_20)
+    target_link_libraries(postlain_foundation_sdk_test PRIVATE postlain::foundation)
+    add_test(NAME postlain_foundation_sdk_test COMMAND postlain_foundation_sdk_test)
+endif()

@@ -5,4 +5,4 @@
 - `CHATGPT_CONTEXT_INDEX.md`: quick navigation of current project context.
 - `rules/`: exactly two active project-wide rule sets; per-component rules only after actual implementation.
 - `guides/`: preserved historical references, not precedence over current decisions.
-- Existing `architecture/decisions/` contains ADR 0001; future other architecture areas and  `specifications/`, `quality/`, `compatibility/`, `roadmap/`: created incrementally as substantive documents are required.
+- Existing `architecture/decisions/` contains ADR 0001 (tooling baseline) and ADR 0002 (Foundation implementation); future other architecture areas and  `specifications/`, `quality/`, `compatibility/`, `roadmap/`: created incrementally as substantive documents are required.

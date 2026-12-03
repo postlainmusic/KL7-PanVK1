@@ -1,0 +1,21 @@
+# Generated local build outputs and logs, never committed
+/_build/
+/_bench/
+/_clang/
+/_san/
+/out/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/Testing/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+__pycache__/
+*.pyc
