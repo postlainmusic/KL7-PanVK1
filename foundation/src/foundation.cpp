@@ -143,7 +143,8 @@ std::string string_copy(plf_string_view text) {
 // Preserve strict priority unless an ABI 1.4 caller opts into starvation protection.
 Task dequeue_locked(plf_context* ctx) {
     Task task{};
-    const bool lower_waiting = ctx->tasks.size() > 1 &&
+    const bool lower_waiting = ctx->fairness_quantum != 0 &&
+        ctx->tasks.size() > 1 &&
         ctx->tasks.front().priority > ctx->tasks.back().priority;
     if (ctx->fairness_quantum && lower_waiting &&
         ctx->high_priority_streak >= ctx->fairness_quantum) {
@@ -494,7 +495,8 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
             }
             ctx->tasks.push_back({handler, nullptr, nullptr, user, 0});
             if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
-            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->idle_min_ms != ctx->idle_max_ms)
+                ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
             if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());
@@ -569,7 +571,8 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
             ctx->tasks.push_back({nullptr, handler, nullptr, user, id});
         } catch (...) { ctx->task_records.erase(id); throw; }
         if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
-            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->idle_min_ms != ctx->idle_max_ms)
+                ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
             if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());
@@ -800,7 +803,8 @@ plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handl
             ctx->tasks.push_back({nullptr, nullptr, handler, user, next});
         } catch (...) { ctx->task_records.erase(next); throw; }
         if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
-            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->idle_min_ms != ctx->idle_max_ms)
+                ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
             if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());
@@ -894,7 +898,8 @@ plf_status task_submit_priority(plf_context* ctx, plf_task_handler_ex handler,
             const auto inserted = ctx->tasks.insert(
                 pos, Task{nullptr, handler, nullptr, user, id, priority});
             if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
-            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->idle_min_ms != ctx->idle_max_ms)
+                ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
             if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());

@@ -26,3 +26,5 @@ Compilation and device tests are distinct acceptance gates.
 
 - `arena_test.cpp`: ABI1.6 frozen table, aligned bounded scratch allocation, exhaustion/no-offset-corruption, reset reuse and move-only SDK ownership.
 - Comparative benchmark optionally measures 262,144 malloc/free vs 262,144 aligned arena allocations in the same candidate process; not a universal proof.
+
+- Frozen ABI microtask throughput benchmark continues to cover the default strict FIFO path; opt-in policy fairness remains validated by policy_test.cpp.
