@@ -140,6 +140,84 @@ int main() {
     CHECK(api12->task_get(ctx, cooperative_id, &state, &result) == PLF_OK &&
           state == PLF_TASK_CANCELLED);
     CHECK(api12->task_release(ctx, cooperative_id) == PLF_OK);
+    // Quiescent unsubscription: no callback may outlive the wait.
+    struct EventWait {
+        Gate gate;
+        const plf_api_v1* api = nullptr;
+        plf_context* ctx = nullptr;
+        uint64_t id = 0;
+        std::atomic<bool> self_rejected{false};
+    } event_wait;
+    event_wait.api = api12;
+    event_wait.ctx = ctx;
+    const auto slow_event = [](void* opaque, const plf_event*) {
+        auto* data = static_cast<EventWait*>(opaque);
+        data->self_rejected = data->api->event_unsubscribe_wait(data->ctx, data->id) == PLF_INVALID_STATE;
+        std::unique_lock lock(data->gate.mu);
+        data->gate.started = true;
+        data->gate.cv.notify_one();
+        data->gate.cv.wait(lock, [&] { return data->gate.proceed; });
+    };
+    CHECK(api12->event_subscribe(ctx, 777, slow_event, &event_wait, &event_wait.id) == PLF_OK);
+    plf_event sent{777, nullptr, 0};
+    std::thread publisher([&] { CHECK(api12->event_publish(ctx, &sent) == PLF_OK); });
+    {
+        std::unique_lock lock(event_wait.gate.mu);
+        event_wait.gate.cv.wait(lock, [&] { return event_wait.gate.started; });
+    }
+    std::atomic<bool> unsubscribe_returned{false};
+    std::thread remover([&] {
+        CHECK(api12->event_unsubscribe_wait(ctx, event_wait.id) == PLF_OK);
+        unsubscribe_returned = true;
+    });
+    // Releasing the callback guarantees the waiter can finish.
+    {
+        std::lock_guard lock(event_wait.gate.mu);
+        event_wait.gate.proceed = true;
+    }
+    event_wait.gate.cv.notify_all();
+    publisher.join();
+    remover.join();
+    CHECK(event_wait.self_rejected && unsubscribe_returned);
+    // Log quiescence covers the direct synchronous log_emit path.
+    struct LoggerWait {
+        Gate gate;
+        const plf_api_v1* api;
+        plf_context* ctx;
+        std::atomic<bool> self_rejected{false};
+    } logger_wait;
+    logger_wait.api = api12;
+    logger_wait.ctx = ctx;
+    const auto slow_log = [](void* opaque, const plf_log_record*) {
+        auto* data = static_cast<LoggerWait*>(opaque);
+        data->self_rejected = data->api->logger_clear_wait(data->ctx) == PLF_INVALID_STATE;
+        std::unique_lock lock(data->gate.mu);
+        data->gate.started = true;
+        data->gate.cv.notify_one();
+        data->gate.cv.wait(lock, [&] { return data->gate.proceed; });
+    };
+    CHECK(api12->logger_set(ctx, slow_log, &logger_wait) == PLF_OK);
+    std::thread emitter([&] {
+        plf_log_record record{1, {"test", 4}, {"msg", 3}};
+        CHECK(api12->log_emit(ctx, &record) == PLF_OK);
+    });
+    {
+        std::unique_lock lock(logger_wait.gate.mu);
+        logger_wait.gate.cv.wait(lock, [&] { return logger_wait.gate.started; });
+    }
+    std::atomic<bool> logger_returned{false};
+    std::thread logger_remover([&] {
+        CHECK(api12->logger_clear_wait(ctx) == PLF_OK);
+        logger_returned = true;
+    });
+    {
+        std::lock_guard lock(logger_wait.gate.mu);
+        logger_wait.gate.proceed = true;
+    }
+    logger_wait.gate.cv.notify_all();
+    emitter.join();
+    logger_remover.join();
+    CHECK(logger_wait.self_rejected && logger_returned);
     CHECK(api12->logger_clear_wait(ctx) == PLF_OK);
     api->context_destroy(ctx);
     CHECK(log.calls >= 2);
