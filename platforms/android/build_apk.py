@@ -86,8 +86,10 @@ def validate_apk(path: Path) -> dict:
             names = set(archive.namelist())
             required = ["AndroidManifest.xml", "classes.dex", "lib/arm64-v8a/libpostlain_android.so"]
             missing = [name for name in required if name not in names]
-            if not any("postlain_icon" in name and name.endswith(".png") for name in names):
-                missing.append("res/**/postlain_icon*.png")
+            # Android AAPT2 compiles resource names; check the original at preflight
+            # and ensure at least one packaged PNG resource survives compression.
+            if not any(name.startswith("res/") and name.endswith(".png") for name in names):
+                missing.append("packaged res/*.png")
             if missing:
                 raise ValueError("APK missing required entries: " + ", ".join(missing))
     except zipfile.BadZipFile as exc:

@@ -57,3 +57,6 @@
 - `platforms/android/tests/`: offline build helper unit tests and local component rules.
 - `platforms/android/adapters/gles2_backend.cpp`: GLES2 VBO streaming code replaces client-side pointers.
 - `docs/architecture/decisions/0008-android-build-preflight-gles2-vbo.md`: engineering evidence and missing platform-toolchain blocker.
+
+## Approved Android CI
+- `.github/workflows/android-build.yml`: Android-only APK build workflow approved on 2026-12-03, includes artifact upload. Actual run evidence in GitHub Actions.

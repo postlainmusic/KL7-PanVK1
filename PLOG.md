@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 16:30 | Owner-approved Android APK GitHub Actions workflow
+Added `.github/workflows/android-build.yml` with scoped push/manual triggers, Java 17, SDK/NDK/CMake/Gradle 8.9 provisioning, real Android assembleDebug through build_apk.py, and verified APK upload. Adjusted APK ZIP image resource check to account for AAPT2 renaming, preserving icon source preflight. Documented workflow maps and ADR 0009. CI conclusion must be checked from GitHub Actions after push; this log records configuration, not a passing APK.
+
+
 ## 2026-12-03 16:18 | Android APK build preflight and GLES2 VBO correctness
 Hardened Android GLES2 renderer to use GPU vertex-buffer objects (instead of client pointers) and explicit CMake PIC for Android-linked static native targets. Added a one-command Python Android APK builder/preflight with Gradle execution, strict expected APK manifest/DEX/native/icon checks and SHA-256 output, seven offline unit tests, ignore rules for Android Gradle caches/packages/local SDK paths, component PHD/rules and ADR 0008. Verified locally: seven Python unit tests PASS; existing 6/6 Linux native CTest PASS; GLES2 C++ syntax PASS on GCC and Clang with local declaration stubs; Kotlin Activity syntax PASS against local API stubs. GitHub CI: NOT RUN (no workflow). Real Android SDK/NDK/Gradle build/APK: NOT RUN (toolchain absent and network unavailable); KL7 device: NOT RUN. No original branding, feedback or GPU driver research changed. Commit recorded by Git history.
 

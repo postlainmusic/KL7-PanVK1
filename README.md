@@ -121,3 +121,7 @@ python platforms/android/build_apk.py
 The helper checks prerequisites, runs real `:app:assembleDebug`, rejects a missing/broken APK or one without arm64 `libpostlain_android.so`, `classes.dex`, manifest or branded icon resource, and emits the APK's actual SHA-256. `--json` provides a local machine-readable report. It **cannot download/install the Android SDK or sign a production build**.
 
 **Verification completed:** 7/7 offline Python build-helper unit tests, existing 6/6 native CTest, GCC/Clang -Werror GLES2 host syntax using declaration stubs, and Kotlin 1.9 host syntax compilation against temporary API stubs. The actual Android SDK/NDK/Gradle is absent from this runtime and network download unavailable, so **no Gradle/NDK/Android APK build, GitHub CI, install or TECNO KL7 device validation was run**. See [ADR 0008](docs/architecture/decisions/0008-android-build-preflight-gles2-vbo.md).
+
+## Android APK CI
+
+The owner approved the single `.github/workflows/android-build.yml` workflow. Relevant pushes to `main` trigger a real Android debug APK build in GitHub Actions; the Actions page shows job status and the `postlain-android-dev-arm64` artifact only after successful APK integrity checks. Workflow is Android-only, not a release or a device test.
