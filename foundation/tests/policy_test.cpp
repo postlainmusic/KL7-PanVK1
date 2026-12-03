@@ -32,7 +32,10 @@ static plf_status ordered(void* p) {
 static plf_status failed(void*) { return PLF_TASK_FAILED; }
 int main() {
     auto* api = plf_get_api(1, 4);
-    CHECK(api && api->minor == 4 && api->struct_size == sizeof(plf_api_v1));
+    CHECK(api && api->minor == 4 &&
+          api->struct_size == offsetof(plf_api_v1, runtime_lifecycle));
+    CHECK(api->runtime_lifecycle == nullptr);
+    CHECK(plf_get_api(1, 5)->struct_size == sizeof(plf_api_v1));
     CHECK(plf_get_api(1, 3)->runtime_policy_apply == nullptr);
     plf_context_options opts{sizeof(opts), 4, 32, 48};
     postlain::foundation::Context ctx(opts);

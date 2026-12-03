@@ -202,3 +202,6 @@ Added deterministic six-producer bounded task stress (1152 tasks with cancellati
 
 ## 2026-12-04 05:05 | ABI1.5 explicit resource lifecycle and quiescent compaction
 Implemented portable on-demand lifecycle phases (dormant, active, cooldown, quiescent, stopping) and ABI1.5 explicit trim of retired worker slots, empty task queue storage and empty internal bookkeeping maps. Compaction rejects active tasks/event/log callbacks and preserves config, services, tracked results and user data. SDK methods added and ABI1.4 view frozen. Tests and CI pending. DEVICE NOT TESTED.
+
+## 2026-12-04 05:10 | ABI1.5 lifecycle regression test
+Extended frozen ABI negotiation checks for 1.4 and 1.5; added C++ lifecycle test that checks dormant/active/cooldown/quiescent snapshots, trim denial when active, reclaiming worker storage while preserving tracked result/config/service, and 30 trim/restart cycles. CI acceptance pending, DEVICE NOT TESTED.

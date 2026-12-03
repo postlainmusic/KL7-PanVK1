@@ -11,3 +11,5 @@ No upward Controllers, GPU or platform app dependency.
 - ABI 1.4 optional resource policy and metrics; regression suite now includes policy conformance.
 
 - Additional offline deterministic multithreaded stress CTest validates worker budgets, cancellation, event snapshots and model-based config transitions; no production dependency added.
+
+- ABI1.5 quiescent compaction adds a dedicated lifecycle CTest without introducing new production library targets.

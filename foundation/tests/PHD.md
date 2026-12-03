@@ -21,3 +21,5 @@ Compilation and device tests are distinct acceptance gates.
 - Comparative benchmark includes 50k pairs of long-key config/service lookups and 10k single-listener events, against frozen ABI1.3.
 
 - `stress_test.cpp`: deterministic ABI1.4 six-producer contention/cancellation, 7-listener inline event spill + exception isolation, randomized long-key config state model, buffer alignment and OOM rejection. Covered by CTest and sanitizers.
+
+- `lifecycle_test.cpp`: ABI1.5 frozen table negotiation, dormant/active/quiescent transitions, unsafe trim rejection, retained tracked result/config/service state and 30 worker trim/restart cycles.

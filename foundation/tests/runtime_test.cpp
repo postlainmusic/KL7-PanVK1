@@ -37,8 +37,9 @@ int main() {
     CHECK(api && api->minor == 3 &&
           api->struct_size == offsetof(plf_api_v1, runtime_policy_apply));
     CHECK(api->runtime_policy_apply == nullptr);
-    CHECK(plf_get_api(1, 4)->struct_size == sizeof(plf_api_v1));
-    CHECK(plf_get_api(1, 5) == nullptr);
+    CHECK(plf_get_api(1, 4)->struct_size == offsetof(plf_api_v1, runtime_lifecycle));
+    CHECK(plf_get_api(1, 5)->struct_size == sizeof(plf_api_v1));
+    CHECK(plf_get_api(1, 6) == nullptr);
     CHECK(plf_get_api(1, 2)->struct_size == offsetof(plf_api_v1, context_create_ex));
     CHECK(plf_get_api(1, 2)->context_create_ex == nullptr);
     plf_context* invalid = reinterpret_cast<plf_context*>(uintptr_t{1});
