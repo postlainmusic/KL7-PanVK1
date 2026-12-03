@@ -13,3 +13,7 @@ The implementation is accepted for the approved runtime upgrade; **DEVICE NOT TE
 ## On-demand worker lifecycle optimization (2026-12-04)
 
 Context creation now initializes only data structures, zero threads. Worker count grows as pending tasks require additional parallelism and is capped by the existing configured count; threads wait without polling and retire after 750ms idle. Retired slots are joined before reuse. `runtime_stats.worker_count` reports live workers (0 before first task or after all retire). This preserves C ABI table layout but intentionally changes startup/lifecycle behavior and the runtime meaning of worker count from eager to live. The std::deque task queue and allocator APIs remain unchanged until microbenchmarks justify new memory pooling; no global memory cache is introduced. No extra background monitoring threads or Android-specific code.
+
+## Measurement protocol
+
+Use the same Ubuntu runner to compile a frozen ABI 1.3 baseline (`485633f0`) and the optimized implementation with the same toolchain and C99/C++ ABI contract. The standalone `foundation/tests/benchmark.cpp` program records 1200 empty context create/destroy operations, 2048 small FIFO tasks, Linux `/proc` thread counts at idle, process CPU consumed during 1200ms idle, and resident-memory observations. Values are samples, not universal speed or battery claims; task throughput regressions must be reviewed separately before inferring a gain.

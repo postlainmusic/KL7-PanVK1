@@ -172,3 +172,6 @@ Implementation commit b9f20f11b69efa45d6bcd9389aec06037f626e4f, temporary qualif
 
 ## 2026-12-04 | Foundation lazy adaptive worker lifecycle optimization
 Implemented in Foundation source and native regression tests: zero thread startup for contexts, burst-driven bounded worker activation, timed idle retirement at 750ms, safe joining/reuse of retired thread slots, rollback on failure to start the first worker and live-thread statistics. Retained ABI 1.0–1.3 signatures and legacy scheduling behavior. Concurrency quiescence waits now reject nested event/log callbacks to avoid self-deadlock. Avoided speculative custom allocation pools; no measured speedup claimed. Test/CI: NOT YET RUN at commit creation. DEVICE NOT TESTED. Commit recorded in Git history.
+
+## 2026-12-04 | Comparative Foundation runtime benchmark harness
+Added standalone differential benchmark against frozen ABI 1.3 source commit 485633f0 and candidate, same Linux runner. Measures empty context create/destroy, idle thread count, process idle CPU, memory samples and 2048 queued task throughput. Extended temporary qualification CI with a measurement-only job, no arbitrary performance threshold and no new production build target. CI results pending in this entry. DEVICE NOT TESTED.
