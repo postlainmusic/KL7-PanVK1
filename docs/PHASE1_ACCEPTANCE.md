@@ -75,3 +75,9 @@ Source update: original cinematic optical scene replaces earlier technical-dashb
 
 ## 2026-12-04 legacy console migration
 Owner instructed migration of original backup UI, not another custom design. Ported actual old HomeCardRenderer, HomeGlass, HomeArtworkView, MainBackground, HomeColorEngine, AdaptiveArtwork, ConsoleStatusIcons and ConsoleTabTransition from backup_launcher/postlain-console-v4 into current native Android adapter. C++ Launcher HOME focus updated; original logo, updater, current Foundation and Controller kept. Old custom Canvas kept dormant. Full fidelity of old GameHub, settings and boot, and device acceptance remain open, not Phase 1 100%.
+
+### Verified legacy UI migration release (2026-12-04)
+- Migrated View-based console commit `37d270a59a5dd489492ee55e4546a91da4170419`; Kotlin visibility repair `b6d48369aadb7e384e78e5264cf89ee0d0f2ee2c`.
+- GitHub run [47172553289](https://github.com/postlainmusic/postlain_launcher/actions/runs/47172553289) SUCCESS: native tests, Android Gradle build, apksigner verification, R2 OIDC upload.
+- Independent Cloudflare R2 latest metadata verifies source b6d48369aadb7e384e78e5264cf89ee0d0f2ee2c, 2,725,560 bytes and SHA-256 `3e3ba387a9d9165d5cb4e0b667769d9c4f7462a27ebe85d83fe752f28cd137a7`.
+- Still developer preview, debug signing, `device_validated=false`; Android KL7 visual/controller/audio and safe in-place upgrade are NOT accepted. Legacy full boot, Game Hub/Library/System functional parity remains partial.

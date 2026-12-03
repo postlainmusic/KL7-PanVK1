@@ -119,3 +119,6 @@ GitHub Actions run 47164902670 succeeded: native host tests, Android APK build, 
 
 ## 2026-12-04 | Restore original View-based console on new Core
 Ported eight original backup_launcher presentation primitives (glass, artwork, card, background, colors, status, transition) and new minimal Android View adapter. Active UI restores old HOME hero and edge-push card rail, 1920x1080 reference composition, Library gallery, System groups and full-width Hub. MainActivity still routes input and discovery via new C++ Launcher/Controllers, with no old CorePro or GPU runtime. Real hardware parity and CI pending.
+
+## 2026-12-04 | Legacy console port CI and publication verified
+Kotlin compiler initially rejected public `HomeCardRenderer` exposing internal bridge type in run 47172078328; repaired by scoping renderer internal (`b6d48369`). Verification run 47172553289 passed native tests, Android APK/signature, OIDC/R2. Published 2,725,560-byte debug Preview SHA-256 3e3ba387a9d9165d5cb4e0b667769d9c4f7462a27ebe85d83fe752f28cd137a7; no physical visual or updater in-place claim.
