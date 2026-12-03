@@ -70,6 +70,8 @@ class MainActivity : Activity() {
     private var currentSnapshot: IntArray? = null
     @Volatile private var restoredMotionPreference = false
     private var lastAnalogMs = 0L
+    private var touchX = 0f
+    private var touchY = 0f
     private fun publishNativeState(handle:Long) {
         if(handle==0L)return
         var snap=nativeSnapshot(handle)
