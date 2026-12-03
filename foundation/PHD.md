@@ -1,12 +1,9 @@
 # Foundation Core map
 
-- `CMakeLists.txt`: one portable C++20 static library `postlain_foundation`, plus optional four CTest executables.
-- `abi/postlain_foundation.h`: frozen ABI 1.0 prefix and append-only ABI 1.1 table; versioned tracked tasks, typed events and config erase.
-- `src/foundation.cpp`: bounded single-worker queue, result/status tracking, pending-only task cancellation, typed-event validation, synchronous dispatch, in-memory config, borrowed service registry, malloc/free and structured logging.
-- `tests/abi_legacy_test.c`: frozen C99 v1.0 consumer snapshot, strict size negotiation and calls.
-- `tests/abi_test.c`: C99 ABI integration and negotiation regression.
-- `tests/sdk_test.cpp`: C++ RAII, concurrent submission and binary-safe config.
-- `tests/qualification_test.cpp`: deterministic task cancellation, failures, shutdown and typed event validation.
-- `FOUNDATION_RULES.md`: component safety and ownership rules.
+- `CMakeLists.txt`: one portable C++20 static library `postlain_foundation` and four optional CTest executables.
+- `abi/postlain_foundation.h`: append-only C99 API, legacy ABI 1.0 and 1.1 views plus ABI 1.2.
+- `src/foundation.cpp`: bounded tasks and cooperative cancellation, event/structured-log delivery + quiescence, typed/legacy config, versioned/legacy borrowed services, matching allocation API.
+- `tests/`: frozen ABI C client, ABI integration, SDK test and qualification test.
+- `FOUNDATION_RULES.md`: local architecture and ownership constraints.
 
-No dependency on Controllers or app/driver layers. Platform support is only evidenced on platforms actually compiled/tested. No GitHub Actions workflow exists.
+No upward Controller/driver/application dependencies. Platform claims require actual test evidence.
