@@ -10,3 +10,6 @@
 - MainActivity: on-device query filtering by displayed app name/package, live result count through native ABI, Triangle/Y search and touch footer entry.
 
 - System diagnostics: Android renderer rolling mean frame time, last error code, device type; export via explicit Android ACTION_SEND. Real app inventory stays local.
+
+- `PostlainSonicEngine.kt`: original procedural short move/confirm/back audio synthesis, asynchronous AudioTrack, throttling, lifecycle cleanup. `MainActivity.kt` holds preference and routing.
+- ConsoleOverlay: cinematic focus scaling, true two-row installed-app gallery and reduced-motion-aware procedural atmospheric paths.

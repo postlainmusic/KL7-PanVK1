@@ -51,3 +51,5 @@ Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good 
 - The existing Android APK workflow now builds and runs all host CMake/CTest targets as an APK publish prerequisite, not merely the identity target. Validate the actual Actions run conclusion before marking this gate PASS.
 
 - Live header reads network transport and battery from OS and displays local time; controller battery requires supported API and has not been claimed. Build now checks Android APK signature and prints public certificate fingerprint in CI, not secret key material.
+
+- Visual rendering adds 14-item page grid, 7-item focus row controls, animated Home and Library focus scale, procedural ambience and persistent motion handling. Original programmatic AudioTrack cues are user-disableable. This code is NOT sufficient to assert visual/sonic Art Direction acceptance or 60fps on KL7. Hardware screenshots, controller and listening tests remain required.

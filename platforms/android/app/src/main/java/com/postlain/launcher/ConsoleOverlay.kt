@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -42,7 +43,8 @@ internal class ConsoleOverlay(
     private val onMove: (Int) -> Unit,
     private val onUpdate: () -> Unit,
     private val onSearch: () -> Unit,
-    private val onReport: () -> Unit
+    private val onReport: () -> Unit,
+    private val onSoundToggle: () -> Unit
 ) {
     val root: View = Surface(context)
     private val appContext:Context = context
@@ -54,6 +56,7 @@ internal class ConsoleOverlay(
     private var activeQuery = ""
     private var averageFrameMs = 0f
     private var deviceModel = "ANDROID"
+    private var soundEnabled = true
     private var focus = 0f
     private var lastFrame = 0L
     private var touchDownX = 0f
@@ -70,13 +73,14 @@ internal class ConsoleOverlay(
     private var sx = 1f
     private var logicalWidth = 1280f
 
-    fun render(state: IntArray?, rendererError: Int, items: List<LauncherItem>, query: String, frameMs: Float, device: String) {
+    fun render(state: IntArray?, rendererError: Int, items: List<LauncherItem>, query: String, frameMs: Float, device: String, soundOn: Boolean) {
         snapshot = state
         error = rendererError
         apps = items
         activeQuery = query
         averageFrameMs = frameMs
         deviceModel = device
+        soundEnabled = soundOn
         root.invalidate()
     }
 
@@ -139,6 +143,25 @@ internal class ConsoleOverlay(
                 Color.argb(18, 50, 78, 135), Color.TRANSPARENT),
             floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
         canvas.drawCircle(orbX, 320f, 550f, shape); shape.shader = null
+        // Restrained procedural atmospheric waves, not fabricated game artwork.
+        for(j in 0..3){
+            val p=Path()
+            val base=375f+j*62f
+            var x=0f
+            while(x<=w+28f){
+                val y=base+
+                    kotlin.math.sin(x*.006f+t*(.24f+j*.05f)+j)*14f+
+                    kotlin.math.sin(x*.013f-t*.13f+j*.8f)*5f
+                if(x==0f)p.moveTo(x,y) else p.lineTo(x,y)
+                x+=28f
+            }
+            shape.reset();shape.isAntiAlias=true
+            shape.style=Paint.Style.STROKE
+            shape.strokeWidth=1.4f
+            shape.color=Color.argb(26-j*3,173,199,235)
+            canvas.drawPath(p,shape)
+            shape.style=Paint.Style.FILL
+        }
         for (i in 0..7) {
             val y = 515f + i*i*4.8f
             fill(canvas, 0f, y, w, 1f, Color.argb((21-i*2).coerceAtLeast(3),183,206,237))
@@ -202,26 +225,33 @@ internal class ConsoleOverlay(
         text(canvas,"MORE",299f,364f,19f,silver,medium)
         text(canvas,"DISCOVER YOUR APPS",55f,440f,17f,secondary,medium)
         val cardW=151f;val gap=22f
-        val count=min(7,max(1,apps.size))
+        val first=(selected/7)*7
+        val count=min(7,max(1,apps.size-first))
         for(i in 0 until count){
             val x=55f+i*(cardW+gap)
             if(x+cardW>w-20f)break
-            val item=apps.getOrNull(i)
-            val current=(i==selected.coerceAtMost(6))
-            val rise=if(current)13f else 0f
+            val index=first+i
+            val item=apps.getOrNull(index)
+            val current=(index==selected)
+            val phase=(1f-abs(focus-index)).coerceIn(0f,1f)
+            val rise=13f*phase
+            val scale=1f+.15f*phase
+            canvas.save()
+            canvas.scale(scale,scale,x+cardW*.5f,536f-rise)
             val whiteCard = item != null && Color.red(item.accent)>216 &&
                 Color.green(item.accent)>216 && Color.blue(item.accent)>216
             val cardColor = if(whiteCard)Color.rgb(237,241,249)
                 else color(Color.rgb(22,32,52),item?.accent?:Color.rgb(75,96,133),
                     if(current).44f else .27f)
             fill(canvas,x,465f-rise,cardW,139f,cardColor,21f)
-            outline(canvas,x,465f-rise,cardW,139f,
-                if(current)Color.rgb(197,216,252) else Color.argb(45,199,216,247),21f,
+            outline(canvas,x-4f,461f-rise,cardW+8f,147f,
+                if(current)Color.rgb(197,216,252) else Color.argb(45,199,216,247),25f,
                 if(current)3f else 1f)
             image(canvas,item,x+36f,474f-rise,79f)
             if(current)fill(canvas,x+9f,609f-rise,cardW-18f,3f,
                 Color.rgb(195,217,248),2f)
             fill(canvas,x+19f,609f,cardW-38f,10f,Color.argb(19,170,192,226),10f)
+            canvas.restore()
         }
         if(apps.isEmpty())text(canvas,"Your installed apps appear here automatically.",55f,586f,19f,secondary)
     }
@@ -230,27 +260,33 @@ internal class ConsoleOverlay(
         text(canvas,"LIBRARY",55f,229f,56f,silver,light)
         text(canvas,if(activeQuery.isBlank())"${apps.size} installed applications / Select to open hub" else "${apps.size} results for: ${activeQuery.take(30)}",58f,267f,17f,secondary)
         if(apps.isEmpty()){ text(canvas,"No launchable apps found.",60f,367f,22f);return }
-        val first=(selected/7)*7
-        val cw=min(162f,(w-130f)/7f-12f);val step=cw+14f
-        for(i in 0..6){
+        val first=(selected/14)*14
+        val cw=min(186f,(w-160f)/7f-15f)
+        val step=cw+16f
+        for(i in 0..13){
             val idx=first+i;val item=apps.getOrNull(idx)?:break
-            val x=55f+i*step
-            val focus=idx==selected
-            val whiteCard = Color.red(item.accent)>216 &&
+            val col=i%7;val row=i/7
+            val x=55f+col*step;val y=302f+row*156f
+            val current=idx==selected
+            val phase=(1f-abs(focus-idx)).coerceIn(0f,1f)
+            canvas.save()
+            canvas.scale(1f+.13f*phase,1f+.13f*phase,x+cw*.5f,y+72f)
+            val whiteCard=Color.red(item.accent)>216 &&
                 Color.green(item.accent)>216 && Color.blue(item.accent)>216
-            val tile = if(whiteCard)Color.rgb(237,241,249)
-                else color(Color.rgb(25,35,56),item.accent,if(focus).46f else .26f)
-            fill(canvas,x,322f,cw,219f,tile,19f)
-            outline(canvas,x,322f,cw,219f,if(focus)Color.rgb(214,230,252)
-                else Color.argb(50,183,207,237),19f,if(focus)3f else 1f)
-            val iconSize=min(100f,cw-30f)
-            image(canvas,item,x+(cw-iconSize)/2f,350f,iconSize)
-            val name=item.label.take(17)
-            text(canvas,name,x+13f,494f,if(name.length>13)14f else 16f,
+            val tile=if(whiteCard)Color.rgb(238,242,249)
+                else color(Color.rgb(25,35,56),item.accent,if(current).45f else .25f)
+            fill(canvas,x,y,cw,141f,tile,17f)
+            outline(canvas,x-3f,y-3f,cw+6f,147f,
+                if(current)Color.rgb(206,226,254) else Color.argb(42,190,210,244),
+                21f,if(current)3f else 1f)
+            val iconSize=min(83f,cw-30f)
+            image(canvas,item,x+(cw-iconSize)/2f,y+15f,iconSize)
+            val title=item.label.take(16)
+            text(canvas,title,x+13f,y+127f,if(title.length>12)13f else 15f,
                 if(whiteCard)Color.rgb(19,29,48) else silver,medium)
-            if(focus)fill(canvas,x+15f,531f,cw-30f,4f,Color.rgb(203,220,245),3f)
+            canvas.restore()
         }
-        text(canvas,"◀  ▶  BROWSE     ✕  OPEN HUB",55f,587f,15f,secondary)
+        text(canvas,"◀ ▶  BROWSE     ▲ ▼  ROW     ✕  HUB",55f,640f,13f,secondary)
         if(opened) {
             val left=40f
             val right=w-40f
@@ -285,7 +321,8 @@ internal class ConsoleOverlay(
         val fields=arrayOf(
             Triple("MOTION","Reduce visual motion",if(reduce)"ON" else "OFF"),
             Triple("SOFTWARE","Check for updates","CHECK"),
-            Triple("LIBRARY","Available applications",apps.size.toString())
+            Triple("LIBRARY","Available applications",apps.size.toString()),
+            Triple("AUDIO","Procedural navigation cues",if(soundEnabled)"ON" else "OFF")
         )
         for(i in fields.indices) {
             val y=286f+i*92f
@@ -348,7 +385,8 @@ internal class ConsoleOverlay(
             focus+=(selected-focus)*smooth
             canvas.save();canvas.scale(sx,sx)
             val accent=apps.getOrNull(selected)?.accent ?: when(screen){2->Color.rgb(50,91,146);3->Color.rgb(55,111,123);else->Color.rgb(89,103,166)}
-            backdrop(canvas,logicalWidth,now/1e9f,accent)
+            val motionT=if(state?.getOrNull(5)==1)0f else now/1e9f
+            backdrop(canvas,logicalWidth,motionT,accent)
             if(screen==0)boot(canvas,logicalWidth,state)
             else {
                 header(canvas,logicalWidth,screen)
@@ -360,7 +398,7 @@ internal class ConsoleOverlay(
                 footer(canvas,logicalWidth)
             }
             canvas.restore()
-            if((screen==0||screen==1)&&dt>=0f)postInvalidateDelayed(32L)
+            if((screen==0||screen==1||abs(focus-selected)>.02f)&&dt>=0f)postInvalidateDelayed(16L)
         }
         override fun onTouchEvent(event: MotionEvent): Boolean {
             val x=event.x/sx;val y=event.y/sx
@@ -381,20 +419,21 @@ internal class ConsoleOverlay(
                     if(screen==1){
                         if(y in 310f..395f&&x<242f){onLaunch(selected);return true}
                         if(y in 461f..612f){
-                            val index=((x-55f)/173f).toInt()
+                            val index=(selected/7)*7+((x-55f)/173f).toInt()
                             if(index>=0&&index<apps.size){onLaunch(index);return true}
                         }
                     }else if(screen==2){
                         if(snapshot?.getOrNull(6)==1&&y in 453f..550f&&x>=360f&&x<660f){
                             onLaunch(selected);return true
                         }
-                        if(y in 319f..553f){
-                            val cw=min(162f,(logicalWidth-130f)/7f-12f)
-                            val slot=((x-55f)/(cw+14f)).toInt()
-                            val idx=(selected/7)*7+slot
-                            if(idx in apps.indices) {
+                        if(y in 299f..613f){
+                            val cw=min(186f,(logicalWidth-160f)/7f-15f)
+                            val slot=((x-55f)/(cw+16f)).toInt()
+                            val row=if(y>=454f)1 else0
+                            val idx=(selected/14)*14+row*7+slot
+                            if(slot in 0..6 && idx in apps.indices){
                                 val delta=idx-selected
-                                repeat(min(7,abs(delta))){onMove(if(delta>0)2 else 1)}
+                                repeat(min(14,abs(delta))){onMove(if(delta>0)2 else 1)}
                                 onSelect()
                                 return true
                             }
@@ -402,6 +441,7 @@ internal class ConsoleOverlay(
                     }else if(screen==3){
                         if(y in 286f..364f && x<logicalWidth*.62f)onSelect()
                         else if(y in 378f..459f && x<logicalWidth*.62f)onUpdate()
+                        else if(y in 562f..640f && x<logicalWidth*.62f)onSoundToggle()
                         else if(y in 575f..630f&&x>=logicalWidth*.67f)onReport()
                         return true
                     }

@@ -101,3 +101,6 @@ Expanded existing Android CI to run the entire host CMake/CTest graph rather tha
 
 ## 2026-12-03 | Genuine status indicators and APK certificate report
 Android header now displays a factual local clock, battery reading and network transport from Android APIs with a 30s cache. Existing workflow reports Android apksigner certificate information without exposing private key material, assisting in future signature continuity tests. SDK/permission/CI/device checks remain required.
+
+## 2026-12-03 | Blueprint-focused Gallery, motion and sonic navigation
+Reworked real Android Library from one-row strip to 7x2 grid pages with native ABI selection, D-pad/analog row traversal, scaled and unclipped focus ring, Home edge-page focus and procedural animated backdrop that obeys reduced-motion. Added original synthesized navigation audio with persisted on/off user control and asynchronous AudioTrack. No old backup layout or audio files copied. Actual audio/visual fidelity and KL7 performance await device evidence; Android CI may only prove compilation.

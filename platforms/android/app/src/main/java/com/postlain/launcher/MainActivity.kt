@@ -45,6 +45,7 @@ class MainActivity : Activity() {
 
     private lateinit var surface: GLSurfaceView
     private lateinit var overlay: ConsoleOverlay
+    private val sonic = PostlainSonicEngine()
     private val uiHandler = Handler(Looper.getMainLooper())
     private var polling = false
     @Volatile private var installedApps: List<LauncherItem> = emptyList()
@@ -72,7 +73,8 @@ class MainActivity : Activity() {
                 }
                 val error = renderer.lastError
                 runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps, searchQuery,
-                    renderer.averageFrameMs, android.os.Build.MODEL) } }
+                    renderer.averageFrameMs, android.os.Build.MODEL,
+                    getSharedPreferences("postlain_system",MODE_PRIVATE).getBoolean("navigation_audio",true)) } }
             }
             uiHandler.postDelayed(this, 120L)
         }
@@ -136,7 +138,8 @@ class MainActivity : Activity() {
         root.addView(surface, FrameLayout.LayoutParams(-1, -1))
         overlay = ConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) },
             { index -> launchAppAt(index) }, { action -> send(action) },
-            { PostlainUpdater.check(this, true) }, { showSearch() }, { exportDiagnosticReport() })
+            { PostlainUpdater.check(this, true) }, { showSearch() }, { exportDiagnosticReport() },
+            { toggleNavigationAudio() })
         root.addView(overlay.root, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
@@ -149,6 +152,7 @@ class MainActivity : Activity() {
         val handle = renderer.handle
         renderer.handle = 0L
         if (handle != 0L) nativeDestroy(handle)
+        sonic.close()
         super.onDestroy()
     }
     private fun sampleIconColor(icon:Drawable?):Int {
@@ -206,6 +210,17 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+    private fun soundCue(action:Int) {
+        if(getSharedPreferences("postlain_system",MODE_PRIVATE)
+                .getBoolean("navigation_audio",true))sonic.cue(action)
+    }
+    private fun toggleNavigationAudio() {
+        val p=getSharedPreferences("postlain_system",MODE_PRIVATE)
+        val enabled=!p.getBoolean("navigation_audio",true)
+        p.edit().putBoolean("navigation_audio",enabled).apply()
+        if(enabled)sonic.cue(5)
+        overlay.root.invalidate()
     }
     private fun exportDiagnosticReport() {
         val report = buildString {
@@ -287,6 +302,7 @@ class MainActivity : Activity() {
     private fun launchAppAt(index: Int) {
         val app = installedApps.getOrNull(index) ?: return
         try {
+            soundCue(5)
             startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(app.packageId, app.activityName))
         } catch (error: RuntimeException) {
@@ -295,6 +311,7 @@ class MainActivity : Activity() {
         }
     }
     private fun openTab(target: Int) {
+        soundCue(2)
         surface.queueEvent {
             val handle = renderer.handle
             val snap = if (handle != 0L) nativeSnapshot(handle) else null
@@ -308,12 +325,21 @@ class MainActivity : Activity() {
         }
     }
     private fun send(action: Int) {
+        soundCue(action)
         val state=currentSnapshot
         if(action==5 && state?.getOrNull(0)==3){
             getSharedPreferences("postlain_system",MODE_PRIVATE).edit()
                 .putBoolean("reduce_motion",state.getOrNull(5)!=1).apply()
         }
-        surface.queueEvent { if (renderer.handle != 0L) nativeInput(renderer.handle, action) }
+        val libraryRow = state?.getOrNull(0)==2 && state.getOrNull(6)!=1 &&
+            (action==3||action==4)
+        surface.queueEvent {
+            val handle=renderer.handle
+            if(handle!=0L){
+                if(libraryRow)repeat(7){nativeInput(handle,if(action==3)1 else 2)}
+                else nativeInput(handle,action)
+            }
+        }
     }
     private fun handleTouch(e: MotionEvent): Boolean {
         when (e.actionMasked) {
