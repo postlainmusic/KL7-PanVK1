@@ -13,3 +13,5 @@ The Foundation owns only portable C++20 mechanisms: bounded task execution (sing
 - Worker lifecycle optimization: no worker is created until first task, grow only for work backlog and retire idle workers after the documented grace interval. Keep task callback safety and stable ABI 1.0–1.3 table layouts. Benchmark before adding dedicated allocator pools or a new ABI.
 
 - ABI 1.4 policy is opt-in. Controllers select bounded resource ceilings; old strict priority and ABI 1.0–1.3 defaults remain intact. No platform CPU privileges or permanent background monitoring. Only accept measured tradeoffs.
+
+- ABI1.5 `runtime_trim` is explicit, opt-in, quiescent-only and never discards caller-owned state, borrowed services or unreleased tracked task records; no process-wide cache or background cleaner.

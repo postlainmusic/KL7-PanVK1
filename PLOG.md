@@ -199,3 +199,6 @@ Replaced per-read temporary long-key allocations with heterogeneous C++20 string
 
 ## 2026-12-04 05:00 | Invisible Core multithread and model-based stress qualification
 Added deterministic six-producer bounded task stress (1152 tasks with cancellation/backpressure), 7-listener event snapshot overflow/exception handling, 2000 randomized config transitions with expected model state, malloc alignment and oversized allocation rejection. New test integrated with CTest/sanitizers and PHD. CI validation pending, device NOT TESTED.
+
+## 2026-12-04 05:05 | ABI1.5 explicit resource lifecycle and quiescent compaction
+Implemented portable on-demand lifecycle phases (dormant, active, cooldown, quiescent, stopping) and ABI1.5 explicit trim of retired worker slots, empty task queue storage and empty internal bookkeeping maps. Compaction rejects active tasks/event/log callbacks and preserves config, services, tracked results and user data. SDK methods added and ABI1.4 view frozen. Tests and CI pending. DEVICE NOT TESTED.

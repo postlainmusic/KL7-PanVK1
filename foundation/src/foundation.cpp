@@ -990,6 +990,70 @@ plf_status runtime_metrics(plf_context* ctx, plf_runtime_metrics* out) noexcept 
     return PLF_OK;
 }
 
+/* ABI 1.5: lifecycle state is derived under the context lock.
+ * Purely a snapshot: it never schedules work or creates a monitoring thread. */
+plf_status runtime_lifecycle(plf_context* ctx, plf_lifecycle_snapshot* out) noexcept {
+    if (!ctx || !out || out->struct_size < sizeof(plf_lifecycle_snapshot))
+        return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    plf_lifecycle_state phase = PLF_LIFECYCLE_DORMANT;
+    if (ctx->stopping) phase = PLF_LIFECYCLE_STOPPING;
+    else if (!ctx->tasks.empty() || ctx->running ||
+             !ctx->event_inflight.empty() || ctx->logs_inflight)
+        phase = PLF_LIFECYCLE_ACTIVE;
+    else if (ctx->live_workers) phase = PLF_LIFECYCLE_COOLDOWN;
+    else if (ctx->workers) phase = PLF_LIFECYCLE_QUIESCENT;
+    *out = plf_lifecycle_snapshot{
+        static_cast<uint32_t>(sizeof(plf_lifecycle_snapshot)),
+        phase, ctx->workers ? 1u : 0u, 0u,
+        static_cast<uint64_t>(ctx->live_workers)
+    };
+    return PLF_OK;
+}
+plf_status runtime_trim(plf_context* ctx, uint32_t flags) noexcept {
+    if (!ctx || !flags || (flags & ~PLF_TRIM_ALL))
+        return PLF_INVALID_ARGUMENT;
+    if (current_task_ctx == ctx || current_event_ctx || current_log_ctx)
+        return PLF_INVALID_STATE;
+    std::lock_guard lock(ctx->mutex);
+    if (ctx->stopping) return PLF_SHUTTING_DOWN;
+    if (!ctx->tasks.empty() || ctx->running || ctx->live_workers ||
+        !ctx->event_inflight.empty() || ctx->logs_inflight)
+        return PLF_INVALID_STATE;
+    if ((flags & PLF_TRIM_WORKERS) && ctx->workers) {
+        for (size_t i = 0; i < ctx->max_workers; ++i) {
+            auto& slot = ctx->workers[i];
+            if (slot.thread.joinable()) {
+                // No worker can reacquire ctx->mutex after join_safe is set.
+                slot.join_safe.wait(false, std::memory_order_acquire);
+                slot.thread.join();
+            }
+        }
+        ctx->workers.reset();
+    }
+    if (flags & PLF_TRIM_TASK_QUEUE) {
+        std::deque<Task> fresh;
+        ctx->tasks.swap(fresh); // stale empty deque blocks are reclaimed
+        ctx->high_priority_streak = 0;
+        ctx->recent_peak_pending = 0;
+    }
+    if (flags & PLF_TRIM_EMPTY_MAPS) {
+        if (ctx->task_records.empty()) {
+            decltype(ctx->task_records) fresh;
+            ctx->task_records.swap(fresh);
+        }
+        if (ctx->event_inflight.empty()) {
+            decltype(ctx->event_inflight) fresh;
+            ctx->event_inflight.swap(fresh);
+        }
+        if (ctx->service_loans.empty()) {
+            decltype(ctx->service_loans) fresh;
+            ctx->service_loans.swap(fresh);
+        }
+    }
+    return PLF_OK;
+}
+
 const char* status_name(plf_status status) noexcept {
     switch (status) {
         case PLF_OK: return "ok";
@@ -1022,7 +1086,7 @@ const plf_api_v1 API = {
     service_release, service_unregister_versioned, task_submit_cooperative,
     task_cancel_request, task_cancel_requested, event_unsubscribe_wait, logger_clear_wait,
     context_create_ex, task_submit_priority, task_wait_for, task_wait_idle_for, runtime_stats,
-    runtime_policy_apply, runtime_metrics
+    runtime_policy_apply, runtime_metrics, runtime_lifecycle, runtime_trim
 };
 } // namespace
 
@@ -1030,8 +1094,16 @@ const plf_api_v1 API = {
  * The v1.0 view is provider-owned and never advertises appended pointers.
  */
 namespace {
-const plf_api_v1 API_1_3 = [] {
+const plf_api_v1 API_1_4 = [] {
     auto table = API;
+    table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, runtime_lifecycle));
+    table.minor = 4;
+    table.runtime_lifecycle = nullptr;
+    table.runtime_trim = nullptr;
+    return table;
+}();
+const plf_api_v1 API_1_3 = [] {
+    auto table = API_1_4;
     table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, runtime_policy_apply));
     table.minor = 3;
     table.runtime_policy_apply = nullptr;
@@ -1085,5 +1157,7 @@ extern "C" PLF_PUBLIC const plf_api_v1* plf_get_api(uint32_t major, uint32_t min
     if (major != PLF_ABI_MAJOR || min_minor > PLF_ABI_MINOR) return nullptr;
     return min_minor == 0 ? &API_1_0 :
         (min_minor == 1 ? &API_1_1 :
-         (min_minor == 2 ? &API_1_2 : (min_minor == 3 ? &API_1_3 : &API)));
+         (min_minor == 2 ? &API_1_2 :
+          (min_minor == 3 ? &API_1_3 :
+           (min_minor == 4 ? &API_1_4 : &API))));
 }

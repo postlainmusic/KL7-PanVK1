@@ -116,6 +116,29 @@ typedef struct plf_runtime_policy {
     uint32_t flags; /* 1=enable metrics; all other bits reserved */
 } plf_runtime_policy;
 enum { PLF_RUNTIME_METRICS_ENABLE = 1 };
+/* ABI 1.5: explicit portable resource lifecycle and safe compaction. */
+typedef uint32_t plf_lifecycle_state;
+enum {
+    PLF_LIFECYCLE_DORMANT = 0,
+    PLF_LIFECYCLE_ACTIVATING = 1,
+    PLF_LIFECYCLE_ACTIVE = 2,
+    PLF_LIFECYCLE_COOLDOWN = 3,
+    PLF_LIFECYCLE_QUIESCENT = 4,
+    PLF_LIFECYCLE_STOPPING = 5
+};
+enum {
+    PLF_TRIM_WORKERS = 1,
+    PLF_TRIM_TASK_QUEUE = 2,
+    PLF_TRIM_EMPTY_MAPS = 4,
+    PLF_TRIM_ALL = 7
+};
+typedef struct plf_lifecycle_snapshot {
+    uint32_t struct_size;
+    plf_lifecycle_state state;
+    uint32_t worker_storage_allocated;
+    uint32_t reserved;
+    uint64_t live_workers;
+} plf_lifecycle_snapshot;
 typedef struct plf_runtime_metrics {
     uint32_t struct_size;
     uint32_t reserved;
@@ -140,7 +163,7 @@ typedef struct plf_runtime_stats {
     uint64_t log_callbacks_inflight;
 } plf_runtime_stats;
 enum {
-    PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 4,
+    PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 5,
     PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512,
     PLF_MAX_WORKERS = 16, PLF_MAX_CONFIGURED_PENDING_TASKS = 4096,
     PLF_MAX_CONFIGURED_TRACKED_TASKS = 8192
@@ -203,6 +226,11 @@ typedef struct plf_api_v1 {
     /* ABI 1.4: per-context limits never exceed context creation bounds. */
     plf_status (*runtime_policy_apply)(plf_context*, const plf_runtime_policy*);
     plf_status (*runtime_metrics)(plf_context*, plf_runtime_metrics*);
+    /* ABI 1.5: snapshots are on demand; trim is explicit and only succeeds
+     * when no task/callback is in flight and all workers have retired.
+     * Tracked results and user-owned config/services are never discarded. */
+    plf_status (*runtime_lifecycle)(plf_context*, plf_lifecycle_snapshot*);
+    plf_status (*runtime_trim)(plf_context*, uint32_t flags);
 } plf_api_v1;
 
 /* Returned table lives for the process lifetime. A consumer must check minor

@@ -8,3 +8,5 @@ All C callers must negotiate `plf_get_api` and check `struct_size`; device/toolc
 - ABI 1.4: opt-in `plf_runtime_policy` (worker/queue ceilings, adaptive idle range, priority fairness) and query-only `plf_runtime_metrics`. ABI 1.0–1.3 view sizes remain frozen.
 
 - ABI1.4 `flags=PLF_RUNTIME_METRICS_ENABLE` opts into per-task counters; without it only explicit runtime snapshots are available.
+
+- ABI1.5 appends portable lifecycle phases and explicit trim flags; older 1.0–1.4 negotiated table pointers remain null beyond negotiated prefix.
