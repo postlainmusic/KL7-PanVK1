@@ -1,10 +1,14 @@
 package com.postlain.launcher
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
+import android.text.InputFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.opengl.GLSurfaceView
@@ -14,6 +18,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.FrameLayout
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -41,6 +48,8 @@ class MainActivity : Activity() {
     private val uiHandler = Handler(Looper.getMainLooper())
     private var polling = false
     @Volatile private var installedApps: List<LauncherItem> = emptyList()
+    @Volatile private var allInstalledApps: List<LauncherItem> = emptyList()
+    private var searchQuery = ""
     private var currentSnapshot: IntArray? = null
     @Volatile private var restoredMotionPreference = false
     private var lastAnalogMs = 0L
@@ -62,7 +71,7 @@ class MainActivity : Activity() {
                     snap = nativeSnapshot(handle)
                 }
                 val error = renderer.lastError
-                runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps) } }
+                runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps, searchQuery) } }
             }
             uiHandler.postDelayed(this, 120L)
         }
@@ -123,7 +132,7 @@ class MainActivity : Activity() {
         root.addView(surface, FrameLayout.LayoutParams(-1, -1))
         overlay = ConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) },
             { index -> launchAppAt(index) }, { action -> send(action) },
-            { PostlainUpdater.check(this, true) })
+            { PostlainUpdater.check(this, true) }, { showSearch() })
         root.addView(overlay.root, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
@@ -183,13 +192,72 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed || !polling) return@runOnUiThread
-                installedApps = apps
+                allInstalledApps = apps
+                installedApps = if(searchQuery.isBlank())apps else apps.filter {
+                    it.label.contains(searchQuery,true)||it.packageId.contains(searchQuery,true)
+                }
                 surface.queueEvent {
                     val handle = renderer.handle
-                    if (handle != 0L) nativeSetLibraryCount(handle, apps.size)
+                    if (handle != 0L) nativeSetLibraryCount(handle, installedApps.size)
                 }
             }
         }.start()
+    }
+    private fun showSearch() {
+        if(isFinishing||isDestroyed)return
+        val dp=resources.displayMetrics.density
+        val box=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding((24*dp).toInt(),(24*dp).toInt(),(24*dp).toInt(),(20*dp).toInt())
+            background=GradientDrawable().apply {
+                setColor(Color.rgb(16,26,45));cornerRadius=18f*dp
+                setStroke((1*dp).toInt(),Color.rgb(124,157,201))
+            }
+        }
+        val label=TextView(this).apply {
+            text="POSTLAIN  /  SEARCH LIBRARY"
+            textSize=15f;setTextColor(Color.rgb(212,225,246))
+        }
+        box.addView(label)
+        val input=EditText(this).apply {
+            setSingleLine(true)
+            hint="Search installed applications"
+            setText(searchQuery)
+            filters=arrayOf(InputFilter.LengthFilter(60))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.rgb(143,165,193))
+            textSize=18f
+            setPadding(0,(18*dp).toInt(),0,(15*dp).toInt())
+        }
+        box.addView(input)
+        val actions=TextView(this).apply {
+            text="SEARCH  →";gravity=android.view.Gravity.END
+            setTextColor(Color.rgb(226,234,248))
+            textSize=18f
+            setPadding(0,(15*dp).toInt(),0,0)
+        }
+        box.addView(actions)
+        val dialog=Dialog(this)
+        dialog.setContentView(box)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
+        dialog.window?.setLayout(
+            minOf(resources.displayMetrics.widthPixels-(30*dp).toInt(),(650*dp).toInt()),-2)
+        fun apply(){
+            searchQuery=input.text.toString().trim()
+            installedApps=if(searchQuery.isEmpty())allInstalledApps else allInstalledApps.filter {
+                it.label.contains(searchQuery,true)||it.packageId.contains(searchQuery,true)
+            }
+            surface.queueEvent {
+                val handle=renderer.handle
+                if(handle!=0L)nativeSetLibraryCount(handle,installedApps.size)
+            }
+            dialog.dismiss()
+            openTab(2)
+        }
+        actions.setOnClickListener { apply() }
+        input.setOnEditorActionListener { _,_,_->apply();true}
+        input.requestFocus()
     }
     private fun launchAppAt(index: Int) {
         val app = installedApps.getOrNull(index) ?: return
@@ -264,6 +332,7 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_BUTTON_L2 -> {repeat(10){send(1)};return true}
             KeyEvent.KEYCODE_BUTTON_R2 -> {repeat(10){send(2)};return true}
             KeyEvent.KEYCODE_BUTTON_X -> {send(5);return true}
+            KeyEvent.KEYCODE_BUTTON_Y -> {showSearch();return true}
         }
         val snapshot = currentSnapshot
         if (snapshot != null && snapshot.size >= 7 && ((snapshot[0] == 2 && snapshot[6] == 1) || snapshot[0] == 1) &&

@@ -86,3 +86,6 @@ Implemented Blueprint-directed native Canvas Home/Library/System interface with 
 
 ## 2026-12-03 | Adaptive icon color, full-width hub and input refinement
 Improved Blueprint-driven Canvas icon edge sampling (white icons stay light), full-width app hub, adaptive scene gradient and cinematic boot motion. Added GL-thread preference restoration, analog/hat navigation, shoulder jump and immersive cutout layout. Source-only changes require Android CI and KL7/controller evaluation; no completed device claim.
+
+## 2026-12-03 | On-device search and input parity
+Added a dark, local-only library query overlay, optional filters over Android-visible installed apps, native Library count synchronization and controller Triangle/Y access. No fake game catalog or cloud search. Build/device and accessibility gates remain open.

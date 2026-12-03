@@ -11,3 +11,5 @@
 - Developer APK continuity is NOT guaranteed until a persistent signing key is provisioned securely: current CI uses automatically provisioned debug signing. Fail closed on mismatched signer; never ask the user to delete data to update.
 
 - UI cards sample real icon-edge colors (including white icons), restore native reduced-motion preference from local storage after boot, add analog+hat and shoulder jump mappings, and request landscape cutout-safe fullscreen. Device/controller models require runtime verification.
+
+- User-triggered library search is native Android text entry with query-length cap and scoped installed-app filtering; no background private-content indexing or cloud upload. Result count stays synchronized through native Launcher ABI.

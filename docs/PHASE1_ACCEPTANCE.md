@@ -41,3 +41,5 @@ Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good 
 - Debug signing from runner cannot guarantee update-in-place across developer builds. Stable development signing secret and real test of upgrading an installed earlier APK are blocking gates; do not claim OTA PASS or tell users to uninstall and lose data.
 
 - Follow-up adaptive UX revision: actual app icon border-color extraction, light-icon preservation, full-width Hub, mapped gamepad analog/shoulder inputs, persisted reduce-motion and safe landscape display-cutout layout. Signer continuity and KL7 visual/device acceptance remain open. Do not mark P1 complete before evidence.
+
+- Search flow now filters real Android-visible app metadata locally, updates native Library item counts and opens result browser via controller/touch; compiled CI proof required before PASS.

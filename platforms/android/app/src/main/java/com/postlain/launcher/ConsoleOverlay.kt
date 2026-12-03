@@ -35,12 +35,14 @@ internal class ConsoleOverlay(
     private val onSelect: () -> Unit,
     private val onLaunch: (Int) -> Unit,
     private val onMove: (Int) -> Unit,
-    private val onUpdate: () -> Unit
+    private val onUpdate: () -> Unit,
+    private val onSearch: () -> Unit
 ) {
     val root: View = Surface(context)
     private var snapshot: IntArray? = null
     private var apps: List<LauncherItem> = emptyList()
     private var error = 0
+    private var activeQuery = ""
     private var focus = 0f
     private var lastFrame = 0L
     private var touchDownX = 0f
@@ -57,10 +59,11 @@ internal class ConsoleOverlay(
     private var sx = 1f
     private var logicalWidth = 1280f
 
-    fun render(state: IntArray?, rendererError: Int, items: List<LauncherItem>) {
+    fun render(state: IntArray?, rendererError: Int, items: List<LauncherItem>, query: String) {
         snapshot = state
         error = rendererError
         apps = items
+        activeQuery = query
         root.invalidate()
     }
 
@@ -190,7 +193,7 @@ internal class ConsoleOverlay(
     private fun library(canvas: Canvas,w:Float,selected:Int,opened:Boolean) {
         text(canvas,"YOUR COLLECTION",55f,162f,16f,secondary,medium)
         text(canvas,"LIBRARY",55f,229f,56f,silver,light)
-        text(canvas,"${apps.size} installed applications  /  Select an icon to open its hub",58f,267f,17f,secondary)
+        text(canvas,if(activeQuery.isBlank())"${apps.size} installed applications / Select to open hub" else "${apps.size} results for: ${activeQuery.take(30)}",58f,267f,17f,secondary)
         if(apps.isEmpty()){ text(canvas,"No launchable apps found.",60f,367f,22f);return }
         val first=(selected/7)*7
         val cw=min(162f,(w-130f)/7f-12f);val step=cw+14f
@@ -314,6 +317,7 @@ internal class ConsoleOverlay(
                     val selected=snapshot?.getOrNull(2)?:0
                     val dx=x-touchDownX
                     if(abs(dx)>70f){onMove(if(dx<0)2 else 1);return true}
+                    if(y>651f&&x in 290f..640f){onSearch();return true}
                     if(y<106f){
                         if(x>logicalWidth*.80f)onTab(3)
                         else if(x>logicalWidth*.64f)onTab(2)
