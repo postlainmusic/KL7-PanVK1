@@ -19,7 +19,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Artwork-first focused cards, with a single rounded glass surface. */
-object HomeCardRenderer {
+internal object HomeCardRenderer {
     class Tile(
         @JvmField val card: FrameLayout,
         @JvmField val slot: FrameLayout,
