@@ -14,6 +14,9 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.BaseAdapter
+import android.widget.GridView
+import android.widget.AbsListView
 import android.widget.GridLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -69,8 +72,9 @@ internal class LegacyConsoleOverlay(
     private val cards = HashMap<Int,HomeCardRenderer.Tile>()
     private val homeSlots = ArrayList<FrameLayout>()
     private var railScroll: HorizontalScrollView? = null
-    private var libraryCells = ArrayList<Pair<Int,View>>()
-    private var libraryScroll: ScrollView? = null
+    private var libraryGrid: GridView? = null
+    private class GalleryCell(val card:FrameLayout,val art:ImageView,
+                              val icon:ImageView,val title:TextView)
     private var hubRoot: View? = null
     private var cachedFrameWidth = 0
     private var cachedFrameHeight = 0
@@ -222,7 +226,7 @@ internal class LegacyConsoleOverlay(
             contentReady=true
             stage.removeAllViews()
             overlayHost.removeAllViews();overlayHost.visibility=View.GONE
-            cards.clear();homeSlots.clear();libraryCells.clear();railScroll=null;libraryScroll=null
+            cards.clear();homeSlots.clear();railScroll=null;libraryGrid=null
             selectedCard=null;scrollOffset=0
             heroLabel=null;heroMeta=null;hubRoot=null
             if(current>0)rebuildHeader(current)
@@ -269,11 +273,21 @@ internal class LegacyConsoleOverlay(
         })
     }
 
-    private fun getBanner(item:LauncherItem):Drawable?=try {
-        val pm=activity.packageManager
-        pm.getActivityBanner(ComponentName(item.packageId,item.activityName))
-            ?:pm.getApplicationBanner(item.packageId)
-    }catch(_:Exception){null}
+    private val bannerCache=android.util.LruCache<String,Drawable.ConstantState>(8)
+    private val missingBanners=HashSet<String>()
+    private fun getBanner(item:LauncherItem):Drawable? {
+        val key=item.packageId+"/"+item.activityName
+        bannerCache.get(key)?.let {return it.newDrawable(activity.resources)}
+        if(key in missingBanners)return null
+        val banner=try {
+            val pm=activity.packageManager
+            pm.getActivityBanner(ComponentName(item.packageId,item.activityName))
+                ?:pm.getApplicationBanner(item.packageId)
+        }catch(_:Exception){null}
+        if(banner==null)missingBanners.add(key)
+        else banner.constantState?.let {bannerCache.put(key,it)}
+        return banner
+    }
 
     private fun buildHome() {
         val hero=LinearLayout(activity).apply {
@@ -444,72 +458,99 @@ internal class LegacyConsoleOverlay(
                 rightMargin=ux(17f)
             })
         }
-        val scroll=ScrollView(activity).apply {
-            isVerticalScrollBarEnabled=false;clipChildren=false;clipToPadding=false
-        }
-        libraryScroll=scroll
-        page.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+
         val available=max(1,root.width-ux(184f))
         val desired=max(1,ux(390f))
         val columns=(available/(desired+ux(24f))).coerceIn(1,6)
         val cellWidth=max(ux(220f),(available-ux(24f)*columns)/columns)
         val artHeight=max(uy(165f),(cellWidth*.47f).toInt())
-        val grid=GridLayout(activity).apply {
-            columnCount=columns
-            clipChildren=false;clipToPadding=false
+        // GridView recycles actual Views while preserving the original scrollable gallery.
+        // Never allocate a drawable hierarchy for every installed application on one frame.
+        val grid=GridView(activity).apply {
+            numColumns=columns
+            columnWidth=cellWidth
+            horizontalSpacing=ux(24f)
+            verticalSpacing=uy(25f)
+            stretchMode=GridView.NO_STRETCH
+            gravity=Gravity.CENTER_HORIZONTAL
+            isVerticalScrollBarEnabled=false
+            clipChildren=false
+            clipToPadding=false
+            selector=android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
         }
-        scroll.addView(grid)
-        apps.forEachIndexed { index,item ->
-            val cell=LinearLayout(activity).apply {
-                orientation=LinearLayout.VERTICAL
-                isClickable=true;isFocusable=false
-            }
-            val lp=GridLayout.LayoutParams().apply {
-                width=cellWidth
-                height=artHeight+uy(35f)
-                setMargins(ux(12f),uy(12f),ux(12f),uy(13f))
-            }
-            grid.addView(cell,lp)
-            val card=FrameLayout(activity).apply {
-                background=GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        libraryGrid=grid
+        page.addView(grid,LinearLayout.LayoutParams(-1,0,1f))
+        grid.adapter=object:BaseAdapter() {
+            override fun getCount():Int=apps.size
+            override fun getItem(position:Int):Any=apps[position]
+            override fun getItemId(position:Int):Long=position.toLong()
+            override fun getView(position:Int,convertView:View?,parent:ViewGroup):View {
+                val cell=convertView as? LinearLayout ?: LinearLayout(activity).apply {
+                    orientation=LinearLayout.VERTICAL
+                    clipChildren=false
+                    clipToPadding=false
+                    layoutParams=AbsListView.LayoutParams(cellWidth,artHeight+uy(35f))
+                }
+                val tile=(cell.tag as? GalleryCell) ?: run {
+                    val frame=FrameLayout(activity).apply {clipToOutline=true}
+                    val image=ImageView(activity).apply {
+                        scaleType=ImageView.ScaleType.CENTER_CROP
+                        alpha=.42f
+                    }
+                    frame.addView(image,FrameLayout.LayoutParams(-1,-1))
+                    val icon=ImageView(activity).apply {scaleType=ImageView.ScaleType.FIT_CENTER}
+                    frame.addView(icon,FrameLayout.LayoutParams(cellWidth/3,cellWidth/3,
+                        Gravity.LEFT or Gravity.CENTER_VERTICAL).apply {leftMargin=ux(14f)})
+                    cell.addView(frame,LinearLayout.LayoutParams(-1,artHeight))
+                    val title=label("",25f,false,0xffcddcf0.toInt())
+                    cell.addView(title,LinearLayout.LayoutParams(-1,uy(35f)))
+                    GalleryCell(frame,image,icon,title).also {cell.tag=it}
+                }
+                val item=apps[position]
+                tile.card.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     intArrayOf(HomeColorEngine.blend(item.accent,0xff14243f.toInt(),.25f),
-                        HomeColorEngine.shade(item.accent,.28f)))
-                clipToOutline=true
+                        HomeColorEngine.shade(item.accent,.28f))).apply {
+                    cornerRadius=ux(24f).toFloat()
+                    setStroke(if(position==activeIndex)ux(4f) else ux(1f),
+                        if(position==activeIndex)0xffdcecff.toInt() else 0x448da6c4)
+                }
+                val banner=getBanner(item)
+                tile.art.visibility=if(banner==null)View.GONE else View.VISIBLE
+                tile.art.setImageDrawable(banner)
+                tile.icon.setImageDrawable(item.icon)
+                tile.title.text=item.label
+                val scale=if(position==activeIndex)1.06f else 1f
+                tile.card.scaleX=scale;tile.card.scaleY=scale
+                return cell
             }
-            cell.addView(card,LinearLayout.LayoutParams(-1,artHeight))
-            val banner=getBanner(item)
-            if(banner!=null) {
-                card.addView(ImageView(activity).apply {
-                    setImageDrawable(banner);scaleType=ImageView.ScaleType.CENTER_CROP;alpha=.46f
-                },FrameLayout.LayoutParams(-1,-1))
-            }
-            val icon=ImageView(activity).apply{
-                setImageDrawable(item.icon);scaleType=ImageView.ScaleType.FIT_CENTER
-            }
-            card.addView(icon,FrameLayout.LayoutParams(cellWidth/3,cellWidth/3,
-                Gravity.LEFT or Gravity.CENTER_VERTICAL).apply {leftMargin=ux(14f)})
-            cell.addView(label(item.label,25f,false,0xffcddcf0.toInt()).apply {
-                gravity=Gravity.CENTER_VERTICAL
-            },LinearLayout.LayoutParams(-1,uy(35f)))
-            cell.setOnClickListener { if(index==activeIndex)onHub(index) else moveTo(index) }
-            libraryCells.add(index to card)
         }
+        grid.setOnItemClickListener { _,_,position,_ ->
+            if(position==activeIndex)onHub(position) else moveTo(position)
+        }
+        grid.post {syncLibrary(activeIndex)}
     }
 
     private fun syncLibrary(index:Int) {
+        val previous=activeIndex
         activeIndex=index
-        libraryCells.forEach { (i,card) ->
-            if(i!=index && i!=selected) return@forEach
-            val chosen=i==index
-            (card.background as? GradientDrawable)?.setStroke(
+        val grid=libraryGrid?:return
+        val first=grid.firstVisiblePosition
+        for(i in 0 until grid.childCount) {
+            val position=first+i
+            if(position!=previous && position!=index)continue
+            val tile=(grid.getChildAt(i)?.tag as? GalleryCell)?:continue
+            val chosen=position==index
+            (tile.card.background as? GradientDrawable)?.setStroke(
                 if(chosen)ux(4f) else ux(1f),
                 if(chosen)0xffdcecff.toInt() else 0x448da6c4)
-            card.animate().cancel()
-            card.animate().scaleX(if(chosen)1.06f else 1f)
-                .scaleY(if(chosen)1.06f else 1f).setDuration(if(reduceMotion)0 else 220).start()
+            tile.card.animate().cancel()
+            val scale=if(chosen)1.06f else 1f
+            if(reduceMotion) {
+                tile.card.scaleX=scale;tile.card.scaleY=scale
+            }else tile.card.animate().scaleX(scale).scaleY(scale).setDuration(190).start()
         }
-        libraryCells.firstOrNull {it.first==index}?.second?.let { card ->
-            libraryScroll?.smoothScrollTo(0,max(0,card.top-uy(140f)))
+        if(index < first || index >= first+grid.childCount) {
+            grid.smoothScrollToPosition(index)
         }
     }
 
