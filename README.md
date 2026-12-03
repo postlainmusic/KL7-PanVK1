@@ -4,7 +4,7 @@
 
 ## Source
 
-- `postlain_foundation`: single portable C++20 static native library with version-negotiated C99 ABI. ABI 1.1 preserves the entire v1.0 table prefix and appends observable tracked tasks (status, pending-only cancellation, wait/release), publisher-side typed-event schema validation and config erase. Per-context FIFO worker with up to 256 pending tasks and 512 tracked task results.
+- `postlain_foundation`: single portable C++20 static native library with version-negotiated C99 ABI. ABI 1.1 preserves the entire v1.0 table prefix and returns a legacy-sized table when requested with minor=0. It appends observable tracked tasks (status, pending-only cancellation, wait/release), publisher-side typed-event schema validation and config erase. Per-context FIFO worker with up to 256 pending tasks and 512 tracked task results.
 - `postlain_controller`: separate C++20 static library, existing Master/Lifecycle/Capability/Policy/Resource orchestration using only the public Foundation C ABI and explicit module contracts.
 - `sdk/cpp/`: C++ RAII convenience facade with runtime ABI 1.1 guards, not a third binary.
 - `foundation/tests/`: C ABI, C++ SDK and deterministic cancellation/failure/event qualification tests; Controllers have independent native tests.

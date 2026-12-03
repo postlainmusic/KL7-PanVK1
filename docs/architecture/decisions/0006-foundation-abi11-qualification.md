@@ -4,7 +4,7 @@ Status: Accepted source design 2026-12-04. Tests, CI, and device verification ar
 
 ## Rationale and migration
 
-Preserve the exact legacy ABI 1.0 field order/signatures and append ABI 1.1 functions after `status_name`, without changing the ABI 1.0 prefix. `plf_get_api(1, 0)` continues to work; modern consumers request 1.1 and verify `struct_size`. Append status codes, never renumber existing codes. ABI upgrades beyond append-compatible changes require new major and a migration path. This is a source/layout policy, not a verified cross-platform binary compatibility claim.
+Preserve the exact legacy ABI 1.0 field order/signatures and append ABI 1.1 functions after `status_name`, without changing the ABI 1.0 prefix. `plf_get_api(1, 0)` returns a legacy-sized v1.0 view (`minor=0` and `struct_size` equal to the frozen prefix), preserving old clients that compare struct_size exactly. Modern consumers request 1.1 and verify `struct_size`. Both provider-owned views are immutable. Append status codes, never renumber existing codes. ABI upgrades beyond append-compatible changes require new major and a migration path. This is a source/layout policy, not a verified cross-platform binary compatibility claim.
 
 ## Execution and events
 

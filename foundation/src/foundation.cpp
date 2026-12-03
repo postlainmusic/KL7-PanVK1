@@ -419,6 +419,26 @@ const plf_api_v1 API = {
 };
 } // namespace
 
+/* Preserve legacy ABI 1.0 strict struct_size checks as well as field offsets.
+ * The v1.0 view is provider-owned and never advertises appended pointers.
+ */
+namespace {
+const plf_api_v1 API_1_0 = [] {
+    auto table = API;
+    table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, task_submit_ex));
+    table.minor = 0;
+    table.task_submit_ex = nullptr;
+    table.task_cancel = nullptr;
+    table.task_get = nullptr;
+    table.task_wait = nullptr;
+    table.task_release = nullptr;
+    table.event_schema_register = nullptr;
+    table.event_publish_typed = nullptr;
+    table.config_erase = nullptr;
+    return table;
+}();
+}
 extern "C" PLF_PUBLIC const plf_api_v1* plf_get_api(uint32_t major, uint32_t min_minor) {
-    return (major == PLF_ABI_MAJOR && min_minor <= PLF_ABI_MINOR) ? &API : nullptr;
+    if (major != PLF_ABI_MAJOR || min_minor > PLF_ABI_MINOR) return nullptr;
+    return min_minor == 0 ? &API_1_0 : &API;
 }

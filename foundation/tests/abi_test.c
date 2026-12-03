@@ -18,10 +18,14 @@ static void count_log(void* user, const plf_log_record* record) {
     ++*(int*)user;
 }
 int main(void) {
-    const plf_api_v1* api = plf_get_api(PLF_ABI_MAJOR, 0);
+    const plf_api_v1* api = plf_get_api(PLF_ABI_MAJOR, 1);
     CHECK(api && api->major == 1 && api->minor == 1 && api->struct_size == sizeof(plf_api_v1));
     CHECK(plf_get_api(2, 0) == 0 && plf_get_api(1, 2) == 0);
-    CHECK(plf_get_api(1, 0) == api);
+    const plf_api_v1* old = plf_get_api(1, 0);
+    CHECK(old && old != api && old->minor == 0);
+    CHECK(old->struct_size == offsetof(plf_api_v1, task_submit_ex));
+    CHECK(old->task_submit_ex == 0);
+    CHECK(old->context_create == api->context_create);
     CHECK(offsetof(plf_api_v1, task_submit_ex) >= sizeof(uint32_t) * 3);
     CHECK(api->context_create(0) == PLF_INVALID_ARGUMENT);
     plf_context* ctx = 0;
