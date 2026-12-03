@@ -12,9 +12,16 @@ static plf_status task_fail(void* user) { (void)user; return PLF_TASK_FAILED; }
 static void count_event(void* user, const plf_event* event) { (void)event; ++*(int*)user; }
 static void count_task(void* user) { ++*(int*)user; }
 static void count_log(void* user, const plf_log_record* record) {
-    CHECK(record->level == 2);
-    CHECK(record->category.size == 6);
-    CHECK(record->message.size == 4);
+    if (record->level == 2) {
+        CHECK(record->category.size == 6);
+        CHECK(record->message.size == 4);
+    } else {
+        CHECK(record->level == 3);
+        CHECK(record->category.size == 15);
+        CHECK(memcmp(record->category.data, "foundation.task", 15) == 0);
+        CHECK(record->message.size == 11);
+        CHECK(memcmp(record->message.data, "task_failed", 11) == 0);
+    }
     ++*(int*)user;
 }
 int main(void) {
@@ -86,6 +93,7 @@ int main(void) {
     CHECK(api->task_wait(ctx, work, &outcome) == PLF_OK && outcome == PLF_TASK_FAILED);
     CHECK(api->task_get(ctx, work, &state, &outcome) == PLF_OK && state == PLF_TASK_ERROR);
     CHECK(api->task_release(ctx, work) == PLF_OK);
+    CHECK(api->task_wait_idle(ctx) == PLF_OK && logs == 2);
     api->context_destroy(ctx);
     return 0;
 }
