@@ -1,6 +1,8 @@
 #include "foundation/abi/postlain_foundation.h"
 #include "sdk/cpp/postlain_foundation.hpp"
 #include <condition_variable>
+#include <chrono>
+#include <thread>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -44,6 +46,11 @@ int main() {
     opts.worker_count = 4;
     plf_context* parallel = nullptr;
     CHECK(api->context_create_ex(&opts, &parallel) == PLF_OK && parallel);
+    // Idle context consumes zero workers and no worker is scheduled before submission.
+    plf_runtime_stats idle_stats{};
+    idle_stats.struct_size = sizeof(idle_stats);
+    CHECK(api->runtime_stats(parallel, &idle_stats) == PLF_OK);
+    CHECK(idle_stats.worker_count == 0 && idle_stats.pending_tasks == 0);
     Gate gate;
     uint64_t ids[4]{};
     for (auto& id : ids) CHECK(api->task_submit_ex(parallel, hold, &gate, &id) == PLF_OK);
@@ -71,6 +78,24 @@ int main() {
     CHECK(api->task_wait_idle_for(parallel, 10000) == PLF_OK);
     CHECK(api->runtime_stats(parallel, &stats) == PLF_OK);
     CHECK(stats.running_tasks == 0 && stats.pending_tasks == 0 && stats.tracked_tasks == 0);
+    // Retire the pool after an idle grace period. No background spin.
+    bool retired = false;
+    for (int i = 0; i < 300; ++i) {
+        CHECK(api->runtime_stats(parallel, &stats) == PLF_OK);
+        if (stats.worker_count == 0) { retired = true; break; }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(retired);
+    // A retired pool must restart workers on a new burst.
+    uint64_t after_idle = 0;
+    int after_idle_counter = 0;
+    CHECK(api->task_submit_ex(parallel, [](void* p) -> plf_status {
+        ++*static_cast<int*>(p);
+        return PLF_OK;
+    }, &after_idle_counter, &after_idle) == PLF_OK);
+    CHECK(api->task_wait_for(parallel, after_idle, 10000, &result) == PLF_OK);
+    CHECK(api->task_release(parallel, after_idle) == PLF_OK);
+    CHECK(after_idle_counter == 1);
     int received = 0;
     uint64_t throw_id = 0, count_id = 0;
     CHECK(api->event_subscribe(parallel, 800, throw_event, nullptr, &throw_id) == PLF_OK);
@@ -84,10 +109,11 @@ int main() {
     plf_context* serial = nullptr;
     CHECK(api->context_create(&serial) == PLF_OK);
     stats.struct_size = sizeof(stats);
-    CHECK(api->runtime_stats(serial, &stats) == PLF_OK && stats.worker_count == 1);
+    CHECK(api->runtime_stats(serial, &stats) == PLF_OK && stats.worker_count == 0);
     Gate blocking;
     uint64_t block_id{};
     CHECK(api->task_submit_ex(serial, hold, &blocking, &block_id) == PLF_OK);
+    CHECK(api->runtime_stats(serial, &stats) == PLF_OK && stats.worker_count == 1);
     {
         std::unique_lock lock(blocking.mutex);
         blocking.cv.wait(lock, [&] { return blocking.entered == 1; });
@@ -113,7 +139,7 @@ int main() {
     postlain::foundation::Context wrapped(opts);
     CHECK(wrapped.supports_minor3());
     plf_runtime_stats wrapped_stats{};
-    CHECK(wrapped.statistics(wrapped_stats) == PLF_OK && wrapped_stats.worker_count == 4);
+    CHECK(wrapped.statistics(wrapped_stats) == PLF_OK && wrapped_stats.worker_count == 0);
     CHECK(wrapped.wait_idle_for(0) == PLF_OK);
     CHECK(wrapped.set_f64("volume", 0.25) == PLF_OK);
     plf_config_value cfg{};

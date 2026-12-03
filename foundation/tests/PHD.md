@@ -7,3 +7,5 @@
 - `sdk_test.cpp`: C++20 facade, move lifetime and multithread task producers.
 
 Compilation and device tests are distinct acceptance gates.
+
+- `runtime_test.cpp` additionally checks zero-worker cold start, adaptive burst spawning, bounded idle retirement and reactivation after retirement.

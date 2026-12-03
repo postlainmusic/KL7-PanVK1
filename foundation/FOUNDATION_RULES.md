@@ -9,3 +9,5 @@ The Foundation owns only portable C++20 mechanisms: bounded task execution (sing
 - Test C ABI compatibility in a C translation unit and C++ facade through CTest. Maintain `PHD.md` after source changes.
 
 - ABI 1.3 may opt into a bounded fixed pool (1–16 workers), queued task priority 0–3, non-cancelling timeout waits and on-demand statistics. Default must remain a single worker. Never spawn extra threads implicitly or publish telemetry. Verify older ABI table sizes and worker shutdown before acceptance.
+
+- Worker lifecycle optimization: no worker is created until first task, grow only for work backlog and retire idle workers after the documented grace interval. Keep task callback safety and stable ABI 1.0–1.3 table layouts. Benchmark before adding dedicated allocator pools or a new ABI.
