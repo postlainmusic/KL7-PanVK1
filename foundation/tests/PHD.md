@@ -28,3 +28,5 @@ Compilation and device tests are distinct acceptance gates.
 - Comparative benchmark optionally measures 262,144 malloc/free vs 262,144 aligned arena allocations in the same candidate process; not a universal proof.
 
 - Frozen ABI microtask throughput benchmark continues to cover the default strict FIFO path; opt-in policy fairness remains validated by policy_test.cpp.
+
+- Differential benchmark reports nine warmed task samples per candidate (4096 no-op tasks each), sorted min/median/max, separating runner jitter from single cold-sample timing.

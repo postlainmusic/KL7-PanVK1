@@ -142,9 +142,15 @@ std::string string_copy(plf_string_view text) {
 }
 // Preserve strict priority unless an ABI 1.4 caller opts into starvation protection.
 Task dequeue_locked(plf_context* ctx) {
+    // Strict priority is already encoded in queue order. Default behavior
+    // avoids fairness scans/bookkeeping entirely.
+    if (!ctx->fairness_quantum) {
+        Task task = ctx->tasks.front();
+        ctx->tasks.pop_front();
+        return task;
+    }
     Task task{};
-    const bool lower_waiting = ctx->fairness_quantum != 0 &&
-        ctx->tasks.size() > 1 &&
+    const bool lower_waiting = ctx->tasks.size() > 1 &&
         ctx->tasks.front().priority > ctx->tasks.back().priority;
     if (ctx->fairness_quantum && lower_waiting &&
         ctx->high_priority_streak >= ctx->fairness_quantum) {

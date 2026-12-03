@@ -2,6 +2,8 @@
 // static library. Never use fixed speed thresholds as acceptance criteria.
 #include "foundation/abi/postlain_foundation.h"
 #include <chrono>
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -70,6 +72,26 @@ int main() {
             if (api->task_release(task_ctx, id) != PLF_OK) return 8;
     }
     const auto throughput_ms = millis(throughput_start);
+    // Repeated warmed samples expose runner jitter. Context and worker
+    // remain warm; each sample executes the same 4096 tasks.
+    std::array<double, 9> warm_samples{};
+    for (size_t sample = 0; sample < warm_samples.size(); ++sample) {
+        const auto started = Clock::now();
+        for (int batch = 0; batch < 64; ++batch) {
+            uint64_t ids[64]{};
+            for (auto& id : ids)
+                if (api->task_submit_ex(task_ctx, noop, nullptr, &id) != PLF_OK) return 21;
+            plf_status done = PLF_INTERNAL_ERROR;
+            if (api->task_wait(task_ctx, ids[63], &done) != PLF_OK || done != PLF_OK) return 22;
+            for (auto id : ids)
+                if (api->task_release(task_ctx, id) != PLF_OK) return 23;
+        }
+        warm_samples[sample] = millis(started);
+    }
+    std::sort(warm_samples.begin(), warm_samples.end());
+    std::printf("BENCH_WARM samples=%zu tasks_per_sample=4096 median_ms=%.3f min_ms=%.3f max_ms=%.3f\n",
+                warm_samples.size(), warm_samples[warm_samples.size()/2],
+                warm_samples.front(), warm_samples.back());
     api->context_destroy(task_ctx);
     // Measure repeated lookups with keys that exceed short-string capacity.
     plf_context* lookup_ctx = nullptr;
