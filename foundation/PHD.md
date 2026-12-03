@@ -13,3 +13,5 @@ No upward Controllers, GPU or platform app dependency.
 - Additional offline deterministic multithreaded stress CTest validates worker budgets, cancellation, event snapshots and model-based config transitions; no production dependency added.
 
 - ABI1.5 quiescent compaction adds a dedicated lifecycle CTest without introducing new production library targets.
+
+- ABI1.6 optional scratch allocator adds arena qualification CTest, no production target split.

@@ -25,7 +25,10 @@ static plf_status blocking(void* ptr) {
 static plf_status noop(void*){return PLF_OK;}
 int main(){
     const auto* api=plf_get_api(1,5);
-    CHECK(api && api->minor==5 && api->struct_size==sizeof(plf_api_v1));
+    CHECK(api && api->minor==5 &&
+          api->struct_size==offsetof(plf_api_v1,arena_create));
+    CHECK(api->arena_create==nullptr);
+    CHECK(plf_get_api(1,6)->struct_size==sizeof(plf_api_v1));
     CHECK(plf_get_api(1,4)->struct_size==offsetof(plf_api_v1,runtime_lifecycle));
     CHECK(plf_get_api(1,4)->runtime_trim==nullptr);
     plf_context_options opts{sizeof(opts),2,32,64};

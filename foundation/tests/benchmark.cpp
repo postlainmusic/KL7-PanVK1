@@ -98,6 +98,36 @@ int main() {
         if (api->event_publish(lookup_ctx, &evt) != PLF_OK) return 16;
     const auto event_ms = millis(event_start);
     api->context_destroy(lookup_ctx);
+    const auto* arena_api = plf_get_api(1,6);
+    if (arena_api && arena_api->arena_create) {
+        constexpr int rounds = 4096;
+        constexpr int per_round = 64;
+        volatile unsigned char sink = 0;
+        const auto ordinary_start = Clock::now();
+        for(int i=0;i<rounds*per_round;++i) {
+            void* bytes=nullptr;
+            if (api->buffer_allocate(80,&bytes)!=PLF_OK) return 17;
+            sink = *static_cast<volatile unsigned char*>(bytes) = static_cast<unsigned char>(i);
+            api->buffer_release(bytes);
+        }
+        const auto ordinary_ms = millis(ordinary_start);
+        plf_arena* scratch=nullptr;
+        if(arena_api->arena_create(8192,&scratch)!=PLF_OK) return 18;
+        const auto arena_start=Clock::now();
+        for(int round=0;round<rounds;++round){
+            for(int j=0;j<per_round;++j){
+                void* bytes=nullptr;
+                if(arena_api->arena_allocate(scratch,80,16,&bytes)!=PLF_OK) return 19;
+                sink = *static_cast<volatile unsigned char*>(bytes) =
+                    static_cast<unsigned char>(round+j);
+            }
+            if(arena_api->arena_reset(scratch)!=PLF_OK) return 20;
+        }
+        const auto scratch_ms=millis(arena_start);
+        arena_api->arena_destroy(scratch);
+        std::printf("BENCH_ARENA allocations=262144 malloc_free_ms=%.3f arena_ms=%.3f sink=%u\n",
+                    ordinary_ms,scratch_ms,static_cast<unsigned>(sink));
+    }
     std::printf("BENCH_LOOKUP pairs=50000 lookup_ms=%.3f events=10000 event_ms=%.3f\n",
         lookup_ms, event_ms);
     std::printf("BENCH cold_contexts=1200 cold_ms=%.3f noop_tasks=16384 tasks_ms=%.3f idle_threads=%ld idle_after_1200ms=%ld idle_cpu_ms=%.3f rss_kb=%ld peak_rss_kb=%ld\n",

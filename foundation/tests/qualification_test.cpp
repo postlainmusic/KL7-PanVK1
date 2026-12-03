@@ -90,8 +90,9 @@ int main() {
     CHECK(plf_get_api(1, 3)->struct_size ==
           offsetof(plf_api_v1, runtime_policy_apply));
     CHECK(plf_get_api(1, 4)->struct_size == offsetof(plf_api_v1, runtime_lifecycle));
-    CHECK(plf_get_api(1, 5)->struct_size == sizeof(plf_api_v1));
-    CHECK(plf_get_api(1, 6) == nullptr);
+    CHECK(plf_get_api(1, 5)->struct_size == offsetof(plf_api_v1, arena_create));
+    CHECK(plf_get_api(1, 6)->struct_size == sizeof(plf_api_v1));
+    CHECK(plf_get_api(1, 7) == nullptr);
     plf_config_value setting{};
     setting.kind = PLF_CONFIG_BOOL;
     setting.data.boolean = 1;

@@ -208,3 +208,6 @@ Extended frozen ABI negotiation checks for 1.4 and 1.5; added C++ lifecycle test
 
 ## 2026-12-04 05:20 | ABI1.6 explicit scratch allocation reuse
 Added opt-in fixed-capacity single-allocation arena with 1..4096-byte aligned bump allocation, reset reuse, stats and destroy; completely absent until called, no allocator pooling hidden in legacy C ABI. ABI1.5 view remains frozen. Tests/benchmark and CI verification still required; DEVICE NOT TESTED.
+
+## 2026-12-04 05:25 | ABI1.6 arena API regression and benchmark
+Updated ABI1.0–1.6 frozen-prefix negotiation tests, added explicit aligned arena qualification (bounds, alignment, OOM, reset reuse, SDK move semantics). Extended differential benchmark with 262144 malloc/free vs bounded arena allocations measured on same candidate process. New arena CTest; source/device performance qualification pending. DEVICE NOT TESTED.

@@ -147,5 +147,49 @@ private:
     const plf_api_v1* api_ = nullptr;
     plf_context* ctx_ = nullptr;
 };
+/* A scratch arena is independent from Context, never a global cache.
+ * Its returned pointers remain valid only until reset or destruction. */
+class Arena final {
+public:
+    explicit Arena(size_t capacity)
+        : api_(plf_get_api(PLF_ABI_MAJOR, 6)) {
+        if (!api_ || !api_->arena_create ||
+            api_->arena_create(capacity, &arena_) != PLF_OK)
+            throw std::runtime_error("POSTLAIN scratch arena unavailable");
+    }
+    ~Arena() { close(); }
+    Arena(const Arena&) = delete;
+    Arena& operator=(const Arena&) = delete;
+    Arena(Arena&& other) noexcept
+        : api_(std::exchange(other.api_, nullptr)),
+          arena_(std::exchange(other.arena_, nullptr)) {}
+    Arena& operator=(Arena&& other) noexcept {
+        if (this != &other) {
+            close();
+            api_ = std::exchange(other.api_, nullptr);
+            arena_ = std::exchange(other.arena_, nullptr);
+        }
+        return *this;
+    }
+    plf_status allocate(size_t bytes, size_t alignment, void*& out) const noexcept {
+        if (!api_ || !arena_) { out = nullptr; return PLF_INVALID_STATE; }
+        return api_->arena_allocate(arena_, bytes, alignment, &out);
+    }
+    plf_status reset() const noexcept {
+        return api_ && arena_ ? api_->arena_reset(arena_) : PLF_INVALID_STATE;
+    }
+    plf_status statistics(plf_arena_stats& out) const noexcept {
+        if (!api_ || !arena_) return PLF_INVALID_STATE;
+        out.struct_size = sizeof(out);
+        return api_->arena_stats(arena_, &out);
+    }
+private:
+    void close() noexcept {
+        if (api_ && arena_) api_->arena_destroy(arena_);
+        arena_ = nullptr;
+    }
+    const plf_api_v1* api_ = nullptr;
+    plf_arena* arena_ = nullptr;
+};
 } // namespace postlain::foundation
 #endif
