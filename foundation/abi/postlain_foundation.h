@@ -40,7 +40,9 @@ enum {
     PLF_INTERNAL_ERROR = 9,
     PLF_CANCELLED = 10,
     PLF_TASK_FAILED = 11,
-    PLF_INCOMPATIBLE_SCHEMA = 12
+    PLF_INCOMPATIBLE_SCHEMA = 12,
+    PLF_INCOMPATIBLE_SERVICE = 13,
+    PLF_INCOMPATIBLE_TYPE = 14
 };
 
 typedef struct plf_string_view {
@@ -84,7 +86,16 @@ typedef struct plf_typed_event {
     const void* data;
     size_t size;
 } plf_typed_event;
-enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 1, PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512 };
+/* ABI 1.2 portable scalar values and cooperative cancellation. */
+typedef uint32_t plf_config_kind;
+enum { PLF_CONFIG_BOOL = 1, PLF_CONFIG_I64 = 2, PLF_CONFIG_F64 = 3 };
+typedef struct plf_config_value {
+    plf_config_kind kind;
+    uint32_t reserved;
+    union { uint64_t boolean; int64_t i64; double f64; } data;
+} plf_config_value;
+typedef plf_status (*plf_task_handler_coop)(void* user, plf_context* ctx, uint64_t task_id);
+enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 2, PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512 };
 
 typedef struct plf_api_v1 {
     uint32_t struct_size; /* sizeof(plf_api_v1) as compiled by provider */
@@ -117,6 +128,18 @@ typedef struct plf_api_v1 {
                                         uint32_t minor, size_t payload_size);
     plf_status (*event_publish_typed)(plf_context*, const plf_typed_event*);
     plf_status (*config_erase)(plf_context*, plf_string_view key);
+    /* ABI 1.2: append-only. Borrowed services must outlive active loans. */
+    plf_status (*config_set_typed)(plf_context*, plf_string_view, const plf_config_value*);
+    plf_status (*config_get_typed)(plf_context*, plf_string_view, plf_config_value*);
+    plf_status (*service_register_versioned)(plf_context*, plf_string_view, void*, uint32_t major, uint32_t minor);
+    plf_status (*service_acquire)(plf_context*, plf_string_view, uint32_t major, uint32_t min_minor, void**, uint64_t* loan);
+    plf_status (*service_release)(plf_context*, uint64_t loan);
+    plf_status (*service_unregister_versioned)(plf_context*, plf_string_view);
+    plf_status (*task_submit_cooperative)(plf_context*, plf_task_handler_coop, void*, uint64_t* task_id);
+    plf_status (*task_cancel_request)(plf_context*, uint64_t task_id);
+    plf_status (*task_cancel_requested)(plf_context*, uint64_t task_id, uint32_t* requested);
+    plf_status (*event_unsubscribe_wait)(plf_context*, uint64_t subscription);
+    plf_status (*logger_clear_wait)(plf_context*);
 } plf_api_v1;
 
 /* Returned table lives for the process lifetime. A consumer must check minor
