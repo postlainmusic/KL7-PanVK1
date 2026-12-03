@@ -1,7 +1,8 @@
 # Foundation tests map
 
-- `abi_legacy_test.c`: frozen standalone ABI 1.0 translation unit, strict struct-size check, no new headers; tests real old-client calls.
-- `abi_test.c`: compiled C99 ABI handshake, old-minor negotiation, config, services, events, logging and extended task results.
-- `sdk_test.cpp`: C++20 RAII facade, move semantics, concurrent task submission, worker self-wait guard, self-unsubscription and binary-safe config.
-- `qualification_test.cpp`: deterministic running/pending task states and cancellation, exception status/error logging, typed event validation and shutdown.
-- CTest on a host does not establish Android/Windows/Apple binary/device support.
+- `abi_legacy_test.c`: frozen C99 ABI 1.0 client snapshot, exact size and function calls.
+- `abi_test.c`: C99 ABI 1.1 + legacy negotiation, config, event, service, logger and tasks.
+- `sdk_test.cpp`: C++20 RAII/move and concurrent task submissions.
+- `qualification_test.cpp`: task cancellation/failure, typed schema, ABI 1.2 typed config and versioned service lifetime, cooperative cancellation, event/logger quiescence.
+
+Native CTest outcomes must be checked per toolchain. Compilation does not replace device validation.
