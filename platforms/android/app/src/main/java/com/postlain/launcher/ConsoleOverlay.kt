@@ -36,13 +36,16 @@ internal class ConsoleOverlay(
     private val onLaunch: (Int) -> Unit,
     private val onMove: (Int) -> Unit,
     private val onUpdate: () -> Unit,
-    private val onSearch: () -> Unit
+    private val onSearch: () -> Unit,
+    private val onReport: () -> Unit
 ) {
     val root: View = Surface(context)
     private var snapshot: IntArray? = null
     private var apps: List<LauncherItem> = emptyList()
     private var error = 0
     private var activeQuery = ""
+    private var averageFrameMs = 0f
+    private var deviceModel = "ANDROID"
     private var focus = 0f
     private var lastFrame = 0L
     private var touchDownX = 0f
@@ -59,11 +62,13 @@ internal class ConsoleOverlay(
     private var sx = 1f
     private var logicalWidth = 1280f
 
-    fun render(state: IntArray?, rendererError: Int, items: List<LauncherItem>, query: String) {
+    fun render(state: IntArray?, rendererError: Int, items: List<LauncherItem>, query: String, frameMs: Float, device: String) {
         snapshot = state
         error = rendererError
         apps = items
         activeQuery = query
+        averageFrameMs = frameMs
+        deviceModel = device
         root.invalidate()
     }
 
@@ -245,25 +250,44 @@ internal class ConsoleOverlay(
     private fun system(canvas: Canvas,w:Float, reduce:Boolean) {
         text(canvas,"PERSONALIZE YOUR EXPERIENCE",55f,167f,16f,secondary,medium)
         text(canvas,"SYSTEM",55f,241f,60f,silver,light)
-        val start=55f
-        val panelW=min(740f,w*.61f)
+        val left=55f
+        val leftW=min(740f,w*.56f)
         val fields=arrayOf(
             Triple("MOTION","Reduce visual motion",if(reduce)"ON" else "OFF"),
             Triple("SOFTWARE","Check for updates","CHECK"),
-            Triple("DEVICE","Android native renderer","GLES2"),
-            Triple("LIBRARY","Detected installed applications",apps.size.toString())
+            Triple("LIBRARY","Available applications",apps.size.toString())
         )
         for(i in fields.indices) {
-            val y=286f+i*80f
-            fill(canvas,start,y,panelW,68f,Color.argb(120,26,39,60),13f)
-            outline(canvas,start,y,panelW,68f,Color.argb(46,200,223,255),13f)
-            text(canvas,fields[i].first,start+22f,y+26f,14f,secondary,medium)
-            text(canvas,fields[i].second,start+22f,y+52f,18f,silver)
-            text(canvas,fields[i].third,start+panelW-115f,y+44f,19f,silver,medium)
+            val y=286f+i*92f
+            fill(canvas,left,y,leftW,78f,Color.argb(155,25,39,61),13f)
+            outline(canvas,left,y,leftW,78f,Color.argb(53,200,223,255),13f)
+            text(canvas,fields[i].first,left+22f,y+29f,14f,secondary,medium)
+            text(canvas,fields[i].second,left+22f,y+58f,18f,silver)
+            text(canvas,fields[i].third,left+leftW-132f,y+49f,19f,silver,medium)
         }
-        text(canvas,"Settings and release metadata are kept local unless you request an update check.",
-            60f,632f,14f,secondary)
+        val right=w*.67f
+        val rightW=w-right-49f
+        text(canvas,"LIVE DIAGNOSTICS",right,265f,16f,secondary,medium)
+        val frameLabel=if(averageFrameMs>0f)String.format(java.util.Locale.US,"%.1f ms",averageFrameMs)
+            else "WAIT"
+        val diag=arrayOf(
+            Triple("RENDERER","Native graphics","GLES2"),
+            Triple("FRAME","Measured renderer frame",frameLabel),
+            Triple("DEVICE","Android hardware",deviceModel.take(20)),
+            Triple("ERROR","Last native renderer code",error.toString())
+        )
+        for(i in diag.indices){
+            val y=286f+i*69f
+            fill(canvas,right,y,rightW,61f,Color.argb(118,18,31,51),10f)
+            text(canvas,diag[i].first,right+15f,y+21f,13f,secondary,medium)
+            text(canvas,diag[i].third,right+rightW-162f,y+42f,15f,silver,medium)
+        }
+        fill(canvas,right,576f,rightW,48f,Color.rgb(43,65,94),10f)
+        text(canvas,"EXPORT DIAGNOSTIC REPORT",right+21f,608f,15f,silver,medium)
+        text(canvas,"Local diagnostics only. No report is uploaded without your action.",
+            56f,632f,13f,secondary)
     }
+
     private fun boot(canvas: Canvas,w:Float,state:IntArray?) {
         if(emblem!=null){
             shape.reset();shape.isAntiAlias=true
@@ -346,8 +370,9 @@ internal class ConsoleOverlay(
                             }
                         }
                     }else if(screen==3){
-                        if(y in 286f..353f)onSelect()
-                        else if(y in 365f..434f)onUpdate()
+                        if(y in 286f..364f && x<logicalWidth*.62f)onSelect()
+                        else if(y in 378f..459f && x<logicalWidth*.62f)onUpdate()
+                        else if(y in 575f..630f&&x>=logicalWidth*.67f)onReport()
                         return true
                     }
                     return true

@@ -71,7 +71,8 @@ class MainActivity : Activity() {
                     snap = nativeSnapshot(handle)
                 }
                 val error = renderer.lastError
-                runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps, searchQuery) } }
+                runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps, searchQuery,
+                    renderer.averageFrameMs, android.os.Build.MODEL) } }
             }
             uiHandler.postDelayed(this, 120L)
         }
@@ -81,6 +82,7 @@ class MainActivity : Activity() {
     private var touchY = 0f
 
     private inner class ConsoleRenderer : GLSurfaceView.Renderer {
+        @Volatile var averageFrameMs = 0f
         @Volatile var handle = 0L
         private var width = 1
         private var height = 1
@@ -104,6 +106,8 @@ class MainActivity : Activity() {
             val now = System.nanoTime()
             val delta = ((now - lastFrameNs).coerceAtLeast(0L) / 1_000_000_000f).coerceAtMost(0.1f)
             lastFrameNs = now
+            val ms = delta * 1000f
+            if(ms>0f)averageFrameMs=if(averageFrameMs==0f)ms else averageFrameMs*.91f+ms*.09f
             val error = nativeRender(handle, width, height, delta)
             if (error != 0 && error != lastError) Log.e("PostlainNative", "Native render failed: $error")
             lastError = error
@@ -132,7 +136,7 @@ class MainActivity : Activity() {
         root.addView(surface, FrameLayout.LayoutParams(-1, -1))
         overlay = ConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) },
             { index -> launchAppAt(index) }, { action -> send(action) },
-            { PostlainUpdater.check(this, true) }, { showSearch() })
+            { PostlainUpdater.check(this, true) }, { showSearch() }, { exportDiagnosticReport() })
         root.addView(overlay.root, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
@@ -202,6 +206,27 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+    private fun exportDiagnosticReport() {
+        val report = buildString {
+            appendLine("POSTLAIN / LOCAL DIAGNOSTIC REPORT")
+            appendLine("Build: "+BuildConfig.VERSION_NAME+" ("+BuildConfig.VERSION_CODE+")")
+            appendLine("Source: "+BuildConfig.POSTLAIN_SOURCE_SHA)
+            appendLine("Device: "+android.os.Build.MANUFACTURER+" / "+android.os.Build.MODEL)
+            appendLine("Android SDK: "+android.os.Build.VERSION.SDK_INT)
+            appendLine("Graphics backend: GLES2 (native bridge)")
+            appendLine("Average GL frame duration: "+String.format(java.util.Locale.US,
+                "%.2f ms",renderer.averageFrameMs))
+            appendLine("Last renderer error code: "+renderer.lastError)
+            appendLine("Visible launchable apps: "+installedApps.size)
+            appendLine("Reduced motion: "+(currentSnapshot?.getOrNull(5)==1))
+            appendLine("No credentials, app inventory or personal file paths are included.")
+        }
+        val intent=Intent(Intent.ACTION_SEND).apply {
+            type="text/plain"
+            putExtra(Intent.EXTRA_TEXT,report)
+        }
+        startActivity(Intent.createChooser(intent,"Share POSTLAIN diagnostics"))
     }
     private fun showSearch() {
         if(isFinishing||isDestroyed)return

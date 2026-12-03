@@ -43,3 +43,5 @@ Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good 
 - Follow-up adaptive UX revision: actual app icon border-color extraction, light-icon preservation, full-width Hub, mapped gamepad analog/shoulder inputs, persisted reduce-motion and safe landscape display-cutout layout. Signer continuity and KL7 visual/device acceptance remain open. Do not mark P1 complete before evidence.
 
 - Search flow now filters real Android-visible app metadata locally, updates native Library item counts and opens result browser via controller/touch; compiled CI proof required before PASS.
+
+- Native on-device diagnostics now expose renderer GL frame time and last numeric error, plus local privacy-minimal user-initiated export. Not a complete crash recorder, two-way GitHub device link or thermal profiler. Existing APK CI workflow now conditionally installs missing Android components and uses Gradle-managed distribution/cache; build-time improvement requires actual wall-clock comparison.

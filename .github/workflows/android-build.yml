@@ -38,8 +38,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
-          cache-dependency-path: platforms/android/**/*.gradle.kts
 
       - name: Verify distribution policy tools
         run: python3 -m unittest discover -s distribution/tests -v
@@ -50,23 +48,32 @@ jobs:
           cmake --build out/identity-ci --target postlain_identity_test --parallel 2
           ctest --test-dir out/identity-ci -R '^postlain_identity_test$' --output-on-failure
 
-      - name: Install Android build packages
+      - name: Prepare only missing Android build packages
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}" >> "$GITHUB_ENV"
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          packages=()
+          test -f "$SDK_ROOT/platforms/android-35/android.jar" || packages+=("platforms;android-35")
+          test -x "$SDK_ROOT/build-tools/35.0.0/aapt2" || packages+=("build-tools;35.0.0")
+          test -f "$SDK_ROOT/ndk/${ANDROID_NDK_VERSION}/build/cmake/android.toolchain.cmake" || packages+=("ndk;${ANDROID_NDK_VERSION}")
+          test -x "$SDK_ROOT/cmake/3.22.1/bin/cmake" || packages+=("cmake;3.22.1")
+          if (( ${#packages[@]} )); then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            if [ ! -x "$SDKMANAGER" ]; then
+              SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
+            fi
+            test -x "$SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "${packages[@]}"
+          else
+            echo "Reused Android SDK, NDK and CMake packages already on runner"
           fi
-          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}" "cmake;3.22.1"
 
-      - name: Gradle 8.9
-        run: |
-          curl -fL --retry 3 --connect-timeout 20 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
-          unzip -q /tmp/gradle.zip -d /opt
-          echo /opt/gradle-8.9/bin >> "$GITHUB_PATH"
+      - name: Set up Gradle 8.9 with action cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Build and verify Android APK
         run: python3 platforms/android/build_apk.py

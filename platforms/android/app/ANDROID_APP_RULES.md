@@ -13,3 +13,5 @@
 - UI cards sample real icon-edge colors (including white icons), restore native reduced-motion preference from local storage after boot, add analog+hat and shoulder jump mappings, and request landscape cutout-safe fullscreen. Device/controller models require runtime verification.
 
 - User-triggered library search is native Android text entry with query-length cap and scoped installed-app filtering; no background private-content indexing or cloud upload. Result count stays synchronized through native Launcher ABI.
+
+- Diagnostics are LOCAL and export ONLY by user action through the Android share sheet: version/source SHA, device model, Android SDK, average native renderer frame time, error code and app count. Never auto-upload, include app inventory, credentials or paths.

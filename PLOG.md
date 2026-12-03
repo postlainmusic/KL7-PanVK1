@@ -89,3 +89,6 @@ Improved Blueprint-driven Canvas icon edge sampling (white icons stay light), fu
 
 ## 2026-12-03 | On-device search and input parity
 Added a dark, local-only library query overlay, optional filters over Android-visible installed apps, native Library count synchronization and controller Triangle/Y access. No fake game catalog or cloud search. Build/device and accessibility gates remain open.
+
+## 2026-12-03 | Live local diagnostics and minimal CI build optimization
+Added measured native GL frame-time EMA, visible graphics/device/error reports and user-consented diagnostic text export with no personal app inventory, secrets or automatic telemetry. Adjusted existing Android workflow to reuse preinstalled SDK/NDK/CMake packages and official Gradle setup/cache instead of unconditional downloads. New CI performance must be measured against previous run; no speedup claimed without numbers.
