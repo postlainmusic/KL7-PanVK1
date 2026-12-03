@@ -35,7 +35,8 @@ static void report_error(void* ptr, const plf_log_record* record) {
 }
 int main() {
     auto* api = plf_get_api(1, 1);
-    CHECK(api && api->struct_size == sizeof(plf_api_v1));
+    CHECK(api && api->minor == 1 &&
+          api->struct_size == offsetof(plf_api_v1, config_set_typed));
     plf_context* ctx = nullptr;
     CHECK(api->context_create(&ctx) == PLF_OK);
     ErrorLog log;
@@ -59,6 +60,7 @@ int main() {
     CHECK(api->task_release(ctx, second) == PLF_OK);
     CHECK(calls == 0);
     CHECK(api->task_cancel(ctx, first) == PLF_INVALID_STATE);
+    CHECK(plf_get_api(1, 2)->task_cancel_request(ctx, first) == PLF_INVALID_STATE);
     CHECK(api->task_release(ctx, first) == PLF_INVALID_STATE);
     {
         std::lock_guard lock(gate.mu);
@@ -140,6 +142,9 @@ int main() {
     CHECK(api12->task_get(ctx, cooperative_id, &state, &result) == PLF_OK &&
           state == PLF_TASK_CANCELLED);
     CHECK(api12->task_release(ctx, cooperative_id) == PLF_OK);
+    CHECK(api12->task_wait_idle(ctx) == PLF_OK);
+    // A normal cooperative cancellation does not produce a failure log.
+    CHECK(log.calls == 2);
     // Quiescent unsubscription: no callback may outlive the wait.
     struct EventWait {
         Gate gate;

@@ -33,6 +33,7 @@ struct TaskRecord {
     plf_task_state state;
     plf_status result;
     bool cancel_requested = false;
+    bool cooperative = false;
 };
 struct ServiceSlot { void* instance; uint32_t major; uint32_t minor; size_t loans = 0; };
 struct EventSchema {
@@ -111,7 +112,7 @@ void worker_main(plf_context* ctx) noexcept {
                     ctx->task_done.notify_all();
                 }
             }
-            if (result != PLF_OK) {
+            if (result != PLF_OK && result != PLF_CANCELLED) {
                 error_logger = ctx->logger;
                 error_logger_user = ctx->logger_user;
                 if (error_logger) ++ctx->logs_inflight;
@@ -173,8 +174,9 @@ plf_status config_set(plf_context* ctx, plf_string_view key, plf_string_view val
         auto v = string_copy(value);
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        // Commit the replacement before removing the previous typed value.
+        ctx->config.insert_or_assign(k, std::move(v));
         ctx->typed_config.erase(k);
-        ctx->config.insert_or_assign(std::move(k), std::move(v));
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -261,7 +263,22 @@ plf_status event_publish(plf_context* ctx, const plf_event* event) noexcept {
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
             for (const auto& s : ctx->subscriptions) if (s.type == event->type) handlers.push_back(s);
-            for (const auto& s : handlers) ctx->event_inflight[s.id] += 1;
+            size_t reserved = 0;
+            try {
+                for (const auto& s : handlers) {
+                    ++ctx->event_inflight[s.id];
+                    ++reserved;
+                }
+            } catch (...) {
+                for (size_t i = 0; i < reserved; ++i) {
+                    auto it = ctx->event_inflight.find(handlers[i].id);
+                    if (it != ctx->event_inflight.end() && --it->second == 0) {
+                        ctx->event_inflight.erase(it);
+                        ctx->event_quiesced.notify_all();
+                    }
+                }
+                throw;
+            }
         }
         // Dispatch synchronous without holding lock: callbacks may reenter Foundation.
         // Concurrent unsubscribe does not cancel callbacks already snapshotted.
@@ -353,7 +370,7 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
         if (ctx->task_records.size() >= PLF_MAX_TRACKED_TASKS) return PLF_QUEUE_FULL;
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto id = ctx->next_task_id;
-        ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK});
+        ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, false});
         try { ctx->tasks.push_back({nullptr, handler, nullptr, user, id}); }
         catch (...) { ctx->task_records.erase(id); throw; }
         ++ctx->next_task_id;
@@ -373,7 +390,7 @@ plf_status task_cancel(plf_context* ctx, uint64_t id) noexcept {
                                      [id](const Task& task) { return task.id == id; });
     if (pending == ctx->tasks.end()) return PLF_INVALID_STATE;
     ctx->tasks.erase(pending);
-    record->second = {PLF_TASK_CANCELLED, PLF_CANCELLED};
+    record->second = {PLF_TASK_CANCELLED, PLF_CANCELLED, false, false};
     ctx->task_done.notify_all();
     if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
     return PLF_OK;
@@ -560,7 +577,7 @@ plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handl
             ctx->task_records.size() >= PLF_MAX_TRACKED_TASKS) return PLF_QUEUE_FULL;
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto next = ctx->next_task_id;
-        ctx->task_records.emplace(next, TaskRecord{PLF_TASK_PENDING, PLF_OK, false});
+        ctx->task_records.emplace(next, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, true});
         try { ctx->tasks.push_back({nullptr, nullptr, handler, user, next}); }
         catch (...) { ctx->task_records.erase(next); throw; }
         ++ctx->next_task_id;
@@ -586,7 +603,8 @@ plf_status task_cancel_request(plf_context* ctx, uint64_t id) noexcept {
         if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
         return PLF_OK;
     }
-    if (it->second.state != PLF_TASK_RUNNING) return PLF_INVALID_STATE;
+    if (it->second.state != PLF_TASK_RUNNING || !it->second.cooperative)
+        return PLF_INVALID_STATE;
     it->second.cancel_requested = true;
     return PLF_OK;
 }
@@ -595,6 +613,7 @@ plf_status task_cancel_requested(plf_context* ctx, uint64_t id, uint32_t* reques
     std::lock_guard lock(ctx->mutex);
     const auto it = ctx->task_records.find(id);
     if (it == ctx->task_records.end()) return PLF_NOT_FOUND;
+    if (!it->second.cooperative) return PLF_INVALID_STATE;
     *requested = it->second.cancel_requested ? 1u : 0u;
     return PLF_OK;
 }
@@ -660,10 +679,21 @@ const plf_api_v1 API_1_1 = [] {
     auto table = API;
     table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, config_set_typed));
     table.minor = 1;
+    table.config_set_typed = nullptr;
+    table.config_get_typed = nullptr;
+    table.service_register_versioned = nullptr;
+    table.service_acquire = nullptr;
+    table.service_release = nullptr;
+    table.service_unregister_versioned = nullptr;
+    table.task_submit_cooperative = nullptr;
+    table.task_cancel_request = nullptr;
+    table.task_cancel_requested = nullptr;
+    table.event_unsubscribe_wait = nullptr;
+    table.logger_clear_wait = nullptr;
     return table;
 }();
 const plf_api_v1 API_1_0 = [] {
-    auto table = API;
+    auto table = API_1_1;
     table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, task_submit_ex));
     table.minor = 0;
     table.task_submit_ex = nullptr;

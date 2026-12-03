@@ -6,3 +6,5 @@
 - `qualification_test.cpp`: task cancellation/failure, typed schema, ABI 1.2 typed config and versioned service lifetime, cooperative cancellation, event/logger quiescence.
 
 Native CTest outcomes must be checked per toolchain. Compilation does not replace device validation.
+
+- ABI 1.1 test asserts frozen layout, while 1.2 test asserts appended table and cooperative-vs-legacy cancellation separation.
