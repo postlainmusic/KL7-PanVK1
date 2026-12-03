@@ -15,3 +15,7 @@
 - User-triggered library search is native Android text entry with query-length cap and scoped installed-app filtering; no background private-content indexing or cloud upload. Result count stays synchronized through native Launcher ABI.
 
 - Diagnostics are LOCAL and export ONLY by user action through the Android share sheet: version/source SHA, device model, Android SDK, average native renderer frame time, error code and app count. Never auto-upload, include app inventory, credentials or paths.
+
+- The optional stable Preview signer is injected solely from 3 GitHub Actions secrets into a temporary runner-side PKCS12; NEVER include private keys or passwords in source. Unconfigured builds remain debug-signed and fail safe inside the app when an update cert differs.
+
+- Header status is factual: battery from ACTION_BATTERY_CHANGED, network transport from ConnectivityManager with ACCESS_NETWORK_STATE, and time from local clock. Do not fabricate controller-battery percentage when Android does not expose it.

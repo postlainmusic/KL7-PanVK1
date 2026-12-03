@@ -1,6 +1,11 @@
 package com.postlain.launcher
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.graphics.Canvas
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -40,6 +45,9 @@ internal class ConsoleOverlay(
     private val onReport: () -> Unit
 ) {
     val root: View = Surface(context)
+    private val appContext:Context = context
+    private var statusUpdatedAt=0L
+    private var statusLine=""
     private var snapshot: IntArray? = null
     private var apps: List<LauncherItem> = emptyList()
     private var error = 0
@@ -137,6 +145,27 @@ internal class ConsoleOverlay(
         }
         fill(canvas, 0f, 625f, w, 95f, Color.argb(62, 4, 7, 15))
     }
+    private fun deviceStatus():String {
+        val now=System.currentTimeMillis()
+        if(now-statusUpdatedAt<30000 && statusLine.isNotEmpty())return statusLine
+        statusUpdatedAt=now
+        val clock=java.text.SimpleDateFormat("HH:mm",java.util.Locale.getDefault()).format(java.util.Date(now))
+        val battery=try {
+            val i=appContext.registerReceiver(null,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level=i?.getIntExtra(BatteryManager.EXTRA_LEVEL,-1)?:-1
+            val scale=i?.getIntExtra(BatteryManager.EXTRA_SCALE,-1)?:-1
+            if(level>=0&&scale>0)"${level*100/scale}%" else "--"
+        }catch(_:RuntimeException){"--"}
+        val network=try {
+            val cm=appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val cap=cm.getNetworkCapabilities(cm.activeNetwork)
+            if(cap?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)==true)"WI-FI"
+            else if(cap?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)==true)"MOBILE"
+            else "OFFLINE"
+        }catch(_:RuntimeException){"NETWORK"}
+        statusLine="$network   $battery   $clock"
+        return statusLine
+    }
     private fun header(canvas: Canvas, w: Float, screen: Int) {
         if (emblem != null) {
             shape.reset();shape.isAntiAlias=true
@@ -144,13 +173,14 @@ internal class ConsoleOverlay(
         }
         text(canvas,"POSTLAIN",115f,73f,24f,silver,medium)
         val names = arrayOf("HOME","LIBRARY","SYSTEM")
-        val xs = floatArrayOf(w*.53f,w*.675f,w*.84f)
+        val xs = floatArrayOf(w*.405f,w*.552f,w*.707f)
         for(i in names.indices){
             val active = (i+1 == screen)
             text(canvas,names[i],xs[i],70f,19f,if(active)silver else secondary,medium)
             if(active) fill(canvas,xs[i],88f,if(i==1)95f else 75f,2.7f,
                 Color.rgb(189,211,248),2f)
         }
+        text(canvas,deviceStatus(),w*.832f,72f,14f,secondary,medium)
         fill(canvas,42f,107f,w-84f,1f,Color.argb(32,220,230,246))
     }
     private fun footer(canvas: Canvas, w: Float) {
@@ -343,9 +373,9 @@ internal class ConsoleOverlay(
                     if(abs(dx)>70f){onMove(if(dx<0)2 else 1);return true}
                     if(y>651f&&x in 290f..640f){onSearch();return true}
                     if(y<106f){
-                        if(x>logicalWidth*.80f)onTab(3)
-                        else if(x>logicalWidth*.64f)onTab(2)
-                        else if(x>logicalWidth*.50f)onTab(1)
+                        if(x in logicalWidth*.69f..logicalWidth*.82f)onTab(3)
+                        else if(x in logicalWidth*.53f..logicalWidth*.68f)onTab(2)
+                        else if(x in logicalWidth*.38f..logicalWidth*.52f)onTab(1)
                         return true
                     }
                     if(screen==1){

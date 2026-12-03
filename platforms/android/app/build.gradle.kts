@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.Copy
+import java.io.File
 
 plugins {
     id("com.android.application")
@@ -7,6 +8,9 @@ plugins {
 
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.coerceIn(1, 2000000000) ?: 1
 val sourceRevision = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: "local"
+val previewKeyFile = System.getenv("POSTLAIN_SIGNING_FILE")?.takeIf { it.isNotBlank() }?.let(::File)
+val previewKeyPassword = System.getenv("POSTLAIN_SIGNING_PASSWORD")
+val previewKeyAlias = System.getenv("POSTLAIN_SIGNING_ALIAS")
 
 val brandIcon by tasks.registering(Copy::class) {
     from(rootProject.file("../../assets/branding/appicon.png"))
@@ -27,6 +31,26 @@ android {
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_shared", "-DBUILD_TESTING=OFF") }
+        }
+    }
+    signingConfigs {
+        if (previewKeyFile != null) {
+            require(previewKeyFile.isFile && !previewKeyPassword.isNullOrBlank() &&
+                !previewKeyAlias.isNullOrBlank()) {
+                "Preview signing parameters incomplete; refusing to generate an invalid signature"
+            }
+            create("verifiedPreview") {
+                storeFile = previewKeyFile
+                storeType = "PKCS12"
+                storePassword = previewKeyPassword
+                keyAlias = previewKeyAlias
+                keyPassword = previewKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (previewKeyFile != null) signingConfig = signingConfigs.getByName("verifiedPreview")
         }
     }
     buildFeatures { buildConfig = true }

@@ -42,11 +42,11 @@ jobs:
       - name: Verify distribution policy tools
         run: python3 -m unittest discover -s distribution/tests -v
 
-      - name: Verify signed offline lease policy on host
+      - name: Verify full native Foundation, Controllers, Experience and Identity
         run: |
-          cmake -S . -B out/identity-ci -G Ninja -DBUILD_TESTING=ON
-          cmake --build out/identity-ci --target postlain_identity_test --parallel 2
-          ctest --test-dir out/identity-ci -R '^postlain_identity_test$' --output-on-failure
+          cmake -S . -B out/native-ci -G Ninja -DBUILD_TESTING=ON
+          cmake --build out/native-ci --parallel 2
+          ctest --test-dir out/native-ci --output-on-failure
 
       - name: Prepare only missing Android build packages
         run: |
@@ -75,8 +75,40 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Configure optional continuous developer APK signing
+        env:
+          SIGNER_KEYSTORE_B64: ${{ secrets.POSTLAIN_PREVIEW_KEYSTORE_B64 }}
+          SIGNER_STORE_PASSWORD: ${{ secrets.POSTLAIN_PREVIEW_KEYSTORE_PASSWORD }}
+          SIGNER_ALIAS: ${{ secrets.POSTLAIN_PREVIEW_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SIGNER_KEYSTORE_B64" ]]; then
+            if [[ -n "$SIGNER_STORE_PASSWORD" || -n "$SIGNER_ALIAS" ]]; then
+              echo 'Partial signing secrets supplied; refusing an ambiguous signing configuration'
+              exit 1
+            fi
+            echo '::warning::Ephemeral debug signing active; in-place update continuity is not guaranteed'
+          else
+            test -n "$SIGNER_STORE_PASSWORD" && test -n "$SIGNER_ALIAS"
+            signer="$RUNNER_TEMP/postlain-developer-preview.p12"
+            printf '%s' "$SIGNER_KEYSTORE_B64" | base64 --decode > "$signer"
+            chmod 600 "$signer"
+            keytool -list -storetype PKCS12 -keystore "$signer" \
+              -storepass "$SIGNER_STORE_PASSWORD" -alias "$SIGNER_ALIAS" >/dev/null
+            echo "POSTLAIN_SIGNING_FILE=$signer" >> "$GITHUB_ENV"
+            echo "POSTLAIN_SIGNING_PASSWORD=$SIGNER_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "POSTLAIN_SIGNING_ALIAS=$SIGNER_ALIAS" >> "$GITHUB_ENV"
+            echo 'Developer preview uses an owner-provided stable signer'
+          fi
+
       - name: Build and verify Android APK
         run: python3 platforms/android/build_apk.py
+
+      - name: Verify APK signing certificate
+        run: |
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
+            platforms/android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload verified developer APK
         if: success()

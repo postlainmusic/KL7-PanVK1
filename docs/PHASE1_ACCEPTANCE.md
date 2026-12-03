@@ -45,3 +45,9 @@ Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good 
 - Search flow now filters real Android-visible app metadata locally, updates native Library item counts and opens result browser via controller/touch; compiled CI proof required before PASS.
 
 - Native on-device diagnostics now expose renderer GL frame time and last numeric error, plus local privacy-minimal user-initiated export. Not a complete crash recorder, two-way GitHub device link or thermal profiler. Existing APK CI workflow now conditionally installs missing Android components and uses Gradle-managed distribution/cache; build-time improvement requires actual wall-clock comparison.
+
+- Stable developer signing is now supported as owner-configured GitHub Actions secrets, not automatically enabled. Previous dev APK signing fingerprints were measured to differ, so in-place upgrade is NOT accepted. The signing path must be provisioned and validated by two signed CI artifacts plus device data preservation. Never publish private signing material in repository, R2, or chat.
+
+- The existing Android APK workflow now builds and runs all host CMake/CTest targets as an APK publish prerequisite, not merely the identity target. Validate the actual Actions run conclusion before marking this gate PASS.
+
+- Live header reads network transport and battery from OS and displays local time; controller battery requires supported API and has not been claimed. Build now checks Android APK signature and prints public certificate fingerprint in CI, not secret key material.

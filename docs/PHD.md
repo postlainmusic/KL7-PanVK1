@@ -27,3 +27,5 @@
 - `PHASE1_INFRASTRUCTURE_AUDIT.md`: verified private Cloudflare/GitHub inventory and non-destructive DNS/email/Pages migration gates.
 
 - `PHASE1_ACCEPTANCE.md`: audited GitHub/Cloudflare evidence, developer-preview artifact hash, real-device and identity gates, truthful phase closure status.
+
+- `DEV_PREVIEW_SIGNING.md`: owner-controlled development signing secrets, CI integration, rollover restrictions and real OTA/data-preservation acceptance.

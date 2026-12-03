@@ -92,3 +92,12 @@ Added a dark, local-only library query overlay, optional filters over Android-vi
 
 ## 2026-12-03 | Live local diagnostics and minimal CI build optimization
 Added measured native GL frame-time EMA, visible graphics/device/error reports and user-consented diagnostic text export with no personal app inventory, secrets or automatic telemetry. Adjusted existing Android workflow to reuse preinstalled SDK/NDK/CMake packages and official Gradle setup/cache instead of unconditional downloads. New CI performance must be measured against previous run; no speedup claimed without numbers.
+
+## 2026-12-03 | Optional secure developer signing integration
+Added opt-in GitHub Actions secrets -> temporary PKCS12 signing path; Gradle consumes verified key only when all parameters exist, and falls back to expressly unsafe-for-OTA ephemeral debug signer otherwise. No private signer, password or key bytes added to any repository or Cloudflare storage. Documented owner provisioning and physical update-in-place tests; user data must not be sacrificed to a signing mismatch. Not yet accepted until secrets and real upgrade evidence exist.
+
+## 2026-12-03 | Full host native regression gate
+Expanded existing Android CI to run the entire host CMake/CTest graph rather than only the identity lease test. CI must confirm Foundation, Controller, Experience and Launcher tests pass before publishing APK. No extra workflow.
+
+## 2026-12-03 | Genuine status indicators and APK certificate report
+Android header now displays a factual local clock, battery reading and network transport from Android APIs with a 30s cache. Existing workflow reports Android apksigner certificate information without exposing private key material, assisting in future signature continuity tests. SDK/permission/CI/device checks remain required.
