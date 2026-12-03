@@ -4,3 +4,5 @@
 - `decisions/0002-foundation-core-first-implementation.md`: real C++20 Foundation design, tested host baseline and explicit gaps.
 - `decisions/0003-module-contracts-master-lifecycle.md`: native module contract, Master and Lifecycle dependency management.
 - `decisions/0004-specialist-controller-capability-policy-resource.md`: implemented pure Specialist Controller decisions and host-only checks.
+- `decisions/0005-engineering-intelligence.md`: scoped offline governance and actual tool boundaries.
+- `decisions/0006-experience-reference-core.md`: rendering/motion/interaction reference core and ABI.

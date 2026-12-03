@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 16:01 | Experience Engine native reference core
+Implemented a real independent C++20 `postlain_experience` static library with version-negotiated C ABI, deterministic layered draw-command visits, CPU RGBA8 reference rendering (clipping, alpha compositing, horizontal gradients), motion interpolation and edge-push focus. Added one C client integration test, complete local PHD and component rules, ADR 0006, CMake integration and README/status changes. Local verification on exact new code: GCC Debug CTest 5/5 PASS, Clang Release 5/5 PASS, GCC ASan/UBSan Debug 5/5 PASS; Dependency Guard 20 source files / 22 recognized edges / 0 detected issues; Ninja no-op confirmed. GitHub Actions/CI: NOT RUN (no approved workflow); Android/Windows, Vulkan/DirectX, Launcher UI and device validation: NOT RUN/NOT IMPLEMENTED. Git history identifies this commit.
+
+
 ## 2026-12-03 15:52 | Repository Intelligence and Engineering Governance
 Extended the existing offline Python automation, reusing the dependency guard and adding scoped AI context navigation, an explicit Git-baseline ABI version-change signal, conservative naming checks and opt-in generated PHD inventory drift detection/synchronization. Added EditorConfig/ClangFormat policy (not automatic formatting), seven negative/behavioral tests, ADR 0005 and updated maps/rules. Offline local tests on reconstructed tool files byte-identical to GitHub blobs: **13/13 PASS** (7 new governance tests + 6 existing guard/build-probe tests), Python compileall PASS. These are fixture-level tool tests, not a full native checkout/CI/app build. GitHub Actions: NOT RUN (no workflow). No Launcher APK/Windows app, device checks, workflows, user assets or game data modified. Exact commit: consult Git history for this entry.
 

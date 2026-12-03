@@ -1,6 +1,6 @@
 # POSTLAIN LAUNCHER
 
-**Status (2026-12-03):** portable Foundation Core C++20 and Master/Lifecycle plus Capability/Policy/Resource Controllers static libraries are implemented and locally compiled/tested; **no runnable Android APK, Windows application or Launcher executable yet**.
+**Status (2026-12-03):** portable Foundation Core C++20 and Master/Lifecycle plus Capability/Policy/Resource Controllers static libraries are implemented and locally compiled/tested; **no runnable Android APK, Windows application or Launcher executable yet**. Experience's portable reference core is now locally tested as a separate static target.
 
 | Path | Role |
 |---|---|
@@ -71,3 +71,16 @@ python -m unittest discover -s tests/engineering_quality -v
 ```
 
 This performs scoped AI context routing, existing literal-include dependency checks, a conservative version-change signal for three public C ABI contracts, basic filename policy and managed PHD drift checks. ABI binary-layout/consumer compatibility, compiler build graphs, deliverable-specific module versions and packaging speed **are not validated** by it. `.editorconfig` and `.clang-format` configure optional formatter tools, not automated rewrites. No CI workflow, Launcher build or network service is created. See [ADR 0005](docs/architecture/decisions/0005-engineering-intelligence.md).
+
+## Experience Engine: platform-neutral reference core
+
+The native build now includes `postlain_experience`, a **separate** C++20 static library with a versioned C99 `pxe_get_api` function table (`experience/postlain_experience.h`). It implements a real layered draw-command recorder, deterministic software RGBA8 reference output, horizontal gradients, clipped quads, alpha blending, three easing curves, and edge-push focus window math. The drawing-command visitor is intended for future native GPU adapters; **no GPU backend is selected or implemented**.
+
+```sh
+cmake -S . -B out/native-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build out/native-debug --parallel
+ctest --test-dir out/native-debug --output-on-failure
+python tools/automation/dependency_guard.py --repo .
+```
+
+Local Linux verification of the exact native source: GCC Debug **5/5**, Clang Release **5/5**, GCC ASan/UBSan **5/5** CTest passed. Guard: **20 source files, 22 recognized include edges, 0 reported issues**. Ninja no-op: no work to do. These figures are **not** an Android/Windows build, frame-rate/visual-quality benchmark, or an APK. The software rasterizer is a correctness baseline only; it is not designed to replace platform GPU renderers. Read [ADR 0006](docs/architecture/decisions/0006-experience-reference-core.md).

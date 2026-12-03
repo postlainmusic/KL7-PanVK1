@@ -1,6 +1,6 @@
 # Repository map
 
-**Current state:** PAMA has real portable Foundation C++20 source and developer tooling; Launcher products/Android/Windows shells remain unimplemented.
+**Current state:** PAMA has portable Foundation, Controllers and Experience Engine reference core, plus developer tooling; Launcher products/Android/Windows shells remain unimplemented.
 
 - [Master Blueprint](docs/MASTER_BLUEPRINT.md): authoritative product and technical constraints (chapters 1–30).
 - [Repository Architecture](docs/REPOSITORY_ARCHITECTURE.md): the one PAMA ownership tree, dependency/ABI boundaries, build, quality and roadmap strategy.
@@ -38,3 +38,9 @@
 
 - `.editorconfig`, `.clang-format`: formatting conventions only; no bulk formatting without an installed and explicitly executed tool.
 - `tools/automation/repository_intelligence.py`: opt-in/changed-file local check with JSON report. Does not build, start CI, alter user data or rewrite PHD prose; only `--sync-docs` updates managed generated inventories.
+
+## Experience Engine
+
+- `experience/`: real independently compiled `postlain_experience` C++20 static target, C ABI, platform-neutral layered commands, CPU reference renderer, easing, focus, C integration test and local PHD/rules.
+- `experience/rendering/`: reference RGBA8 clip/gradient/alpha and ordered draw-command visitor. Not the final GPU backend.
+- `experience/motion/`, `experience/interaction/`: working easing and edge-push focus primitives; no completed Launcher UX.
