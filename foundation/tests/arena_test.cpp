@@ -15,7 +15,7 @@ int main() {
     plf_arena* arena=reinterpret_cast<plf_arena*>(uintptr_t{1});
     CHECK(api->arena_create(0,&arena)==PLF_INVALID_ARGUMENT && arena==nullptr);
     CHECK(api->arena_create(std::numeric_limits<size_t>::max(),&arena)==PLF_INVALID_ARGUMENT);
-    CHECK(api->arena_create(8192,&arena)==PLF_OK && arena);
+    CHECK(api->arena_create(16384,&arena)==PLF_OK && arena);
     void* p=nullptr;
     CHECK(api->arena_allocate(arena,128,0,&p)==PLF_INVALID_ARGUMENT && !p);
     CHECK(api->arena_allocate(arena,128,3,&p)==PLF_INVALID_ARGUMENT);
@@ -30,8 +30,8 @@ int main() {
     }
     plf_arena_stats stats{sizeof(stats),0,0,0};
     CHECK(api->arena_stats(arena,&stats)==PLF_OK &&
-          stats.capacity_bytes==8192 && stats.used_bytes>128);
-    CHECK(api->arena_allocate(arena,8193,8,&p)==PLF_OUT_OF_MEMORY && !p);
+          stats.capacity_bytes==16384 && stats.used_bytes>128);
+    CHECK(api->arena_allocate(arena,16385,8,&p)==PLF_OUT_OF_MEMORY && !p);
     CHECK(api->arena_stats(arena,&stats)==PLF_OK &&
           stats.used_bytes<=stats.capacity_bytes);
     CHECK(api->arena_reset(arena)==PLF_OK);
