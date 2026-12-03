@@ -113,3 +113,6 @@ GitHub run 47157693988 completed build and OIDC/R2 publish SUCCESS after correct
 
 ## 2026-12-04 | Blueprint-first experience composition pass
 Replaced developer-dashboard-style Android Canvas surfaces with original cinematic HOME stage, full-width Application Hub, focus-driven real-icon gallery and quiet SYSTEM controls; corrected touch targets. Added dark platform launch theme including Android 12+ splash styling, retained protected app icon, native Core, updater and signing policy. GitHub build and device art-direction acceptance must be checked independently, not presumed.
+
+## 2026-12-04 | New Blueprint UX verified in CI and R2
+GitHub Actions run 47164902670 succeeded: native host tests, Android APK build, apksigner and R2 publish. Cloudflare latest R2 metadata verified exact source 0aef88a, 2692584 bytes and SHA-256 a12691c07e0e00695c8b263fae98aaafbdec909f1e8d5987de617abb6d34d63f. No device visual/OTA signer acceptance claimed; debug signing and device validation remain blocked.

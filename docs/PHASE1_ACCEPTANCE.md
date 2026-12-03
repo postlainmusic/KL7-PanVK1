@@ -65,3 +65,10 @@ Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good 
 
 ## 2026-12-04 experience corrective pass
 Source update: original cinematic optical scene replaces earlier technical-dashboard composition in Android `ConsoleOverlay.kt`; Android launch theme now dark during the OS splash, genuine app icon preserved. Focus, carousel, Library, System, and App Hub layout altered; no old backup UI copied. No visual quality/device PASS is implied. Existing updater identity/signing blocker remains, and a CI success is required before publishing another Developer Preview.
+
+## 2026-12-04 verified Blueprint UI source build and R2 preview
+- Native Experience revision commit `2c27dc13e772ab71974ec0b6efff08aa6754b657`, launch theme/docs corrective commit `0aef88a6456fea9160d3f4e96a46acbbf264827b`. Existing native Foundation/Controllers and updater preserved. No historical backup layout copied.
+- GitHub Android APK run [47164902670](https://github.com/postlainmusic/postlain_launcher/actions/runs/47164902670): native Foundation/Controller/Experience/Identity tests SUCCESS, Android APK compile and signature verification SUCCESS, OIDC/R2 publication SUCCESS.
+- Cloudflare R2 `postlain-official-downloads/latest/android-arm64.json` independently read and confirmed `source_commit=0aef88a6456fea9160d3f4e96a46acbbf264827b`, 2,692,584 bytes, SHA-256 `a12691c07e0e00695c8b263fae98aaafbdec909f1e8d5987de617abb6d34d63f`, channel preview, signing debug, device_validated false.
+- Both existing official Pages projects last reported production deployment SUCCESS. No website redirection changes, no paid resources enabled.
+- Still NOT PASS: actual visual quality on physical KL7, FPS/input/audio device checks, guaranteed in-place APK upgrade due ephemeral debug signature, native POSTLAIN ID and offline lease integration, public HTTPS end-to-end download from external device (web tool could not access host), security and release acceptance. This is a buildable Developer Preview, not stable, not completed Phase 1.
