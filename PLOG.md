@@ -223,3 +223,6 @@ Source and benchmark change: direct pop_front for strict-priority default, bypas
 
 ## 2026-12-04 | Fast path cooldown guard
 Avoided needless idle-delay calculation on the default fixed idle policy; variable cooldown still updates when explicitly configured. No API/ABI change. Requires same-commit CI validation.
+
+## 2026-12-04 | Invisible Core scheduler tune qualification and cleanup
+Source commit `40920d5687a8c5a3581dab594e9943fd82514bdf` qualified on [Actions #47203814120](https://github.com/postlainmusic/postlain_launcher/actions/runs/47203814120), **10/10 jobs PASS** (GCC/Clang native 11/11 CTest + repeat15, MSVC, macOS, Android/iOS ARM64 cross-build, ASan/UBSan, TSan, repository intelligence, differential benchmark). Same Ubuntu runner warmed 9x4096 task median: accepted ABI1.6 2.963ms -> 2.803ms (~5.4% less), one 16384-task sample 13.473 -> 12.668ms. No ABI version change, Controllers untouched, protected archives preserved; default idle/fairness housekeeping disabled when unused. Device NOT TESTED. Removed temporary workflow after CI completion. Remaining 15-phase full evidence gaps are still documented, so this is a qualified scheduler upgrade, not an absolute 100% master plan claim.

@@ -41,3 +41,11 @@ Differential **single-run** Ubuntu benchmark (baseline lazy ABI 1.3 `b30afa4` ->
 The terms "zero cost" and "invisible" are design goals; no system can guarantee literally zero cost or maximum performance for every workload. The initial plan's arbitrary targets and assumptions must not be converted to fabricated acceptance evidence. **Do not claim 100% of every phase or 100% performance**, although delivered ABI 1.4–1.6 mechanism scope passed the applicable automated gates. DEVICE NOT TESTED, excluded by project rules.
 
 This ADR is a stable factual record of the current implementation and gaps. Future algorithm changes must include same-runner repeated benchmarks under realistic Controllers workloads and an explicit regression budget.
+
+## Follow-up scheduler hot-path qualification (2026-12-04)
+
+Source commit `40920d5687a8c5a3581dab594e9943fd82514bdf`, [CI run #47203814120](https://github.com/postlainmusic/postlain_launcher/actions/runs/47203814120), **10/10 jobs PASS** with source code on Linux GCC/Clang (11/11 native CTests, 15x repeat), Windows MSVC and macOS native, Android/iOS ARM64 static cross-builds, ASan/UBSan, TSan, repository intelligence and controlled differential benchmark. ABI append-only views unchanged 1.0–1.6.
+
+The improved scheduling path now immediately dequeues from the already priority-ordered queue when fairness is disabled; it also skips pending-peak bookkeeping on submissions and idle delay recomputation unless Controllers opt into an adaptive range. No new runtime background work, workers, ABI functions or external dependencies were added.
+
+Same runner, 9 warmed samples, 4096 empty tasks each: frozen accepted ABI 1.6 median **2.963ms** vs tuned **2.803ms** (approximately **5.4% quicker**). Single 16,384-task sample: 13.473ms vs 12.668ms. This meets the narrowly defined steady-state microtask comparison on this run, but not real workload performance or across-device guarantees. Remaining deficits: realistic Controller workload profiling and contention measurement, coverage-guided fuzzing, explicit fault injection, automatic compaction and independently verified full 15-phase acceptance. Do not relabel those as completed. Temporary CI workflow removed after qualification.
