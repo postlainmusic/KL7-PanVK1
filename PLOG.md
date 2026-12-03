@@ -1,7 +1,7 @@
 # POSTLAIN change log
 
 ## 2026-12-03 15:52 | Repository Intelligence and Engineering Governance
-Extended the existing offline Python automation, reusing the dependency guard and adding scoped AI context navigation, an explicit Git-baseline ABI version-change signal, conservative naming checks and opt-in generated PHD inventory drift detection/synchronization. Added EditorConfig/ClangFormat policy (not automatic formatting), seven negative/behavioral tests, ADR 0005 and updated maps/rules. Tests on local synthetic repositories: 7/7 PASS with a local dependency-guard stand-in. Official dependency guard integration and prior six tests have not been executed on the full checkout here. GitHub Actions: NOT RUN (no workflow). No Launcher APK/Windows app, device checks, workflows, user assets or game data modified. Exact commit: consult Git history for this entry.
+Extended the existing offline Python automation, reusing the dependency guard and adding scoped AI context navigation, an explicit Git-baseline ABI version-change signal, conservative naming checks and opt-in generated PHD inventory drift detection/synchronization. Added EditorConfig/ClangFormat policy (not automatic formatting), seven negative/behavioral tests, ADR 0005 and updated maps/rules. Offline local tests on reconstructed tool files byte-identical to GitHub blobs: **13/13 PASS** (7 new governance tests + 6 existing guard/build-probe tests), Python compileall PASS. These are fixture-level tool tests, not a full native checkout/CI/app build. GitHub Actions: NOT RUN (no workflow). No Launcher APK/Windows app, device checks, workflows, user assets or game data modified. Exact commit: consult Git history for this entry.
 
 
 ## 2026-12-03 15:50 | Capability/Policy/Resource specialists

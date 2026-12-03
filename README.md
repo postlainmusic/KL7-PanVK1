@@ -31,7 +31,7 @@ python tools/automation/dependency_guard.py --repo . --json
 python tools/diagnostics/build_probe.py --label local-check -- python -m unittest discover -s tests/engineering_quality
 ```
 
-No GitHub Actions workflow is added. A no-source report from the guard is expected until Foundation source exists. Command timing is real, but timing a unit test is NOT a Launcher APK/EXE build baseline. Do not upload diagnostic JSON with private argv or paths.
+No GitHub Actions workflow is added. Foundation and Controller C++ sources now exist; the guard scans their literal includes and reports its intentionally limited coverage. Command timing is real, but timing a unit test is NOT a Launcher APK/EXE build baseline. Do not upload diagnostic JSON with private argv or paths.
 
 ## Foundation Core C++20 (real native library)
 
