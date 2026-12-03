@@ -11,6 +11,8 @@ on:
       - "controllers/**"
       - "contracts/**"
       - "experience/**"
+      - "services/identity/**"
+      - "distribution/**"
       - "sdk/**"
       - "assets/branding/appicon.png"
       - "CMakeLists.txt"
