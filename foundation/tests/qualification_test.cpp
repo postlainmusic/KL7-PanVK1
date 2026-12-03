@@ -2,6 +2,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdio>
+#include <cstddef>
 #include <cstdlib>
 #include <mutex>
 #include <thread>
@@ -76,6 +77,70 @@ int main() {
     CHECK(api->event_schema_register(ctx, 700, 1, 0, 0) == PLF_OK);
     plf_typed_event empty{700, 1, 0, nullptr, 0};
     CHECK(api->event_publish_typed(ctx, &empty) == PLF_OK);
+
+    // ABI 1.2 exact negotiation and typed configuration.
+    const plf_api_v1* api12 = plf_get_api(1, 2);
+    CHECK(api12 && api12->minor == 2 && api12->struct_size == sizeof(plf_api_v1));
+    CHECK(plf_get_api(1, 1)->minor == 1);
+    CHECK(plf_get_api(1, 1)->struct_size == offsetof(plf_api_v1, config_set_typed));
+    CHECK(plf_get_api(1, 0)->struct_size == offsetof(plf_api_v1, task_submit_ex));
+    CHECK(plf_get_api(1, 3) == nullptr);
+    plf_config_value setting{};
+    setting.kind = PLF_CONFIG_BOOL;
+    setting.data.boolean = 1;
+    CHECK(api12->config_set_typed(ctx, {"enabled", 7}, &setting) == PLF_OK);
+    plf_config_value actual{};
+    CHECK(api12->config_get_typed(ctx, {"enabled", 7}, &actual) == PLF_OK);
+    CHECK(actual.kind == PLF_CONFIG_BOOL && actual.data.boolean == 1);
+    char incompatible[8];
+    size_t required = 0;
+    CHECK(api12->config_get(ctx, {"enabled", 7}, incompatible, sizeof incompatible, &required) == PLF_INCOMPATIBLE_TYPE);
+    CHECK(api12->config_erase(ctx, {"enabled", 7}) == PLF_OK);
+    setting.data.boolean = 3;
+    CHECK(api12->config_set_typed(ctx, {"invalid", 7}, &setting) == PLF_INVALID_ARGUMENT);
+    setting.kind = PLF_CONFIG_I64;
+    setting.data.i64 = -42;
+    CHECK(api12->config_set_typed(ctx, {"number", 6}, &setting) == PLF_OK);
+    CHECK(api12->config_get_typed(ctx, {"number", 6}, &actual) == PLF_OK &&
+          actual.kind == PLF_CONFIG_I64 && actual.data.i64 == -42);
+    // Loan-based service ownership keeps borrowed instances registered while in use.
+    int live_service = 71;
+    void* acquired = nullptr;
+    uint64_t loan = 0;
+    CHECK(api12->service_register_versioned(ctx, {"clock", 5}, &live_service, 1, 3) == PLF_OK);
+    CHECK(api12->service_acquire(ctx, {"clock", 5}, 2, 0, &acquired, &loan) == PLF_INCOMPATIBLE_SERVICE);
+    CHECK(api12->service_acquire(ctx, {"clock", 5}, 1, 4, &acquired, &loan) == PLF_INCOMPATIBLE_SERVICE);
+    CHECK(api12->service_acquire(ctx, {"clock", 5}, 1, 2, &acquired, &loan) == PLF_OK &&
+          acquired == &live_service && loan != 0);
+    CHECK(api12->service_unregister_versioned(ctx, {"clock", 5}) == PLF_INVALID_STATE);
+    CHECK(api12->service_release(ctx, loan) == PLF_OK);
+    CHECK(api12->service_release(ctx, loan) == PLF_NOT_FOUND);
+    CHECK(api12->service_unregister_versioned(ctx, {"clock", 5}) == PLF_OK);
+    // A cooperative callback can observe a cancellation request and terminate.
+    struct Cooperative {
+        std::atomic<bool> entered{false};
+        std::atomic<bool> proceed{false};
+        const plf_api_v1* api = nullptr;
+    } cooperative;
+    cooperative.api = api12;
+    const auto callback = [](void* user, plf_context* current, uint64_t tid) -> plf_status {
+        auto* c = static_cast<Cooperative*>(user);
+        c->entered = true;
+        while (!c->proceed.load()) std::this_thread::yield();
+        uint32_t requested = 0;
+        CHECK(c->api->task_cancel_requested(current, tid, &requested) == PLF_OK);
+        return requested ? PLF_CANCELLED : PLF_OK;
+    };
+    uint64_t cooperative_id = 0;
+    CHECK(api12->task_submit_cooperative(ctx, callback, &cooperative, &cooperative_id) == PLF_OK);
+    while (!cooperative.entered.load()) std::this_thread::yield();
+    CHECK(api12->task_cancel_request(ctx, cooperative_id) == PLF_OK);
+    cooperative.proceed = true;
+    CHECK(api12->task_wait(ctx, cooperative_id, &result) == PLF_OK && result == PLF_CANCELLED);
+    CHECK(api12->task_get(ctx, cooperative_id, &state, &result) == PLF_OK &&
+          state == PLF_TASK_CANCELLED);
+    CHECK(api12->task_release(ctx, cooperative_id) == PLF_OK);
+    CHECK(api12->logger_clear_wait(ctx) == PLF_OK);
     api->context_destroy(ctx);
     CHECK(log.calls >= 2);
     return 0;
