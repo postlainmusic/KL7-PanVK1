@@ -83,3 +83,6 @@ Captured exact website/GitHub commit and Cloudflare deployment evidence, Android
 
 ## 2026-12-03 | Blueprint native UI uplift and safe update foundation
 Implemented Blueprint-directed native Canvas Home/Library/System interface with original P logo, real app icons, responsive cinematic atmospheric surfaces, Home app actions, Library Hub and System update control. Added HTTPS-only automatic foreground release checking, checksum and package/signature/version verification, user-initiated APK download and Android PackageInstaller with OS consent. GitHub workflow run-number versionCode and source SHA included in APK metadata. Current debug signing continuity and physical KL7 acceptance must be verified; this is not a claim of finished visual art direction or fully unattended OTA. Historical backup read-only for updater risk patterns; no old UI copied.
+
+## 2026-12-03 | Adaptive icon color, full-width hub and input refinement
+Improved Blueprint-driven Canvas icon edge sampling (white icons stay light), full-width app hub, adaptive scene gradient and cinematic boot motion. Added GL-thread preference restoration, analog/hat navigation, shoulder jump and immersive cutout layout. Source-only changes require Android CI and KL7/controller evaluation; no completed device claim.

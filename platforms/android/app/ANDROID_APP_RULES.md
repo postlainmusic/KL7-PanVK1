@@ -9,3 +9,5 @@
 - POSTLAIN Blueprint is authoritative for design. Native Canvas overlay renders real Android app icons, contextual Home/Library/System and original logo; do not import historical backup visual layout. Performance and accessibility need physical device gates.
 - Update metadata comes only from https://launcher.postlain.com/api/releases with pinned same-host HTTPS immutable APK URLs, checked content length/SHA-256, package ID, increasing versionCode and signing identity. Android OS installer consent is mandatory. Auto check while foreground (6h throttle), not a background always-on agent.
 - Developer APK continuity is NOT guaranteed until a persistent signing key is provisioned securely: current CI uses automatically provisioned debug signing. Fail closed on mismatched signer; never ask the user to delete data to update.
+
+- UI cards sample real icon-edge colors (including white icons), restore native reduced-motion preference from local storage after boot, add analog+hat and shoulder jump mappings, and request landscape cutout-safe fullscreen. Device/controller models require runtime verification.

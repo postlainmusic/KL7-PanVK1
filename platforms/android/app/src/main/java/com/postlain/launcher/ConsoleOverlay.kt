@@ -21,7 +21,8 @@ internal data class LauncherItem(
     val label: String,
     val packageId: String,
     val activityName: String,
-    val icon: Drawable?
+    val icon: Drawable?,
+    val accent: Int = Color.rgb(75, 96, 133)
 )
 
 /** Blueprint-directed Android presentation above the platform-neutral Launcher state.
@@ -170,8 +171,12 @@ internal class ConsoleOverlay(
             val item=apps.getOrNull(i)
             val current=(i==selected.coerceAtMost(6))
             val rise=if(current)13f else 0f
-            fill(canvas,x,465f-rise,cardW,139f,
-                if(current)Color.rgb(40,56,82) else Color.rgb(23,35,56),21f)
+            val whiteCard = item != null && Color.red(item.accent)>216 &&
+                Color.green(item.accent)>216 && Color.blue(item.accent)>216
+            val cardColor = if(whiteCard)Color.rgb(237,241,249)
+                else color(Color.rgb(22,32,52),item?.accent?:Color.rgb(75,96,133),
+                    if(current).44f else .27f)
+            fill(canvas,x,465f-rise,cardW,139f,cardColor,21f)
             outline(canvas,x,465f-rise,cardW,139f,
                 if(current)Color.rgb(197,216,252) else Color.argb(45,199,216,247),21f,
                 if(current)3f else 1f)
@@ -193,27 +198,45 @@ internal class ConsoleOverlay(
             val idx=first+i;val item=apps.getOrNull(idx)?:break
             val x=55f+i*step
             val focus=idx==selected
-            fill(canvas,x,322f,cw,219f,if(focus)Color.rgb(41,56,82) else Color.argb(135,27,40,62),19f)
+            val whiteCard = Color.red(item.accent)>216 &&
+                Color.green(item.accent)>216 && Color.blue(item.accent)>216
+            val tile = if(whiteCard)Color.rgb(237,241,249)
+                else color(Color.rgb(25,35,56),item.accent,if(focus).46f else .26f)
+            fill(canvas,x,322f,cw,219f,tile,19f)
             outline(canvas,x,322f,cw,219f,if(focus)Color.rgb(214,230,252)
                 else Color.argb(50,183,207,237),19f,if(focus)3f else 1f)
             val iconSize=min(100f,cw-30f)
             image(canvas,item,x+(cw-iconSize)/2f,350f,iconSize)
             val name=item.label.take(17)
-            text(canvas,name,x+13f,494f,if(name.length>13)14f else 16f,silver,medium)
+            text(canvas,name,x+13f,494f,if(name.length>13)14f else 16f,
+                if(whiteCard)Color.rgb(19,29,48) else silver,medium)
             if(focus)fill(canvas,x+15f,531f,cw-30f,4f,Color.rgb(203,220,245),3f)
         }
         text(canvas,"◀  ▶  BROWSE     ✕  OPEN HUB",55f,587f,15f,secondary)
         if(opened) {
-            val right=w*.40f
-            fill(canvas,right,185f,w-right-40f,410f,Color.rgb(16,28,48),27f)
-            outline(canvas,right,185f,w-right-40f,410f,Color.rgb(146,176,219),27f)
+            val left=40f
+            val right=w-40f
+            fill(canvas,left,124f,right-left,505f,Color.rgb(14,24,42),28f)
+            outline(canvas,left,124f,right-left,505f,Color.rgb(136,168,215),28f,2f)
             val item=apps.getOrNull(selected)
-            image(canvas,item,right+33f,233f,105f)
-            text(canvas,item?.label?.take(22) ?: "APPLICATION",right+160f,284f,30f,silver,medium)
-            text(canvas,"LOCAL APPLICATION  /  VERIFIED DEVICE ENTRY",right+160f,318f,13f,secondary)
-            fill(canvas,right+33f,454f,251f,65f,Color.rgb(224,232,247),12f)
-            text(canvas,"▶  OPEN APPLICATION",right+55f,495f,20f,Color.rgb(12,25,46),medium)
-            text(canvas,"◯ BACK",right+308f,492f,18f,secondary)
+            val a=item?.accent?:Color.rgb(90,117,165)
+            shape.reset();shape.isAntiAlias=true
+            shape.shader=LinearGradient(left,124f,right,629f,
+                intArrayOf(color(Color.rgb(17,29,51),a,.38f),
+                    Color.rgb(13,22,39),Color.rgb(8,15,29)),null,Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(RectF(left+3f,127f,right-3f,626f),25f,25f,shape)
+            shape.shader=null
+            image(canvas,item,left+76f,239f,175f)
+            text(canvas,"APPLICATION HUB",left+318f,222f,16f,secondary,medium)
+            text(canvas,item?.label?.take(24)?.uppercase()?:"APPLICATION",
+                left+318f,312f,53f,silver,light)
+            text(canvas,"READY ON THIS DEVICE  /  LOCAL APPLICATION",
+                left+320f,359f,18f,secondary,medium)
+            text(canvas,"No invented artwork, achievements or game-time data.",
+                left+320f,400f,17f,secondary)
+            fill(canvas,left+320f,464f,267f,72f,Color.rgb(224,234,248),12f)
+            text(canvas,"▶  OPEN APPLICATION",left+342f,509f,21f,Color.rgb(10,23,41),medium)
+            text(canvas,"◯  BACK",left+620f,510f,19f,secondary,medium)
         }
     }
     private fun system(canvas: Canvas,w:Float, reduce:Boolean) {
@@ -241,14 +264,16 @@ internal class ConsoleOverlay(
     private fun boot(canvas: Canvas,w:Float,state:IntArray?) {
         if(emblem!=null){
             shape.reset();shape.isAntiAlias=true
-            canvas.drawBitmap(emblem,null,RectF(w*.5f-90f,220f,w*.5f+90f,400f),shape)
+            val progress=(state?.getOrNull(7)?.div(1000f)?:0f).coerceIn(0f,1f)
+            val shift=150f*progress*progress*(3f-2f*progress)
+            canvas.drawBitmap(emblem,null,RectF(w*.5f-90f-shift,220f,w*.5f+90f-shift,400f),shape)
         }
         text(canvas,"WELCOME TO POSTLAIN",w*.5f-210f,464f,33f,silver,light)
         text(canvas,if(error==0)"INITIALIZING NATIVE EXPERIENCE" else "RENDERER ERROR / $error",
             w*.5f-157f,507f,15f,secondary,medium)
         val p0=state?.getOrNull(7)?.div(1000f)?:0f
         outline(canvas,w*.5f-20f,533f,40f,40f,Color.rgb(174,199,235),20f,2f)
-        fill(canvas,w*.5f-38f,584f,76f*p0,2f,Color.rgb(205,225,247),2f)
+        // Readiness is reflected by the native transition, never a fake percentage.
     }
     private inner class Surface(context: Context) : View(context) {
         override fun onDraw(canvas: Canvas) {
@@ -265,7 +290,7 @@ internal class ConsoleOverlay(
             val smooth=if(state?.getOrNull(5)==1)1f else .14f
             focus+=(selected-focus)*smooth
             canvas.save();canvas.scale(sx,sx)
-            val accent=when(screen){2->Color.rgb(50,91,146);3->Color.rgb(55,111,123);else->Color.rgb(89,103,166)}
+            val accent=apps.getOrNull(selected)?.accent ?: when(screen){2->Color.rgb(50,91,146);3->Color.rgb(55,111,123);else->Color.rgb(89,103,166)}
             backdrop(canvas,logicalWidth,now/1e9f,accent)
             if(screen==0)boot(canvas,logicalWidth,state)
             else {
@@ -302,7 +327,7 @@ internal class ConsoleOverlay(
                             if(index>=0&&index<apps.size){onLaunch(index);return true}
                         }
                     }else if(screen==2){
-                        if(snapshot?.getOrNull(6)==1&&y in 451f..530f&&x>=logicalWidth*.40f){
+                        if(snapshot?.getOrNull(6)==1&&y in 453f..550f&&x>=360f&&x<660f){
                             onLaunch(selected);return true
                         }
                         if(y in 319f..553f){

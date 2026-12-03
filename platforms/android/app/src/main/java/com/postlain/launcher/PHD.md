@@ -4,3 +4,5 @@
 
 - `ConsoleOverlay.kt`: Blueprint-driven custom native Canvas scene, real installed application icon cards, immersive atmospheric layout, focused Library and System controls (does not reuse old UI).
 - `PostlainUpdater.kt`: foreground release check, manifest validation, SHA-256 verified package download, signature/version check and user-consented PackageInstaller. Includes `PostlainUpdateReceiver`.
+
+- MainActivity supports Android scoped icon edge-color sampling, persists native reduced-motion preference across app sessions, hardware gamepad analog/D-pad and shoulder navigation, and layout-in-cutout immersive fullscreen.

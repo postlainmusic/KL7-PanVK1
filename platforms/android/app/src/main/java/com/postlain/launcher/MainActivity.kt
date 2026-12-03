@@ -2,16 +2,24 @@ package com.postlain.launcher
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.opengl.GLSurfaceView
 import android.util.Log
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.FrameLayout
 import android.widget.Toast
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.abs
@@ -34,12 +42,25 @@ class MainActivity : Activity() {
     private var polling = false
     @Volatile private var installedApps: List<LauncherItem> = emptyList()
     private var currentSnapshot: IntArray? = null
+    @Volatile private var restoredMotionPreference = false
+    private var lastAnalogMs = 0L
     private val snapshotPoll = object : Runnable {
         override fun run() {
             if (!polling) return
             surface.queueEvent {
                 val handle = renderer.handle
-                val snap = if (handle != 0L) nativeSnapshot(handle) else null
+                var snap = if (handle != 0L) nativeSnapshot(handle) else null
+                if(handle != 0L && !restoredMotionPreference && snap?.getOrNull(0) == 1) {
+                    val enabled = getSharedPreferences("postlain_system", MODE_PRIVATE)
+                        .getBoolean("reduce_motion",false)
+                    if(enabled) {
+                        nativeInput(handle,1)
+                        nativeInput(handle,5)
+                        nativeInput(handle,6)
+                    }
+                    restoredMotionPreference = true
+                    snap = nativeSnapshot(handle)
+                }
                 val error = renderer.lastError
                 runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps) } }
             }
@@ -58,7 +79,7 @@ class MainActivity : Activity() {
         private var gpuReady = false
         @Volatile var lastError = 0
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-            if (handle == 0L) handle = nativeCreate()
+            if (handle == 0L) { handle = nativeCreate(); restoredMotionPreference = false }
             if (handle != 0L) nativeSetLibraryCount(handle, installedApps.size)
             val status = nativeGlReset()
             gpuReady = status == 0 && handle != 0L
@@ -83,7 +104,14 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+        if(Build.VERSION.SDK_INT>=28) {
+            val attributes=window.attributes
+            attributes.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            window.attributes=attributes
+        }
         surface = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
             setEGLConfigChooser(8, 8, 8, 8, 16, 0)
@@ -110,6 +138,31 @@ class MainActivity : Activity() {
         if (handle != 0L) nativeDestroy(handle)
         super.onDestroy()
     }
+    private fun sampleIconColor(icon:Drawable?):Int {
+        if(icon==null)return Color.rgb(70,93,133)
+        return try {
+            val image=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888)
+            val previous=Rect(icon.bounds)
+            icon.setBounds(0,0,24,24)
+            icon.draw(Canvas(image))
+            icon.setBounds(previous)
+            var red=0L;var green=0L;var blue=0L;var count=0
+            for(y in 0 until 24)for(x in 0 until 24){
+                if(x>4 && x<19 && y>4 && y<19)continue
+                val px=image.getPixel(x,y)
+                if(Color.alpha(px)<170)continue
+                red+=Color.red(px);green+=Color.green(px);blue+=Color.blue(px);count++
+            }
+            if(count<8)for(y in 6..17)for(x in 6..17){
+                val px=image.getPixel(x,y)
+                if(Color.alpha(px)<170)continue
+                red+=Color.red(px);green+=Color.green(px);blue+=Color.blue(px);count++
+            }
+            image.recycle()
+            if(count==0)Color.rgb(70,93,133)
+            else Color.rgb((red/count).toInt(),(green/count).toInt(),(blue/count).toInt())
+        }catch(e:Exception){Color.rgb(70,93,133)}
+    }
     private fun scanLaunchableApps() {
         Thread {
             val apps = try {
@@ -118,8 +171,10 @@ class MainActivity : Activity() {
                     val info = result.activityInfo ?: return@mapNotNull null
                     if (!info.exported || info.packageName == packageName) return@mapNotNull null
                     val name = result.loadLabel(packageManager)?.toString()?.trim().orEmpty()
-                    if (name.isEmpty()) null else LauncherItem(name, info.packageName, info.name,
-                        runCatching { result.loadIcon(packageManager) }.getOrNull())
+                    if(name.isEmpty())null else {
+                        val icon = runCatching { result.loadIcon(packageManager) }.getOrNull()
+                        LauncherItem(name,info.packageName,info.name,icon,sampleIconColor(icon))
+                    }
                 }.distinctBy { it.packageId + "/" + it.activityName }
                     .sortedWith(compareBy({ it.label.lowercase() }, { it.packageId }))
             } catch (error: RuntimeException) {
@@ -160,6 +215,11 @@ class MainActivity : Activity() {
         }
     }
     private fun send(action: Int) {
+        val state=currentSnapshot
+        if(action==5 && state?.getOrNull(0)==3){
+            getSharedPreferences("postlain_system",MODE_PRIVATE).edit()
+                .putBoolean("reduce_motion",state.getOrNull(5)!=1).apply()
+        }
         surface.queueEvent { if (renderer.handle != 0L) nativeInput(renderer.handle, action) }
     }
     private fun handleTouch(e: MotionEvent): Boolean {
@@ -176,7 +236,35 @@ class MainActivity : Activity() {
         }
         return true
     }
+    override fun onGenericMotionEvent(event:MotionEvent):Boolean {
+        if((event.source and InputDevice.SOURCE_JOYSTICK)==InputDevice.SOURCE_JOYSTICK &&
+            event.action==MotionEvent.ACTION_MOVE){
+            val now=android.os.SystemClock.uptimeMillis()
+            if(now-lastAnalogMs<135L)return true
+            val hx=event.getAxisValue(MotionEvent.AXIS_HAT_X)
+            val hy=event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            val x=if(abs(hx)>.3f)hx else event.getAxisValue(MotionEvent.AXIS_X)
+            val y=if(abs(hy)>.3f)hy else event.getAxisValue(MotionEvent.AXIS_Y)
+            if(abs(x)>.55f || abs(y)>.55f){
+                lastAnalogMs=now
+                send(if(abs(x)>abs(y)) {if(x>0)2 else 1} else {if(y>0)4 else 3})
+                return true
+            }
+        }
+        return super.onGenericMotionEvent(event)
+    }
     override fun onKeyDown(code: Int, event: KeyEvent?): Boolean {
+        when(code){
+            KeyEvent.KEYCODE_BUTTON_L1,KeyEvent.KEYCODE_PAGE_UP -> {
+                repeat(5){send(1)};return true
+            }
+            KeyEvent.KEYCODE_BUTTON_R1,KeyEvent.KEYCODE_PAGE_DOWN -> {
+                repeat(5){send(2)};return true
+            }
+            KeyEvent.KEYCODE_BUTTON_L2 -> {repeat(10){send(1)};return true}
+            KeyEvent.KEYCODE_BUTTON_R2 -> {repeat(10){send(2)};return true}
+            KeyEvent.KEYCODE_BUTTON_X -> {send(5);return true}
+        }
         val snapshot = currentSnapshot
         if (snapshot != null && snapshot.size >= 7 && ((snapshot[0] == 2 && snapshot[6] == 1) || snapshot[0] == 1) &&
             code in intArrayOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER)) {
