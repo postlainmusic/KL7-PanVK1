@@ -1,0 +1,27 @@
+# Phase 1 Cloudflare & GitHub infrastructure inventory
+Recorded 2026-12-03 (Vietnam) from read-only connected-account inspection. Not a deployment, backup or deletion.
+## Confirmed existing Cloudflare resources
+- Zone postlain.com active. Apex `postlain.com` CNAME points to `postlain.pages.dev` (legacy Pages project `postlain`), **not** the new site.
+- `www.postlain.com` CNAME points to `cname.vercel-dns.com`; verify ownership and intended redirect before change.
+- Existing Pages projects: `postlain-official-website` (GitHub-connected, `postlain-official-website.pages.dev`, main branch, no apex domain attached); `postlain` (legacy apex); `chess-ue5`, `postlain-cv-portfolio`, `hidden-music-web`, `hidden-music`. Other existing products may depend on these.
+- R2 bucket currently listed: `postlain-official-downloads`. Listing does not establish an uploaded release or configured distribution domain.
+- Worker scripts: `chess-ue5-api`, `hidden-music-api`, `postlain-analyzer`, `postlain-api`, `postlain-cinema-api`, `postlain-continuum`, `postlain-diagnostics`, `postlain-lingua`, `postlain-runtime-catalog`, `us-state-selector-bot`. These are not declared unused solely from their names.
+- Cloudflare Email Routing reports enabled/ready; MX and related TXT records exist. This does **not** prove a full sending/receiving mailbox.
+- Current `launcher.postlain.com` was absent from the DNS record snapshot. No official launcher custom hostname is claimed ready.
+## Confirmed GitHub resources
+- `postlainmusic/postlain_launcher` private main: native libraries, Android developer APK workflow, opt-in debug prerelease. No validated production-signed Stable, live POSTLAIN ID or tested Android/Windows commercial release.
+- `postlainmusic/postlain_official_website` public main: independent source output `dist/main` and `dist/launcher` through Node 22 build script, shared release selector/Pages Functions, test sources. Deployments are NOT automatically verified by source commits.
+- Silver P asset Git blob SHA matches between original Launcher appicon and website `assets/brand-p.png`, verified exact: `50bc3bfec6f95f488f09a4ec8bd0f11911fc681f`.
+## Non-destructive migration sequence
+1. Export/secure the current zone DNS, Pages settings/build history, Worker bindings/secrets *references* (never values in Git), email routing rules, R2 bucket list/lifecycle/object hashes. Test a backup restore.
+2. Build `node scripts/build.mjs main` (output `dist/main`) in `postlain-official-website` and validate project preview. Build `node scripts/build.mjs launcher` (output `dist/launcher`) into a separately connected Pages project. Shared Pages Function `/api/releases` must work on both site domains; no fake stable.
+3. Run HTTPS, DNS, accessibility, mobile layout, release checksum, API cache, CSP, download route and rollback smoke tests against both previews.
+4. Migrate apex from legacy `postlain` to verified new official site via carefully staged custom-domain/DNS change. Add `launcher.postlain.com` only after its Pages build is verified. Keep known-good prior deployment/rollback path.
+5. Restore/replace business mailbox and transactional provider with SPF/DKIM/DMARC and test send/receive before removing any existing MX/routing.
+6. R2 immutable upload requires actual signed/verified artifacts, checksum and authorized upload credentials with least privilege. Retention planner is dry-run only; 12 versions per platform and 2 stable protected when present.
+7. Only after documented owner confirmation of exact deletion scope, remove obsolete Pages/Workers/R2/DNS without breaking existing mail or third-party services. Domain registration/delegation must always be preserved.
+## Blockers and reserved approvals
+- No Cloudflare deletion/production domain switch performed in this task, as backup/export/restore and exact destructive scope are not verified.
+- No Cloudflare Pages projects created or changed by this GitHub-only implementation. No deployment is confirmed.
+- No production signature key or stable promotion approval, real POSTLAIN ID provider, billing/charity processing, Windows device validation, or mail provider migration is confirmed.
+- This inventory is a private operational document, not a basis to publish internal app endpoints or keys.

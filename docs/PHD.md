@@ -23,3 +23,5 @@
 - `ECOSYSTEM_COMMERCIAL_INTERNAL.md`: private commercial planning assumptions.
 
 - `architecture/decisions/0010-offline-identity-policy.md`: signed offline lease policy.
+
+- `PHASE1_INFRASTRUCTURE_AUDIT.md`: verified private Cloudflare/GitHub inventory and non-destructive DNS/email/Pages migration gates.
