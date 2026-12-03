@@ -45,3 +45,30 @@ Foundation contexts do not start worker threads until tasks arrive. A burst can 
 | Process CPU consumed while idle 1,200ms | 0.033ms | 0.031ms |
 
 **Tradeoff, not a universal speed win:** cold context cost and idle thread count improve, while this tiny-task throughput microbenchmark is about 22% slower. Values are one run, not robust universal device figures. CPU-idle benefit was not established, since both implementations already park workers. Do not claim a throughput uplift, battery gain or optimal task scheduling without workload-specific profiling. Dedicated memory pools were not added, because no allocation/reuse benchmark justified them.
+
+## Invisible Core ABI 1.4–1.6 qualification (2026-12-04)
+
+The portable Foundation retains the two independent build libraries (Foundation + Controllers), append-only ABI 1.0–1.6 views and legacy one-worker FIFO by default. These new capabilities are **optional**:
+
+- **Ultra-light:** Context worker slots and threads allocate lazily. Live workers retire after idle. Controllers may explicitly release all retired worker slots and the empty queue via ABI 1.5 `runtime_trim`, without discarding config, services, or unreleased task results. This is not an automatic process-wide RAM vacuum.
+- **Ultra-fast:** C++20 transparent hash maps avoid temporary `std::string` allocations on long-key config/service lookups, and synchronous events use four inline callback snapshot entries before allocating overflow storage. ABI 1.6 provides a separately owned, fixed-capacity scratch arena for caller-selected temporary allocations and fast reset; the legacy malloc/free API is unchanged.
+- **Adaptive:** ABI 1.4 permits controllers to opt into worker ceilings (up to the context's original limit), bounded pending/tracked task budgets, idle delay range, priority fairness and low-overhead metrics when explicitly enabled. Runtime stays portable and does **not** govern OS CPU scheduling, battery or thermals.
+- **Lifecycle & reliability:** Optional on-demand state snapshot, runtime statistics, nonpreemptive cancellation, worker retirement safe-join handoff, 20-cycle worker retirement regression, 30-cycle explicit trim regression, six-producer contention, event spill with throwing callbacks, randomized long-key configuration model tests, and independent aligned arena tests. No background observability thread or network call.
+
+**Qualification:** [GitHub Actions run #47201581281](https://github.com/postlainmusic/postlain_launcher/actions/runs/47201581281), source commit `82e4668138f1f19851e046d1f9829d2cfd9a9ad4`, **10/10 jobs PASS**. Linux GCC/Clang each passed **11/11 CTests** and repeated the suite 15 times; Windows MSVC and macOS AppleClang native CTests passed, Android and iOS ARM64 static cross-builds succeeded, and ASan/UBSan, TSan, dependency/repository checks and differential benchmark passed. Linux no-op rebuild samples: GCC 0.006877s, Clang 0.006125s.
+
+**Single-sample differential benchmark on the same Ubuntu runner** (frozen lazy ABI 1.3 `b30afa4` vs ABI 1.6, not generalizable to devices):
+
+| Workload | Frozen ABI 1.3 | Invisible Core ABI 1.6 |
+|---|---:|---:|
+| Create/destroy 1,200 empty contexts | 0.148ms | 0.142ms |
+| Idle process threads, including main | 1 | 1 |
+| Resident process memory after cold test | 3,772 KiB | 3,744 KiB |
+| 50,000 long-key config/service lookup pairs | 2.612ms | 2.139ms |
+| 10,000 one-listener event publishes | 0.497ms | 0.494ms |
+| 16,384 warmed no-op tasks | 6.035ms | 6.317ms |
+| 262,144 allocations of 80 bytes | `malloc/free` in ABI 1.6: 2.519ms | Explicit reusable arena: 0.700ms |
+
+The arena and `malloc/free` timings compare **different ownership/lifetime semantics**, not drop-in interchangeable operations. The microtask sample is **about 4.7% slower**, so the master-plan requirement of a **verified steady-state scheduler throughput improvement is not met**. One-sample improvements are not proof of universal benefit. Automatic memory compaction, topology-aware scheduling, measured contention optimization, production workload profiling, coverage-guided fuzzing and deterministic thread/allocation fault injection have **not** been fully demonstrated. Cross-compilation does not prove real-device behavior. **DEVICE NOT TESTED**, which is excluded from the engineering acceptance computation by project rules.
+
+The 15-phase master plan is **not certified as 100% absolute**. See ADR 0009 for phase-by-phase evidence and deliberate exclusions. Only implemented and tested features are accepted; no universal “zero overhead” or “fastest possible” claim.

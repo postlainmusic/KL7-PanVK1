@@ -8,3 +8,5 @@
 - `0006-foundation-abi11-qualification.md`: ABI 1.1 and frozen ABI 1.0.
 - `0007-foundation-abi12-hardening.md`: typed config, services and quiescence.
 - `0008-foundation-abi13-scalable-runtime.md`: opt-in worker pool, priorities, timeout and stats.
+
+- `0009-invisible-foundation-abi14-16.md`: measured opt-in adaptive runtime, lifecycle trim, arena reuse and unresolved 15-phase acceptance gates.

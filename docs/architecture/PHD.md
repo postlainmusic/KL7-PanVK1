@@ -1,4 +1,4 @@
 # Architecture references map
 
-- `decisions/`: ADR 0001–0006 cover native Foundation, Controllers, module contracts, offline tooling and ABI 1.1.
+- `decisions/`: ADR 0001–0009 cover native Foundation, Controllers, module contracts, ABI evolution and offline qualification.
 - Removed product, Launcher, Experience, Android, identity and commercial architecture exists in Git history only.

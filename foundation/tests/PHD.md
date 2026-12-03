@@ -1,9 +1,9 @@
 # Foundation tests map
 
 - `abi_legacy_test.c`: standalone frozen C99 ABI 1.0 consumer.
-- `abi_test.c`: ABI 1.1 C client and frozen 1.0–1.3 negotiation checks.
+- `abi_test.c`: ABI 1.1 C client and frozen 1.0–1.6 negotiation checks.
 - `qualification_test.cpp`: task cancellation, typed config, service loans, events and callback quiescence.
-- `runtime_test.cpp`: ABI 1.3 four-worker concurrency, timeouts, stable priorities, statistics, fault isolation and SDK.
+- `runtime_test.cpp`: ABI 1.3 compatible four-worker concurrency, timeouts, stable priorities, statistics, fault isolation and SDK.
 - `sdk_test.cpp`: C++20 facade, move lifetime and multithread task producers.
 
 Compilation and device tests are distinct acceptance gates.
