@@ -24,3 +24,5 @@
 - Legacy/default strict-priority dequeues directly from the ordered queue, with no fairness examination or counter mutation. Fairness remains opt-in.
 
 - Work completion skips adaptive cooldown re-evaluation unless opt-in idle_min_ms differs from idle_max_ms; default fixed grace is not recomputed every idle transition.
+
+- Worker completion fast path now settles running-task state and notifies idle under the same lock that commits its result, avoiding the prior second mutex acquisition when no error logger is dispatched. Error-log callbacks still run outside the lock and remain counted as in-flight. `runtime_trim` catches allocation/other exceptions and returns a C ABI error instead of terminating.

@@ -174,6 +174,16 @@ uint32_t idle_delay_locked(plf_context* ctx) noexcept {
         static_cast<uint64_t>(ctx->idle_max_ms - ctx->idle_min_ms) *
         load / std::max<size_t>(1, ctx->worker_limit));
 }
+// Called with ctx->mutex held. Keep both success and diagnostic paths
+// consistent: idle is observable only after the final callback returns.
+inline void settle_running_locked(plf_context* ctx) noexcept {
+    --ctx->running;
+    if (ctx->tasks.empty() && ctx->running == 0) {
+        if (ctx->idle_min_ms != ctx->idle_max_ms)
+            ctx->idle_delay_ms = idle_delay_locked(ctx);
+        ctx->idle.notify_all();
+    }
+}
 void worker_main(plf_context* ctx, size_t slot) noexcept {
     current_task_ctx = ctx;
     for (;;) {
@@ -224,8 +234,8 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
         void* error_logger_user = nullptr;
         {
             std::lock_guard lock(ctx->mutex);
-            if (ctx->metrics_enabled) ++ctx->metrics.completed_tasks;
             if (ctx->metrics_enabled) {
+                ++ctx->metrics.completed_tasks;
                 if (result == PLF_CANCELLED) ++ctx->metrics.cancelled_tasks;
                 else if (result != PLF_OK) ++ctx->metrics.failed_tasks;
             }
@@ -235,6 +245,7 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
                     it->second.state = result == PLF_OK ? PLF_TASK_DONE :
                         (result == PLF_CANCELLED ? PLF_TASK_CANCELLED : PLF_TASK_ERROR);
                     it->second.result = result;
+                    // Different callers may await different task IDs.
                     ctx->task_done.notify_all();
                 }
             }
@@ -243,6 +254,9 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
                 error_logger_user = ctx->logger_user;
                 if (error_logger) ++ctx->logs_inflight;
             }
+            // The common successful task path now completes under this lock;
+            // previously it acquired the context mutex a second time.
+            if (!error_logger) settle_running_locked(ctx);
         }
         if (error_logger) {
             const plf_log_record record{3, {"foundation.task", 15}, {"task_failed", 11}};
@@ -250,18 +264,12 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
             current_log_ctx = ctx;
             try { error_logger(error_logger_user, &record); } catch (...) {}
             current_log_ctx = prior_ctx;
+            // Keep error callbacks inside the running-task lifetime. The
+            // corresponding quiescence and idle notifications are atomic.
             std::lock_guard lock(ctx->mutex);
             --ctx->logs_inflight;
             ctx->log_quiesced.notify_all();
-        }
-        {
-            std::lock_guard lock(ctx->mutex);
-            --ctx->running;
-            if (ctx->tasks.empty() && ctx->running == 0) {
-                if (ctx->idle_min_ms != ctx->idle_max_ms)
-                    ctx->idle_delay_ms = idle_delay_locked(ctx);
-                ctx->idle.notify_all();
-            }
+            settle_running_locked(ctx);
         }
     }
 }
@@ -1033,43 +1041,49 @@ plf_status runtime_trim(plf_context* ctx, uint32_t flags) noexcept {
         return PLF_INVALID_ARGUMENT;
     if (current_task_ctx == ctx || current_event_ctx || current_log_ctx)
         return PLF_INVALID_STATE;
-    std::lock_guard lock(ctx->mutex);
-    if (ctx->stopping) return PLF_SHUTTING_DOWN;
-    if (!ctx->tasks.empty() || ctx->running || ctx->live_workers ||
-        !ctx->event_inflight.empty() || ctx->logs_inflight)
-        return PLF_INVALID_STATE;
-    if ((flags & PLF_TRIM_WORKERS) && ctx->workers) {
-        for (size_t i = 0; i < ctx->max_workers; ++i) {
-            auto& slot = ctx->workers[i];
-            if (slot.thread.joinable()) {
-                // No worker can reacquire ctx->mutex after join_safe is set.
-                slot.join_safe.wait(false, std::memory_order_acquire);
-                slot.thread.join();
+    try {
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        if (!ctx->tasks.empty() || ctx->running || ctx->live_workers ||
+            !ctx->event_inflight.empty() || ctx->logs_inflight)
+            return PLF_INVALID_STATE;
+        // Construction of an empty deque can allocate. This C ABI is noexcept:
+        // propagate allocation failure as a status, never std::terminate().
+        // A failure after an earlier trim operation may leave fewer resources
+        // allocated; caller-owned task results and service state stay intact.
+        if ((flags & PLF_TRIM_WORKERS) && ctx->workers) {
+            for (size_t i = 0; i < ctx->max_workers; ++i) {
+                auto& slot = ctx->workers[i];
+                if (slot.thread.joinable()) {
+                    slot.join_safe.wait(false, std::memory_order_acquire);
+                    slot.thread.join();
+                }
+            }
+            ctx->workers.reset();
+        }
+        if (flags & PLF_TRIM_TASK_QUEUE) {
+            std::deque<Task> fresh;
+            ctx->tasks.swap(fresh);
+            ctx->high_priority_streak = 0;
+            ctx->recent_peak_pending = 0;
+        }
+        if (flags & PLF_TRIM_EMPTY_MAPS) {
+            if (ctx->task_records.empty()) {
+                decltype(ctx->task_records) fresh;
+                ctx->task_records.swap(fresh);
+            }
+            if (ctx->event_inflight.empty()) {
+                decltype(ctx->event_inflight) fresh;
+                ctx->event_inflight.swap(fresh);
+            }
+            if (ctx->service_loans.empty()) {
+                decltype(ctx->service_loans) fresh;
+                ctx->service_loans.swap(fresh);
             }
         }
-        ctx->workers.reset();
-    }
-    if (flags & PLF_TRIM_TASK_QUEUE) {
-        std::deque<Task> fresh;
-        ctx->tasks.swap(fresh); // stale empty deque blocks are reclaimed
-        ctx->high_priority_streak = 0;
-        ctx->recent_peak_pending = 0;
-    }
-    if (flags & PLF_TRIM_EMPTY_MAPS) {
-        if (ctx->task_records.empty()) {
-            decltype(ctx->task_records) fresh;
-            ctx->task_records.swap(fresh);
-        }
-        if (ctx->event_inflight.empty()) {
-            decltype(ctx->event_inflight) fresh;
-            ctx->event_inflight.swap(fresh);
-        }
-        if (ctx->service_loans.empty()) {
-            decltype(ctx->service_loans) fresh;
-            ctx->service_loans.swap(fresh);
-        }
-    }
-    return PLF_OK;
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
 }
 
 /* ABI 1.6: fixed-capacity scratch reuse, one malloc, no hidden global pool.

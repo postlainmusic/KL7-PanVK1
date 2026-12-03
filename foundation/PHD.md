@@ -1,6 +1,6 @@
 # Foundation Core map
 
-- `CMakeLists.txt`: one portable C++20 static library `postlain_foundation` and nine optional native Foundation CTest executables.
+- `CMakeLists.txt`: one portable C++20 static library `postlain_foundation` and ten optional native Foundation CTest executables.
 - `abi/postlain_foundation.h`: append-only C99 table, frozen negotiated ABI 1.0–1.5 views and opt-in ABI 1.6 arena.
 - `src/foundation.cpp`: bounded task runtime with per-context adaptive policy, lazy worker lifecycle, explicit quiescent trim, priority fairness, event/logger quiescence, transparent map lookup, config, borrowed services and optional scratch arena.
 - `tests/`: frozen C ABI and C++ SDK + runtime qualification.

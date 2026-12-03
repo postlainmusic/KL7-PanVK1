@@ -12,6 +12,8 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <condition_variable>
+#include <mutex>
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "FAIL %s:%d %s\n", __FILE__, __LINE__, #x); std::abort(); } } while (0)
 struct Shared { std::atomic<int> ran{0}; };
 static plf_status execute(void* opaque) {
@@ -142,5 +144,44 @@ int main() {
     // avoided: sanitizer interceptors may abort on oversized allocations.
     CHECK(a->buffer_allocate(32,nullptr)==PLF_INVALID_ARGUMENT);
     a->context_destroy(ctx);
+    // Failure callbacks must remain inside the task's running lifetime.
+    // A waiter on the task result may return first, but wait_idle must not.
+    struct FailureGate {
+        std::mutex mutex;
+        std::condition_variable cv;
+        bool entered = false;
+        bool release = false;
+    } failure;
+    auto hold_log = [](void* user, const plf_log_record*) {
+        auto* gate = static_cast<FailureGate*>(user);
+        std::unique_lock lock(gate->mutex);
+        gate->entered = true;
+        gate->cv.notify_all();
+        gate->cv.wait(lock, [&] { return gate->release; });
+    };
+    auto fail_task = [](void*) -> plf_status { return PLF_TASK_FAILED; };
+    plf_context* diagnostic_ctx = nullptr;
+    CHECK(a->context_create(&diagnostic_ctx) == PLF_OK);
+    CHECK(a->logger_set(diagnostic_ctx, hold_log, &failure) == PLF_OK);
+    uint64_t fail_id = 0;
+    CHECK(a->task_submit_ex(diagnostic_ctx, fail_task, nullptr, &fail_id) == PLF_OK);
+    {
+        std::unique_lock lock(failure.mutex);
+        CHECK(failure.cv.wait_for(lock, std::chrono::seconds(5),
+                                  [&] { return failure.entered; }));
+    }
+    plf_status failure_result = PLF_OK;
+    CHECK(a->task_wait_for(diagnostic_ctx, fail_id, 5000, &failure_result) == PLF_OK);
+    CHECK(failure_result == PLF_TASK_FAILED);
+    CHECK(a->task_wait_idle_for(diagnostic_ctx, 0) == PLF_TIMEOUT);
+    {
+        std::lock_guard lock(failure.mutex);
+        failure.release = true;
+    }
+    failure.cv.notify_all();
+    CHECK(a->task_wait_idle_for(diagnostic_ctx, 5000) == PLF_OK);
+    CHECK(a->logger_clear_wait(diagnostic_ctx) == PLF_OK);
+    CHECK(a->task_release(diagnostic_ctx, fail_id) == PLF_OK);
+    a->context_destroy(diagnostic_ctx);
     return 0;
 }

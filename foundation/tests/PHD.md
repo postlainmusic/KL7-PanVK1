@@ -30,3 +30,5 @@ Compilation and device tests are distinct acceptance gates.
 - Frozen ABI microtask throughput benchmark continues to cover the default strict FIFO path; opt-in policy fairness remains validated by policy_test.cpp.
 
 - Differential benchmark reports nine warmed task samples per candidate (4096 no-op tasks each), sorted min/median/max, separating runner jitter from single cold-sample timing.
+
+- `stress_test.cpp` also verifies a slow failure-logger callback prevents idle completion while task-result waits can observe the error. `fuzz_abi.cpp` provides a bounded, offline, deterministic CTest seed smoke harness (1024 generated cases) plus a separate libFuzzer-compatible `LLVMFuzzerTestOneInput` entry point for explicit coverage-guided campaigns.
