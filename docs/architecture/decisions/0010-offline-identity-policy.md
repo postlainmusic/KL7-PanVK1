@@ -1,4 +1,0 @@
-# ADR 0010: POSTLAIN ID signed offline lease policy
-2026-12-03. Actual C++20 static target with C99 API, isolated from Launcher runtime.
-Signed fixed 61-byte network-endian envelope (PL1, tier, platform, issued/synced/paid-through UTC, pseudonymous 32-byte device hash). A trusted injected signature verifier is mandatory. Policy: Free 7 days, Plus 15, Pro 30, Elite 60, Lifetime 365; paid terms cap access; clock rollback over 300s and wrong device/platform rejected. Host C test covers exact boundaries and negative cases.
-This policy library is NOT a full authentication system, actual cryptography, a backend registry, secure key store, anti-root enforcement, or a production entitlement. Test verifier is fake and MUST NEVER ship. Device transfer, secure platform verifier, backend, real account, signing, refresh and time validation remain integration work. Offline revocation is never instantaneous.

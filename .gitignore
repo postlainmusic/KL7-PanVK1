@@ -1,9 +1,8 @@
-# Generated local build outputs and logs, never committed
+# Local outputs only, never user assets
+/out/
 /_build/
 /_bench/
-/_clang/
 /_san/
-/out/
 /cmake-build-*/
 /CMakeFiles/
 /CMakeCache.txt
@@ -19,13 +18,3 @@
 *.pdb
 __pycache__/
 *.pyc
-
-# Android build outputs, device-local SDK paths and unsigned developer packages
-/platforms/android/.gradle/
-/platforms/android/.cxx/
-/platforms/android/build/
-/platforms/android/app/build/
-/platforms/android/local.properties
-/platforms/android/app/local.properties
-*.apk
-*.aab

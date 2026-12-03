@@ -1,6 +1,6 @@
 # Tests map
 
-- `engineering_quality/`: offline tests for developer tooling (six baseline cases plus seven repository intelligence cases). No Launcher runtime or device tests exist.
+- `engineering_quality/`: offline dependency-boundary and repository-governance unit tests. Native Foundation and Controller CTest suites live in their respective component directories.
 
 <!-- POSTLAIN-INVENTORY:START -->
 <!-- Generated file/directory names only; descriptions above are human-authored. -->

@@ -1,16 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
-project(PostlainFoundation LANGUAGES C CXX)
+project(PostlainCore LANGUAGES C CXX)
 
+# Owner-approved core-only baseline. No product, Experience, platform or service.
 include(CTest)
-# JNI shared library links all portable static targets on Android.
-if(ANDROID)
-    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-endif()
 add_subdirectory(foundation)
 add_subdirectory(controllers)
-add_subdirectory(experience)
-add_subdirectory(products/launcher)
-add_subdirectory(services/identity)
-if(ANDROID)
-  add_subdirectory(platforms/android/adapters)
-endif()

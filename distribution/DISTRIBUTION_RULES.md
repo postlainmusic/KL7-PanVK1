@@ -1,6 +1,0 @@
-# Distribution component rules
-- Always derive release metadata and SHA-256 from actual built bytes, not CI labels. Developer previews are debug-signed and never called stable or device-validated.
-- Development: latest successfully built, CI-verified preview automatically published to public R2 through short-lived, audience-bound GitHub Actions OIDC. Use one immutable path per commit and an updated latest-pointer only after server-side checksum/upload verification. Never publish older main reruns over newer preview. A failed release preserves the previous pointer; never expose a private GitHub asset as public.
-- Keep exactly one approved Android APK workflow. Do not grant or expose broad GitHub/Cloudflare tokens or signing keys; OIDC permissions limited to the publisher job. Keep original brand and GPU research outside APK.
-- Commercial (not active): owner-approved Stable promotions, signed releases and hardware gates, independent channels and retention max 12 versions/platform protecting two known-good stable. The current retention planner is dry-run only; never call destructive R2 APIs merely because a candidate is old.
-- No paid/overage resource activation before revenue and spending approval. Stop nonessential publishing if free quota/billing safety cannot be assured. Publishing does not prove device compatibility or signing continuity.

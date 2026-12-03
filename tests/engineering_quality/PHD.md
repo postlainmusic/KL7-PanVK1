@@ -1,10 +1,10 @@
 # Engineering quality test map
 
-- `test_tooling.py`: six existing offline unittest cases for dependency boundaries, cycles and real command timing/error propagation.
-- `test_repository_intelligence.py`: seven offline unittest cases for scoped context, traversal rejection, PHD drift/sync preservation, dependency and ABI version protection.
-- `ENGINEERING_QUALITY_RULES.md`: test component safeguards.
+- `test_tooling.py`: four offline dependency guard cases: allowed cross-layer dependency, rejected upward dependency, cycle detection and empty-tree truthfulness.
+- `test_repository_intelligence.py`: seven offline governance tests for scoped context, path safety, PHD inventory changes, dependency and ABI version behavior.
+- `ENGINEERING_QUALITY_RULES.md`: local safeguards.
 
-Run: `python -m unittest discover -s tests/engineering_quality -v` from repository root.
+Run: `python3 -m unittest discover -s tests/engineering_quality -v`.
 
 <!-- POSTLAIN-INVENTORY:START -->
 <!-- Generated file/directory names only; descriptions above are human-authored. -->

@@ -1,4 +1,4 @@
-"""Offline behavioral tests for PAMA guard + command timing diagnostics."""
+"""Offline behavioral tests for the core dependency guard."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
@@ -8,7 +8,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 GUARD = ROOT / 'tools' / 'automation' / 'dependency_guard.py'
-PROBE = ROOT / 'tools' / 'diagnostics' / 'build_probe.py'
 
 class ToolingTests(unittest.TestCase):
     def run_guard(self, files: dict[str, str]):
@@ -39,22 +38,6 @@ class ToolingTests(unittest.TestCase):
         p = self.run_guard({})
         self.assertEqual(p.returncode, 0)
         self.assertEqual(json.loads(p.stdout)['source_files_scanned'], 0)
-
-    def test_build_probe_records_real_success(self):
-        with TemporaryDirectory() as tmp:
-            output = Path(tmp) / 'data.json'
-            p = subprocess.run([sys.executable, str(PROBE), '--label', 'smoke', '--out', str(output), '--', sys.executable, '-c', 'print(123)'], capture_output=True, text=True)
-            self.assertEqual(p.returncode, 0, p.stderr)
-            rec = json.loads(output.read_text())
-            self.assertEqual(rec['exit_code'], 0)
-            self.assertGreaterEqual(rec['duration_ms'], 0)
-
-    def test_build_probe_propagates_failure(self):
-        with TemporaryDirectory() as tmp:
-            output = Path(tmp) / 'failure.json'
-            p = subprocess.run([sys.executable, str(PROBE), '--label', 'fail', '--out', str(output), '--', sys.executable, '-c', 'import sys; sys.exit(7)'], capture_output=True, text=True)
-            self.assertEqual(p.returncode, 7)
-            self.assertEqual(json.loads(output.read_text())['exit_code'], 7)
 
 if __name__ == '__main__':
     unittest.main()
