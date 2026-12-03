@@ -26,3 +26,5 @@
 - Work completion skips adaptive cooldown re-evaluation unless opt-in idle_min_ms differs from idle_max_ms; default fixed grace is not recomputed every idle transition.
 
 - Worker completion fast path now settles running-task state and notifies idle under the same lock that commits its result, avoiding the prior second mutex acquisition when no error logger is dispatched. Error-log callbacks still run outside the lock and remain counted as in-flight. `runtime_trim` catches allocation/other exceptions and returns a C ABI error instead of terminating.
+
+- The last retiring worker performs best-effort zero-task metadata reclamation by swapping only empty task-record, event-inflight and service-loan hash maps. This reclaims unused buckets without background activity or touching unreleased user state; worker-slot storage still requires quiescent trim or context destruction.

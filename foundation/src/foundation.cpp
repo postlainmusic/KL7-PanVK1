@@ -176,6 +176,27 @@ uint32_t idle_delay_locked(plf_context* ctx) noexcept {
 }
 // Called with ctx->mutex held. Keep both success and diagnostic paths
 // consistent: idle is observable only after the final callback returns.
+// Opportunistically reclaim only empty hash-table buckets when the final
+// worker retires. This runs once per idle transition, not per task and needs
+// no separate maintenance thread. Unreleased results/loans are preserved.
+inline void reclaim_empty_metadata_locked(plf_context* ctx) noexcept {
+    try {
+        if (ctx->task_records.empty()) {
+            decltype(ctx->task_records) empty;
+            ctx->task_records.swap(empty);
+        }
+        if (ctx->event_inflight.empty()) {
+            decltype(ctx->event_inflight) empty;
+            ctx->event_inflight.swap(empty);
+        }
+        if (ctx->service_loans.empty()) {
+            decltype(ctx->service_loans) empty;
+            ctx->service_loans.swap(empty);
+        }
+    } catch (...) {
+        // Reclamation is a best-effort optimization, never a task failure.
+    }
+}
 inline void settle_running_locked(plf_context* ctx) noexcept {
     --ctx->running;
     if (ctx->tasks.empty() && ctx->running == 0) {
@@ -206,7 +227,10 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
             if (retiring) {
                 --ctx->live_workers;
                 if (ctx->metrics_enabled) ++ctx->metrics.workers_retired;
-                if (!ctx->live_workers) ctx->recent_peak_pending = 0;
+                if (!ctx->live_workers) {
+                    ctx->recent_peak_pending = 0;
+                    reclaim_empty_metadata_locked(ctx);
+                }
                 ctx->workers[slot].retired = true;
             } else {
                 task = dequeue_locked(ctx);

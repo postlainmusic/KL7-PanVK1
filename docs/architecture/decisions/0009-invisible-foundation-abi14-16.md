@@ -53,3 +53,7 @@ Same runner, 9 warmed samples, 4096 empty tasks each: frozen accepted ABI 1.6 me
 ## Follow-up reliability and task completion fast path (2026-12-04)
 
 Implementation changes: merge the ordinary worker task-result and idle-transition updates into a single context-lock critical section; preserve a separate callback-outside-lock failure-log path and multiwaiter `notify_all`. Guard `runtime_trim` against exception escape across its `noexcept` C ABI on allocation failure. Expand stress qualification with a blocked failure-log callback, a deterministic fuzz smoke corpus, and a libFuzzer entry point. **Commit is not yet CI-validated and has not run coverage-guided fuzz campaigns; these are required before claiming completion.** Project rules forbid creating workflows without specific owner approval, so this implementation does not add or revive GitHub Actions. DEVICE NOT TESTED.
+
+### Best-effort metadata reclamation
+
+On the last idle worker retirement, empty bookkeeping maps for tracked tasks, event in-flight counts and service loans release their unused buckets. Nonempty maps, unreleased tracked records and borrowed services remain untouched. This is opportunistic (no background worker, no hard memory target); retired thread-slot storage and the task deque remain allocated until explicit trim or destruction. Unmeasured changes are NOT certified as a performance or RSS improvement. Build/CTest/CI still NOT RUN for this change.

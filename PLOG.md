@@ -229,3 +229,6 @@ Source commit `40920d5687a8c5a3581dab594e9943fd82514bdf` qualified on [Actions #
 
 ## 2026-12-04 05:56 | Foundation completion and lifecycle hardening pass
 Implementation prepared: single-lock ordinary task completion, preserved failure logger quiescence, exception-safe trim on low-memory exceptions, 1024-case deterministic ABI fuzz smoke CTest with optional coverage-guided libFuzzer harness, failure-log lifecycle stress. No ABI change, Controllers or protected references affected. The current repo has no authorized workflow; CI and local builds on this new commit NOT RUN. Device NOT TESTED. This task is NOT certified 100% without applicable compilation and automated checks.
+
+## 2026-12-04 05:56 | Opportunistic no-thread metadata reclamation
+Added best-effort idle worker retirement cleanup of empty task-record, event-inflight and service-loan hash-map buckets; never discards live user data and never launches a background cleaner. This remains unverified by new CI/local build; baseline CI from prior commit must not be presented as passing new changes. DEVICE NOT TESTED.
