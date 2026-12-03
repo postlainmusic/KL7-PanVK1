@@ -108,7 +108,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t length) {
 
 #ifdef PLF_FUZZ_STANDALONE
 int main() {
-    constexpr std::array<uint8_t, 40> seed{{
+    constexpr std::array<uint8_t, 42> seed{{
         0,1,'a', 1,1,'a', 3,1,'a', 4,1,'a', 5,1,'a', 6,1,'a',
         8,1,'a', 9,1,'a', 10,1,'a', 11,1,'a', 12,1,'a', 7,1,'a',
         2,1,'a', 0,1,'a'
