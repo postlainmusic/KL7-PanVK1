@@ -33,11 +33,15 @@ internal class LegacyConsoleOverlay(
     private val onTab: (Int) -> Unit,
     private val onSelect: () -> Unit,
     private val onLaunch: (Int) -> Unit,
-    private val onMove: (Int) -> Unit,
+    private val onMoveTo: (Int) -> Unit,
+    private val onHub: (Int) -> Unit,
+    private val onBack: () -> Unit,
     private val onUpdate: () -> Unit,
     private val onSearch: () -> Unit,
     private val onReport: () -> Unit,
-    private val onSoundToggle: () -> Unit
+    private val onSoundToggle: () -> Unit,
+    private val onLibraryFilter: (String) -> Unit,
+    private val onRefreshApps: () -> Unit
 ) {
     val context: Context get() = activity
     val root: FrameLayout = FrameLayout(activity).apply {
@@ -62,7 +66,8 @@ internal class LegacyConsoleOverlay(
     private var heroLabel: TextView? = null
     private var heroMeta: TextView? = null
     private var headerTabs = ArrayList<TextView>()
-    private var cards = ArrayList<HomeCardRenderer.Tile>()
+    private val cards = HashMap<Int,HomeCardRenderer.Tile>()
+    private val homeSlots = ArrayList<FrameLayout>()
     private var railScroll: HorizontalScrollView? = null
     private var libraryCells = ArrayList<Pair<Int,View>>()
     private var libraryScroll: ScrollView? = null
@@ -217,7 +222,8 @@ internal class LegacyConsoleOverlay(
             contentReady=true
             stage.removeAllViews()
             overlayHost.removeAllViews();overlayHost.visibility=View.GONE
-            cards.clear();libraryCells.clear();railScroll=null;libraryScroll=null
+            cards.clear();homeSlots.clear();libraryCells.clear();railScroll=null;libraryScroll=null
+            selectedCard=null;scrollOffset=0
             heroLabel=null;heroMeta=null;hubRoot=null
             if(current>0)rebuildHeader(current)
             header.visibility=if(current==0)View.GONE else View.VISIBLE
@@ -234,7 +240,7 @@ internal class LegacyConsoleOverlay(
         if(current==1&&index!=selected)syncHome(index,!motion)
         if(current==2&&index!=selected)syncLibrary(index)
         if(current==3&&(motion!=reduceMotion||soundChanged))updateSystemState(motion)
-        if(isOpen!=opened&&current==2) {
+        if(isOpen!=opened&&(current==1||current==2)) {
             opened=isOpen
             if(isOpen)showHub(index) else closeHub()
         }
@@ -297,7 +303,7 @@ internal class LegacyConsoleOverlay(
             if(apps.isEmpty())onTab(2) else onLaunch(activeIndex)
         }
         buttons.addView(play,LinearLayout.LayoutParams(ux(245f),uy(80f)))
-        val more=action("···",false){showHub(activeIndex)}
+        val more=action("···",false){onHub(activeIndex)}
         buttons.addView(more,LinearLayout.LayoutParams(ux(94f),uy(80f)).apply{
             leftMargin=ux(20f)
         })
@@ -326,29 +332,46 @@ internal class LegacyConsoleOverlay(
             setPadding(ux(104f),uy(62f),ux(120f),uy(58f))
         }
         scroll.addView(rail,FrameLayout.LayoutParams(-2,-1))
-        apps.forEachIndexed { index,item ->
-            val icon=item.icon
-            val banner=getBanner(item)
-            val tile=HomeCardRenderer.build(this,item,icon?:android.graphics.drawable.ColorDrawable(item.accent),
-                banner,null,ux(400f),uy(220f))
-            rail.addView(tile.slot,LinearLayout.LayoutParams(ux(490f),uy(320f)))
-            cards.add(tile)
-            tile.card.setOnClickListener {
-                if(index==activeIndex)onLaunch(index) else moveTo(index)
-            }
-            tile.card.setOnLongClickListener {showHub(index);true}
+        // Keep the full edge-push geometry, instantiate heavy glass/artwork tiles only near focus.
+        // A library with hundreds of apps no longer allocates hundreds of GL-backed View layers.
+        apps.indices.forEach { _ ->
+            val slot=FrameLayout(activity).apply {clipChildren=false;clipToPadding=false}
+            rail.addView(slot,LinearLayout.LayoutParams(ux(490f),uy(320f)))
+            homeSlots.add(slot)
         }
         scroll.post {syncHome(activeIndex,!reduceMotion)}
     }
 
     private fun moveTo(index:Int) {
-        val diff=index-activeIndex
-        val code=if(diff>0)2 else 1
-        repeat(min(140,kotlin.math.abs(diff))) { onMove(code) }
+        if(index != activeIndex) onMoveTo(index)
+    }
+
+    private fun populateHomeCards(index:Int) {
+        if(apps.isEmpty())return
+        val first=(index-3).coerceAtLeast(0)
+        val last=(index+6).coerceAtMost(apps.lastIndex)
+        val drop=cards.keys.filter { it<first || it>last }
+        for(i in drop){
+            cards.remove(i)
+            homeSlots[i].removeAllViews()
+        }
+        for(i in first..last) {
+            if(cards.containsKey(i))continue
+            val item=apps[i]
+            val tile=HomeCardRenderer.build(this,item,
+                item.icon?:android.graphics.drawable.ColorDrawable(item.accent),
+                getBanner(item),null,ux(400f),uy(220f))
+            homeSlots[i].addView(tile.slot,FrameLayout.LayoutParams(ux(490f),uy(320f)))
+            tile.card.setOnClickListener {if(i==activeIndex)onLaunch(i) else moveTo(i)}
+            tile.card.setOnLongClickListener {onHub(i);true}
+            cards[i]=tile
+        }
     }
 
     private fun syncHome(index:Int,animate:Boolean) {
+        val previous=activeIndex
         activeIndex=index.coerceIn(0,max(0,apps.lastIndex))
+        populateHomeCards(activeIndex)
         val item=apps.getOrNull(activeIndex)
         if(selectedCard!==item) {
             selectedCard=item
@@ -374,7 +397,8 @@ internal class LegacyConsoleOverlay(
             }
             background.setFallback(item?.icon,item?.accent?:accent,banner==null)
         }
-        cards.forEachIndexed { i,tile ->tile.setSelected(this,i==activeIndex,animate) }
+        if(previous!=activeIndex)cards[previous]?.setSelected(this,false,animate)
+        cards[activeIndex]?.setSelected(this,true,animate)
         val scroll=railScroll?:return
         val step=ux(490f)
         val available=max(1,scroll.width-ux(104f)-ux(120f))
@@ -404,16 +428,16 @@ internal class LegacyConsoleOverlay(
         page.addView(actions,LinearLayout.LayoutParams(-1,uy(126f)).apply {
             bottomMargin=uy(21f)
         })
-        val filters=arrayOf("ALL","RECENT","SEARCH","+ ADD","REMOVE")
+        val filters=arrayOf("ALL","RECENT","SEARCH","REFRESH","DETAILS")
         val widths=intArrayOf(210,190,196,255,220)
         filters.forEachIndexed { i,text ->
             val button=action(text,i==3){
                 when(i) {
-                    0 -> {onTab(2)}
-                    1 -> {onTab(2)}
+                    0 -> onLibraryFilter("NAME")
+                    1 -> onLibraryFilter("RECENT")
                     2 -> onSearch()
-                    3 -> onSearch()
-                    4 -> if(apps.isNotEmpty())showHub(activeIndex)
+                    3 -> onRefreshApps()
+                    4 -> if(apps.isNotEmpty())onHub(activeIndex)
                 }
             }
             actions.addView(button,LinearLayout.LayoutParams(ux(widths[i].toFloat()),uy(65f)).apply{
@@ -467,7 +491,7 @@ internal class LegacyConsoleOverlay(
             cell.addView(label(item.label,25f,false,0xffcddcf0.toInt()).apply {
                 gravity=Gravity.CENTER_VERTICAL
             },LinearLayout.LayoutParams(-1,uy(35f)))
-            cell.setOnClickListener { if(index==activeIndex)showHub(index) else moveTo(index) }
+            cell.setOnClickListener { if(index==activeIndex)onHub(index) else moveTo(index) }
             libraryCells.add(index to card)
         }
     }
@@ -475,6 +499,7 @@ internal class LegacyConsoleOverlay(
     private fun syncLibrary(index:Int) {
         activeIndex=index
         libraryCells.forEach { (i,card) ->
+            if(i!=index && i!=selected) return@forEach
             val chosen=i==index
             (card.background as? GradientDrawable)?.setStroke(
                 if(chosen)ux(4f) else ux(1f),
@@ -497,7 +522,7 @@ internal class LegacyConsoleOverlay(
         val left=LinearLayout(activity).apply { orientation=LinearLayout.VERTICAL }
         page.addView(left,LinearLayout.LayoutParams(0,-1,1f))
         left.addView(label("SYSTEM",56f),LinearLayout.LayoutParams(-1,uy(108f)))
-        val groups=arrayOf("APPEARANCE","LANGUAGE","DEVICE","LIBRARY","SUPPORT")
+        val groups=arrayOf("APPEARANCE","AUDIO","DEVICE","LIBRARY","SUPPORT")
         groups.forEachIndexed { i,name ->
             val row=label(name,29f,i==0,if(i==0)Color.WHITE else 0xffb4c3d9.toInt()).apply {
                 isClickable=true
@@ -553,7 +578,7 @@ internal class LegacyConsoleOverlay(
         overlayHost.visibility=View.VISIBLE
         val dim=View(activity).apply {
             setBackgroundColor(0xba050a16.toInt())
-            setOnClickListener {closeHub()}
+            setOnClickListener {onBack()}
         }
         overlayHost.addView(dim,FrameLayout.LayoutParams(-1,-1))
         val sheet=FrameLayout(activity).apply {
@@ -574,11 +599,11 @@ internal class LegacyConsoleOverlay(
             FrameLayout.LayoutParams(ux(940f),uy(65f)).apply {
                 leftMargin=ux(230f);topMargin=uy(191f)
             })
-        sheet.addView(action("▶  PLAY",true){closeHub();onLaunch(index)},
+        sheet.addView(action("▶  PLAY",true){onBack();onLaunch(index)},
             FrameLayout.LayoutParams(ux(270f),uy(80f)).apply{
                 leftMargin=ux(1500f);topMargin=uy(110f)
             })
-        sheet.addView(action("◯  BACK",false){closeHub()},
+        sheet.addView(action("◯  BACK",false){onBack()},
             FrameLayout.LayoutParams(ux(230f),uy(80f)).apply{
                 leftMargin=ux(1500f);topMargin=uy(212f)
             })
@@ -606,10 +631,10 @@ internal class LegacyConsoleOverlay(
         }catch(_:Exception) { target.setImageDrawable(null) }
     }
 
-    fun openSelectedHub() { if(screen==1||screen==2)showHub(activeIndex) }
+    fun openSelectedHub() { if(screen==1||screen==2)onHub(activeIndex) }
 
     fun handleBack():Boolean {
-        if(overlayHost.visibility==View.VISIBLE) {closeHub();return true}
+        if(overlayHost.visibility==View.VISIBLE) {onBack();return true}
         return false
     }
 }

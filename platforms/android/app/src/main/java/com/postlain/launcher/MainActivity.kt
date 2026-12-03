@@ -11,12 +11,14 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import android.opengl.GLSurfaceView
 import android.util.Log
 import android.os.Bundle
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.HandlerThread
+import android.view.FrameMetrics
+import android.view.Window
 import android.widget.FrameLayout
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -27,8 +29,6 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.opengles.GL10
 import kotlin.math.abs
 
 /** Android-only developer harness for the native reference Launcher.
@@ -38,84 +38,82 @@ class MainActivity : Activity() {
     private external fun nativeCreate(): Long
     private external fun nativeDestroy(handle: Long)
     private external fun nativeSetLibraryCount(handle: Long, count: Int): Int
-    private external fun nativeGlReset(): Int
+    private external fun nativeTick(handle: Long, dt: Float): Int
     private external fun nativeInput(handle: Long, action: Int): Int
-    private external fun nativeRender(handle: Long, width: Int, height: Int, dt: Float): Int
     private external fun nativeSnapshot(handle: Long): IntArray?
 
-    private lateinit var surface: GLSurfaceView
+    private val controllerThread=HandlerThread("PostlainNativeController").apply {start()}
+    private val controller=Handler(controllerThread.looper)
+    // Only controllerThread accesses the C ABI session. Android Views never call native directly.
+    private var nativeHandle=0L
+    private var lastNativeTickNs=0L
+    @Volatile private var nativeError=0
     private lateinit var overlay: LegacyConsoleOverlay
     private val sonic = PostlainSonicEngine()
     private val uiHandler = Handler(Looper.getMainLooper())
     private var polling = false
+    @Volatile private var catalogReady = false
+    private var scanGeneration = 0
+    private val frameMetricsThread = HandlerThread("PostlainUiMetrics").apply { start() }
+    @Volatile private var measuredUiFrameMs = 0f
+    private val frameMetricsListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+        val ns = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
+        if (ns > 0L && ns < 500_000_000L) {
+            val ms = ns / 1_000_000f
+            measuredUiFrameMs = if (measuredUiFrameMs <= 0f) ms else measuredUiFrameMs * .90f + ms * .10f
+        }
+    }
     @Volatile private var installedApps: List<LauncherItem> = emptyList()
     @Volatile private var allInstalledApps: List<LauncherItem> = emptyList()
     private var searchQuery = ""
+    private var libraryFilter = "NAME"
     private var currentSnapshot: IntArray? = null
     @Volatile private var restoredMotionPreference = false
     private var lastAnalogMs = 0L
+    private fun publishNativeState(handle:Long) {
+        if(handle==0L)return
+        var snap=nativeSnapshot(handle)
+        if(!restoredMotionPreference && snap?.getOrNull(0)==1) {
+            val enabled=getSharedPreferences("postlain_system",MODE_PRIVATE).getBoolean("reduce_motion",false)
+            if(enabled) {
+                // Restore only through the native SYSTEM preference contract, on the GL thread.
+                nativeInput(handle,3) // HOME -> SYSTEM
+                nativeInput(handle,5) // set reduced motion
+                nativeInput(handle,6) // SYSTEM -> HOME
+            }
+            restoredMotionPreference=true
+            snap=nativeSnapshot(handle)
+        }
+        val snapshot=snap
+        val error=nativeError
+        runOnUiThread {
+            if(!polling || isFinishing || isDestroyed)return@runOnUiThread
+            currentSnapshot=snapshot
+            if(snapshot?.getOrNull(0)==3)
+                getSharedPreferences("postlain_system",MODE_PRIVATE).edit()
+                    .putBoolean("reduce_motion",snapshot.getOrNull(5)==1).apply()
+            overlay.render(snapshot,error,installedApps,searchQuery,measuredUiFrameMs,
+                android.os.Build.MODEL,getSharedPreferences("postlain_system",MODE_PRIVATE)
+                    .getBoolean("navigation_audio",true))
+        }
+    }
     private val snapshotPoll = object : Runnable {
         override fun run() {
-            if (!polling) return
-            surface.queueEvent {
-                val handle = renderer.handle
-                var snap = if (handle != 0L) nativeSnapshot(handle) else null
-                if(handle != 0L && !restoredMotionPreference && snap?.getOrNull(0) == 1) {
-                    val enabled = getSharedPreferences("postlain_system", MODE_PRIVATE)
-                        .getBoolean("reduce_motion",false)
-                    if(enabled) {
-                        nativeInput(handle,1)
-                        nativeInput(handle,5)
-                        nativeInput(handle,6)
-                    }
-                    restoredMotionPreference = true
-                    snap = nativeSnapshot(handle)
+            if(!polling)return
+            controller.post {
+                val handle=nativeHandle
+                if(handle!=0L){
+                    val now=System.nanoTime()
+                    val delta=if(lastNativeTickNs==0L)0f
+                        else ((now-lastNativeTickNs)/1_000_000_000f).coerceIn(0f,1f)
+                    lastNativeTickNs=now
+                    nativeError=nativeTick(handle,delta)
+                    publishNativeState(handle)
                 }
-                val error = renderer.lastError
-                runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps, searchQuery,
-                    renderer.averageFrameMs, android.os.Build.MODEL,
-                    getSharedPreferences("postlain_system",MODE_PRIVATE).getBoolean("navigation_audio",true)) } }
             }
-            uiHandler.postDelayed(this, 120L)
+            uiHandler.postDelayed(this,125L)
         }
     }
-    private val renderer = ConsoleRenderer()
-    private var touchX = 0f
-    private var touchY = 0f
-
-    private inner class ConsoleRenderer : GLSurfaceView.Renderer {
-        @Volatile var averageFrameMs = 0f
-        @Volatile var handle = 0L
-        private var width = 1
-        private var height = 1
-        private var lastFrameNs = 0L
-        private var gpuReady = false
-        @Volatile var lastError = 0
-        override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-            if (handle == 0L) { handle = nativeCreate(); restoredMotionPreference = false }
-            if (handle != 0L) nativeSetLibraryCount(handle, installedApps.size)
-            val status = nativeGlReset()
-            gpuReady = status == 0 && handle != 0L
-            if (!gpuReady) {
-                lastError = if (handle == 0L) -1 else status
-                Log.e("PostlainNative", "GLES2 initialization failed: $lastError")
-            }
-            lastFrameNs = System.nanoTime()
-        }
-        override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) { width = w; height = h }
-        override fun onDrawFrame(gl: GL10?) {
-            if (!gpuReady || handle == 0L) return
-            val now = System.nanoTime()
-            val delta = ((now - lastFrameNs).coerceAtLeast(0L) / 1_000_000_000f).coerceAtMost(0.1f)
-            lastFrameNs = now
-            val ms = delta * 1000f
-            if(ms>0f)averageFrameMs=if(averageFrameMs==0f)ms else averageFrameMs*.91f+ms*.09f
-            val error = nativeRender(handle, width, height, delta)
-            if (error != 0 && error != lastError) Log.e("PostlainNative", "Native render failed: $error")
-            lastError = error
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
@@ -127,32 +125,56 @@ class MainActivity : Activity() {
             attributes.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             window.attributes=attributes
         }
-        surface = GLSurfaceView(this).apply {
-            setEGLContextClientVersion(2)
-            setEGLConfigChooser(8, 8, 8, 8, 16, 0)
-            setRenderer(renderer)
-            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-            setOnTouchListener { _, event -> handleTouch(event) }
-        }
         val root = FrameLayout(this)
-        root.addView(surface, FrameLayout.LayoutParams(-1, -1))
         overlay = LegacyConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) },
-            { index -> launchAppAt(index) }, { action -> send(action) },
+            { index -> launchAppAt(index) }, { index -> moveSelectionTo(index) },
+            { index -> showHubAt(index) }, { send(6) },
             { PostlainUpdater.check(this, true) }, { showSearch() }, { exportDiagnosticReport() },
-            { toggleNavigationAudio() })
+            { toggleNavigationAudio() }, { mode -> setLibraryFilter(mode) },
+            { scanLaunchableApps() })
+        overlay.root.setOnTouchListener { _, event -> handleTouch(event) }
         root.addView(overlay.root, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
-    override fun onResume() { super.onResume(); surface.onResume(); polling = true; uiHandler.post(snapshotPoll); scanLaunchableApps(); PostlainUpdater.check(this, false) }
-    override fun onPause() { polling = false; currentSnapshot = null; uiHandler.removeCallbacks(snapshotPoll); surface.onPause(); super.onPause() }
-    override fun onDestroy() {
-        // onPause suspends the GL thread before native CPU-side teardown; EGL owns GL objects.
-        polling = false
+    override fun onResume() {
+        super.onResume()
+        polling=true
+        controller.post {
+            if(nativeHandle==0L){
+                nativeHandle=nativeCreate()
+                restoredMotionPreference=false
+            }
+            if(nativeHandle!=0L){
+                if(catalogReady)nativeSetLibraryCount(nativeHandle,installedApps.size)
+                lastNativeTickNs=System.nanoTime()
+                publishNativeState(nativeHandle)
+            }else nativeError=-1
+        }
+        window.addOnFrameMetricsAvailableListener(frameMetricsListener,Handler(frameMetricsThread.looper))
+        uiHandler.post(snapshotPoll)
+        scanLaunchableApps()
+        PostlainUpdater.check(this,false)
+    }
+    override fun onPause() {
+        polling=false
+        scanGeneration++
+        currentSnapshot=null
         uiHandler.removeCallbacks(snapshotPoll)
-        val handle = renderer.handle
-        renderer.handle = 0L
-        if (handle != 0L) nativeDestroy(handle)
+        window.removeOnFrameMetricsAvailableListener(frameMetricsListener)
+        super.onPause()
+    }
+    override fun onDestroy() {
+        // JNI destruction is ordered after every queued input on its owning native thread.
+        polling=false
+        uiHandler.removeCallbacks(snapshotPoll)
+        controller.post {
+            val handle=nativeHandle
+            nativeHandle=0L
+            if(handle!=0L)nativeDestroy(handle)
+        }
+        controllerThread.quitSafely()
         sonic.close()
+        frameMetricsThread.quitSafely()
         super.onDestroy()
     }
     private fun sampleIconColor(icon:Drawable?):Int {
@@ -180,7 +202,35 @@ class MainActivity : Activity() {
             else Color.rgb((red/count).toInt(),(green/count).toInt(),(blue/count).toInt())
         }catch(e:Exception){Color.rgb(70,93,133)}
     }
+    private fun selectedApps():List<LauncherItem> {
+        val items=allInstalledApps.filter {
+            searchQuery.isBlank() || it.label.contains(searchQuery,true) ||
+                it.packageId.contains(searchQuery,true)
+        }
+        if(libraryFilter!="RECENT")return items
+        val prefs=getSharedPreferences("postlain_recent",MODE_PRIVATE)
+        return items.sortedWith(compareByDescending<LauncherItem> {
+            prefs.getLong("played_"+it.packageId+"/"+it.activityName,0L)
+        }.thenBy {it.label.lowercase(java.util.Locale.ROOT)})
+    }
+    private fun setLibraryFilter(mode:String) {
+        if(mode!="NAME" && mode!="RECENT")return
+        libraryFilter=mode
+        val filtered=selectedApps()
+        if(filtered.size==installedApps.size &&
+            filtered.indices.all {filtered[it]===installedApps[it]})return
+        installedApps=filtered
+        controller.post {
+            val handle=nativeHandle
+            if(handle!=0L) {
+                nativeSetLibraryCount(handle,filtered.size)
+                publishNativeState(handle)
+            }
+        }
+    }
     private fun scanLaunchableApps() {
+        val generation=++scanGeneration
+        val known=allInstalledApps.associateBy { it.packageId+"/"+it.activityName }
         Thread {
             val apps = try {
                 val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -189,8 +239,11 @@ class MainActivity : Activity() {
                     if (!info.exported || info.packageName == packageName) return@mapNotNull null
                     val name = result.loadLabel(packageManager)?.toString()?.trim().orEmpty()
                     if(name.isEmpty())null else {
-                        val icon = runCatching { result.loadIcon(packageManager) }.getOrNull()
-                        LauncherItem(name,info.packageName,info.name,icon,sampleIconColor(icon))
+                        val old=known[info.packageName+"/"+info.name]
+                        if(old!=null && old.label==name)old else {
+                            val icon=runCatching { result.loadIcon(packageManager) }.getOrNull()
+                            LauncherItem(name,info.packageName,info.name,icon,sampleIconColor(icon))
+                        }
                     }
                 }.distinctBy { it.packageId + "/" + it.activityName }
                     .sortedWith(compareBy({ it.label.lowercase() }, { it.packageId }))
@@ -199,15 +252,23 @@ class MainActivity : Activity() {
                 emptyList()
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed || !polling) return@runOnUiThread
-                allInstalledApps = apps
-                installedApps = if(searchQuery.isBlank())apps else apps.filter {
-                    it.label.contains(searchQuery,true)||it.packageId.contains(searchQuery,true)
+                if(isFinishing || isDestroyed || !polling || generation!=scanGeneration)
+                    return@runOnUiThread
+                val unchanged=apps.size==allInstalledApps.size &&
+                    apps.indices.all { apps[it]===allInstalledApps[it] }
+                if(!unchanged)allInstalledApps=apps
+                val newVisible=selectedApps()
+                if(!catalogReady || newVisible.size!=installedApps.size ||
+                    newVisible.indices.any {newVisible[it]!==installedApps[it]})installedApps=newVisible
+                catalogReady=true
+                controller.post {
+                    val handle=nativeHandle
+                    if(handle!=0L) {
+                        nativeSetLibraryCount(handle,installedApps.size)
+                        publishNativeState(handle)
+                    }
                 }
-                surface.queueEvent {
-                    val handle = renderer.handle
-                    if (handle != 0L) nativeSetLibraryCount(handle, installedApps.size)
-                }
+
             }
         }.start()
     }
@@ -229,10 +290,11 @@ class MainActivity : Activity() {
             appendLine("Source: "+BuildConfig.POSTLAIN_SOURCE_SHA)
             appendLine("Device: "+android.os.Build.MANUFACTURER+" / "+android.os.Build.MODEL)
             appendLine("Android SDK: "+android.os.Build.VERSION.SDK_INT)
-            appendLine("Graphics backend: GLES2 (native bridge)")
-            appendLine("Average GL frame duration: "+String.format(java.util.Locale.US,
-                "%.2f ms",renderer.averageFrameMs))
-            appendLine("Last renderer error code: "+renderer.lastError)
+            appendLine("Visible renderer: Android View, original console design")
+            appendLine("Native reference renderer: GLES2 (on-demand, hidden)")
+            appendLine("Average UI frame duration: "+String.format(java.util.Locale.US,
+                "%.2f ms",measuredUiFrameMs))
+            appendLine("Last renderer error code: "+nativeError)
             appendLine("Visible launchable apps: "+installedApps.size)
             appendLine("Reduced motion: "+(currentSnapshot?.getOrNull(5)==1))
             appendLine("No credentials, app inventory or personal file paths are included.")
@@ -285,12 +347,13 @@ class MainActivity : Activity() {
             minOf(resources.displayMetrics.widthPixels-(30*dp).toInt(),(650*dp).toInt()),-2)
         fun apply(){
             searchQuery=input.text.toString().trim()
-            installedApps=if(searchQuery.isEmpty())allInstalledApps else allInstalledApps.filter {
-                it.label.contains(searchQuery,true)||it.packageId.contains(searchQuery,true)
-            }
-            surface.queueEvent {
-                val handle=renderer.handle
-                if(handle!=0L)nativeSetLibraryCount(handle,installedApps.size)
+            installedApps=selectedApps()
+            controller.post {
+                val handle=nativeHandle
+                if(handle!=0L){
+                    nativeSetLibraryCount(handle,installedApps.size)
+                    publishNativeState(handle)
+                }
             }
             dialog.dismiss()
             openTab(2)
@@ -305,6 +368,9 @@ class MainActivity : Activity() {
             soundCue(5)
             startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(app.packageId, app.activityName))
+            getSharedPreferences("postlain_recent",MODE_PRIVATE).edit()
+                .putLong("played_"+app.packageId+"/"+app.activityName,
+                    System.currentTimeMillis()).apply()
         } catch (error: RuntimeException) {
             Log.w("PostlainNative", "Selected application could not be launched", error)
             Toast.makeText(this, "Unable to open the selected app", Toast.LENGTH_SHORT).show()
@@ -312,33 +378,71 @@ class MainActivity : Activity() {
     }
     private fun openTab(target: Int) {
         soundCue(2)
-        surface.queueEvent {
-            val handle = renderer.handle
+        controller.post {
+            val handle = nativeHandle
             val snap = if (handle != 0L) nativeSnapshot(handle) else null
-            if (snap != null && snap[0] != 0) {
-                when (target) {
-                    1 -> nativeInput(handle, 6)
-                    2 -> when (snap[0]) { 1 -> nativeInput(handle, 4); 3 -> nativeInput(handle, 3) }
-                    3 -> when (snap[0]) { 1 -> nativeInput(handle, 3); 2 -> nativeInput(handle, 4) }
+            if(snap!=null && snap[0]!=0) {
+                if(snap.getOrNull(6)==1)nativeInput(handle,6) // leave native Hub first
+                when(target){
+                    1 -> nativeInput(handle,6)
+                    2 -> when(snap[0]){1->nativeInput(handle,4);3->nativeInput(handle,3)}
+                    3 -> when(snap[0]){1->nativeInput(handle,3);2->nativeInput(handle,4)}
                 }
+                publishNativeState(handle)
             }
+        }
+    }
+    private fun moveSelectionTo(index:Int) {
+        controller.post {
+            val handle=nativeHandle
+            if(handle==0L)return@post
+            val snap=nativeSnapshot(handle)?:return@post
+            if(snap[0]!=1 && snap[0]!=2)return@post
+            val count=snap.getOrNull(4)?:0
+            if(count<=0)return@post
+            val current=snap.getOrNull(2)?:0
+            val wanted=index.coerceIn(0,count-1)
+            val action=if(wanted>=current)2 else 1
+            repeat(kotlin.math.abs(wanted-current)){nativeInput(handle,action)}
+            publishNativeState(handle)
+        }
+    }
+    private fun showHubAt(index:Int) {
+        controller.post {
+            val handle=nativeHandle
+            if(handle==0L)return@post
+            val snap=nativeSnapshot(handle)?:return@post
+            if((snap[0]!=1 && snap[0]!=2) || (snap.getOrNull(4)?:0)<=0)return@post
+            val current=snap.getOrNull(2)?:0
+            val target=index.coerceIn(0,(snap[4]-1).coerceAtLeast(0))
+            repeat(kotlin.math.abs(target-current)) {
+                nativeInput(handle,if(target>current)2 else 1)
+            }
+            nativeInput(handle,5) // same native preview flag for both HOME and LIBRARY
+            publishNativeState(handle)
         }
     }
     private fun send(action: Int) {
         soundCue(action)
         val state=currentSnapshot
-        if(action==5 && state?.getOrNull(0)==3){
-            getSharedPreferences("postlain_system",MODE_PRIVATE).edit()
-                .putBoolean("reduce_motion",state.getOrNull(5)!=1).apply()
-        }
         val libraryRow = state?.getOrNull(0)==2 && state.getOrNull(6)!=1 &&
             (action==3||action==4)
-        surface.queueEvent {
-            val handle=renderer.handle
+        controller.post {
+            val handle=nativeHandle
             if(handle!=0L){
                 if(libraryRow)repeat(7){nativeInput(handle,if(action==3)1 else 2)}
                 else nativeInput(handle,action)
+                publishNativeState(handle)
             }
+        }
+    }
+    private fun sendSteps(action:Int,count:Int) {
+        soundCue(action)
+        controller.post {
+            val handle=nativeHandle
+            if(handle==0L)return@post
+            repeat(count.coerceIn(1,10)){nativeInput(handle,action)}
+            publishNativeState(handle)
         }
     }
     private fun handleTouch(e: MotionEvent): Boolean {
@@ -395,19 +499,19 @@ class MainActivity : Activity() {
         }
         if((code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_BUTTON_X) &&
             currentSnapshot?.getOrNull(0) == 1) {
-            overlay.openSelectedHub()
+            showHubAt(currentSnapshot?.getOrNull(2)?:0)
             return true
         }
         when(code){
             KeyEvent.KEYCODE_BUTTON_L1,KeyEvent.KEYCODE_PAGE_UP -> {
-                repeat(5){send(1)};return true
+                sendSteps(1,5);return true
             }
             KeyEvent.KEYCODE_BUTTON_R1,KeyEvent.KEYCODE_PAGE_DOWN -> {
-                repeat(5){send(2)};return true
+                sendSteps(2,5);return true
             }
-            KeyEvent.KEYCODE_BUTTON_L2 -> {repeat(10){send(1)};return true}
-            KeyEvent.KEYCODE_BUTTON_R2 -> {repeat(10){send(2)};return true}
-            KeyEvent.KEYCODE_BUTTON_X -> {overlay.openSelectedHub();return true}
+            KeyEvent.KEYCODE_BUTTON_L2 -> {sendSteps(1,10);return true}
+            KeyEvent.KEYCODE_BUTTON_R2 -> {sendSteps(2,10);return true}
+            KeyEvent.KEYCODE_BUTTON_X -> {showHubAt(currentSnapshot?.getOrNull(2)?:0);return true}
             KeyEvent.KEYCODE_BUTTON_Y -> {showSearch();return true}
         }
         val snapshot = currentSnapshot

@@ -15,6 +15,7 @@ struct pll_launcher {
     uint32_t item_count = 0;
     bool reduce_motion = false;
     bool preview = false;
+    bool catalog_ready = false; // distinguishes scanning from a genuine empty library
     float elapsed = 0;
     float focus_motion = 0;
 };
@@ -77,12 +78,15 @@ plf_status tick(pll_launcher* app, float seconds) noexcept {
         return PLF_OK;
     }
     app->elapsed = std::min(1.5F, app->elapsed + std::min(seconds,1.5F));
-    if (app->elapsed >= 1.5F) app->screen = PLL_HOME;
+    // The platform must deliver the catalog, including a valid empty result, before HOME.
+    // No arbitrary timed boot: a fast scan can enter immediately, a slow scan stays in BOOT.
+    if (app->catalog_ready) app->screen = PLL_HOME;
     return PLF_OK;
 }
 plf_status set_library_count(pll_launcher* app, uint32_t count) noexcept {
     if (!app) return PLF_INVALID_ARGUMENT;
     app->item_count = count;
+    app->catalog_ready = true;
     if (count == 0) { app->item = 0; app->window = 0; app->preview = false; }
     else {
         app->item = std::min(app->item,count-1);
@@ -114,8 +118,9 @@ plf_status input(pll_launcher* app, pll_action action) noexcept {
         }
     } else if (app->screen == PLL_SYSTEM && action == PLL_SELECT) {
         app->reduce_motion = !app->reduce_motion;
-    } else if (app->screen == PLL_LIBRARY && action == PLL_SELECT && app->item_count > 0) {
-        app->preview = true; // no external games are launched or user data accessed
+    } else if ((app->screen == PLL_LIBRARY || app->screen == PLL_HOME) &&
+               action == PLL_SELECT && app->item_count > 0) {
+        app->preview = true; // platform hub; actual external launch still needs explicit user input
     } else if (app->screen == PLL_HOME && (action == PLL_LEFT || action == PLL_RIGHT)) {
         // Same native selection contract drives the restored Home edge-push rail.
         // Tab changes remain UP/DOWN or explicit platform navigation controls.

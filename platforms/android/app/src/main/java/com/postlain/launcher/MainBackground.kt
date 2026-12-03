@@ -2,6 +2,8 @@ package com.postlain.launcher
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.graphics.Bitmap
+import android.util.LruCache
 import android.graphics.drawable.GradientDrawable
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -15,6 +17,8 @@ class MainBackground(host:Context,motion:Boolean):FrameLayout(host) {
     @JvmField val previous=ImageView(host)
     @JvmField val backdrop=ImageView(host)
     @JvmField val ambientFallback=ImageView(host)
+    // Each 480x270 fallback is roughly 0.5 MB. Bound to six real icon-edge colors.
+    private val fallbackCache=LruCache<Int,Bitmap>(6)
     init {
         addView(base,LayoutParams(-1,-1))
         addView(generatedArtwork,LayoutParams(-1,-1))
@@ -49,7 +53,12 @@ class MainBackground(host:Context,motion:Boolean):FrameLayout(host) {
         ambientFallback.alpha=amount
     }
     fun setFallback(icon:Drawable?,accent:Int,enabled:Boolean) {
-        if(enabled)ambientFallback.setImageBitmap(AdaptiveArtwork.fallback(icon,accent))
+        if(enabled) {
+            val bitmap=fallbackCache.get(accent) ?: AdaptiveArtwork.fallback(icon,accent).also {
+                fallbackCache.put(accent,it)
+            }
+            ambientFallback.setImageBitmap(bitmap)
+        }
         ambientFallback.animate().cancel()
         ambientFallback.animate().alpha(if(enabled).68f else 0f).setDuration(330).start()
     }

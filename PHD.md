@@ -1,6 +1,6 @@
 # Repository map
 
-**Current state:** PAMA has portable Foundation, Controllers and Experience Engine reference core, plus developer tooling; Launcher native state and experimental Android GLSurfaceView source now exist; no verified APK or Windows shell.
+**Current state:** portable Foundation, Controllers, Experience Engine and native Launcher are implemented and tested in GitHub CI. The Android Developer Preview has produced verified debug APK artifacts; active Android UX now uses the original backup View composition over an isolated HandlerThread/JNI Controller state bridge. Physical-device acceptance, production signing and Windows shell are not complete.
 
 - [Master Blueprint](docs/MASTER_BLUEPRINT.md): authoritative product and technical constraints (chapters 1–30).
 - [Repository Architecture](docs/REPOSITORY_ARCHITECTURE.md): the one PAMA ownership tree, dependency/ABI boundaries, build, quality and roadmap strategy.
@@ -8,7 +8,7 @@
 - `assets/`, `diagnostics/`, `feedback/`, `driver_build_only/`: existing data/branding/research; GPU driver never links into Launcher.
 - `PLOG.md`: completed tasks and evidence.
 
-**Not present:** verified Android APK, Windows shell, production GPU backend, final Launcher UX, CI workflow and further Specialist Controllers. Do not create placeholder components or rules before implementation starts.
+**Not yet accepted:** physical KL7 visual/input/performance evidence, stable signing and in-place upgrade proof, native POSTLAIN ID integration, final Launcher UX and Windows shell. Do not create placeholder components or invent completed product capabilities.
 
 ## Implemented engineering directories
 
@@ -48,7 +48,7 @@
 ## Implemented first product/platform integration
 
 - `products/launcher/`: native C++20 Launcher library, versioned C ABI, Boot/Home/Library/System model, Master integration, Experience reference scenes and C integration test.
-- `platforms/android/`: Android-only Gradle Kotlin developer shell and GLES2/JNI adapter; APK and device still unverified.
+- `platforms/android/`: active View Android developer console, serialized JNI native Launcher state and separate inactive GLES2 reference backend; debug APKs have been CI-verified, device acceptance remains open.
 - `docs/architecture/decisions/0007-launcher-native-android-developer-shell.md`: scope, real tests and Android limits.
 
 ## Android build validation
@@ -59,8 +59,8 @@
 - `docs/architecture/decisions/0008-android-build-preflight-gles2-vbo.md`: engineering evidence and missing platform-toolchain blocker.
 
 ## Approved Android CI
-- `.github/workflows/android-build.yml`: Android-only APK build workflow approved on 2026-12-03, includes artifact upload. Actual run evidence in GitHub Actions.
+- `.github/workflows/android-build.yml`: approved Android-only workflow now checks repository intelligence and Android preflight tests before native CTest, Gradle APK validation and verified preview publication. Actual run evidence in GitHub Actions.
 
 - `services/identity/`: native offline lease policy, not connected to app login yet.
 
-- `distribution/`: real developer-release manifest tooling and dry-run retention planner, not live R2 automation.
+- `distribution/`: deterministic developer release manifests/retention checks, with live OIDC-backed publication to the already configured Cloudflare R2 development preview.

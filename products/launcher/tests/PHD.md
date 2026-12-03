@@ -1,4 +1,2 @@
-# Launcher tests map
-- `launcher_test.c`: C ABI integration against compiled Foundation, Controller, Experience and Launcher. Validates transitions, navigation, focus, preview, preference, focus highlight motion/stability and actual RGBA output.
-
-- Launcher test covers HOME selection movement before Library transition, preserving current C ABI.
+# Launcher native test map
+- `launcher_test.c`: C ABI integration: creation/teardown, pending catalog Boot gate, valid empty catalog, Home focus/Hub/BACK, Library navigation/preview, System preference, safe drawing and reduced-motion stability. Run under CTest.

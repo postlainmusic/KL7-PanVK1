@@ -24,10 +24,22 @@ int main(void){
  CHECK(a->tick(app,0.7F)==PLF_OK);
  CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_BOOT);
  CHECK(a->tick(app,0.8F)==PLF_OK);
- CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_HOME && s.boot_progress==1);
+ CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_BOOT && s.boot_progress==1);
+ // Even after 1.5s, a pending scan must not create a temporarily empty Home.
+ CHECK(a->tick(app,1.0F)==PLF_OK);
+ CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_BOOT);
  CHECK(a->set_library_count(app,9)==PLF_OK);
+ CHECK(a->tick(app,0.0F)==PLF_OK);
+ CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_HOME && s.library_count==9);
  CHECK(a->input(app,PLL_RIGHT)==PLF_OK);
  CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_HOME && s.selected_item==1);
+ // HOME Hub follows the same native preview / BACK contract as Library.
+ CHECK(a->input(app,PLL_SELECT)==PLF_OK);
+ CHECK(a->snapshot(app,&s)==PLF_OK && s.opened_item==1 && s.screen==PLL_HOME);
+ CHECK(a->input(app,PLL_RIGHT)==PLF_OK);
+ CHECK(a->snapshot(app,&s)==PLF_OK && s.selected_item==1);
+ CHECK(a->input(app,PLL_BACK)==PLF_OK);
+ CHECK(a->snapshot(app,&s)==PLF_OK && s.opened_item==0 && s.screen==PLL_HOME);
  CHECK(a->input(app,PLL_DOWN)==PLF_OK);
  CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_LIBRARY && s.selected_tab==1);
  for(int i=0;i<5;++i) CHECK(a->input(app,PLL_RIGHT)==PLF_OK);
@@ -69,6 +81,14 @@ int main(void){
  e->frame_destroy(f);
  CHECK(a->input(app,0)==PLF_INVALID_ARGUMENT);
  a->destroy(app);
+ // A valid genuinely empty scan must release the readiness gate.
+ pll_launcher* empty=0;
+ CHECK(a->create(0,&empty)==PLF_OK && empty);
+ CHECK(a->set_library_count(empty,0)==PLF_OK);
+ CHECK(a->tick(empty,0.0F)==PLF_OK);
+ pll_snapshot e0={0};e0.struct_size=sizeof(e0);
+ CHECK(a->snapshot(empty,&e0)==PLF_OK && e0.screen==PLL_HOME && e0.library_count==0);
+ a->destroy(empty);
  puts("native launcher boot / navigation / render integration passed");
  return 0;
 }

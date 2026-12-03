@@ -27,7 +27,10 @@ internal object HomeCardRenderer {
         @JvmField val glow: View,
         @JvmField val reflection: View
     ) {
+        private var selected: Boolean? = null
         fun setSelected(host: LegacyConsoleOverlay, focused: Boolean, motion: Boolean) {
+            if(selected==focused)return
+            selected=focused
             val duration = if (motion) 380L else 0L
             ring.visibility = if (focused) View.VISIBLE else View.INVISIBLE
             ring.animate().cancel()

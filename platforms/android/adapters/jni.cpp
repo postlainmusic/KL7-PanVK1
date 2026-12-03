@@ -17,7 +17,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_postlain_launcher_MainActivity_nativ
 }
 extern "C" JNIEXPORT void JNICALL Java_com_postlain_launcher_MainActivity_nativeDestroy(JNIEnv*,jobject,jlong handle){
     auto* s=as_session(handle);if(!s)return;
-    // CPU teardown occurs after GLSurfaceView.onPause; its EGL context owns GL objects.
+    // The native session is destroyed on its single owning Controller HandlerThread.
     if(s->frame)pxe_get_api(1,0)->frame_destroy(s->frame);
     if(s->launcher)pll_get_api(1,0)->destroy(s->launcher);
     delete s;
@@ -26,6 +26,13 @@ extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_MainActivity_native
     auto* s=as_session(handle);
     if(!s||!s->launcher||count<0)return static_cast<jint>(PLF_INVALID_ARGUMENT);
     return static_cast<jint>(pll_get_api(1,0)->set_library_count(s->launcher,static_cast<uint32_t>(count)));
+}
+// The active Android View console ticks native state on an owned HandlerThread.
+// The separate GLES2 reference renderer is dormant; UI animation is not double-rendered.
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_MainActivity_nativeTick(JNIEnv*,jobject,jlong handle,jfloat delta){
+    auto* s=as_session(handle);
+    if(!s||!s->launcher)return static_cast<jint>(PLF_INVALID_ARGUMENT);
+    return static_cast<jint>(pll_get_api(PLL_ABI_MAJOR,PLL_ABI_MINOR)->tick(s->launcher,delta));
 }
 extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_MainActivity_nativeGlReset(JNIEnv*,jobject){
     return static_cast<jint>(postlain_gles2_reset());

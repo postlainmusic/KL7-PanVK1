@@ -33,12 +33,19 @@ jobs:
       ANDROID_NDK_VERSION: 27.2.12479018
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      - name: Check repository agent rules and changed component maps
+        run: |
+          python3 tools/automation/repository_intelligence.py --repo . --base HEAD^ --json
+      - name: Verify Android build preflight regression tests
+        run: python3 -m unittest discover -s platforms/android/tests -v
       - name: Verify distribution policy tools
         run: python3 -m unittest discover -s distribution/tests -v
 
