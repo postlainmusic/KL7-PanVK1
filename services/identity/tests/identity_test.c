@@ -27,7 +27,7 @@ int main(void) {
   const uint8_t tiers[]={PLI_FREE,PLI_PLUS,PLI_PRO,PLI_ELITE,PLI_LIFETIME};
   const uint32_t duration[]={7,15,30,60,365};
   for(int i=0;i<5;++i) {
-    make(tiers[i],tiers[i]==PLI_FREE||tiers[i]==PLI_LIFETIME?0:1753000000ULL);
+    make(tiers[i],tiers[i]==PLI_FREE||tiers[i]==PLI_LIFETIME?0:1800000000ULL);
     assert(check(s+(duration[i]-1)*86400ULL,s,PLI_ANDROID,test_verify)==PLI_OK);
     assert(check(s+duration[i]*86400ULL,s,PLI_ANDROID,test_verify)==PLI_REFRESH_REQUIRED);
     assert(check(s,s,PLI_ANDROID,0)==PLI_UNVERIFIED);
