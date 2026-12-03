@@ -1,5 +1,6 @@
 # Foundation tests map
 
-- `abi_test.c`: compiled as C, validates version handshake, ownership, config buffer sizing, services, events, tasks, structured log records and status names.
-- `sdk_test.cpp`: C++20 RAII facade, move semantics, parallel task submission, worker self-wait rejection, self-unsubscription during dispatch and embedded NUL config.
-- Both tests run with CTest, no device or game access; no tests rely on assert side effects or require a network.
+- `abi_test.c`: compiled C99 ABI handshake, old-minor negotiation, config, services, events, logging and extended task results.
+- `sdk_test.cpp`: C++20 RAII facade, move semantics, concurrent task submission, worker self-wait guard, self-unsubscription and binary-safe config.
+- `qualification_test.cpp`: deterministic running/pending task states and cancellation, exception status/error logging, typed event validation and shutdown.
+- CTest on a host does not establish Android/Windows/Apple binary/device support.

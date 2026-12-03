@@ -6,6 +6,7 @@
 #include <deque>
 #include <exception>
 #include <mutex>
+#include <limits>
 #include <new>
 #include <string>
 #include <thread>
@@ -22,7 +23,18 @@ struct Subscription {
 };
 struct Task {
     plf_task_handler handler;
+    plf_task_handler_ex handler_ex;
     void* user;
+    uint64_t id;
+};
+struct TaskRecord {
+    plf_task_state state;
+    plf_status result;
+};
+struct EventSchema {
+    uint32_t major;
+    uint32_t minor;
+    size_t payload_size;
 };
 } // namespace
 
@@ -30,11 +42,15 @@ struct plf_context {
     std::mutex mutex;
     std::condition_variable has_tasks;
     std::condition_variable idle;
+    std::condition_variable task_done;
     std::unordered_map<std::string, std::string> config;
     std::unordered_map<std::string, void*> services;
     std::vector<Subscription> subscriptions;
     uint64_t next_subscription = 1;
     std::deque<Task> tasks;
+    std::unordered_map<uint64_t, TaskRecord> task_records;
+    uint64_t next_task_id = 1;
+    std::unordered_map<uint64_t, EventSchema> event_schemas;
     size_t running = 0;
     bool stopping = false;
     std::thread worker;
@@ -59,12 +75,35 @@ void worker_main(plf_context* ctx) noexcept {
             task = ctx->tasks.front();
             ctx->tasks.pop_front();
             ++ctx->running;
+            if (task.id) ctx->task_records.at(task.id).state = PLF_TASK_RUNNING;
         }
-        try { task.handler(task.user); } catch (...) { /* never let client exceptions kill worker */ }
+        plf_status result = PLF_OK;
+        try {
+            if (task.handler_ex) result = task.handler_ex(task.user);
+            else task.handler(task.user);
+        } catch (...) { result = PLF_TASK_FAILED; }
+        plf_log_handler error_logger = nullptr;
+        void* error_logger_user = nullptr;
         {
             std::lock_guard lock(ctx->mutex);
+            if (task.id) {
+                auto it = ctx->task_records.find(task.id);
+                if (it != ctx->task_records.end()) {
+                    it->second.state = result == PLF_OK ? PLF_TASK_DONE : PLF_TASK_ERROR;
+                    it->second.result = result;
+                    ctx->task_done.notify_all();
+                }
+            }
+            if (result != PLF_OK) {
+                error_logger = ctx->logger;
+                error_logger_user = ctx->logger_user;
+            }
             --ctx->running;
             if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
+        }
+        if (error_logger) {
+            const plf_log_record record{3, {"foundation.task", 15}, {"task_failed", 11}};
+            try { error_logger(error_logger_user, &record); } catch (...) {}
         }
     }
 }
@@ -120,6 +159,7 @@ plf_status config_get(plf_context* ctx, plf_string_view key, char* out, size_t c
         std::lock_guard lock(ctx->mutex);
         const auto it = ctx->config.find(k);
         if (it == ctx->config.end()) return PLF_NOT_FOUND;
+        if (it->second.size() == std::numeric_limits<size_t>::max()) return PLF_INVALID_STATE;
         *required = it->second.size() + 1; // includes NUL
         if (capacity < *required) return PLF_BUFFER_TOO_SMALL;
         std::copy(it->second.begin(), it->second.end(), out);
@@ -206,7 +246,7 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
             if (ctx->tasks.size() >= PLF_MAX_PENDING_TASKS) return PLF_QUEUE_FULL;
-            ctx->tasks.push_back({handler, user});
+            ctx->tasks.push_back({handler, nullptr, user, 0});
         }
         ctx->has_tasks.notify_one();
         return PLF_OK;
@@ -241,6 +281,116 @@ plf_status log_emit(plf_context* ctx, const plf_log_record* record) noexcept {
     if (!handler) return PLF_OK;
     try { handler(user, record); return PLF_OK; } catch (...) { return PLF_INTERNAL_ERROR; }
 }
+
+/* ABI 1.1: bounded observable tasks, no ID reuse and no forced interruption. */
+plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* user,
+                          uint64_t* out) noexcept {
+    if (!ctx || !handler || !out) return PLF_INVALID_ARGUMENT;
+    *out = 0;
+    try {
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        if (ctx->tasks.size() >= PLF_MAX_PENDING_TASKS) return PLF_QUEUE_FULL;
+        if (ctx->task_records.size() >= PLF_MAX_TRACKED_TASKS) return PLF_QUEUE_FULL;
+        if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
+        const auto id = ctx->next_task_id;
+        ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK});
+        try { ctx->tasks.push_back({nullptr, handler, user, id}); }
+        catch (...) { ctx->task_records.erase(id); throw; }
+        ++ctx->next_task_id;
+        *out = id;
+        ctx->has_tasks.notify_one();
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status task_cancel(plf_context* ctx, uint64_t id) noexcept {
+    if (!ctx || !id) return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    const auto record = ctx->task_records.find(id);
+    if (record == ctx->task_records.end()) return PLF_NOT_FOUND;
+    if (record->second.state != PLF_TASK_PENDING) return PLF_INVALID_STATE;
+    const auto pending = std::find_if(ctx->tasks.begin(), ctx->tasks.end(),
+                                     [id](const Task& task) { return task.id == id; });
+    if (pending == ctx->tasks.end()) return PLF_INVALID_STATE;
+    ctx->tasks.erase(pending);
+    record->second = {PLF_TASK_CANCELLED, PLF_CANCELLED};
+    ctx->task_done.notify_all();
+    if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
+    return PLF_OK;
+}
+plf_status task_get(plf_context* ctx, uint64_t id, plf_task_state* state,
+                    plf_status* result) noexcept {
+    if (!ctx || !id || !state || !result) return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    const auto it = ctx->task_records.find(id);
+    if (it == ctx->task_records.end()) return PLF_NOT_FOUND;
+    *state = it->second.state;
+    *result = it->second.result;
+    return PLF_OK;
+}
+plf_status task_wait(plf_context* ctx, uint64_t id, plf_status* result) noexcept {
+    if (!ctx || !id || !result) return PLF_INVALID_ARGUMENT;
+    if (ctx->worker.get_id() == std::this_thread::get_id()) return PLF_INVALID_STATE;
+    std::unique_lock lock(ctx->mutex);
+    if (!ctx->task_records.contains(id)) return PLF_NOT_FOUND;
+    ctx->task_done.wait(lock, [&] {
+        const auto it = ctx->task_records.find(id);
+        return it == ctx->task_records.end() ||
+               (it->second.state != PLF_TASK_PENDING && it->second.state != PLF_TASK_RUNNING);
+    });
+    const auto it = ctx->task_records.find(id);
+    if (it == ctx->task_records.end()) return PLF_NOT_FOUND;
+    *result = it->second.result;
+    return PLF_OK;
+}
+plf_status task_release(plf_context* ctx, uint64_t id) noexcept {
+    if (!ctx || !id) return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    const auto it = ctx->task_records.find(id);
+    if (it == ctx->task_records.end()) return PLF_NOT_FOUND;
+    if (it->second.state == PLF_TASK_RUNNING || it->second.state == PLF_TASK_PENDING)
+        return PLF_INVALID_STATE;
+    ctx->task_records.erase(it);
+    ctx->task_done.notify_all();
+    return PLF_OK;
+}
+plf_status event_schema_register(plf_context* ctx, uint64_t type, uint32_t major,
+                                 uint32_t minor, size_t payload_size) noexcept {
+    if (!ctx || !major) return PLF_INVALID_ARGUMENT;
+    try {
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        return ctx->event_schemas.emplace(type, EventSchema{major, minor, payload_size}).second
+            ? PLF_OK : PLF_ALREADY_EXISTS;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status event_publish_typed(plf_context* ctx, const plf_typed_event* event) noexcept {
+    if (!ctx || !event || (event->size && !event->data)) return PLF_INVALID_ARGUMENT;
+    {
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        const auto it = ctx->event_schemas.find(event->type);
+        if (it == ctx->event_schemas.end()) return PLF_NOT_FOUND;
+        const auto& s = it->second;
+        if (s.major != event->schema_major || event->schema_minor > s.minor ||
+            s.payload_size != event->size) return PLF_INCOMPATIBLE_SCHEMA;
+    }
+    const plf_event raw{event->type, event->data, event->size};
+    return event_publish(ctx, &raw);
+}
+plf_status config_erase(plf_context* ctx, plf_string_view key) noexcept {
+    if (!ctx || !valid_string(key) || !key.size) return PLF_INVALID_ARGUMENT;
+    try {
+        auto k = string_copy(key);
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        return ctx->config.erase(k) ? PLF_OK : PLF_NOT_FOUND;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+
 const char* status_name(plf_status status) noexcept {
     switch (status) {
         case PLF_OK: return "ok";
@@ -253,6 +403,9 @@ const char* status_name(plf_status status) noexcept {
         case PLF_QUEUE_FULL: return "queue_full";
         case PLF_INVALID_STATE: return "invalid_state";
         case PLF_INTERNAL_ERROR: return "internal_error";
+        case PLF_CANCELLED: return "cancelled";
+        case PLF_TASK_FAILED: return "task_failed";
+        case PLF_INCOMPATIBLE_SCHEMA: return "incompatible_schema";
         default: return "unknown";
     }
 }
@@ -260,7 +413,9 @@ const plf_api_v1 API = {
     static_cast<uint32_t>(sizeof(plf_api_v1)), PLF_ABI_MAJOR, PLF_ABI_MINOR,
     context_create, context_destroy, buffer_allocate, buffer_release, config_set, config_get,
     service_register, service_lookup, service_unregister, event_subscribe, event_unsubscribe,
-    event_publish, task_submit, task_wait_idle, logger_set, log_emit, status_name
+    event_publish, task_submit, task_wait_idle, logger_set, log_emit, status_name,
+    task_submit_ex, task_cancel, task_get, task_wait, task_release,
+    event_schema_register, event_publish_typed, config_erase
 };
 } // namespace
 

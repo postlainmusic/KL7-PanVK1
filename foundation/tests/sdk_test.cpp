@@ -24,7 +24,9 @@ int main() {
     CHECK(context.set("profile", "balanced") == PLF_OK);
     Context moved(std::move(context));
     CHECK(context.set("x", "y") == PLF_INVALID_STATE);
-    CHECK(moved.api()->major == PLF_ABI_MAJOR);
+    CHECK(moved.api()->major == PLF_ABI_MAJOR && moved.api()->minor == PLF_ABI_MINOR);
+    CHECK(moved.supports_minor1());
+    CHECK(moved.erase("profile") == PLF_OK);
     std::atomic<int> counter{0};
     const auto* a = moved.api();
     std::vector<std::thread> threads;

@@ -1,4 +1,4 @@
 # SDK map
 
-- `cpp/`: currently implemented public C++20 convenience wrapper for the Foundation C ABI, not a separate binary.
-- Other proposed SDK families do not exist yet.
+- `cpp/`: real header-only C++20 convenience facade for Foundation C ABI 1.1, not a third native core.
+- No other SDK families exist in the owner-approved current scope.

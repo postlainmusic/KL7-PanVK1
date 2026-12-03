@@ -37,7 +37,10 @@ enum {
     PLF_SHUTTING_DOWN = 6,
     PLF_QUEUE_FULL = 7,
     PLF_INVALID_STATE = 8,
-    PLF_INTERNAL_ERROR = 9
+    PLF_INTERNAL_ERROR = 9,
+    PLF_CANCELLED = 10,
+    PLF_TASK_FAILED = 11,
+    PLF_INCOMPATIBLE_SCHEMA = 12
 };
 
 typedef struct plf_string_view {
@@ -61,7 +64,27 @@ typedef struct plf_log_record {
 } plf_log_record;
 typedef void (*plf_log_handler)(void* user, const plf_log_record* record);
 
-enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 0, PLF_MAX_PENDING_TASKS = 256 };
+/* ABI 1.1 appends to the frozen ABI 1.0 table.
+ * Cancellation removes pending tasks only: running callbacks are not interrupted.
+ * Tracked task records must be released by the caller after completion.
+ */
+typedef uint32_t plf_task_state;
+enum {
+    PLF_TASK_PENDING = 0,
+    PLF_TASK_RUNNING = 1,
+    PLF_TASK_DONE = 2,
+    PLF_TASK_ERROR = 3,
+    PLF_TASK_CANCELLED = 4
+};
+typedef plf_status (*plf_task_handler_ex)(void* user);
+typedef struct plf_typed_event {
+    uint64_t type;
+    uint32_t schema_major;
+    uint32_t schema_minor;
+    const void* data;
+    size_t size;
+} plf_typed_event;
+enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 1, PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512 };
 
 typedef struct plf_api_v1 {
     uint32_t struct_size; /* sizeof(plf_api_v1) as compiled by provider */
@@ -84,8 +107,26 @@ typedef struct plf_api_v1 {
     plf_status (*logger_set)(plf_context* ctx, plf_log_handler handler, void* user);
     plf_status (*log_emit)(plf_context* ctx, const plf_log_record* record);
     const char* (*status_name)(plf_status status); /* immutable static English label */
+    /* ABI 1.1 appended members: never reorder the original v1.0 prefix. */
+    plf_status (*task_submit_ex)(plf_context*, plf_task_handler_ex, void*, uint64_t* task_id);
+    plf_status (*task_cancel)(plf_context*, uint64_t task_id);
+    plf_status (*task_get)(plf_context*, uint64_t task_id, plf_task_state*, plf_status* result);
+    plf_status (*task_wait)(plf_context*, uint64_t task_id, plf_status* result);
+    plf_status (*task_release)(plf_context*, uint64_t task_id);
+    plf_status (*event_schema_register)(plf_context*, uint64_t type, uint32_t major,
+                                        uint32_t minor, size_t payload_size);
+    plf_status (*event_publish_typed)(plf_context*, const plf_typed_event*);
+    plf_status (*config_erase)(plf_context*, plf_string_view key);
 } plf_api_v1;
 
+/* Returned table lives for the process lifetime. A consumer must check minor
+ * and struct_size before reading appended function pointers.
+ * External owners synchronize context destruction, task_release vs task_wait,
+ * borrowed registry pointers and callback user lifetime.
+ * Do not destroy a context from a callback or worker.
+ * Running callbacks cannot be forcibly cancelled. Legacy callback exceptions
+ * are translated into a structured error log if a logger was installed.
+ */
 /* Returns NULL if major does not match or requested minor is newer than provider. */
 PLF_PUBLIC const plf_api_v1* plf_get_api(uint32_t requested_major, uint32_t min_minor);
 

@@ -3,9 +3,12 @@
 #include <stdlib.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "CHECK failed: %s:%d: %s\n", __FILE__, __LINE__, #x); abort(); } } while(0)
 #include <stdint.h>
+#include <stddef.h>
 #include <string.h>
 
 static plf_string_view sv(const char* s) { plf_string_view x = {s, strlen(s)}; return x; }
+static plf_status task_ok(void* user) { ++*(int*)user; return PLF_OK; }
+static plf_status task_fail(void* user) { (void)user; return PLF_TASK_FAILED; }
 static void count_event(void* user, const plf_event* event) { (void)event; ++*(int*)user; }
 static void count_task(void* user) { ++*(int*)user; }
 static void count_log(void* user, const plf_log_record* record) {
@@ -16,8 +19,10 @@ static void count_log(void* user, const plf_log_record* record) {
 }
 int main(void) {
     const plf_api_v1* api = plf_get_api(PLF_ABI_MAJOR, 0);
-    CHECK(api && api->major == 1 && api->minor == 0 && api->struct_size == sizeof(plf_api_v1));
-    CHECK(plf_get_api(2, 0) == 0 && plf_get_api(1, 1) == 0);
+    CHECK(api && api->major == 1 && api->minor == 1 && api->struct_size == sizeof(plf_api_v1));
+    CHECK(plf_get_api(2, 0) == 0 && plf_get_api(1, 2) == 0);
+    CHECK(plf_get_api(1, 0) == api);
+    CHECK(offsetof(plf_api_v1, task_submit_ex) >= sizeof(uint32_t) * 3);
     CHECK(api->context_create(0) == PLF_INVALID_ARGUMENT);
     plf_context* ctx = 0;
     CHECK(api->context_create(&ctx) == PLF_OK && ctx);
@@ -53,6 +58,30 @@ int main(void) {
     void* allocation = 0;
     CHECK(api->buffer_allocate(16, &allocation) == PLF_OK && allocation);
     api->buffer_release(allocation);
+    CHECK(api->config_erase(ctx, sv("mode")) == PLF_OK);
+    CHECK(api->config_get(ctx, sv("mode"), value, sizeof(value), &needed) == PLF_NOT_FOUND);
+    CHECK(api->event_schema_register(ctx, 55, 1, 2, 3) == PLF_OK);
+    CHECK(api->event_schema_register(ctx, 55, 1, 2, 3) == PLF_ALREADY_EXISTS);
+    plf_typed_event typed = {55, 1, 2, "abc", 3};
+    CHECK(api->event_publish_typed(ctx, &typed) == PLF_OK);
+    typed.schema_major = 2;
+    CHECK(api->event_publish_typed(ctx, &typed) == PLF_INCOMPATIBLE_SCHEMA);
+    typed.schema_major = 1; typed.size = 2;
+    CHECK(api->event_publish_typed(ctx, &typed) == PLF_INCOMPATIBLE_SCHEMA);
+    int completed = 0;
+    uint64_t work = 0;
+    plf_status outcome = PLF_INTERNAL_ERROR;
+    plf_task_state state = 999;
+    CHECK(api->task_submit_ex(ctx, task_ok, &completed, &work) == PLF_OK && work);
+    CHECK(api->task_wait(ctx, work, &outcome) == PLF_OK && outcome == PLF_OK);
+    CHECK(api->task_get(ctx, work, &state, &outcome) == PLF_OK && state == PLF_TASK_DONE);
+    CHECK(completed == 1);
+    CHECK(api->task_release(ctx, work) == PLF_OK);
+    CHECK(api->task_get(ctx, work, &state, &outcome) == PLF_NOT_FOUND);
+    CHECK(api->task_submit_ex(ctx, task_fail, 0, &work) == PLF_OK);
+    CHECK(api->task_wait(ctx, work, &outcome) == PLF_OK && outcome == PLF_TASK_FAILED);
+    CHECK(api->task_get(ctx, work, &state, &outcome) == PLF_OK && state == PLF_TASK_ERROR);
+    CHECK(api->task_release(ctx, work) == PLF_OK);
     api->context_destroy(ctx);
     return 0;
 }

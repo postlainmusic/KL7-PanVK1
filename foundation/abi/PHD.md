@@ -1,4 +1,6 @@
 # Foundation ABI map
 
-- `postlain_foundation.h`: only public binary contract. `plf_get_api(major, minimum_minor)` selects a provider-owned immutable `plf_api_v1` table or returns NULL.
-- `ABI_RULES.md`: C ABI, pointer ownership, compatibility and callback-lifetime requirements.
+- `postlain_foundation.h`: sole public C99 ABI, `plf_get_api(major, minimum_minor)`. ABI 1.1 adds eight function pointers after the unmodified v1.0 prefix and appends status values.
+- `ABI_RULES.md`: explicit version, ownership and callback-lifetime rules.
+
+Clients check `minor` and `struct_size` before using appended entries. Typed-event schema checks are publisher-side; legacy raw events remain.
