@@ -1,10 +1,16 @@
 # POSTLAIN CONTEXT INDEX
 Last updated: 2026-12-03
-Canonical versioned specification: [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md)
-Project: POSTLAIN native installed launcher ecosystem (Android, Windows, macOS, iOS, Linux; no web platform).
-Essential invariant: **Equal Experience, Adaptive Execution.** On weaker hardware do not remove product value, features or the brand signature. Prioritize the activity actually in use; background/suspend/unload other modules safely, preserving state and user-chosen audio/communications.
-Visual/brand identity: proprietary POSTLAIN Visual DNA, recognizable in shared screenshots, official and community themes must amplify it. Metallic silver P logo is protected and never casually replaced. Originality + legal and technical measures; absolute copy prevention impossible.
-Experience: premium bespoke console UI, advanced games and cinema visuals, context-aware Universal Hub proposed, automatic switching touch/gamepad/mouse/keyboard, no manual mode toggles.
-Engineering: C++20 Foundation Core, stable C ABI, hierarchical Master + specialized controllers, hybrid dynamic/static modules, native platform adapters, incremental evidence-based builds, separate developer diagnostics, no root, use licensed third-party technology when beneficial. No claimed universal GPU/network speedup, upscale or overlay.
-Product: on-demand modules, optional external authorized integrations, free basic + subscription + lifetime/add-ons options; commercial terms and exact UI not locked.
-Status: 24 chapters directionally agreed, no implementation verified. GitHub versioned doc remains authoritative. Project Sources and ChatGPT memories do not auto-sync with GitHub.
+
+Canonical versioned SSOT: [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md). Read only the chapter relevant to a task, plus [Project Rules](rules/PROJECT_RULES.md) and [Agent Rules](rules/AGENT_RULES.md) for coding work. Repo private; project Sources/ChatGPT memory/Page never auto-sync.
+
+**What POSTLAIN is:** offline-first, installed **native** experience/launcher ecosystem **inside existing OS**, not a new OS or Web/PWA. Develop Android then Windows; **first commercial release jointly Android + Windows**; expand macOS -> iOS -> Linux. Gaming is priority; Media and Productivity are complete first-class spaces. Initial commercial goal: Full Ecosystem, with platform-specific capability verification.
+
+**Binding principles:** Equal Experience, Adaptive Execution; Experience First; Cinematic First / Immersive Cinematic Minimalism; original metallic P and exclusive identity; Anti-AI-Slop; Preserve First, Enhance When Needed for media; Closed Experience, Open Integration; explicit user control over adaptive settings/notifications. Weaker hardware receives the same premium value, with staged work, safe suspension/cache, not missing product value; actual unsupported hardware effects are disclosed.
+
+**Technical direction:** C++20 Foundation Core, stable C ABI/C++ SDK, hierarchical Master + specialist Controllers, hybrid static/dynamic modules, native platform adapters, selective cache-backed CI, risk-aware security, separately scoped developer diagnostics. No root/jailbreak requirement. OS, DRM, anti-cheat, store rules and licensed API restrictions prevail; no fake universal FPS/upscale/overlay claims.
+
+**Product groups 25–30 approved:** Product Structure (adaptive on-demand spaces, universal library, offline optional account, device Continuity); Product Flow (signature readiness-gated boot, stable Home, intelligent game launch, POSTLAIN MEDIA, adaptive fidelity, Creator Intelligence and Productivity); POSTLAIN DNA (hybrid 2D/3D, procedural sonic and visual synthesis, first-party-only Default/Free/Premium Signature themes, mandatory art direction); UI/UX (adaptive navigation/Home/library, Context-Aware Universal Hub, Intelligent Settings, game/media/productivity hubs, intelligent search/notifications/session/accessibility/discovery/recovery); 12 Hybrid Quality Standards; Development Roadmap (Full Ecosystem, Android+Windows dual commercial launch, Internal Alpha -> Private Beta -> Public Beta with user feedback, Stable/Beta/Experimental updates, Continuous Evolution).
+
+**Theme rule:** NO community theme development, submission or marketplace; users can suggest changes and personalize owned themes. First-party-only Signature Collections may be paid, while free quality remains excellent. Non-theme third-party integrations are separately governed.
+
+**Current reality:** Specification direction complete, no evidence of implemented core/app, testing, APK, CI benchmark or cross-device parity in current repo. Precise UI layouts, technology stacks, pricing, specific V1 acceptance matrix and numeric performance budgets still require decisions/measurement. This is an engineering plan, not a shipped product.
