@@ -18,3 +18,6 @@
 - `architecture/decisions/0007-launcher-native-android-developer-shell.md`: native product reference and Android developer integration with explicit verification gaps.
 
 - `architecture/decisions/0008-android-build-preflight-gles2-vbo.md`: actual local Android build verifier and GLES2 buffer hardening, with explicit no-SDK blocker.
+
+- `ECOSYSTEM_MASTER_BLUEPRINT.md`: shared ecosystem authority and three-phase roadmap.
+- `ECOSYSTEM_COMMERCIAL_INTERNAL.md`: private commercial planning assumptions.

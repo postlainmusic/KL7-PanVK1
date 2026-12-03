@@ -1,4 +1,6 @@
 # POSTLAIN MASTER BLUEPRINT v1.1
+
+> Ecosystem decisions updated 2026-12-03: see [ECOSYSTEM_MASTER_BLUEPRINT.md](ECOSYSTEM_MASTER_BLUEPRINT.md). Its newer identity, commerce and release decisions supersede conflicting older passages below; native UX and engineering detail remains applicable.
 **Architecture, Product Experience & Engineering Specification | 2026-12-03**
 
 > Status: **Product/architecture direction approved; Foundation, Controllers, Experience reference core, native Launcher and Android GLES2 developer shell source have initial implementation; Android native/device validation remains unperformed, not a working Launcher/product or platform validation.** This living specification is the single source of truth for decisions made in the POSTLAIN design discussions. It is not a claim that any feature, SDK, optimization, or cross-platform capability is working.

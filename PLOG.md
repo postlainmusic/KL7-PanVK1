@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 18:18 | Ecosystem blueprint and three-phase roadmap
+Added shared ecosystem specification and private commercial annex, linked native blueprint and updated project rules/map. Documentation only; no executable changes, workflow creation, deployment or device tests. CI not required for documentation; commit recorded in Git history.
+
+
 ## 2026-12-03 | Public developer preview for official website
 Extended the existing approved Android workflow with an opt-in public prerelease job after successful APK verification. Release assets are immutable per source commit and include actual APK SHA-256. Automatic publishing is NOT enabled for every push; it only triggers when the commit message explicitly contains `[publish-preview]`, or through manual dispatch opt-in. The Developer Preview is unverified on real devices and uses a debug signing key. Website consumes GitHub's public release metadata. Actual release/CI status is verified from GitHub Actions.
 
