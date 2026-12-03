@@ -28,9 +28,11 @@ int main(void) {
     const plf_api_v1* api = plf_get_api(PLF_ABI_MAJOR, 1);
     CHECK(api && api->major == 1 && api->minor == 1 &&
           api->struct_size == offsetof(plf_api_v1, config_set_typed));
-    CHECK(plf_get_api(2, 0) == 0 && plf_get_api(1, 3) == 0);
+    CHECK(plf_get_api(2, 0) == 0 && plf_get_api(1, 4) == 0);
     CHECK(plf_get_api(1, 2) && plf_get_api(1, 2)->minor == 2 &&
-          plf_get_api(1, 2)->struct_size == sizeof(plf_api_v1));
+          plf_get_api(1, 2)->struct_size == offsetof(plf_api_v1, context_create_ex));
+    CHECK(plf_get_api(1, 2)->context_create_ex == 0);
+    CHECK(plf_get_api(1, 3)->struct_size == sizeof(plf_api_v1));
     CHECK(api->config_set_typed == 0);
     const plf_api_v1* old = plf_get_api(1, 0);
     CHECK(old && old != api && old->minor == 0);

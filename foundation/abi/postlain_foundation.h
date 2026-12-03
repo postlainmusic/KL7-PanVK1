@@ -42,7 +42,8 @@ enum {
     PLF_TASK_FAILED = 11,
     PLF_INCOMPATIBLE_SCHEMA = 12,
     PLF_INCOMPATIBLE_SERVICE = 13,
-    PLF_INCOMPATIBLE_TYPE = 14
+    PLF_INCOMPATIBLE_TYPE = 14,
+    PLF_TIMEOUT = 15
 };
 
 typedef struct plf_string_view {
@@ -95,7 +96,29 @@ typedef struct plf_config_value {
     union { uint64_t boolean; int64_t i64; double f64; } data;
 } plf_config_value;
 typedef plf_status (*plf_task_handler_coop)(void* user, plf_context* ctx, uint64_t task_id);
-enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 2, PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512 };
+/* ABI 1.3: advanced execution is opt-in, the default remains one FIFO worker. */
+typedef struct plf_context_options {
+    uint32_t struct_size;
+    uint32_t worker_count;
+    uint32_t max_pending_tasks;
+    uint32_t max_tracked_tasks;
+} plf_context_options;
+typedef struct plf_runtime_stats {
+    uint32_t struct_size;
+    uint32_t worker_count;
+    uint64_t pending_tasks;
+    uint64_t running_tasks;
+    uint64_t tracked_tasks;
+    uint64_t subscriptions;
+    uint64_t event_callbacks_inflight;
+    uint64_t log_callbacks_inflight;
+} plf_runtime_stats;
+enum {
+    PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 3,
+    PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512,
+    PLF_MAX_WORKERS = 16, PLF_MAX_CONFIGURED_PENDING_TASKS = 4096,
+    PLF_MAX_CONFIGURED_TRACKED_TASKS = 8192
+};
 
 typedef struct plf_api_v1 {
     uint32_t struct_size; /* sizeof(plf_api_v1) as compiled by provider */
@@ -140,6 +163,17 @@ typedef struct plf_api_v1 {
     plf_status (*task_cancel_requested)(plf_context*, uint64_t task_id, uint32_t* requested);
     plf_status (*event_unsubscribe_wait)(plf_context*, uint64_t subscription);
     plf_status (*logger_clear_wait)(plf_context*);
+    /* ABI 1.3 appends. Caller-selected parallelism and capacity remain bounded.
+     * Priority 0–3 changes queued tracked-task order, never preempts running work.
+     * Timeout returns PLF_TIMEOUT and does not cancel tasks.
+     */
+    plf_status (*context_create_ex)(const plf_context_options*, plf_context**);
+    plf_status (*task_submit_priority)(plf_context*, plf_task_handler_ex, void*,
+                                       uint32_t priority, uint64_t* task_id);
+    plf_status (*task_wait_for)(plf_context*, uint64_t task_id, uint32_t timeout_ms,
+                                plf_status* result);
+    plf_status (*task_wait_idle_for)(plf_context*, uint32_t timeout_ms);
+    plf_status (*runtime_stats)(plf_context*, plf_runtime_stats*);
 } plf_api_v1;
 
 /* Returned table lives for the process lifetime. A consumer must check minor

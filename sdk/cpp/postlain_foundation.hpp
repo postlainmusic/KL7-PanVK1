@@ -16,6 +16,11 @@ public:
     Context() : api_(plf_get_api(PLF_ABI_MAJOR, PLF_ABI_MINOR)) {
         if (!api_ || api_->context_create(&ctx_) != PLF_OK) throw std::runtime_error("POSTLAIN Foundation context unavailable");
     }
+    explicit Context(const plf_context_options& options)
+        : api_(plf_get_api(PLF_ABI_MAJOR, PLF_ABI_MINOR)) {
+        if (!supports_minor3() || api_->context_create_ex(&options, &ctx_) != PLF_OK)
+            throw std::runtime_error("POSTLAIN configured Foundation context unavailable");
+    }
     ~Context() { reset(); }
     Context(const Context&) = delete;
     Context& operator=(const Context&) = delete;
@@ -59,6 +64,13 @@ public:
         v.data.boolean = value ? 1u : 0u;
         return api_->config_set_typed(ctx_, view(key), &v);
     }
+    plf_status set_f64(std::string_view key, double value) const noexcept {
+        if (!supports_minor2()) return PLF_INVALID_STATE;
+        plf_config_value v{};
+        v.kind = PLF_CONFIG_F64;
+        v.data.f64 = value;
+        return api_->config_set_typed(ctx_, view(key), &v);
+    }
     plf_status set_i64(std::string_view key, int64_t value) const noexcept {
         if (!supports_minor2()) return PLF_INVALID_STATE;
         plf_config_value v{};
@@ -80,6 +92,28 @@ public:
     }
     plf_status clear_logger_wait() const noexcept {
         return supports_minor2() ? api_->logger_clear_wait(ctx_) : PLF_INVALID_STATE;
+    }
+    bool supports_minor3() const noexcept {
+        return api_ && api_->minor >= 3 &&
+            api_->struct_size >= offsetof(plf_api_v1, runtime_stats) + sizeof(api_->runtime_stats);
+    }
+    plf_status submit_priority(plf_task_handler_ex handler, void* user,
+                               uint32_t priority, uint64_t& id) const noexcept {
+        return supports_minor3() ? api_->task_submit_priority(ctx_, handler, user,
+                                                             priority, &id) : PLF_INVALID_STATE;
+    }
+    plf_status wait_for(uint64_t id, uint32_t timeout_ms, plf_status& result) const noexcept {
+        return supports_minor3() ? api_->task_wait_for(ctx_, id, timeout_ms, &result)
+                                 : PLF_INVALID_STATE;
+    }
+    plf_status wait_idle_for(uint32_t timeout_ms) const noexcept {
+        return supports_minor3() ? api_->task_wait_idle_for(ctx_, timeout_ms)
+                                 : PLF_INVALID_STATE;
+    }
+    plf_status statistics(plf_runtime_stats& out) const noexcept {
+        if (!supports_minor3()) return PLF_INVALID_STATE;
+        out.struct_size = sizeof(out);
+        return api_->runtime_stats(ctx_, &out);
     }
     plf_status wait_idle() const noexcept {
         return api_ ? api_->task_wait_idle(ctx_) : PLF_INVALID_STATE;

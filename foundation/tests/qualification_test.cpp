@@ -82,11 +82,13 @@ int main() {
 
     // ABI 1.2 exact negotiation and typed configuration.
     const plf_api_v1* api12 = plf_get_api(1, 2);
-    CHECK(api12 && api12->minor == 2 && api12->struct_size == sizeof(plf_api_v1));
+    CHECK(api12 && api12->minor == 2 &&
+          api12->struct_size == offsetof(plf_api_v1, context_create_ex));
     CHECK(plf_get_api(1, 1)->minor == 1);
     CHECK(plf_get_api(1, 1)->struct_size == offsetof(plf_api_v1, config_set_typed));
     CHECK(plf_get_api(1, 0)->struct_size == offsetof(plf_api_v1, task_submit_ex));
-    CHECK(plf_get_api(1, 3) == nullptr);
+    CHECK(plf_get_api(1, 3)->struct_size == sizeof(plf_api_v1));
+    CHECK(plf_get_api(1, 4) == nullptr);
     plf_config_value setting{};
     setting.kind = PLF_CONFIG_BOOL;
     setting.data.boolean = 1;

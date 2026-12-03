@@ -1,6 +1,7 @@
 #include "foundation/abi/postlain_foundation.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdlib>
@@ -28,6 +29,7 @@ struct Task {
     plf_task_handler_coop handler_coop;
     void* user;
     uint64_t id;
+    uint32_t priority = 0;
 };
 struct TaskRecord {
     plf_task_state state;
@@ -66,12 +68,15 @@ struct plf_context {
     std::unordered_map<uint64_t, EventSchema> event_schemas;
     size_t running = 0;
     bool stopping = false;
-    std::thread worker;
+    size_t max_pending_tasks = PLF_MAX_PENDING_TASKS;
+    size_t max_tracked_tasks = PLF_MAX_TRACKED_TASKS;
+    std::vector<std::thread> workers;
     plf_log_handler logger = nullptr;
     void* logger_user = nullptr;
 };
 
 namespace {
+thread_local plf_context* current_task_ctx = nullptr;
 thread_local plf_context* current_event_ctx = nullptr;
 thread_local uint64_t current_subscription_id = 0;
 thread_local plf_context* current_log_ctx = nullptr;
@@ -82,6 +87,7 @@ std::string string_copy(plf_string_view text) {
     return text.size ? std::string(text.data, text.size) : std::string();
 }
 void worker_main(plf_context* ctx) noexcept {
+    current_task_ctx = ctx;
     for (;;) {
         Task task{};
         {
@@ -135,30 +141,58 @@ void worker_main(plf_context* ctx) noexcept {
         }
     }
 }
-plf_status context_create(plf_context** out) noexcept {
+plf_status create_with_limits(uint32_t workers, uint32_t pending_limit,
+                              uint32_t tracked_limit, plf_context** out) noexcept {
     if (!out) return PLF_INVALID_ARGUMENT;
     *out = nullptr;
     try {
         auto* ctx = new plf_context();
-        try { ctx->worker = std::thread(worker_main, ctx); }
-        catch (...) { delete ctx; throw; }
+        ctx->max_pending_tasks = pending_limit;
+        ctx->max_tracked_tasks = tracked_limit;
+        try {
+            ctx->workers.reserve(workers);
+            for (uint32_t i = 0; i < workers; ++i)
+                ctx->workers.emplace_back(worker_main, ctx);
+        } catch (...) {
+            {
+                std::lock_guard lock(ctx->mutex);
+                ctx->stopping = true;
+            }
+            ctx->has_tasks.notify_all();
+            for (auto& worker : ctx->workers) if (worker.joinable()) worker.join();
+            delete ctx;
+            throw;
+        }
         *out = ctx;
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
+plf_status context_create(plf_context** out) noexcept {
+    return create_with_limits(1, PLF_MAX_PENDING_TASKS, PLF_MAX_TRACKED_TASKS, out);
+}
+plf_status context_create_ex(const plf_context_options* options, plf_context** out) noexcept {
+    if (!out) return PLF_INVALID_ARGUMENT;
+    *out = nullptr;
+    if (!options || options->struct_size < sizeof(plf_context_options) ||
+        options->worker_count == 0 || options->worker_count > PLF_MAX_WORKERS ||
+        options->max_pending_tasks == 0 ||
+        options->max_pending_tasks > PLF_MAX_CONFIGURED_PENDING_TASKS ||
+        options->max_tracked_tasks == 0 ||
+        options->max_tracked_tasks > PLF_MAX_CONFIGURED_TRACKED_TASKS)
+        return PLF_INVALID_ARGUMENT;
+    return create_with_limits(options->worker_count, options->max_pending_tasks,
+                              options->max_tracked_tasks, out);
+}
 void context_destroy(plf_context* ctx) noexcept {
     if (!ctx) return;
-    // External ownership must exclude concurrent API calls and worker callback destruction.
+    if (current_task_ctx == ctx) std::terminate();
     {
         std::lock_guard lock(ctx->mutex);
         ctx->stopping = true;
     }
-    ctx->has_tasks.notify_one();
-    if (ctx->worker.joinable()) {
-        if (ctx->worker.get_id() == std::this_thread::get_id()) std::terminate();
-        ctx->worker.join();
-    }
+    ctx->has_tasks.notify_all();
+    for (auto& worker : ctx->workers) if (worker.joinable()) worker.join();
     delete ctx;
 }
 plf_status buffer_allocate(size_t bytes, void** out) noexcept {
@@ -284,7 +318,7 @@ plf_status event_publish(plf_context* ctx, const plf_event* event) noexcept {
         // Concurrent unsubscribe does not cancel callbacks already snapshotted.
         plf_status outcome = PLF_OK;
         for (const auto& s : handlers) {
-            if (outcome == PLF_OK) {
+            {
                 auto* prior_ctx = current_event_ctx;
                 auto prior_subscription = current_subscription_id;
                 current_event_ctx = ctx;
@@ -310,7 +344,7 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
         {
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
-            if (ctx->tasks.size() >= PLF_MAX_PENDING_TASKS) return PLF_QUEUE_FULL;
+            if (ctx->tasks.size() >= ctx->max_pending_tasks) return PLF_QUEUE_FULL;
             ctx->tasks.push_back({handler, nullptr, nullptr, user, 0});
         }
         ctx->has_tasks.notify_one();
@@ -320,7 +354,7 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
 }
 plf_status task_wait_idle(plf_context* ctx) noexcept {
     if (!ctx) return PLF_INVALID_ARGUMENT;
-    if (ctx->worker.get_id() == std::this_thread::get_id()) return PLF_INVALID_STATE;
+    if (current_task_ctx == ctx) return PLF_INVALID_STATE;
     std::unique_lock lock(ctx->mutex);
     ctx->idle.wait(lock, [&] { return ctx->tasks.empty() && ctx->running == 0; });
     return PLF_OK;
@@ -366,8 +400,8 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
     try {
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
-        if (ctx->tasks.size() >= PLF_MAX_PENDING_TASKS) return PLF_QUEUE_FULL;
-        if (ctx->task_records.size() >= PLF_MAX_TRACKED_TASKS) return PLF_QUEUE_FULL;
+        if (ctx->tasks.size() >= ctx->max_pending_tasks) return PLF_QUEUE_FULL;
+        if (ctx->task_records.size() >= ctx->max_tracked_tasks) return PLF_QUEUE_FULL;
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto id = ctx->next_task_id;
         ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, false});
@@ -407,7 +441,7 @@ plf_status task_get(plf_context* ctx, uint64_t id, plf_task_state* state,
 }
 plf_status task_wait(plf_context* ctx, uint64_t id, plf_status* result) noexcept {
     if (!ctx || !id || !result) return PLF_INVALID_ARGUMENT;
-    if (ctx->worker.get_id() == std::this_thread::get_id()) return PLF_INVALID_STATE;
+    if (current_task_ctx == ctx) return PLF_INVALID_STATE;
     std::unique_lock lock(ctx->mutex);
     if (!ctx->task_records.contains(id)) return PLF_NOT_FOUND;
     ctx->task_done.wait(lock, [&] {
@@ -573,8 +607,8 @@ plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handl
     try {
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
-        if (ctx->tasks.size() >= PLF_MAX_PENDING_TASKS ||
-            ctx->task_records.size() >= PLF_MAX_TRACKED_TASKS) return PLF_QUEUE_FULL;
+        if (ctx->tasks.size() >= ctx->max_pending_tasks ||
+            ctx->task_records.size() >= ctx->max_tracked_tasks) return PLF_QUEUE_FULL;
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto next = ctx->next_task_id;
         ctx->task_records.emplace(next, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, true});
@@ -623,8 +657,9 @@ plf_status event_unsubscribe_wait(plf_context* ctx, uint64_t id) noexcept {
     std::unique_lock lock(ctx->mutex);
     const auto it = std::find_if(ctx->subscriptions.begin(), ctx->subscriptions.end(),
                                  [id](const Subscription& s) { return s.id == id; });
-    if (it == ctx->subscriptions.end()) return PLF_NOT_FOUND;
-    ctx->subscriptions.erase(it);
+    if (it == ctx->subscriptions.end() && !ctx->event_inflight.contains(id))
+        return PLF_NOT_FOUND;
+    if (it != ctx->subscriptions.end()) ctx->subscriptions.erase(it);
     ctx->event_quiesced.wait(lock, [&] { return !ctx->event_inflight.contains(id); });
     return PLF_OK;
 }
@@ -635,6 +670,77 @@ plf_status logger_clear_wait(plf_context* ctx) noexcept {
     ctx->logger = nullptr;
     ctx->logger_user = nullptr;
     ctx->log_quiesced.wait(lock, [&] { return ctx->logs_inflight == 0; });
+    return PLF_OK;
+}
+
+/* ABI 1.3: stable highest-priority-first queue, no preemption. */
+plf_status task_submit_priority(plf_context* ctx, plf_task_handler_ex handler,
+                                void* user, uint32_t priority, uint64_t* out) noexcept {
+    if (!ctx || !handler || !out || priority > 3) return PLF_INVALID_ARGUMENT;
+    *out = 0;
+    try {
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        if (ctx->tasks.size() >= ctx->max_pending_tasks ||
+            ctx->task_records.size() >= ctx->max_tracked_tasks) return PLF_QUEUE_FULL;
+        if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
+        const auto id = ctx->next_task_id;
+        ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, false});
+        try {
+            const auto pos = std::find_if(ctx->tasks.begin(), ctx->tasks.end(),
+                [priority](const Task& task) { return task.priority < priority; });
+            ctx->tasks.insert(pos, Task{nullptr, handler, nullptr, user, id, priority});
+        } catch (...) {
+            ctx->task_records.erase(id);
+            throw;
+        }
+        ++ctx->next_task_id;
+        *out = id;
+        ctx->has_tasks.notify_one();
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status task_wait_for(plf_context* ctx, uint64_t id, uint32_t timeout_ms,
+                         plf_status* result) noexcept {
+    if (!ctx || !id || !result) return PLF_INVALID_ARGUMENT;
+    if (current_task_ctx == ctx) return PLF_INVALID_STATE;
+    std::unique_lock lock(ctx->mutex);
+    if (!ctx->task_records.contains(id)) return PLF_NOT_FOUND;
+    if (!ctx->task_done.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&] {
+        auto it = ctx->task_records.find(id);
+        return it == ctx->task_records.end() ||
+            (it->second.state != PLF_TASK_PENDING && it->second.state != PLF_TASK_RUNNING);
+    })) return PLF_TIMEOUT;
+    auto it = ctx->task_records.find(id);
+    if (it == ctx->task_records.end()) return PLF_NOT_FOUND;
+    *result = it->second.result;
+    return PLF_OK;
+}
+plf_status task_wait_idle_for(plf_context* ctx, uint32_t timeout_ms) noexcept {
+    if (!ctx) return PLF_INVALID_ARGUMENT;
+    if (current_task_ctx == ctx) return PLF_INVALID_STATE;
+    std::unique_lock lock(ctx->mutex);
+    return ctx->idle.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&] {
+        return ctx->tasks.empty() && ctx->running == 0;
+    }) ? PLF_OK : PLF_TIMEOUT;
+}
+plf_status runtime_stats(plf_context* ctx, plf_runtime_stats* out) noexcept {
+    if (!ctx || !out || out->struct_size < sizeof(plf_runtime_stats))
+        return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    size_t events = 0;
+    for (const auto& entry : ctx->event_inflight) events += entry.second;
+    *out = plf_runtime_stats{
+        static_cast<uint32_t>(sizeof(plf_runtime_stats)),
+        static_cast<uint32_t>(ctx->workers.size()),
+        static_cast<uint64_t>(ctx->tasks.size()),
+        static_cast<uint64_t>(ctx->running),
+        static_cast<uint64_t>(ctx->task_records.size()),
+        static_cast<uint64_t>(ctx->subscriptions.size()),
+        static_cast<uint64_t>(events),
+        static_cast<uint64_t>(ctx->logs_inflight)
+    };
     return PLF_OK;
 }
 
@@ -655,6 +761,7 @@ const char* status_name(plf_status status) noexcept {
         case PLF_INCOMPATIBLE_SCHEMA: return "incompatible_schema";
         case PLF_INCOMPATIBLE_SERVICE: return "incompatible_service";
         case PLF_INCOMPATIBLE_TYPE: return "incompatible_type";
+        case PLF_TIMEOUT: return "timeout";
         default: return "unknown";
     }
 }
@@ -667,7 +774,8 @@ const plf_api_v1 API = {
     event_schema_register, event_publish_typed, config_erase,
     config_set_typed, config_get_typed, service_register_versioned, service_acquire,
     service_release, service_unregister_versioned, task_submit_cooperative,
-    task_cancel_request, task_cancel_requested, event_unsubscribe_wait, logger_clear_wait
+    task_cancel_request, task_cancel_requested, event_unsubscribe_wait, logger_clear_wait,
+    context_create_ex, task_submit_priority, task_wait_for, task_wait_idle_for, runtime_stats
 };
 } // namespace
 
@@ -675,8 +783,19 @@ const plf_api_v1 API = {
  * The v1.0 view is provider-owned and never advertises appended pointers.
  */
 namespace {
-const plf_api_v1 API_1_1 = [] {
+const plf_api_v1 API_1_2 = [] {
     auto table = API;
+    table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, context_create_ex));
+    table.minor = 2;
+    table.context_create_ex = nullptr;
+    table.task_submit_priority = nullptr;
+    table.task_wait_for = nullptr;
+    table.task_wait_idle_for = nullptr;
+    table.runtime_stats = nullptr;
+    return table;
+}();
+const plf_api_v1 API_1_1 = [] {
+    auto table = API_1_2;
     table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, config_set_typed));
     table.minor = 1;
     table.config_set_typed = nullptr;
@@ -709,5 +828,6 @@ const plf_api_v1 API_1_0 = [] {
 }
 extern "C" PLF_PUBLIC const plf_api_v1* plf_get_api(uint32_t major, uint32_t min_minor) {
     if (major != PLF_ABI_MAJOR || min_minor > PLF_ABI_MINOR) return nullptr;
-    return min_minor == 0 ? &API_1_0 : (min_minor == 1 ? &API_1_1 : &API);
+    return min_minor == 0 ? &API_1_0 :
+        (min_minor == 1 ? &API_1_1 : (min_minor == 2 ? &API_1_2 : &API));
 }

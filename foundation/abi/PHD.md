@@ -1,6 +1,6 @@
 # Foundation ABI map
 
-- `postlain_foundation.h`: C99-compatible, versioned append-only ABI. Frozen 1.0 prefix and 1.1 extension remain layout-compatible; ABI 1.2 appends typed scalar configuration, versioned service leases, cooperative task cancellation and callback quiescence.
-- `ABI_RULES.md`: ABI versioning, borrowed lifetime and compatibility rules.
+- `postlain_foundation.h`: C99-compatible, versioned append-only ABI with exact frozen 1.0, 1.1, 1.2 views. ABI 1.3 appends configured worker counts/capacities, priority task, timed waits, runtime stats.
+- `ABI_RULES.md`: version and borrowed lifetime safeguards.
 
-Callers negotiate `plf_get_api(1, minor)` and validate `struct_size`. A v1.0/1.1 view advertises its exact legacy size. Running tasks cannot be forcibly terminated; callback user data remains borrowed.
+All C callers must negotiate `plf_get_api` and check `struct_size`; device/toolchain binary parity is not assumed.
