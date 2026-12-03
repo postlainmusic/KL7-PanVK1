@@ -255,7 +255,7 @@ plf_status event_publish(plf_context* ctx, const plf_event* event) noexcept {
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
             for (const auto& s : ctx->subscriptions) if (s.type == event->type) handlers.push_back(s);
-            for (const auto& s : handlers) ++ctx->event_inflight[s.id];
+            for (const auto& s : handlers) ctx->event_inflight[s.id] += 1;
         }
         // Dispatch synchronous without holding lock: callbacks may reenter Foundation.
         // Concurrent unsubscribe does not cancel callbacks already snapshotted.
