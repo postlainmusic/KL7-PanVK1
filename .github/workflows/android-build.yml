@@ -17,12 +17,6 @@ on:
       - "assets/branding/appicon.png"
       - "CMakeLists.txt"
   workflow_dispatch:
-    inputs:
-      publish_preview:
-        description: 'Publish successful APK as a public developer preview release'
-        type: boolean
-        default: false
-        required: false
 
 permissions:
   contents: read
@@ -87,44 +81,51 @@ jobs:
           retention-days: 7
 
   publish-preview:
-    name: Publish opt-in developer preview
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_preview == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')) }}
+    name: Publish latest verified developer APK to R2
+    if: ${{ needs.build.result == 'success' }}
     needs: build
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch verified APK
+      - name: Download verified APK
         uses: actions/download-artifact@v4
         with:
           name: postlain-android-dev-arm64
           path: release
-      - name: Create immutable prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify bytes and publish with short-lived GitHub OIDC
         run: |
           set -euo pipefail
+          # A cancelled or rerun historical workflow may never replace the newest main.
+          remote_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+          test -n "$remote_sha"
+          if [ "$remote_sha" != "$GITHUB_SHA" ]; then
+            echo "A newer main revision exists. Preserving its download pointer."
+            exit 0
+          fi
           mv release/app-debug.apk release/postlain-android-dev-arm64.apk
           apk="release/postlain-android-dev-arm64.apk"
           test -s "$apk"
+          sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          size="$(wc -c < "$apk" | tr -d ' ')"
+          test "$size" -ge 1024
+          test "$size" -le 33554432
           tag="postlain-dev-${GITHUB_SHA:0:12}"
-          hash="$(sha256sum "$apk" | cut -d' ' -f1)"
-          cat > /tmp/release-notes.md <<EOF
-          POSTLAIN Android Developer Preview (arm64-v8a).
-
-          This is an early developer shell, NOT a production Launcher.
-          Android 8.0+; currently unverified on real devices.
-          Package: com.postlain.launcher.dev
-          Source commit: $GITHUB_SHA
-          APK SHA-256: $hash
-
-          Verify the SHA-256 before installing. Debug-signed, not production-signed.
-          EOF
           python3 distribution/release_manifest.py create --apk "$apk" --commit "$GITHUB_SHA" --tag "$tag" --output release/postlain-release.json
           python3 distribution/release_manifest.py verify --apk "$apk" --manifest release/postlain-release.json
-          gh release create "$tag" "$apk" release/postlain-release.json \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "POSTLAIN Android Developer Preview ${GITHUB_SHA:0:7}" \
-            --notes-file /tmp/release-notes.md --prerelease
+          # Request an audience-bound signed token; never print it or persist it to an artifact.
+          oidc_json="$(curl --fail --silent --show-error --connect-timeout 10 \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=postlain-preview-upload-v1")"
+          jwt="$(printf '%s' "$oidc_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])')"
+          test -n "$jwt"
+          curl --fail-with-body --silent --show-error --connect-timeout 15 --max-time 180 \
+            --retry 2 --retry-all-errors \
+            -H "Authorization: Bearer $jwt" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            -H "X-Postlain-SHA256: $sha" \
+            --data-binary "@$apk" \
+            "https://postlain.com/api/publish-preview"
+          echo "Published verified developer preview $tag with SHA-256 $sha"

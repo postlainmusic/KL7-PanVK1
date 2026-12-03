@@ -32,3 +32,10 @@ Recorded 2026-12-03 (Vietnam) from read-only connected-account inspection. Not a
 - Added Pages custom-domain registration `launcher.postlain.com` and new proxied CNAME pointing to `postlain-launcher-web.pages.dev`, Cloudflare domain validation observed `pending`; TLS/HTTP smoke test not yet confirmed.
 - Apex `postlain.com` continues using the old portfolio Pages project; no existing Workers/Pages, R2 objects, MX, email routing or other records were deleted.
 - Android APK workflow run 47097597240 succeeded on code commit `e5a4e97e951fce85831e93ec4e9d35b3dec2b34a`, with native policy test, three release-policy tests, APK build and uploaded artifact. Final repo head includes later documentation only.
+
+## Later verified infrastructure changes (2026-12-03)
+- Removed `postlain.com` custom-domain attachment from the legacy `postlain` Pages project; attached it to `postlain-official-website`, switched apex CNAME from `postlain.pages.dev` to `postlain-official-website.pages.dev`, then observed **active** Pages domain verification and validation. Old Pages project was not deleted by the domain move.
+- `launcher.postlain.com` observed active (verification and certificate), target `postlain-launcher-web.pages.dev`.
+- Added public R2 custom hostname `downloads.postlain.com` to existing `postlain-official-downloads` bucket, TLS was pending at registration; check live status before claiming downloads work.
+- The launcher GitHub repository remains private. Public web cannot fetch its Releases API anonymously. Website now uses a bound R2 metadata pointer rather than inaccessible private GitHub API. Both Pages projects configured with `POSTLAIN_RELEASES` production R2 binding; Pages build commands include Node tests.
+- Existing Android workflow changed for automatic, checksum-verified developer R2 upload with GitHub OIDC and no Cloudflare credential. CI publish success and live public GET must be verified separately before claiming available APK. No stable signing, phone provider, production ID, customer billing or deletion of unrelated services was performed.

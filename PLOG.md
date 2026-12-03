@@ -65,3 +65,6 @@ Approved a single long-term Adaptive Modular Architecture target (PAMA) after ch
 
 ## 2026-12-03 15:17 | Repository architecture design
 Mapped Blueprint v1.1 and roadmap to target directory topology, dependency boundaries, build/version strategy and staged creation. Added root/docs maps. Documentation only; no source, workflows, asset changes or CI (NOT RUN). Commit identity: this containing commit (Git history).
+
+## 2026-12-03 | Development distribution automation and operational policy
+Synchronized latest approved zero-cost, autonomy, adaptive environments, offline sync, budget intelligence and Development/Commercial release policies with website master blueprint. Updated the existing Android-only workflow to auto-publish verified previews using GitHub OIDC and Cloudflare R2, and refreshed distribution rules/maps/audit. Pending CI live proof and public APK HTTPS validation are not represented as successful. Legacy resource cleanup remains dependency-scoped.

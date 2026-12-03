@@ -1,8 +1,5 @@
-# Workflow map
-
-- `android-build.yml`: approved Android APK build on changes to Android/native dependencies and manual dispatch; provisions Java/SDK/NDK/Gradle, runs real APK verification and uploads the 7-day debug artifact.
-- Keep a single APK workflow; changes must be tested from actual workflow jobs, and log failures must be repaired before success claims.
-
-- Opt-in preview now verifies and publishes deterministic JSON manifest alongside correctly named APK asset; distribution policy Python tests run within existing build job.
-
-- Builds the new native signed-lease policy C host test before Android SDK provisioning; still a single workflow.
+# Single approved Android APK workflow
+- `android-build.yml`: push changes to actual Android/native/identity/distribution sources (or manual dispatch); sets up Java/SDK/NDK/Gradle; runs distribution and C host identity tests; builds/verifies APK and stores a 7-day CI artifact.
+- `publish-preview` depends on successful build. It checks that the exact commit still heads main, computes SHA-256 and manifest from real artifact bytes, obtains a short-lived GitHub Actions OIDC token and POSTs the APK to authenticated POSTLAIN Pages Functions for immutable R2 upload/pointer update. No GITHUB_TOKEN release publication or Cloudflare API token is needed.
+- A public download is only advertised after R2 publication succeeds; this is a developer debug package, not a production release. Failed upload does not delete or replace previous downloadable bytes.
+- Do not add one-shot, Windows or GPU workflows here without owner approval.
