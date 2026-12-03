@@ -4,3 +4,5 @@
 - `SDK_CPP_RULES.md`: ABI and ownership restrictions.
 
 No compiled third runtime core.
+
+- ABI 1.4 optional `apply_policy` and `metrics` via C ABI; header-only SDK stays independent.

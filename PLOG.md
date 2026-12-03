@@ -187,3 +187,6 @@ Final source commit **c08c1075b4b1d74b13109a01abb1bd319c92d61d**, [Actions #4719
 
 ## 2026-12-04 04:00 | Foundation ABI 1.4 adaptive runtime and safe worker lifecycle
 Code prepared: optional per-context worker/queue budgets, adaptive idle range, priority fairness, on-demand runtime counters, lazy worker-slot memory, post-unlock safe joining of retired worker threads. Older ABI view prefixes preserved. CI and tests NOT RUN in this initial code commit; device NOT TESTED. Follow-up implementation/tests required before acceptance.
+
+## 2026-12-04 04:05 | ABI 1.4 SDK and qualification tests
+Added ABI1.4 policy/metrics SDK wrapper, frozen ABI1.0–1.3 prefix tests and new policy test targeting fairness, bounds, counters and 20 worker retire/restart cycles. One additional optional CTest executable; no new production library. CI qualification pending. DEVICE NOT TESTED.

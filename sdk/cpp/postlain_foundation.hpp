@@ -115,6 +115,18 @@ public:
         out.struct_size = sizeof(out);
         return api_->runtime_stats(ctx_, &out);
     }
+    bool supports_minor4() const noexcept {
+        return api_ && api_->minor >= 4 &&
+            api_->struct_size >= offsetof(plf_api_v1, runtime_metrics) + sizeof(api_->runtime_metrics);
+    }
+    plf_status apply_policy(const plf_runtime_policy& policy) const noexcept {
+        return supports_minor4() ? api_->runtime_policy_apply(ctx_, &policy) : PLF_INVALID_STATE;
+    }
+    plf_status metrics(plf_runtime_metrics& out) const noexcept {
+        if (!supports_minor4()) return PLF_INVALID_STATE;
+        out.struct_size = sizeof(out);
+        return api_->runtime_metrics(ctx_, &out);
+    }
     plf_status wait_idle() const noexcept {
         return api_ ? api_->task_wait_idle(ctx_) : PLF_INVALID_STATE;
     }

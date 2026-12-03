@@ -7,3 +7,5 @@
 - `FOUNDATION_RULES.md`: architecture and ownership constraints.
 
 No upward Controllers, GPU or platform app dependency.
+
+- ABI 1.4 optional resource policy and metrics; regression suite now includes policy conformance.
