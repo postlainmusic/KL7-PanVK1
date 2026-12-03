@@ -23,3 +23,7 @@ The caller serializes context destruction against active APIs/callbacks and must
 Compile and run C99 ABI, C++20 SDK and deterministic cancellation/failure/typed-event qualification tests on available host toolchains. Run dependent Controller CTests and offline tooling/dependency intelligence. GCC/Clang/sanitizer and Android/Windows/Apple builds are individually credited only if actually run; there are no GitHub Actions workflows in the current owner-approved tree. No device performance claim without evidence.
 
 Future requirements for a worker pool, priorities, persisted configuration, custom alignment, deep typed schema compilation or automatic service lifetime management require real consumers/evidence and must respect the Foundation/Controller/Service ownership boundary.
+
+## Compatibility repair and idle semantics (2026-12-04)
+
+A separate compiled C99 `abi_legacy_test.c` intentionally uses the original ABI 1.0 declarations, not the new header. It checks the original exact struct size and calls through the legacy table. The worker keeps a task counted as in-flight until its structured error-log callback returns, so `task_wait_idle` also provides a barrier for logging associated with finished tasks. Extended `task_wait` reports handler completion; it does not on its own wait for the error-log callback. These source/test changes still require actual compilation and execution.

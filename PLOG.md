@@ -145,3 +145,6 @@ Goal: advance approved Foundation Core qualification while retaining the Control
 
 ## 2026-12-04 | ABI 1.0 strict-size compatibility repair
 Reviewed the ABI 1.1 append-only change and restored precise v1.0 `struct_size`/minor negotiation semantics through an immutable legacy table view. The original ABI 1.0 C integration test asserted exact size, so a larger advertised size could have broken old consumers despite identical function pointer positions. Added the corresponding C compatibility regression and adjusted ADR/map. GitHub Actions: NOT RUN (no workflows). Native compilation and device checks: NOT RUN here. Repair commit documented in Git history.
+
+## 2026-12-04 | Foundation idle/logging lifetime and frozen ABI consumer test
+Fixed task worker ordering so `task_wait_idle` does not return while its structured error log callback is still executing. Added a standalone C99 ABI v1.0 snapshot test with exact struct-size assertion and real API calls, and updated Foundation maps/ADR. GitHub Actions: NOT RUN (no workflow). Native CTest and device: NOT RUN in connector session; no unverified compatibility claims. Commit documented in Git history.

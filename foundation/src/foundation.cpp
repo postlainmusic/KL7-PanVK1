@@ -98,12 +98,15 @@ void worker_main(plf_context* ctx) noexcept {
                 error_logger = ctx->logger;
                 error_logger_user = ctx->logger_user;
             }
-            --ctx->running;
-            if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
         }
         if (error_logger) {
             const plf_log_record record{3, {"foundation.task", 15}, {"task_failed", 11}};
             try { error_logger(error_logger_user, &record); } catch (...) {}
+        }
+        {
+            std::lock_guard lock(ctx->mutex);
+            --ctx->running;
+            if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
         }
     }
 }
