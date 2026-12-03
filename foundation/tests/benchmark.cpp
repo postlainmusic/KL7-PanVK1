@@ -3,6 +3,7 @@
 #include "foundation/abi/postlain_foundation.h"
 #include <chrono>
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -12,6 +13,68 @@
 #include <thread>
 using Clock = std::chrono::steady_clock;
 static plf_status noop(void*) { return PLF_OK; }
+// Deterministic synthetic CPU work: an input-dependent sequence prevents
+// the compiler folding it to an empty task. All shared state is atomic.
+struct SyntheticWork {
+    std::atomic<uint64_t> next{0};
+    std::atomic<uint64_t> checksum{0};
+};
+static plf_status synthetic_cpu(void* user) {
+    auto* state = static_cast<SyntheticWork*>(user);
+    uint64_t n = state->next.fetch_add(1, std::memory_order_relaxed) + 1;
+    for (int i = 0; i < 128; ++i) {
+        n ^= n >> 13;
+        n *= uint64_t{0xff51afd7ed558ccd};
+        n ^= n >> 17;
+    }
+    state->checksum.fetch_xor(n, std::memory_order_relaxed);
+    return PLF_OK;
+}
+static double multi_producer_sample(const plf_api_v1* api) {
+    constexpr int producers = 4, batches = 48, batch_size = 16;
+    plf_context_options options{sizeof(options), 4, 128, 256};
+    plf_context* context = nullptr;
+    if (api->context_create_ex(&options, &context) != PLF_OK) return -1;
+    SyntheticWork data;
+    std::atomic<bool> begin{false};
+    std::atomic<bool> bad{false};
+    const auto started = Clock::now();
+    std::array<std::thread, producers> threads;
+    for (auto& producer : threads) {
+        producer = std::thread([&] {
+            while (!begin.load(std::memory_order_acquire)) std::this_thread::yield();
+            for (int batch = 0; batch < batches; ++batch) {
+                uint64_t ids[batch_size]{};
+                int submitted = 0;
+                for (auto& id : ids) {
+                    if (api->task_submit_ex(context, synthetic_cpu, &data, &id) != PLF_OK) {
+                        bad.store(true, std::memory_order_relaxed);
+                        break;
+                    }
+                    ++submitted;
+                }
+                for (int i = 0; i < submitted; ++i) {
+                    plf_status status = PLF_INTERNAL_ERROR;
+                    if (api->task_wait_for(context, ids[i], 10000, &status) != PLF_OK ||
+                        status != PLF_OK ||
+                        api->task_release(context, ids[i]) != PLF_OK) {
+                        bad.store(true, std::memory_order_relaxed);
+                    }
+                }
+                if (bad.load(std::memory_order_relaxed)) break;
+            }
+        });
+    }
+    begin.store(true, std::memory_order_release);
+    for (auto& thread : threads) thread.join();
+    const bool idle = api->task_wait_idle_for(context, 10000) == PLF_OK;
+    const double elapsed = millis(started);
+    const bool valid = idle && !bad.load(std::memory_order_relaxed) &&
+        data.next.load(std::memory_order_relaxed) ==
+        uint64_t{producers * batches * batch_size};
+    api->context_destroy(context);
+    return valid ? elapsed : -1;
+}
 static void event_noop(void*, const plf_event*) {}
 static plf_string_view key_view(const std::string& s) { return {s.data(), s.size()}; }
 static long number_in_status(const char* field) {
@@ -152,6 +215,15 @@ int main() {
     }
     std::printf("BENCH_LOOKUP pairs=50000 lookup_ms=%.3f events=10000 event_ms=%.3f\n",
         lookup_ms, event_ms);
+    std::array<double, 7> producer_samples{};
+    for (auto& sample : producer_samples) {
+        sample = multi_producer_sample(api);
+        if (sample < 0) return 24;
+    }
+    std::sort(producer_samples.begin(), producer_samples.end());
+    std::printf("BENCH_MULTIPRODUCER samples=7 producers=4 workers=4 cpu_tasks=3072"
+                " median_ms=%.3f min_ms=%.3f max_ms=%.3f\n",
+                producer_samples[3], producer_samples.front(), producer_samples.back());
     std::printf("BENCH cold_contexts=1200 cold_ms=%.3f noop_tasks=16384 tasks_ms=%.3f idle_threads=%ld idle_after_1200ms=%ld idle_cpu_ms=%.3f rss_kb=%ld peak_rss_kb=%ld\n",
         cold_ms, throughput_ms, idle_threads, idle_threads_after, idle_cpu_ms, rss_kb, peak_kb);
     return 0;

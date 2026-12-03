@@ -57,3 +57,7 @@ Implementation changes: merge the ordinary worker task-result and idle-transitio
 ### Best-effort metadata reclamation
 
 On the last idle worker retirement, empty bookkeeping maps for tracked tasks, event in-flight counts and service loans release their unused buckets. Nonempty maps, unreleased tracked records and borrowed services remain untouched. This is opportunistic (no background worker, no hard memory target); retired thread-slot storage and the task deque remain allocated until explicit trim or destruction. Unmeasured changes are NOT certified as a performance or RSS improvement. Build/CTest/CI still NOT RUN for this change.
+
+### Multi-producer synthetic performance gate
+
+Added an opt-in Linux runner benchmark covering four producers, four workers and 3072 short CPU tasks per sample, seven repeats with median/min/max. Both accepted baseline and candidate can use the same benchmark executable against their respective C ABI libraries. It is synthetic contention evidence, **not** a substitute for representative Controller integration or device tests. New benchmark and latest source are NOT RUN on CI at this time.

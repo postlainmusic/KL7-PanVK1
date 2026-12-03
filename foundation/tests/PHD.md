@@ -34,3 +34,5 @@ Compilation and device tests are distinct acceptance gates.
 - `stress_test.cpp` also verifies a slow failure-logger callback prevents idle completion while task-result waits can observe the error. `fuzz_abi.cpp` provides a bounded, offline, deterministic CTest seed smoke harness (1024 generated cases) plus a separate libFuzzer-compatible `LLVMFuzzerTestOneInput` entry point for explicit coverage-guided campaigns.
 
 - Existing runtime, policy and lifecycle CTests exercise post-retirement tracked-task, service and event semantics; a new multi-producer measured benchmark complements no-op throughput samples.
+
+- The optional comparative benchmark now includes seven fresh-context multi-producer samples: four concurrent submitters, four workers, 3072 short input-dependent CPU tasks per sample, median/min/max; it measures total task dispatch and producer contention, not a real Controller workload.

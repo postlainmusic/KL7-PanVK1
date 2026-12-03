@@ -232,3 +232,6 @@ Implementation prepared: single-lock ordinary task completion, preserved failure
 
 ## 2026-12-04 05:56 | Opportunistic no-thread metadata reclamation
 Added best-effort idle worker retirement cleanup of empty task-record, event-inflight and service-loan hash-map buckets; never discards live user data and never launches a background cleaner. This remains unverified by new CI/local build; baseline CI from prior commit must not be presented as passing new changes. DEVICE NOT TESTED.
+
+## 2026-12-04 05:56 | Producer contention benchmark instrumentation
+Added seven-repeat 4-producer/4-worker short-CPU workload benchmark (3072 tasks/sample), with deterministic atomic work, task result checks and median/min/max. Intended for identical baseline/candidate comparisons. Instrumentation committed but not executed; repo rules prohibit creating CI workflows without new express permission. DEVICE NOT TESTED.
