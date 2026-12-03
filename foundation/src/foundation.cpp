@@ -187,7 +187,7 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
             std::lock_guard lock(ctx->mutex);
             if (ctx->metrics_enabled) ++ctx->metrics.completed_tasks;
             if (ctx->metrics_enabled) {
-                if (result == PLF_CANCELLED) if (ctx->metrics_enabled) ++ctx->metrics.cancelled_tasks;
+                if (result == PLF_CANCELLED) ++ctx->metrics.cancelled_tasks;
                 else if (result != PLF_OK) ++ctx->metrics.failed_tasks;
             }
             if (task.id) {
