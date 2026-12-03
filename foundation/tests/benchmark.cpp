@@ -10,6 +10,8 @@
 #include <thread>
 using Clock = std::chrono::steady_clock;
 static plf_status noop(void*) { return PLF_OK; }
+static void event_noop(void*, const plf_event*) {}
+static plf_string_view key_view(const std::string& s) { return {s.data(), s.size()}; }
 static long number_in_status(const char* field) {
     std::ifstream input("/proc/self/status");
     std::string key;
@@ -69,6 +71,35 @@ int main() {
     }
     const auto throughput_ms = millis(throughput_start);
     api->context_destroy(task_ctx);
+    // Measure repeated lookups with keys that exceed short-string capacity.
+    plf_context* lookup_ctx = nullptr;
+    if (api->context_create(&lookup_ctx) != PLF_OK) return 10;
+    const std::string key = "postlain.perf.foundation.long_registry_key_123456789";
+    const std::string val = "enabled";
+    if (api->config_set(lookup_ctx, key_view(key), key_view(val)) != PLF_OK) return 11;
+    int service = 7;
+    if (api->service_register(lookup_ctx, key_view(key), &service) != PLF_OK) return 12;
+    uint64_t subscription = 0;
+    if (api->event_subscribe(lookup_ctx, 999, event_noop, nullptr, &subscription) != PLF_OK) return 13;
+    char out[16]{};
+    size_t required{};
+    void* found = nullptr;
+    const auto lookup_start = Clock::now();
+    for (int i = 0; i < 50000; ++i) {
+        if (api->config_get(lookup_ctx, key_view(key), out, sizeof(out), &required) != PLF_OK)
+            return 14;
+        if (api->service_lookup(lookup_ctx, key_view(key), &found) != PLF_OK ||
+            found != &service) return 15;
+    }
+    const auto lookup_ms = millis(lookup_start);
+    plf_event evt{999, nullptr, 0};
+    const auto event_start = Clock::now();
+    for (int i = 0; i < 10000; ++i)
+        if (api->event_publish(lookup_ctx, &evt) != PLF_OK) return 16;
+    const auto event_ms = millis(event_start);
+    api->context_destroy(lookup_ctx);
+    std::printf("BENCH_LOOKUP pairs=50000 lookup_ms=%.3f events=10000 event_ms=%.3f\n",
+        lookup_ms, event_ms);
     std::printf("BENCH cold_contexts=1200 cold_ms=%.3f noop_tasks=16384 tasks_ms=%.3f idle_threads=%ld idle_after_1200ms=%ld idle_cpu_ms=%.3f rss_kb=%ld peak_rss_kb=%ld\n",
         cold_ms, throughput_ms, idle_threads, idle_threads_after, idle_cpu_ms, rss_kb, peak_kb);
     return 0;

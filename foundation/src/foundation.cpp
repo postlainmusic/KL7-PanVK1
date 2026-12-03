@@ -14,6 +14,8 @@
 #include <limits>
 #include <new>
 #include <string>
+#include <string_view>
+#include <functional>
 #include <thread>
 #include <unordered_map>
 #include <utility>
@@ -26,6 +28,30 @@ struct Subscription {
     plf_event_handler handler;
     void* user;
 };
+// Small synchronous publishes need no heap allocation for handler snapshots.
+struct HandlerSnapshot {
+    std::array<Subscription, 4> inline_handlers{};
+    std::vector<Subscription> overflow;
+    size_t count = 0;
+    void push_back(const Subscription& value) {
+        if (count < inline_handlers.size()) inline_handlers[count] = value;
+        else overflow.push_back(value);
+        ++count;
+    }
+    size_t size() const noexcept { return count; }
+    const Subscription& operator[](size_t i) const noexcept {
+        return i < inline_handlers.size() ? inline_handlers[i] :
+               overflow[i - inline_handlers.size()];
+    }
+};
+struct TransparentKeyHash {
+    using is_transparent = void;
+    size_t operator()(std::string_view text) const noexcept {
+        return std::hash<std::string_view>{}(text);
+    }
+};
+template<typename V>
+using KeyMap = std::unordered_map<std::string, V, TransparentKeyHash, std::equal_to<>>;
 struct Task {
     plf_task_handler handler;
     plf_task_handler_ex handler_ex;
@@ -59,12 +85,12 @@ struct plf_context {
     std::condition_variable has_tasks;
     std::condition_variable idle;
     std::condition_variable task_done;
-    std::unordered_map<std::string, std::string> config;
-    std::unordered_map<std::string, void*> services;
-    std::unordered_map<std::string, ServiceSlot> versioned_services;
+    KeyMap<std::string> config;
+    KeyMap<void*> services;
+    KeyMap<ServiceSlot> versioned_services;
     std::unordered_map<uint64_t, std::string> service_loans;
     uint64_t next_service_loan = 1;
-    std::unordered_map<std::string, plf_config_value> typed_config;
+    KeyMap<plf_config_value> typed_config;
     std::vector<Subscription> subscriptions;
     std::unordered_map<uint64_t, size_t> event_inflight;
     std::condition_variable event_quiesced;
@@ -326,7 +352,7 @@ plf_status config_get(plf_context* ctx, plf_string_view key, char* out, size_t c
     if (!ctx || !valid_string(key) || !key.size || !required || (capacity && !out)) return PLF_INVALID_ARGUMENT;
     *required = 0;
     try {
-        auto k = string_copy(key);
+        const auto k = std::string_view(key.data, key.size);
         std::lock_guard lock(ctx->mutex);
         const auto it = ctx->config.find(k);
         if (it == ctx->config.end()) return ctx->typed_config.contains(k) ? PLF_INCOMPATIBLE_TYPE : PLF_NOT_FOUND;
@@ -354,7 +380,7 @@ plf_status service_lookup(plf_context* ctx, plf_string_view key, void** out) noe
     if (!ctx || !out || !valid_string(key) || !key.size) return PLF_INVALID_ARGUMENT;
     *out = nullptr;
     try {
-        auto k = string_copy(key);
+        const auto k = std::string_view(key.data, key.size);
         std::lock_guard lock(ctx->mutex);
         auto it = ctx->services.find(k);
         if (it == ctx->services.end()) return ctx->versioned_services.contains(k) ? PLF_INCOMPATIBLE_SERVICE : PLF_NOT_FOUND;
@@ -366,10 +392,13 @@ plf_status service_lookup(plf_context* ctx, plf_string_view key, void** out) noe
 plf_status service_unregister(plf_context* ctx, plf_string_view key) noexcept {
     if (!ctx || !valid_string(key) || !key.size) return PLF_INVALID_ARGUMENT;
     try {
-        auto k = string_copy(key);
+        const auto k = std::string_view(key.data, key.size);
         std::lock_guard lock(ctx->mutex);
         if (ctx->versioned_services.contains(k)) return PLF_INCOMPATIBLE_SERVICE;
-        return ctx->services.erase(k) ? PLF_OK : PLF_NOT_FOUND;
+        const auto it = ctx->services.find(k);
+        if (it == ctx->services.end()) return PLF_NOT_FOUND;
+        ctx->services.erase(it);
+        return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
@@ -399,14 +428,15 @@ plf_status event_unsubscribe(plf_context* ctx, uint64_t id) noexcept {
 plf_status event_publish(plf_context* ctx, const plf_event* event) noexcept {
     if (!ctx || !event || (event->size && !event->data)) return PLF_INVALID_ARGUMENT;
     try {
-        std::vector<Subscription> handlers;
+        HandlerSnapshot handlers;
         {
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
             for (const auto& s : ctx->subscriptions) if (s.type == event->type) handlers.push_back(s);
             size_t reserved = 0;
             try {
-                for (const auto& s : handlers) {
+                for (size_t index = 0; index < handlers.size(); ++index) {
+                    const auto& s = handlers[index];
                     ++ctx->event_inflight[s.id];
                     ++reserved;
                 }
@@ -424,7 +454,8 @@ plf_status event_publish(plf_context* ctx, const plf_event* event) noexcept {
         // Dispatch synchronous without holding lock: callbacks may reenter Foundation.
         // Concurrent unsubscribe does not cancel callbacks already snapshotted.
         plf_status outcome = PLF_OK;
-        for (const auto& s : handlers) {
+        for (size_t index = 0; index < handlers.size(); ++index) {
+            const auto& s = handlers[index];
             {
                 auto* prior_ctx = current_event_ctx;
                 auto prior_subscription = current_subscription_id;
@@ -629,10 +660,18 @@ plf_status event_publish_typed(plf_context* ctx, const plf_typed_event* event) n
 plf_status config_erase(plf_context* ctx, plf_string_view key) noexcept {
     if (!ctx || !valid_string(key) || !key.size) return PLF_INVALID_ARGUMENT;
     try {
-        auto k = string_copy(key);
+        const auto k = std::string_view(key.data, key.size);
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
-        const auto removed = ctx->config.erase(k) + ctx->typed_config.erase(k);
+        size_t removed = 0;
+        if (auto it = ctx->config.find(k); it != ctx->config.end()) {
+            ctx->config.erase(it);
+            ++removed;
+        }
+        if (auto it = ctx->typed_config.find(k); it != ctx->typed_config.end()) {
+            ctx->typed_config.erase(it);
+            ++removed;
+        }
         return removed ? PLF_OK : PLF_NOT_FOUND;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -662,7 +701,7 @@ plf_status config_get_typed(plf_context* ctx, plf_string_view key,
                             plf_config_value* out) noexcept {
     if (!ctx || !valid_string(key) || !key.size || !out) return PLF_INVALID_ARGUMENT;
     try {
-        auto k = string_copy(key);
+        const auto k = std::string_view(key.data, key.size);
         std::lock_guard lock(ctx->mutex);
         auto it = ctx->typed_config.find(k);
         if (it == ctx->typed_config.end())
@@ -693,7 +732,7 @@ plf_status service_acquire(plf_context* ctx, plf_string_view key, uint32_t major
     *instance = nullptr;
     *loan_id = 0;
     try {
-        auto k = string_copy(key);
+        const auto k = std::string_view(key.data, key.size);
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
         auto it = ctx->versioned_services.find(k);
@@ -703,7 +742,7 @@ plf_status service_acquire(plf_context* ctx, plf_string_view key, uint32_t major
             return PLF_INCOMPATIBLE_SERVICE;
         if (ctx->next_service_loan == 0) return PLF_INVALID_STATE;
         const auto id = ctx->next_service_loan;
-        ctx->service_loans.emplace(id, k);
+        ctx->service_loans.emplace(id, it->first);
         ++it->second.loans;
         ++ctx->next_service_loan;
         *instance = it->second.instance;
@@ -725,7 +764,7 @@ plf_status service_release(plf_context* ctx, uint64_t id) noexcept {
 plf_status service_unregister_versioned(plf_context* ctx, plf_string_view key) noexcept {
     if (!ctx || !valid_string(key) || !key.size) return PLF_INVALID_ARGUMENT;
     try {
-        auto k = string_copy(key);
+        const auto k = std::string_view(key.data, key.size);
         std::lock_guard lock(ctx->mutex);
         auto it = ctx->versioned_services.find(k);
         if (it == ctx->versioned_services.end())

@@ -12,3 +12,5 @@
 - ABI 1.4 implements bounded runtime policy, opt-in priority fairness and counters. Worker slots allocate lazily; retired workers publish an atomic post-unlock marker before joining to avoid mutex-held join deadlock.
 
 - ABI1.4 runtime metrics are opt-in: disabled by default, recording toggled via policy, counters reset on enable transition; no background sampling. Queue-full tracked submissions increment rejected count when opted-in.
+
+- C++20 transparent string-view hashing removes temporary heap string allocations from long-key read/lookup/erase paths. Small-handler synchronous event publish uses inline slots (four subscriptions) before heap overflow.

@@ -17,3 +17,5 @@ Compilation and device tests are distinct acceptance gates.
 - `policy_test.cpp`: ABI1.4 resource caps, metrics, fair priorities, bounds and repeated 20-cycle idle retirement/reactivation regression.
 
 - Policy test enables metrics explicitly and verifies invalid flag rejection and tracked-queue backpressure accounting.
+
+- Comparative benchmark includes 50k pairs of long-key config/service lookups and 10k single-listener events, against frozen ABI1.3.
