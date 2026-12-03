@@ -19,7 +19,8 @@ import android.widget.TextView
 internal class ConsoleOverlay(
     private val context: Context,
     private val onTab: (Int) -> Unit,
-    private val onSelect: () -> Unit
+    private val onSelect: () -> Unit,
+    private val onLaunch: (Int) -> Unit
 ) {
     val root = FrameLayout(context)
     private val shell = FrameLayout(context)
@@ -29,6 +30,8 @@ internal class ConsoleOverlay(
     private val detail: TextView
     private val status: TextView
     private val bootStatus: TextView
+    private val launchAction: TextView
+    private var selectedLaunchIndex = -1
     private val tabs: List<TextView>
     private var lastKey = ""
     private var bootExiting = false
@@ -76,6 +79,16 @@ internal class ConsoleOverlay(
         column.addView(subtitle,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(6) })
         detail = label("",10f,dim)
         column.addView(detail,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(10) })
+        launchAction = label("OPEN SELECTED APP",11f,pale,true).apply {
+            setPadding(dp(16),dp(12),dp(16),dp(12))
+            background = GradientDrawable().apply {
+                setColor(0x88344763.toInt()); cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), 0x888FA7C5.toInt())
+            }
+            visibility = View.GONE
+            setOnClickListener { if (selectedLaunchIndex >= 0) onLaunch(selectedLaunchIndex) }
+        }
+        column.addView(launchAction,LinearLayout.LayoutParams(-2,-2).apply { topMargin=dp(16) })
         shell.addView(column,FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL).apply {
             leftMargin=dp(38); rightMargin=dp(22)
         })
@@ -109,7 +122,7 @@ internal class ConsoleOverlay(
             LinearLayout.LayoutParams(dp(22),dp(22)).apply { topMargin=dp(12) })
         root.addView(boot,FrameLayout.LayoutParams(-1,-1))
     }
-    fun render(snapshot: IntArray?, rendererError: Int) {
+    fun render(snapshot: IntArray?, rendererError: Int, appLabels: List<String>) {
         if (snapshot == null || snapshot.size < 8) {
             if (rendererError != 0) bootStatus.text="NATIVE INITIALIZATION ERROR / "+rendererError
             return
@@ -122,7 +135,7 @@ internal class ConsoleOverlay(
         }
         shell.visibility=View.VISIBLE
         status.text=if(rendererError==0)"GLES2 / LIVE" else "RENDER ERROR / "+rendererError
-        val key=listOf(snapshot[0],snapshot[2],snapshot[4],snapshot[5],snapshot[6]).joinToString(":")
+        val key=listOf(snapshot[0],snapshot[2],snapshot[4],snapshot[5],snapshot[6],appLabels.getOrNull(snapshot[2])).joinToString(":")
         if(key==lastKey)return
         lastKey=key
         tabs.forEachIndexed { i,t ->
@@ -130,12 +143,19 @@ internal class ConsoleOverlay(
             t.alpha=if(i+1==screen)1f else .65f
         }
         toggleText?.visibility=if(screen==3)View.VISIBLE else View.GONE
+        selectedLaunchIndex = -1
+        launchAction.visibility = View.GONE
         when(screen){
             1->{title.text="WELCOME TO POSTLAIN";subtitle.text="Your console, taking shape."
                 detail.text="HOME / NATIVE DEVELOPMENT PREVIEW"}
-            2->{title.text=if(snapshot[4]==0)"YOUR LIBRARY IS EMPTY" else "LIBRARY"
-                subtitle.text=if(snapshot[4]==0)"Installed-app discovery is not available in this build." else "Selected item "+(snapshot[2]+1)+" of "+snapshot[4]
-                detail.text="No applications or games have been invented."}
+            2->{val selected=appLabels.getOrNull(snapshot[2])
+                title.text=if(snapshot[4]==0)"NO LAUNCHABLE APPS FOUND" else "LIBRARY"
+                subtitle.text=if(selected==null)"Your launchable apps will appear here." else selected+"  /  "+(snapshot[2]+1)+" of "+snapshot[4]
+                detail.text=if(selected==null)"Only Android-visible launchable activities are listed." else if(snapshot[6]==1)"Tap OPEN SELECTED APP or press Select again." else "Press Select to preview this app."
+                if(selected!=null && snapshot[6]==1) {
+                    selectedLaunchIndex=snapshot[2]
+                    launchAction.visibility=View.VISIBLE
+                }}
             3->{title.text="SYSTEM";subtitle.text="Reduce motion  /  "+if(snapshot[5]==1)"ON" else "OFF"
                 detail.text="This preference is session-only. Press X to toggle."}
         }

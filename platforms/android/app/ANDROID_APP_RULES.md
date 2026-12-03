@@ -1,5 +1,7 @@
 # Android developer shell rules
-- This is a developer harness with `com.postlain.launcher.dev`, not an upgrade to the earlier installed app and not the chosen production release ID.
-- GLSurfaceView is the actual native GLES2 surface; route controller and touch input onto the GL thread to avoid Launcher state races.
-- Icon resource is copied from approved branding at build time. Do not substitute a generic icon or modify the original image.
-- This shell has no Home role, game scanner, settings persistence, title font, final UX, production permissions or user-data access. Do not claim completed user experience.
+- This is a developer harness with `com.postlain.launcher.dev`, not the production release ID.
+- GLSurfaceView is the actual native GLES2 surface; serialize controller, library count, and touch input on its GL thread.
+- Icon resource is copied from approved branding. Do not modify the original.
+- Discover only exported MAIN/LAUNCHER activities via scoped `<queries>` package visibility; no QUERY_ALL_PACKAGES or private-app data scan.
+- Launch an Android activity only after explicit user confirmation, with safe failure handling. It is not yet a game-only scanner.
+- No HOME role, persisted settings, final UX or production privileges. CI build and on-device validation remain separate gates.

@@ -1,3 +1,3 @@
-# Android main source map
-- `AndroidManifest.xml`: GLES2-capable landscape Activity declaration.
-- `java/com/postlain/launcher/MainActivity.kt`: GLSurfaceView view/controller bridge, keyboard/gamepad/touch hooks.
+# Android app source map
+- `AndroidManifest.xml`: landscape developer activity and narrowly scoped MAIN/LAUNCHER package query, no broad package permissions.
+- `java/`: native app entrypoint, overlay and user-initiated app discovery/launch glue.

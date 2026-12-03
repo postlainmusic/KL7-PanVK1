@@ -74,3 +74,6 @@ Cloudflare apex/www moved to new official Pages; R2 public download domain activ
 
 ## 2026-12-03 | Native Android visible UI integration
 Replaced user-visible quad-only result with Android text and immutable official icon overlay on native GLES2 scene. Added native read-only snapshot JNI bridge, boot logo and indeterminate loading, Home/Library/System labels and accurate empty Library, touchable tabs and actual session motion toggle; all native calls remain GL-thread serialized. No synthetic games, final product UX, GPU-driver change, root or new workflow. CI and KL7 acceptance must be separately verified.
+
+## 2026-12-03 | Phase 1 native Android Library discovery and explicit app launching
+On Android Developer Preview, scope PackageManager visibility to MAIN/LAUNCHER activities, discover exported installed app entrypoints, forward the actual count to existing C++ Launcher ABI on the GL thread, show selected app labels, and offer a user-initiated launch from Library preview. No broad app permissions, private app data access, game classification, HOME role or commercial readiness. CI and real-device tests are separate acceptance gates.

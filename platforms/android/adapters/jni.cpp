@@ -22,6 +22,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_postlain_launcher_MainActivity_native
     if(s->launcher)pll_get_api(1,0)->destroy(s->launcher);
     delete s;
 }
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_MainActivity_nativeSetLibraryCount(JNIEnv*,jobject,jlong handle,jint count){
+    auto* s=as_session(handle);
+    if(!s||!s->launcher||count<0)return static_cast<jint>(PLF_INVALID_ARGUMENT);
+    return static_cast<jint>(pll_get_api(1,0)->set_library_count(s->launcher,static_cast<uint32_t>(count)));
+}
 extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_MainActivity_nativeGlReset(JNIEnv*,jobject){
     return static_cast<jint>(postlain_gles2_reset());
 }
