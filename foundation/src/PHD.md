@@ -8,3 +8,5 @@
 - Task submission wakes a single sleeping worker per queued task; shutdown still wakes the whole pool. Benchmarks exclude the one-time worker startup from warmed steady-state task throughput.
 
 - Worker hot path skips clock/deadline setup when pending tasks exist; activation returns directly for a fully populated pool. Timed retirement only applies while the queue is empty.
+
+- ABI 1.4 implements bounded runtime policy, opt-in priority fairness and counters. Worker slots allocate lazily; retired workers publish an atomic post-unlock marker before joining to avoid mutex-held join deadlock.

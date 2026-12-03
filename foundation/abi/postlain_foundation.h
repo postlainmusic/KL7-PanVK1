@@ -103,6 +103,31 @@ typedef struct plf_context_options {
     uint32_t max_pending_tasks;
     uint32_t max_tracked_tasks;
 } plf_context_options;
+/* ABI 1.4: opt-in portable workload budget; never preempts running tasks.
+ * fairness_quantum=0 preserves strict priority of existing ABIs. */
+typedef struct plf_runtime_policy {
+    uint32_t struct_size;
+    uint32_t worker_limit;
+    uint32_t idle_min_ms;
+    uint32_t idle_max_ms;
+    uint32_t max_pending_tasks;
+    uint32_t max_tracked_tasks;
+    uint32_t fairness_quantum;
+    uint32_t reserved;
+} plf_runtime_policy;
+typedef struct plf_runtime_metrics {
+    uint32_t struct_size;
+    uint32_t reserved;
+    uint64_t submitted_tasks;
+    uint64_t completed_tasks;
+    uint64_t rejected_tasks;
+    uint64_t cancelled_tasks;
+    uint64_t failed_tasks;
+    uint64_t workers_started;
+    uint64_t workers_retired;
+    uint64_t peak_pending_tasks;
+    uint64_t peak_running_tasks;
+} plf_runtime_metrics;
 typedef struct plf_runtime_stats {
     uint32_t struct_size;
     uint32_t worker_count;
@@ -114,7 +139,7 @@ typedef struct plf_runtime_stats {
     uint64_t log_callbacks_inflight;
 } plf_runtime_stats;
 enum {
-    PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 3,
+    PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 4,
     PLF_MAX_PENDING_TASKS = 256, PLF_MAX_TRACKED_TASKS = 512,
     PLF_MAX_WORKERS = 16, PLF_MAX_CONFIGURED_PENDING_TASKS = 4096,
     PLF_MAX_CONFIGURED_TRACKED_TASKS = 8192
@@ -174,6 +199,9 @@ typedef struct plf_api_v1 {
                                 plf_status* result);
     plf_status (*task_wait_idle_for)(plf_context*, uint32_t timeout_ms);
     plf_status (*runtime_stats)(plf_context*, plf_runtime_stats*);
+    /* ABI 1.4: per-context limits never exceed context creation bounds. */
+    plf_status (*runtime_policy_apply)(plf_context*, const plf_runtime_policy*);
+    plf_status (*runtime_metrics)(plf_context*, plf_runtime_metrics*);
 } plf_api_v1;
 
 /* Returned table lives for the process lifetime. A consumer must check minor

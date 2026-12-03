@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <memory>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -48,7 +50,8 @@ struct EventSchema {
 
 struct WorkerSlot {
     std::thread thread;
-    bool retired = false; // Published under plf_context::mutex before the worker exits.
+    bool retired = false; // Set under ctx->mutex.
+    std::atomic<bool> join_safe{false}; // Published after ctx->mutex unlock.
 };
 
 struct plf_context {
@@ -77,8 +80,18 @@ struct plf_context {
     size_t max_pending_tasks = PLF_MAX_PENDING_TASKS;
     size_t max_tracked_tasks = PLF_MAX_TRACKED_TASKS;
     size_t max_workers = 1;
+    size_t worker_limit = 1;
     size_t live_workers = 0;
-    std::array<WorkerSlot, PLF_MAX_WORKERS> workers;
+    std::unique_ptr<WorkerSlot[]> workers; // Lazy allocation; no idle pool footprint.
+    uint32_t idle_min_ms = 750;
+    uint32_t idle_max_ms = 750;
+    uint32_t idle_delay_ms = 750;
+    uint32_t fairness_quantum = 0;
+    uint32_t high_priority_streak = 0;
+    size_t recent_peak_pending = 0;
+    size_t initial_pending_limit = PLF_MAX_PENDING_TASKS;
+    size_t initial_tracked_limit = PLF_MAX_TRACKED_TASKS;
+    plf_runtime_metrics metrics{sizeof(plf_runtime_metrics), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     plf_log_handler logger = nullptr;
     void* logger_user = nullptr;
 };
@@ -94,28 +107,71 @@ constexpr bool valid_string(plf_string_view text) noexcept {
 std::string string_copy(plf_string_view text) {
     return text.size ? std::string(text.data, text.size) : std::string();
 }
+// Preserve strict priority unless an ABI 1.4 caller opts into starvation protection.
+Task dequeue_locked(plf_context* ctx) {
+    Task task{};
+    const bool lower_waiting = ctx->tasks.size() > 1 &&
+        ctx->tasks.front().priority > ctx->tasks.back().priority;
+    if (ctx->fairness_quantum && lower_waiting &&
+        ctx->high_priority_streak >= ctx->fairness_quantum) {
+        const auto lowest = ctx->tasks.back().priority;
+        const auto pos = std::find_if(ctx->tasks.begin(), ctx->tasks.end(),
+            [lowest](const Task& t) { return t.priority == lowest; });
+        task = *pos;
+        ctx->tasks.erase(pos);
+        ctx->high_priority_streak = 0;
+    } else {
+        task = ctx->tasks.front();
+        ctx->tasks.pop_front();
+        ctx->high_priority_streak = lower_waiting ? ctx->high_priority_streak + 1 : 0;
+    }
+    return task;
+}
+uint32_t idle_delay_locked(plf_context* ctx) noexcept {
+    if (ctx->idle_min_ms == ctx->idle_max_ms) return ctx->idle_min_ms;
+    const auto load = std::min(ctx->recent_peak_pending, ctx->worker_limit);
+    return ctx->idle_min_ms + static_cast<uint32_t>(
+        static_cast<uint64_t>(ctx->idle_max_ms - ctx->idle_min_ms) *
+        load / std::max<size_t>(1, ctx->worker_limit));
+}
 void worker_main(plf_context* ctx, size_t slot) noexcept {
     current_task_ctx = ctx;
     for (;;) {
         Task task{};
+        bool retiring = false;
         {
             std::unique_lock lock(ctx->mutex);
-            // Hot path: never arm a timer when work is already queued.
-            // Only an empty queue enters the bounded idle grace period.
             if (ctx->tasks.empty()) {
-                const bool ready = ctx->has_tasks.wait_for(
-                    lock, std::chrono::milliseconds(750),
-                    [&] { return ctx->stopping || !ctx->tasks.empty(); });
-                if (!ready || (ctx->tasks.empty() && ctx->stopping)) {
-                    --ctx->live_workers;
-                    ctx->workers[slot].retired = true;
-                    return;
+                if (ctx->live_workers > ctx->worker_limit) {
+                    retiring = true;
+                } else {
+                    const bool ready = ctx->has_tasks.wait_for(
+                        lock, std::chrono::milliseconds(ctx->idle_delay_ms),
+                        [&] { return ctx->stopping || !ctx->tasks.empty() ||
+                                       ctx->live_workers > ctx->worker_limit; });
+                    retiring = !ready || (ctx->tasks.empty() &&
+                        (ctx->stopping || ctx->live_workers > ctx->worker_limit));
                 }
             }
-            task = ctx->tasks.front();
-            ctx->tasks.pop_front();
-            ++ctx->running;
-            if (task.id) ctx->task_records.at(task.id).state = PLF_TASK_RUNNING;
+            if (retiring) {
+                --ctx->live_workers;
+                ++ctx->metrics.workers_retired;
+                if (!ctx->live_workers) ctx->recent_peak_pending = 0;
+                ctx->workers[slot].retired = true;
+            } else {
+                task = dequeue_locked(ctx);
+                ++ctx->running;
+                ctx->metrics.peak_running_tasks =
+                    std::max<uint64_t>(ctx->metrics.peak_running_tasks, ctx->running);
+                if (task.id) ctx->task_records.at(task.id).state = PLF_TASK_RUNNING;
+            }
+        }
+        if (retiring) {
+            // Critical: signal AFTER unlocking. Joining a retired worker while
+            // holding ctx->mutex cannot deadlock on its destructor unlock.
+            ctx->workers[slot].join_safe.store(true, std::memory_order_release);
+            ctx->workers[slot].join_safe.notify_all();
+            return;
         }
         plf_status result = PLF_OK;
         try {
@@ -127,6 +183,9 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
         void* error_logger_user = nullptr;
         {
             std::lock_guard lock(ctx->mutex);
+            ++ctx->metrics.completed_tasks;
+            if (result == PLF_CANCELLED) ++ctx->metrics.cancelled_tasks;
+            else if (result != PLF_OK) ++ctx->metrics.failed_tasks;
             if (task.id) {
                 auto it = ctx->task_records.find(task.id);
                 if (it != ctx->task_records.end()) {
@@ -155,7 +214,10 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
         {
             std::lock_guard lock(ctx->mutex);
             --ctx->running;
-            if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
+            if (ctx->tasks.empty() && ctx->running == 0) {
+                ctx->idle_delay_ms = idle_delay_locked(ctx);
+                ctx->idle.notify_all();
+            }
         }
     }
 }
@@ -163,33 +225,31 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
 // fails, existing workers still drain the queue. With no workers, the
 // caller must roll back the newly queued task and report an error.
 bool activate_workers_locked(plf_context* ctx) noexcept {
-    // The common steady-state path already has its full pool running.
-    if (ctx->live_workers == ctx->max_workers) return true;
-    const auto desired = std::min(ctx->max_workers, ctx->running + ctx->tasks.size());
-    while (ctx->live_workers < desired) {
-        try {
-            size_t free_slot = PLF_MAX_WORKERS;
+    if (ctx->live_workers == ctx->worker_limit) return true;
+    const auto desired = std::min(ctx->worker_limit, ctx->running + ctx->tasks.size());
+    if (ctx->live_workers >= desired) return ctx->live_workers != 0;
+    try {
+        if (!ctx->workers)
+            ctx->workers = std::make_unique<WorkerSlot[]>(ctx->max_workers);
+        while (ctx->live_workers < desired) {
+            size_t free_slot = ctx->max_workers;
             for (size_t i = 0; i < ctx->max_workers; ++i) {
                 auto& slot = ctx->workers[i];
                 if (slot.retired) {
-                    // The retired worker has released the context mutex and
-                    // will never touch ctx again. Joining is safe here.
+                    slot.join_safe.wait(false, std::memory_order_acquire);
                     if (slot.thread.joinable()) slot.thread.join();
                     slot.retired = false;
+                    slot.join_safe.store(false, std::memory_order_relaxed);
                 }
-                if (!slot.thread.joinable()) {
-                    free_slot = i;
-                    break;
-                }
+                if (!slot.thread.joinable()) { free_slot = i; break; }
             }
-            if (free_slot == PLF_MAX_WORKERS) break;
+            if (free_slot == ctx->max_workers) break;
             ctx->workers[free_slot].thread = std::thread(worker_main, ctx, free_slot);
             ++ctx->live_workers;
-        } catch (...) {
-            return ctx->live_workers != 0;
+            ++ctx->metrics.workers_started;
         }
-    }
-    return ctx->live_workers != 0;
+        return ctx->live_workers != 0;
+    } catch (...) { return ctx->live_workers != 0; }
 }
 plf_status create_with_limits(uint32_t workers, uint32_t pending_limit,
                               uint32_t tracked_limit, plf_context** out) noexcept {
@@ -200,6 +260,9 @@ plf_status create_with_limits(uint32_t workers, uint32_t pending_limit,
         ctx->max_pending_tasks = pending_limit;
         ctx->max_tracked_tasks = tracked_limit;
         ctx->max_workers = workers;
+        ctx->worker_limit = workers;
+        ctx->initial_pending_limit = pending_limit;
+        ctx->initial_tracked_limit = tracked_limit;
         // Zero worker threads at creation: configuration only.
         *out = ctx;
         return PLF_OK;
@@ -230,8 +293,9 @@ void context_destroy(plf_context* ctx) noexcept {
         ctx->stopping = true;
     }
     ctx->has_tasks.notify_all();
-    for (auto& slot : ctx->workers)
-        if (slot.thread.joinable()) slot.thread.join();
+    if (ctx->workers)
+        for (size_t i = 0; i < ctx->max_workers; ++i)
+            if (ctx->workers[i].thread.joinable()) ctx->workers[i].thread.join();
     delete ctx;
 }
 plf_status buffer_allocate(size_t bytes, void** out) noexcept {
@@ -383,10 +447,18 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
         {
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
-            if (ctx->tasks.size() >= ctx->max_pending_tasks) return PLF_QUEUE_FULL;
+            if (ctx->tasks.size() >= ctx->max_pending_tasks) {
+                ++ctx->metrics.rejected_tasks;
+                return PLF_QUEUE_FULL;
+            }
             ctx->tasks.push_back({handler, nullptr, nullptr, user, 0});
+            ++ctx->metrics.submitted_tasks;
+            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
+                ctx->metrics.peak_pending_tasks, ctx->tasks.size());
             if (!activate_workers_locked(ctx)) {
                 ctx->tasks.pop_back();
+                --ctx->metrics.submitted_tasks;
                 return PLF_INTERNAL_ERROR;
             }
         }
@@ -444,16 +516,24 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
         if (ctx->tasks.size() >= ctx->max_pending_tasks) return PLF_QUEUE_FULL;
-        if (ctx->task_records.size() >= ctx->max_tracked_tasks) return PLF_QUEUE_FULL;
+        if (ctx->task_records.size() >= ctx->max_tracked_tasks) {
+            ++ctx->metrics.rejected_tasks;
+            return PLF_QUEUE_FULL;
+        }
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto id = ctx->next_task_id;
         ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, false});
         try {
             ctx->tasks.push_back({nullptr, handler, nullptr, user, id});
         } catch (...) { ctx->task_records.erase(id); throw; }
-        if (!activate_workers_locked(ctx)) {
+        ++ctx->metrics.submitted_tasks;
+            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
+                ctx->metrics.peak_pending_tasks, ctx->tasks.size());
+            if (!activate_workers_locked(ctx)) {
             ctx->tasks.pop_back();
             ctx->task_records.erase(id);
+            --ctx->metrics.submitted_tasks;
             return PLF_INTERNAL_ERROR;
         }
         ++ctx->next_task_id;
@@ -474,6 +554,7 @@ plf_status task_cancel(plf_context* ctx, uint64_t id) noexcept {
     if (pending == ctx->tasks.end()) return PLF_INVALID_STATE;
     ctx->tasks.erase(pending);
     record->second = {PLF_TASK_CANCELLED, PLF_CANCELLED, false, false};
+    ++ctx->metrics.cancelled_tasks;
     ctx->task_done.notify_all();
     if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
     return PLF_OK;
@@ -657,16 +738,24 @@ plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handl
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
         if (ctx->tasks.size() >= ctx->max_pending_tasks ||
-            ctx->task_records.size() >= ctx->max_tracked_tasks) return PLF_QUEUE_FULL;
+            ctx->task_records.size() >= ctx->max_tracked_tasks) {
+            ++ctx->metrics.rejected_tasks;
+            return PLF_QUEUE_FULL;
+        }
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto next = ctx->next_task_id;
         ctx->task_records.emplace(next, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, true});
         try {
             ctx->tasks.push_back({nullptr, nullptr, handler, user, next});
         } catch (...) { ctx->task_records.erase(next); throw; }
-        if (!activate_workers_locked(ctx)) {
+        ++ctx->metrics.submitted_tasks;
+            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
+                ctx->metrics.peak_pending_tasks, ctx->tasks.size());
+            if (!activate_workers_locked(ctx)) {
             ctx->tasks.pop_back();
             ctx->task_records.erase(next);
+            --ctx->metrics.submitted_tasks;
             return PLF_INTERNAL_ERROR;
         }
         ++ctx->next_task_id;
@@ -688,6 +777,7 @@ plf_status task_cancel_request(plf_context* ctx, uint64_t id) noexcept {
         ctx->tasks.erase(pending);
         it->second.state = PLF_TASK_CANCELLED;
         it->second.result = PLF_CANCELLED;
+        ++ctx->metrics.cancelled_tasks;
         ctx->task_done.notify_all();
         if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
         return PLF_OK;
@@ -738,18 +828,27 @@ plf_status task_submit_priority(plf_context* ctx, plf_task_handler_ex handler,
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
         if (ctx->tasks.size() >= ctx->max_pending_tasks ||
-            ctx->task_records.size() >= ctx->max_tracked_tasks) return PLF_QUEUE_FULL;
+            ctx->task_records.size() >= ctx->max_tracked_tasks) {
+            ++ctx->metrics.rejected_tasks;
+            return PLF_QUEUE_FULL;
+        }
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto id = ctx->next_task_id;
         ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK, false, false});
         try {
-            const auto pos = std::find_if(ctx->tasks.begin(), ctx->tasks.end(),
-                [priority](const Task& task) { return task.priority < priority; });
+            const auto pos = priority == 0 ? ctx->tasks.end() :
+                std::find_if(ctx->tasks.begin(), ctx->tasks.end(),
+                    [priority](const Task& task) { return task.priority < priority; });
             const auto inserted = ctx->tasks.insert(
                 pos, Task{nullptr, handler, nullptr, user, id, priority});
+            ++ctx->metrics.submitted_tasks;
+            ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
+                ctx->metrics.peak_pending_tasks, ctx->tasks.size());
             if (!activate_workers_locked(ctx)) {
                 ctx->tasks.erase(inserted);
                 ctx->task_records.erase(id);
+                --ctx->metrics.submitted_tasks;
                 return PLF_INTERNAL_ERROR;
             }
         } catch (...) {
@@ -806,6 +905,39 @@ plf_status runtime_stats(plf_context* ctx, plf_runtime_stats* out) noexcept {
     return PLF_OK;
 }
 
+/* ABI 1.4: policy is optional and never exceeds creation-time resource caps. */
+plf_status runtime_policy_apply(plf_context* ctx, const plf_runtime_policy* p) noexcept {
+    if (!ctx || !p || p->struct_size < sizeof(plf_runtime_policy) || p->reserved ||
+        !p->worker_limit || !p->max_pending_tasks || !p->max_tracked_tasks ||
+        p->idle_min_ms > p->idle_max_ms || p->idle_max_ms > 60000 ||
+        p->fairness_quantum > 64) return PLF_INVALID_ARGUMENT;
+    {
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        if (p->worker_limit > ctx->max_workers ||
+            p->max_pending_tasks > ctx->initial_pending_limit ||
+            p->max_tracked_tasks > ctx->initial_tracked_limit)
+            return PLF_INVALID_ARGUMENT;
+        ctx->worker_limit = p->worker_limit;
+        ctx->max_pending_tasks = p->max_pending_tasks;
+        ctx->max_tracked_tasks = p->max_tracked_tasks;
+        ctx->idle_min_ms = p->idle_min_ms;
+        ctx->idle_max_ms = p->idle_max_ms;
+        ctx->idle_delay_ms = idle_delay_locked(ctx);
+        ctx->fairness_quantum = p->fairness_quantum;
+        ctx->high_priority_streak = 0;
+    }
+    ctx->has_tasks.notify_all();
+    return PLF_OK;
+}
+plf_status runtime_metrics(plf_context* ctx, plf_runtime_metrics* out) noexcept {
+    if (!ctx || !out || out->struct_size < sizeof(plf_runtime_metrics))
+        return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    *out = ctx->metrics;
+    return PLF_OK;
+}
+
 const char* status_name(plf_status status) noexcept {
     switch (status) {
         case PLF_OK: return "ok";
@@ -837,7 +969,8 @@ const plf_api_v1 API = {
     config_set_typed, config_get_typed, service_register_versioned, service_acquire,
     service_release, service_unregister_versioned, task_submit_cooperative,
     task_cancel_request, task_cancel_requested, event_unsubscribe_wait, logger_clear_wait,
-    context_create_ex, task_submit_priority, task_wait_for, task_wait_idle_for, runtime_stats
+    context_create_ex, task_submit_priority, task_wait_for, task_wait_idle_for, runtime_stats,
+    runtime_policy_apply, runtime_metrics
 };
 } // namespace
 
@@ -845,8 +978,16 @@ const plf_api_v1 API = {
  * The v1.0 view is provider-owned and never advertises appended pointers.
  */
 namespace {
-const plf_api_v1 API_1_2 = [] {
+const plf_api_v1 API_1_3 = [] {
     auto table = API;
+    table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, runtime_policy_apply));
+    table.minor = 3;
+    table.runtime_policy_apply = nullptr;
+    table.runtime_metrics = nullptr;
+    return table;
+}();
+const plf_api_v1 API_1_2 = [] {
+    auto table = API_1_3;
     table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, context_create_ex));
     table.minor = 2;
     table.context_create_ex = nullptr;
@@ -891,5 +1032,6 @@ const plf_api_v1 API_1_0 = [] {
 extern "C" PLF_PUBLIC const plf_api_v1* plf_get_api(uint32_t major, uint32_t min_minor) {
     if (major != PLF_ABI_MAJOR || min_minor > PLF_ABI_MINOR) return nullptr;
     return min_minor == 0 ? &API_1_0 :
-        (min_minor == 1 ? &API_1_1 : (min_minor == 2 ? &API_1_2 : &API));
+        (min_minor == 1 ? &API_1_1 :
+         (min_minor == 2 ? &API_1_2 : (min_minor == 3 ? &API_1_3 : &API)));
 }
