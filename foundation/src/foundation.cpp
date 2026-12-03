@@ -1,6 +1,7 @@
 #include "foundation/abi/postlain_foundation.h"
 
 #include <algorithm>
+#include <cmath>
 #include <condition_variable>
 #include <cstdlib>
 #include <deque>
@@ -24,13 +25,16 @@ struct Subscription {
 struct Task {
     plf_task_handler handler;
     plf_task_handler_ex handler_ex;
+    plf_task_handler_coop handler_coop;
     void* user;
     uint64_t id;
 };
 struct TaskRecord {
     plf_task_state state;
     plf_status result;
+    bool cancel_requested = false;
 };
+struct ServiceSlot { void* instance; uint32_t major; uint32_t minor; size_t loans = 0; };
 struct EventSchema {
     uint32_t major;
     uint32_t minor;
@@ -45,7 +49,15 @@ struct plf_context {
     std::condition_variable task_done;
     std::unordered_map<std::string, std::string> config;
     std::unordered_map<std::string, void*> services;
+    std::unordered_map<std::string, ServiceSlot> versioned_services;
+    std::unordered_map<uint64_t, std::string> service_loans;
+    uint64_t next_service_loan = 1;
+    std::unordered_map<std::string, plf_config_value> typed_config;
     std::vector<Subscription> subscriptions;
+    std::unordered_map<uint64_t, size_t> event_inflight;
+    std::condition_variable event_quiesced;
+    std::condition_variable log_quiesced;
+    size_t logs_inflight = 0;
     uint64_t next_subscription = 1;
     std::deque<Task> tasks;
     std::unordered_map<uint64_t, TaskRecord> task_records;
@@ -80,6 +92,7 @@ void worker_main(plf_context* ctx) noexcept {
         plf_status result = PLF_OK;
         try {
             if (task.handler_ex) result = task.handler_ex(task.user);
+            else if (task.handler_coop) result = task.handler_coop(task.user, ctx, task.id);
             else task.handler(task.user);
         } catch (...) { result = PLF_TASK_FAILED; }
         plf_log_handler error_logger = nullptr;
@@ -89,7 +102,8 @@ void worker_main(plf_context* ctx) noexcept {
             if (task.id) {
                 auto it = ctx->task_records.find(task.id);
                 if (it != ctx->task_records.end()) {
-                    it->second.state = result == PLF_OK ? PLF_TASK_DONE : PLF_TASK_ERROR;
+                    it->second.state = result == PLF_OK ? PLF_TASK_DONE :
+                        (result == PLF_CANCELLED ? PLF_TASK_CANCELLED : PLF_TASK_ERROR);
                     it->second.result = result;
                     ctx->task_done.notify_all();
                 }
@@ -97,11 +111,15 @@ void worker_main(plf_context* ctx) noexcept {
             if (result != PLF_OK) {
                 error_logger = ctx->logger;
                 error_logger_user = ctx->logger_user;
+                if (error_logger) ++ctx->logs_inflight;
             }
         }
         if (error_logger) {
             const plf_log_record record{3, {"foundation.task", 15}, {"task_failed", 11}};
             try { error_logger(error_logger_user, &record); } catch (...) {}
+            std::lock_guard lock(ctx->mutex);
+            --ctx->logs_inflight;
+            ctx->log_quiesced.notify_all();
         }
         {
             std::lock_guard lock(ctx->mutex);
@@ -149,6 +167,7 @@ plf_status config_set(plf_context* ctx, plf_string_view key, plf_string_view val
         auto v = string_copy(value);
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        ctx->typed_config.erase(k);
         ctx->config.insert_or_assign(std::move(k), std::move(v));
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
@@ -161,7 +180,7 @@ plf_status config_get(plf_context* ctx, plf_string_view key, char* out, size_t c
         auto k = string_copy(key);
         std::lock_guard lock(ctx->mutex);
         const auto it = ctx->config.find(k);
-        if (it == ctx->config.end()) return PLF_NOT_FOUND;
+        if (it == ctx->config.end()) return ctx->typed_config.contains(k) ? PLF_INCOMPATIBLE_TYPE : PLF_NOT_FOUND;
         if (it->second.size() == std::numeric_limits<size_t>::max()) return PLF_INVALID_STATE;
         *required = it->second.size() + 1; // includes NUL
         if (capacity < *required) return PLF_BUFFER_TOO_SMALL;
@@ -177,6 +196,7 @@ plf_status service_register(plf_context* ctx, plf_string_view key, void* instanc
         auto k = string_copy(key);
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        if (ctx->versioned_services.contains(k)) return PLF_ALREADY_EXISTS;
         return ctx->services.emplace(std::move(k), instance).second ? PLF_OK : PLF_ALREADY_EXISTS;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -188,7 +208,7 @@ plf_status service_lookup(plf_context* ctx, plf_string_view key, void** out) noe
         auto k = string_copy(key);
         std::lock_guard lock(ctx->mutex);
         auto it = ctx->services.find(k);
-        if (it == ctx->services.end()) return PLF_NOT_FOUND;
+        if (it == ctx->services.end()) return ctx->versioned_services.contains(k) ? PLF_INCOMPATIBLE_SERVICE : PLF_NOT_FOUND;
         *out = it->second;
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
@@ -199,6 +219,7 @@ plf_status service_unregister(plf_context* ctx, plf_string_view key) noexcept {
     try {
         auto k = string_copy(key);
         std::lock_guard lock(ctx->mutex);
+        if (ctx->versioned_services.contains(k)) return PLF_INCOMPATIBLE_SERVICE;
         return ctx->services.erase(k) ? PLF_OK : PLF_NOT_FOUND;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -234,11 +255,23 @@ plf_status event_publish(plf_context* ctx, const plf_event* event) noexcept {
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
             for (const auto& s : ctx->subscriptions) if (s.type == event->type) handlers.push_back(s);
+            for (const auto& s : handlers) ++ctx->event_inflight[s.id];
         }
         // Dispatch synchronous without holding lock: callbacks may reenter Foundation.
         // Concurrent unsubscribe does not cancel callbacks already snapshotted.
-        for (const auto& s : handlers) { try { s.handler(s.user, event); } catch (...) { return PLF_INTERNAL_ERROR; } }
-        return PLF_OK;
+        plf_status outcome = PLF_OK;
+        for (const auto& s : handlers) {
+            if (outcome == PLF_OK) {
+                try { s.handler(s.user, event); } catch (...) { outcome = PLF_INTERNAL_ERROR; }
+            }
+            std::lock_guard lock(ctx->mutex);
+            auto it = ctx->event_inflight.find(s.id);
+            if (it != ctx->event_inflight.end() && --it->second == 0) {
+                ctx->event_inflight.erase(it);
+                ctx->event_quiesced.notify_all();
+            }
+        }
+        return outcome;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
@@ -249,7 +282,7 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
             if (ctx->tasks.size() >= PLF_MAX_PENDING_TASKS) return PLF_QUEUE_FULL;
-            ctx->tasks.push_back({handler, nullptr, user, 0});
+            ctx->tasks.push_back({handler, nullptr, nullptr, user, 0});
         }
         ctx->has_tasks.notify_one();
         return PLF_OK;
@@ -298,7 +331,7 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
         const auto id = ctx->next_task_id;
         ctx->task_records.emplace(id, TaskRecord{PLF_TASK_PENDING, PLF_OK});
-        try { ctx->tasks.push_back({nullptr, handler, user, id}); }
+        try { ctx->tasks.push_back({nullptr, handler, nullptr, user, id}); }
         catch (...) { ctx->task_records.erase(id); throw; }
         ++ctx->next_task_id;
         *out = id;
@@ -389,9 +422,176 @@ plf_status config_erase(plf_context* ctx, plf_string_view key) noexcept {
         auto k = string_copy(key);
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
-        return ctx->config.erase(k) ? PLF_OK : PLF_NOT_FOUND;
+        const auto removed = ctx->config.erase(k) + ctx->typed_config.erase(k);
+        return removed ? PLF_OK : PLF_NOT_FOUND;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
+}
+
+
+/* ABI 1.2: typed scalar config remains in-memory, no persistence. */
+plf_status config_set_typed(plf_context* ctx, plf_string_view key,
+                            const plf_config_value* value) noexcept {
+    if (!ctx || !valid_string(key) || !key.size || !value || value->reserved ||
+        (value->kind != PLF_CONFIG_BOOL && value->kind != PLF_CONFIG_I64 &&
+         value->kind != PLF_CONFIG_F64) ||
+        (value->kind == PLF_CONFIG_BOOL && value->data.boolean > 1) ||
+        (value->kind == PLF_CONFIG_F64 && !std::isfinite(value->data.f64)))
+        return PLF_INVALID_ARGUMENT;
+    try {
+        auto k = string_copy(key);
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        ctx->typed_config.insert_or_assign(k, *value);
+        ctx->config.erase(k);
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status config_get_typed(plf_context* ctx, plf_string_view key,
+                            plf_config_value* out) noexcept {
+    if (!ctx || !valid_string(key) || !key.size || !out) return PLF_INVALID_ARGUMENT;
+    try {
+        auto k = string_copy(key);
+        std::lock_guard lock(ctx->mutex);
+        auto it = ctx->typed_config.find(k);
+        if (it == ctx->typed_config.end())
+            return ctx->config.contains(k) ? PLF_INCOMPATIBLE_TYPE : PLF_NOT_FOUND;
+        *out = it->second;
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status service_register_versioned(plf_context* ctx, plf_string_view key, void* instance,
+                                       uint32_t major, uint32_t minor) noexcept {
+    if (!ctx || !valid_string(key) || !key.size || !instance || !major)
+        return PLF_INVALID_ARGUMENT;
+    try {
+        auto k = string_copy(key);
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        if (ctx->services.contains(k)) return PLF_ALREADY_EXISTS;
+        return ctx->versioned_services.emplace(std::move(k), ServiceSlot{instance, major, minor, 0}).second
+            ? PLF_OK : PLF_ALREADY_EXISTS;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status service_acquire(plf_context* ctx, plf_string_view key, uint32_t major,
+                           uint32_t min_minor, void** instance, uint64_t* loan_id) noexcept {
+    if (!ctx || !valid_string(key) || !key.size || !major || !instance || !loan_id)
+        return PLF_INVALID_ARGUMENT;
+    *instance = nullptr;
+    *loan_id = 0;
+    try {
+        auto k = string_copy(key);
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        auto it = ctx->versioned_services.find(k);
+        if (it == ctx->versioned_services.end())
+            return ctx->services.contains(k) ? PLF_INCOMPATIBLE_SERVICE : PLF_NOT_FOUND;
+        if (it->second.major != major || it->second.minor < min_minor)
+            return PLF_INCOMPATIBLE_SERVICE;
+        if (ctx->next_service_loan == 0) return PLF_INVALID_STATE;
+        const auto id = ctx->next_service_loan;
+        ctx->service_loans.emplace(id, k);
+        ++it->second.loans;
+        ++ctx->next_service_loan;
+        *instance = it->second.instance;
+        *loan_id = id;
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status service_release(plf_context* ctx, uint64_t id) noexcept {
+    if (!ctx || !id) return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    const auto it = ctx->service_loans.find(id);
+    if (it == ctx->service_loans.end()) return PLF_NOT_FOUND;
+    const auto slot = ctx->versioned_services.find(it->second);
+    if (slot != ctx->versioned_services.end()) --slot->second.loans;
+    ctx->service_loans.erase(it);
+    return PLF_OK;
+}
+plf_status service_unregister_versioned(plf_context* ctx, plf_string_view key) noexcept {
+    if (!ctx || !valid_string(key) || !key.size) return PLF_INVALID_ARGUMENT;
+    try {
+        auto k = string_copy(key);
+        std::lock_guard lock(ctx->mutex);
+        auto it = ctx->versioned_services.find(k);
+        if (it == ctx->versioned_services.end())
+            return ctx->services.contains(k) ? PLF_INCOMPATIBLE_SERVICE : PLF_NOT_FOUND;
+        if (it->second.loans) return PLF_INVALID_STATE;
+        ctx->versioned_services.erase(it);
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handler,
+                                    void* user, uint64_t* id) noexcept {
+    if (!ctx || !handler || !id) return PLF_INVALID_ARGUMENT;
+    *id = 0;
+    try {
+        std::lock_guard lock(ctx->mutex);
+        if (ctx->stopping) return PLF_SHUTTING_DOWN;
+        if (ctx->tasks.size() >= PLF_MAX_PENDING_TASKS ||
+            ctx->task_records.size() >= PLF_MAX_TRACKED_TASKS) return PLF_QUEUE_FULL;
+        if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
+        const auto next = ctx->next_task_id;
+        ctx->task_records.emplace(next, TaskRecord{PLF_TASK_PENDING, PLF_OK, false});
+        try { ctx->tasks.push_back({nullptr, nullptr, handler, user, next}); }
+        catch (...) { ctx->task_records.erase(next); throw; }
+        ++ctx->next_task_id;
+        *id = next;
+        ctx->has_tasks.notify_one();
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status task_cancel_request(plf_context* ctx, uint64_t id) noexcept {
+    if (!ctx || !id) return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    auto it = ctx->task_records.find(id);
+    if (it == ctx->task_records.end()) return PLF_NOT_FOUND;
+    if (it->second.state == PLF_TASK_PENDING) {
+        const auto pending = std::find_if(ctx->tasks.begin(), ctx->tasks.end(),
+                                          [id](const Task& t) { return t.id == id; });
+        if (pending == ctx->tasks.end()) return PLF_INVALID_STATE;
+        ctx->tasks.erase(pending);
+        it->second.state = PLF_TASK_CANCELLED;
+        it->second.result = PLF_CANCELLED;
+        ctx->task_done.notify_all();
+        if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
+        return PLF_OK;
+    }
+    if (it->second.state != PLF_TASK_RUNNING) return PLF_INVALID_STATE;
+    it->second.cancel_requested = true;
+    return PLF_OK;
+}
+plf_status task_cancel_requested(plf_context* ctx, uint64_t id, uint32_t* requested) noexcept {
+    if (!ctx || !id || !requested) return PLF_INVALID_ARGUMENT;
+    std::lock_guard lock(ctx->mutex);
+    const auto it = ctx->task_records.find(id);
+    if (it == ctx->task_records.end()) return PLF_NOT_FOUND;
+    *requested = it->second.cancel_requested ? 1u : 0u;
+    return PLF_OK;
+}
+plf_status event_unsubscribe_wait(plf_context* ctx, uint64_t id) noexcept {
+    if (!ctx || !id) return PLF_INVALID_ARGUMENT;
+    std::unique_lock lock(ctx->mutex);
+    const auto it = std::find_if(ctx->subscriptions.begin(), ctx->subscriptions.end(),
+                                 [id](const Subscription& s) { return s.id == id; });
+    if (it == ctx->subscriptions.end()) return PLF_NOT_FOUND;
+    ctx->subscriptions.erase(it);
+    ctx->event_quiesced.wait(lock, [&] { return !ctx->event_inflight.contains(id); });
+    return PLF_OK;
+}
+plf_status logger_clear_wait(plf_context* ctx) noexcept {
+    if (!ctx) return PLF_INVALID_ARGUMENT;
+    std::unique_lock lock(ctx->mutex);
+    ctx->logger = nullptr;
+    ctx->logger_user = nullptr;
+    ctx->log_quiesced.wait(lock, [&] { return ctx->logs_inflight == 0; });
+    return PLF_OK;
 }
 
 const char* status_name(plf_status status) noexcept {
@@ -409,6 +609,8 @@ const char* status_name(plf_status status) noexcept {
         case PLF_CANCELLED: return "cancelled";
         case PLF_TASK_FAILED: return "task_failed";
         case PLF_INCOMPATIBLE_SCHEMA: return "incompatible_schema";
+        case PLF_INCOMPATIBLE_SERVICE: return "incompatible_service";
+        case PLF_INCOMPATIBLE_TYPE: return "incompatible_type";
         default: return "unknown";
     }
 }
@@ -418,7 +620,10 @@ const plf_api_v1 API = {
     service_register, service_lookup, service_unregister, event_subscribe, event_unsubscribe,
     event_publish, task_submit, task_wait_idle, logger_set, log_emit, status_name,
     task_submit_ex, task_cancel, task_get, task_wait, task_release,
-    event_schema_register, event_publish_typed, config_erase
+    event_schema_register, event_publish_typed, config_erase,
+    config_set_typed, config_get_typed, service_register_versioned, service_acquire,
+    service_release, service_unregister_versioned, task_submit_cooperative,
+    task_cancel_request, task_cancel_requested, event_unsubscribe_wait, logger_clear_wait
 };
 } // namespace
 
@@ -426,6 +631,12 @@ const plf_api_v1 API = {
  * The v1.0 view is provider-owned and never advertises appended pointers.
  */
 namespace {
+const plf_api_v1 API_1_1 = [] {
+    auto table = API;
+    table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, config_set_typed));
+    table.minor = 1;
+    return table;
+}();
 const plf_api_v1 API_1_0 = [] {
     auto table = API;
     table.struct_size = static_cast<uint32_t>(offsetof(plf_api_v1, task_submit_ex));
@@ -443,5 +654,5 @@ const plf_api_v1 API_1_0 = [] {
 }
 extern "C" PLF_PUBLIC const plf_api_v1* plf_get_api(uint32_t major, uint32_t min_minor) {
     if (major != PLF_ABI_MAJOR || min_minor > PLF_ABI_MINOR) return nullptr;
-    return min_minor == 0 ? &API_1_0 : &API;
+    return min_minor == 0 ? &API_1_0 : (min_minor == 1 ? &API_1_1 : &API);
 }
