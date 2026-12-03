@@ -31,6 +31,8 @@ internal class ConsoleOverlay(
     private val bootStatus: TextView
     private val tabs: List<TextView>
     private var lastKey = ""
+    private var bootExiting = false
+    private var toggleText: TextView? = null
     private val pale = Color.rgb(237, 241, 249)
     private val dim = Color.rgb(167, 179, 197)
     private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
@@ -84,7 +86,6 @@ internal class ConsoleOverlay(
         footer.addView(label("✕ SELECT     ◯ BACK     ↑ ↓ TABS",9f,dim))
         footer.addView(label("   ✕ TOGGLE",9f,dim).apply {
             visibility=View.GONE; setOnClickListener { onSelect() }
-            setTag(R.id.content, true)
         }.also { toggle -> toggleText=toggle })
         footer.addView(View(context),LinearLayout.LayoutParams(0,1,1f))
         status=label("GLES2 / STARTING",9f,dim)
@@ -108,7 +109,6 @@ internal class ConsoleOverlay(
             LinearLayout.LayoutParams(dp(22),dp(22)).apply { topMargin=dp(12) })
         root.addView(boot,FrameLayout.LayoutParams(-1,-1))
     }
-    private var toggleText: TextView? = null
     fun render(snapshot: IntArray?, rendererError: Int) {
         if (snapshot == null || snapshot.size < 8) {
             if (rendererError != 0) bootStatus.text="NATIVE INITIALIZATION ERROR / "+rendererError
@@ -116,7 +116,8 @@ internal class ConsoleOverlay(
         }
         val screen=snapshot[0]
         if(screen==0)return
-        if(boot.visibility==View.VISIBLE) {
+        if(boot.visibility==View.VISIBLE && !bootExiting) {
+            bootExiting=true
             boot.animate().alpha(0f).setDuration(280L).withEndAction { boot.visibility=View.GONE }.start()
         }
         shell.visibility=View.VISIBLE

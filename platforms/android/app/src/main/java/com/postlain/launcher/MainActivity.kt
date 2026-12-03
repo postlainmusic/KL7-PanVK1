@@ -55,8 +55,11 @@ class MainActivity : Activity() {
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
             if (handle == 0L) handle = nativeCreate()
             val status = nativeGlReset()
-            gpuReady = status == 0
-            if (!gpuReady) Log.e("PostlainNative", "GLES2 initialization failed: $status")
+            gpuReady = status == 0 && handle != 0L
+            if (!gpuReady) {
+                lastError = if (handle == 0L) -1 else status
+                Log.e("PostlainNative", "GLES2 initialization failed: $lastError")
+            }
             lastFrameNs = System.nanoTime()
         }
         override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) { width = w; height = h }
