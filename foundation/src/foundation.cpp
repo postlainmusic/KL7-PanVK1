@@ -92,6 +92,7 @@ struct plf_context {
     size_t initial_pending_limit = PLF_MAX_PENDING_TASKS;
     size_t initial_tracked_limit = PLF_MAX_TRACKED_TASKS;
     plf_runtime_metrics metrics{sizeof(plf_runtime_metrics), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    bool metrics_enabled = false;
     plf_log_handler logger = nullptr;
     void* logger_user = nullptr;
 };
@@ -155,14 +156,15 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
             }
             if (retiring) {
                 --ctx->live_workers;
-                ++ctx->metrics.workers_retired;
+                if (ctx->metrics_enabled) ++ctx->metrics.workers_retired;
                 if (!ctx->live_workers) ctx->recent_peak_pending = 0;
                 ctx->workers[slot].retired = true;
             } else {
                 task = dequeue_locked(ctx);
                 ++ctx->running;
-                ctx->metrics.peak_running_tasks =
-                    std::max<uint64_t>(ctx->metrics.peak_running_tasks, ctx->running);
+                if (ctx->metrics_enabled)
+                    ctx->metrics.peak_running_tasks =
+                        std::max<uint64_t>(ctx->metrics.peak_running_tasks, ctx->running);
                 if (task.id) ctx->task_records.at(task.id).state = PLF_TASK_RUNNING;
             }
         }
@@ -183,9 +185,11 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
         void* error_logger_user = nullptr;
         {
             std::lock_guard lock(ctx->mutex);
-            ++ctx->metrics.completed_tasks;
-            if (result == PLF_CANCELLED) ++ctx->metrics.cancelled_tasks;
-            else if (result != PLF_OK) ++ctx->metrics.failed_tasks;
+            if (ctx->metrics_enabled) ++ctx->metrics.completed_tasks;
+            if (ctx->metrics_enabled) {
+                if (result == PLF_CANCELLED) if (ctx->metrics_enabled) ++ctx->metrics.cancelled_tasks;
+                else if (result != PLF_OK) ++ctx->metrics.failed_tasks;
+            }
             if (task.id) {
                 auto it = ctx->task_records.find(task.id);
                 if (it != ctx->task_records.end()) {
@@ -246,7 +250,7 @@ bool activate_workers_locked(plf_context* ctx) noexcept {
             if (free_slot == ctx->max_workers) break;
             ctx->workers[free_slot].thread = std::thread(worker_main, ctx, free_slot);
             ++ctx->live_workers;
-            ++ctx->metrics.workers_started;
+            if (ctx->metrics_enabled) ++ctx->metrics.workers_started;
         }
         return ctx->live_workers != 0;
     } catch (...) { return ctx->live_workers != 0; }
@@ -448,17 +452,18 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
             std::lock_guard lock(ctx->mutex);
             if (ctx->stopping) return PLF_SHUTTING_DOWN;
             if (ctx->tasks.size() >= ctx->max_pending_tasks) {
-                ++ctx->metrics.rejected_tasks;
+                if (ctx->metrics_enabled) ++ctx->metrics.rejected_tasks;
                 return PLF_QUEUE_FULL;
             }
             ctx->tasks.push_back({handler, nullptr, nullptr, user, 0});
-            ++ctx->metrics.submitted_tasks;
+            if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
             ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());
             if (!activate_workers_locked(ctx)) {
                 ctx->tasks.pop_back();
-                --ctx->metrics.submitted_tasks;
+                if (ctx->metrics_enabled) --ctx->metrics.submitted_tasks;
                 return PLF_INTERNAL_ERROR;
             }
         }
@@ -515,9 +520,9 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
     try {
         std::lock_guard lock(ctx->mutex);
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
-        if (ctx->tasks.size() >= ctx->max_pending_tasks) return PLF_QUEUE_FULL;
-        if (ctx->task_records.size() >= ctx->max_tracked_tasks) {
-            ++ctx->metrics.rejected_tasks;
+        if (ctx->tasks.size() >= ctx->max_pending_tasks ||
+            ctx->task_records.size() >= ctx->max_tracked_tasks) {
+            if (ctx->metrics_enabled) ++ctx->metrics.rejected_tasks;
             return PLF_QUEUE_FULL;
         }
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
@@ -526,14 +531,15 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
         try {
             ctx->tasks.push_back({nullptr, handler, nullptr, user, id});
         } catch (...) { ctx->task_records.erase(id); throw; }
-        ++ctx->metrics.submitted_tasks;
+        if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
             ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());
             if (!activate_workers_locked(ctx)) {
             ctx->tasks.pop_back();
             ctx->task_records.erase(id);
-            --ctx->metrics.submitted_tasks;
+            if (ctx->metrics_enabled) --ctx->metrics.submitted_tasks;
             return PLF_INTERNAL_ERROR;
         }
         ++ctx->next_task_id;
@@ -554,7 +560,7 @@ plf_status task_cancel(plf_context* ctx, uint64_t id) noexcept {
     if (pending == ctx->tasks.end()) return PLF_INVALID_STATE;
     ctx->tasks.erase(pending);
     record->second = {PLF_TASK_CANCELLED, PLF_CANCELLED, false, false};
-    ++ctx->metrics.cancelled_tasks;
+    if (ctx->metrics_enabled) ++ctx->metrics.cancelled_tasks;
     ctx->task_done.notify_all();
     if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
     return PLF_OK;
@@ -739,7 +745,7 @@ plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handl
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
         if (ctx->tasks.size() >= ctx->max_pending_tasks ||
             ctx->task_records.size() >= ctx->max_tracked_tasks) {
-            ++ctx->metrics.rejected_tasks;
+            if (ctx->metrics_enabled) ++ctx->metrics.rejected_tasks;
             return PLF_QUEUE_FULL;
         }
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
@@ -748,14 +754,15 @@ plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handl
         try {
             ctx->tasks.push_back({nullptr, nullptr, handler, user, next});
         } catch (...) { ctx->task_records.erase(next); throw; }
-        ++ctx->metrics.submitted_tasks;
+        if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
             ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());
             if (!activate_workers_locked(ctx)) {
             ctx->tasks.pop_back();
             ctx->task_records.erase(next);
-            --ctx->metrics.submitted_tasks;
+            if (ctx->metrics_enabled) --ctx->metrics.submitted_tasks;
             return PLF_INTERNAL_ERROR;
         }
         ++ctx->next_task_id;
@@ -777,7 +784,7 @@ plf_status task_cancel_request(plf_context* ctx, uint64_t id) noexcept {
         ctx->tasks.erase(pending);
         it->second.state = PLF_TASK_CANCELLED;
         it->second.result = PLF_CANCELLED;
-        ++ctx->metrics.cancelled_tasks;
+        if (ctx->metrics_enabled) ++ctx->metrics.cancelled_tasks;
         ctx->task_done.notify_all();
         if (ctx->tasks.empty() && ctx->running == 0) ctx->idle.notify_all();
         return PLF_OK;
@@ -829,7 +836,7 @@ plf_status task_submit_priority(plf_context* ctx, plf_task_handler_ex handler,
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
         if (ctx->tasks.size() >= ctx->max_pending_tasks ||
             ctx->task_records.size() >= ctx->max_tracked_tasks) {
-            ++ctx->metrics.rejected_tasks;
+            if (ctx->metrics_enabled) ++ctx->metrics.rejected_tasks;
             return PLF_QUEUE_FULL;
         }
         if (ctx->next_task_id == 0) return PLF_INVALID_STATE;
@@ -841,14 +848,15 @@ plf_status task_submit_priority(plf_context* ctx, plf_task_handler_ex handler,
                     [priority](const Task& task) { return task.priority < priority; });
             const auto inserted = ctx->tasks.insert(
                 pos, Task{nullptr, handler, nullptr, user, id, priority});
-            ++ctx->metrics.submitted_tasks;
+            if (ctx->metrics_enabled) ++ctx->metrics.submitted_tasks;
             ctx->recent_peak_pending = std::max(ctx->recent_peak_pending, ctx->tasks.size());
+            if (ctx->metrics_enabled)
             ctx->metrics.peak_pending_tasks = std::max<uint64_t>(
                 ctx->metrics.peak_pending_tasks, ctx->tasks.size());
             if (!activate_workers_locked(ctx)) {
                 ctx->tasks.erase(inserted);
                 ctx->task_records.erase(id);
-                --ctx->metrics.submitted_tasks;
+                if (ctx->metrics_enabled) --ctx->metrics.submitted_tasks;
                 return PLF_INTERNAL_ERROR;
             }
         } catch (...) {
@@ -907,7 +915,8 @@ plf_status runtime_stats(plf_context* ctx, plf_runtime_stats* out) noexcept {
 
 /* ABI 1.4: policy is optional and never exceeds creation-time resource caps. */
 plf_status runtime_policy_apply(plf_context* ctx, const plf_runtime_policy* p) noexcept {
-    if (!ctx || !p || p->struct_size < sizeof(plf_runtime_policy) || p->reserved ||
+    if (!ctx || !p || p->struct_size < sizeof(plf_runtime_policy) ||
+        (p->flags & ~PLF_RUNTIME_METRICS_ENABLE) ||
         !p->worker_limit || !p->max_pending_tasks || !p->max_tracked_tasks ||
         p->idle_min_ms > p->idle_max_ms || p->idle_max_ms > 60000 ||
         p->fairness_quantum > 64) return PLF_INVALID_ARGUMENT;
@@ -918,6 +927,10 @@ plf_status runtime_policy_apply(plf_context* ctx, const plf_runtime_policy* p) n
             p->max_pending_tasks > ctx->initial_pending_limit ||
             p->max_tracked_tasks > ctx->initial_tracked_limit)
             return PLF_INVALID_ARGUMENT;
+        const bool enable_metrics = (p->flags & PLF_RUNTIME_METRICS_ENABLE) != 0;
+        if (enable_metrics && !ctx->metrics_enabled)
+            ctx->metrics = plf_runtime_metrics{sizeof(plf_runtime_metrics), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        ctx->metrics_enabled = enable_metrics;
         ctx->worker_limit = p->worker_limit;
         ctx->max_pending_tasks = p->max_pending_tasks;
         ctx->max_tracked_tasks = p->max_tracked_tasks;

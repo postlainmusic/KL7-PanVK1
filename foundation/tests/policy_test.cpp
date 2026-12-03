@@ -37,7 +37,8 @@ int main() {
     plf_context_options opts{sizeof(opts), 4, 32, 48};
     postlain::foundation::Context ctx(opts);
     CHECK(ctx.supports_minor4());
-    plf_runtime_policy p{sizeof(p), 1, 25, 80, 8, 16, 2, 0};
+    plf_runtime_policy p{sizeof(p), 1, 25, 80, 8, 16, 2,
+                         PLF_RUNTIME_METRICS_ENABLE};
     CHECK(ctx.apply_policy(p) == PLF_OK);
     p.worker_limit = 5;
     CHECK(ctx.apply_policy(p) == PLF_INVALID_ARGUMENT);
@@ -45,9 +46,9 @@ int main() {
     p.fairness_quantum = 65;
     CHECK(ctx.apply_policy(p) == PLF_INVALID_ARGUMENT);
     p.fairness_quantum = 2;
-    p.reserved = 1;
+    p.flags = 2;
     CHECK(ctx.apply_policy(p) == PLF_INVALID_ARGUMENT);
-    p.reserved = 0;
+    p.flags = PLF_RUNTIME_METRICS_ENABLE;
     CHECK(ctx.apply_policy(p) == PLF_OK);
     Gate gate;
     uint64_t blocking = 0;

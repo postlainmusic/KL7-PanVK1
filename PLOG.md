@@ -190,3 +190,6 @@ Code prepared: optional per-context worker/queue budgets, adaptive idle range, p
 
 ## 2026-12-04 04:05 | ABI 1.4 SDK and qualification tests
 Added ABI1.4 policy/metrics SDK wrapper, frozen ABI1.0–1.3 prefix tests and new policy test targeting fairness, bounds, counters and 20 worker retire/restart cycles. One additional optional CTest executable; no new production library. CI qualification pending. DEVICE NOT TESTED.
+
+## 2026-12-04 04:49 | First CI repair: tracked-task rejection and opt-in metrics
+CI 47199380288 built across toolchains but policy CTest failed at rejected-task counter: tracked queue-full branch did not account for rejection. Fixed. Metrics are now opt-in via `PLF_RUNTIME_METRICS_ENABLE`, with disabled default and reset on enable; normal task path avoids counter bookkeeping. First differential sample: prior ABI1.3 16384 tasks 7.368ms, ABI1.4 draft 8.832ms; not accepted as a gain. CI requalification required. DEVICE NOT TESTED.

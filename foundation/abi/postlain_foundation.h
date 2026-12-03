@@ -113,8 +113,9 @@ typedef struct plf_runtime_policy {
     uint32_t max_pending_tasks;
     uint32_t max_tracked_tasks;
     uint32_t fairness_quantum;
-    uint32_t reserved;
+    uint32_t flags; /* 1=enable metrics; all other bits reserved */
 } plf_runtime_policy;
+enum { PLF_RUNTIME_METRICS_ENABLE = 1 };
 typedef struct plf_runtime_metrics {
     uint32_t struct_size;
     uint32_t reserved;

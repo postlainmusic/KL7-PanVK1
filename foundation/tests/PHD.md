@@ -15,3 +15,5 @@ Compilation and device tests are distinct acceptance gates.
 - Differential benchmark warms up task execution before timing 16,384 no-op tasks, separating one-time worker startup from steady-state scheduling.
 
 - `policy_test.cpp`: ABI1.4 resource caps, metrics, fair priorities, bounds and repeated 20-cycle idle retirement/reactivation regression.
+
+- Policy test enables metrics explicitly and verifies invalid flag rejection and tracked-queue backpressure accounting.
