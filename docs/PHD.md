@@ -25,3 +25,5 @@
 - `architecture/decisions/0010-offline-identity-policy.md`: signed offline lease policy.
 
 - `PHASE1_INFRASTRUCTURE_AUDIT.md`: verified private Cloudflare/GitHub inventory and non-destructive DNS/email/Pages migration gates.
+
+- `PHASE1_ACCEPTANCE.md`: audited GitHub/Cloudflare evidence, developer-preview artifact hash, real-device and identity gates, truthful phase closure status.

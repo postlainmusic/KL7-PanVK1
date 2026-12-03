@@ -77,3 +77,6 @@ Replaced user-visible quad-only result with Android text and immutable official 
 
 ## 2026-12-03 | Phase 1 native Android Library discovery and explicit app launching
 On Android Developer Preview, scope PackageManager visibility to MAIN/LAUNCHER activities, discover exported installed app entrypoints, forward the actual count to existing C++ Launcher ABI on the GL thread, show selected app labels, and offer a user-initiated launch from Library preview. No broad app permissions, private app data access, game classification, HOME role or commercial readiness. CI and real-device tests are separate acceptance gates.
+
+## 2026-12-03 | Phase 1 acceptance evidence after connected-service verification
+Captured exact website/GitHub commit and Cloudflare deployment evidence, Android APK build+OIDC-R2 publish SUCCESS and matching release SHA-256, 19/19 web Node PASS, and an isolated D1 Time Travel recovery drill. Kept public browser/device acceptance, live Google OAuth, email delivery and native identity integration as explicit unresolved gates. Documentation only, no new build workflow.

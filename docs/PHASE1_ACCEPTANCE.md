@@ -1,0 +1,36 @@
+# POSTLAIN Phase 1 — live implementation and acceptance record
+Date: 2026-12-03 (Vietnam). Status: **IN PROGRESS / NOT OWNER-ACCEPTED**.
+Source of truth for phase boundaries: `docs/ECOSYSTEM_MASTER_BLUEPRINT.md`, section 10.
+Phase 1 is the Foundation/developer-preview phase; Android+Windows complete commercial V1, Resource Intelligence and LIVE charity/payment services are NOT Phase 1 acceptance.
+
+## Verified in GitHub and Cloudflare on 2026-12-03
+- Main website source `postlainmusic/postlain_official_website` commit `b64732813f993f527a4a56d58c80e4cbe88da3e9` changed launcher.postlain.com from a browser Console demonstration into an honest native product introduction, kept /download/ and introduced LOSTPAIN as an independent *planned* initiative on postlain.com. Both Pages projects deployed this commit successfully.
+- Website identity/device-registry commit `044eeba1bd0ce3898aa51ffbad3ee038d7dac66d` deployed SUCCESS to both Pages projects. Cloudflare build log reports **19/19 Node tests PASS**, including host/origin/device-registry restrictions and the verified release/download routes.
+- Cloudflare D1 `postlain-identity-dev`: `devices` table and account/platform index were applied using the additive `0002_postlain_devices.sql` schema after a pre-change Time Travel bookmark. The web account-bound same-origin API allows at most one pseudonymous installation hash per platform without silent overwrite; it does not authenticate native apps or prove possession.
+- Safe disaster-recovery drill: separate temporary D1 database was created, test data written `known-good`, overwritten with `corrupted`, restored to the earlier D1 Time Travel bookmark, and read back as `known-good`. Temporary database deleted afterwards. This proves this recovery mechanism on a **disposable test database**, not a production identity-system restore.
+- Android Launcher source commit `7a742a08bf233cdbe4dbf473e1a213082570d636` adds MAIN/LAUNCHER package visibility, enumerates eligible launchable apps on Android (not a game classifier), updates the portable native Library count, and offers an explicitly user-initiated activity launch. Existing C++ Foundation/Controller/Experience structure and original icon retained.
+- GitHub Actions run `47134606459` completed SUCCESS for both build and publish jobs, resulting in arm64 Developer Preview APK in R2; artifact byte size **2,659,176**, SHA-256 **3487577617d14239bc28d0fe786628d6f3f46e893972dc46bafca9b51f8e1768**. R2 `latest/android-arm64.json` was read independently and verified to point to this exact commit and digest. APK is debug-signed, no Stable claims.
+- Cloudflare Pages domains `postlain.com` and `launcher.postlain.com` attached to their separate projects; latest deployments of website commit `044eeba1...` completed SUCCESS. No new paid plans or third-party resource deletion.
+
+## Confirmed from earlier work, not re-proved end to end in this session
+- Native Foundation/Controller/Experience and Launcher host sources/tests, versioned C ABI and existing Android build preflight.
+- Deterministic release manifest and retention planner unit tests, immutable older APK URLs and fail-closed last-known-good pointer policy. A live R2 rollback pointer switch has not been carried out.
+- Cloudflare TLS/domain setup and legacy asset cleanups as recorded in `PHASE1_INFRASTRUCTURE_AUDIT.md`.
+- User screenshot and report that previous Developer Preview boots and changes Home/Library/System on TECNO KL7; **new discovery build not device-tested**.
+
+## Remaining Phase 1 acceptance gates: do not falsely mark complete
+1. Verify actual public HTTPS GET of `https://launcher.postlain.com/download/`, `/api/releases` and a downloaded APK with SHA-256 and correct content-type from an independent phone/network. Connector/web runtime could not access the public hosts. Verify on KL7 that app discovery, selection and launch work, then record crashes, frame timing, accessibility and background/resume evidence. CI alone is not device acceptance.
+2. Live Google OIDC sign-in, callback, secure login and logout need production credential/provider setup and a real end-to-end consent flow. Code/fixtures exist, not evidence that the real Google flow is operating.
+3. Native POSTLAIN ID auth/device activation and production cryptographic signature verification of offline leases are not integrated. Phase 1 developer preview can remain clearly experimental; do not claim account/entitlement service ready.
+4. Email Sending previously returned `409 sending_not_ready` on the free verified-recipient path; provider delivery and arbitrary-recipient email cannot be claimed. Budget ceiling **0 VND incremental paid services** remains binding.
+5. Complete independent rollback/retention acceptance and a safe restore drill using realistic but non-sensitive identity test fixtures. The disposable D1 drill alone is not a full operational backup plan.
+6. Security and risk acceptance for eventual live identity and production credentials; no Stable promotion or commercial revenue handling is authorized in Phase 1.
+
+## Explicit website topology
+- `postlain.com`: ecosystem overview, links and status for multiple independent products and initiatives.
+- `launcher.postlain.com`: Launcher product information and verified native APK downloads. **Never host a runnable browser Console as the Launcher product.**
+- `lostpain.postlain.com`: dedicated future charitable initiative; not provisioned for accepting donations in Phase 1. No legal/payment claim.
+- Native Launcher installs on Android and eventually Windows; web is not a Launcher runtime platform.
+
+## Release and work rules
+Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good preview, no unnecessary new workflows, and no invented CI, runtime, billing or device PASS. Preserve user assets, independent services and the original metallic P logo.
