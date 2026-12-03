@@ -12,6 +12,7 @@
 #include <string>
 #include <thread>
 using Clock = std::chrono::steady_clock;
+static double millis(Clock::time_point start); // Declared before synthetic helpers.
 static plf_status noop(void*) { return PLF_OK; }
 // Deterministic synthetic CPU work: an input-dependent sequence prevents
 // the compiler folding it to an empty task. All shared state is atomic.
