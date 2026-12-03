@@ -6,3 +6,5 @@
 - Workers are lazy: creation starts 0 threads; queued work spawns at most configured capacity; a 750ms idle grace period retires worker threads, which are joined before their slots are reused. `runtime_stats.worker_count` reports live workers, not configured capacity.
 
 - Task submission wakes a single sleeping worker per queued task; shutdown still wakes the whole pool. Benchmarks exclude the one-time worker startup from warmed steady-state task throughput.
+
+- Worker hot path skips clock/deadline setup when pending tasks exist; activation returns directly for a fully populated pool. Timed retirement only applies while the queue is empty.

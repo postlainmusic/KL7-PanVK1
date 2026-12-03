@@ -100,15 +100,17 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
         Task task{};
         {
             std::unique_lock lock(ctx->mutex);
-            // A time-bounded sleep is not polling. Retire idle workers so
-            // their OS stacks can be reclaimed; next submit lazily respawns.
-            const bool ready = ctx->has_tasks.wait_for(
-                lock, std::chrono::milliseconds(750),
-                [&] { return ctx->stopping || !ctx->tasks.empty(); });
-            if (!ready || (ctx->tasks.empty() && ctx->stopping)) {
-                --ctx->live_workers;
-                ctx->workers[slot].retired = true;
-                return;
+            // Hot path: never arm a timer when work is already queued.
+            // Only an empty queue enters the bounded idle grace period.
+            if (ctx->tasks.empty()) {
+                const bool ready = ctx->has_tasks.wait_for(
+                    lock, std::chrono::milliseconds(750),
+                    [&] { return ctx->stopping || !ctx->tasks.empty(); });
+                if (!ready || (ctx->tasks.empty() && ctx->stopping)) {
+                    --ctx->live_workers;
+                    ctx->workers[slot].retired = true;
+                    return;
+                }
             }
             task = ctx->tasks.front();
             ctx->tasks.pop_front();
@@ -161,6 +163,8 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
 // fails, existing workers still drain the queue. With no workers, the
 // caller must roll back the newly queued task and report an error.
 bool activate_workers_locked(plf_context* ctx) noexcept {
+    // The common steady-state path already has its full pool running.
+    if (ctx->live_workers == ctx->max_workers) return true;
     const auto desired = std::min(ctx->max_workers, ctx->running + ctx->tasks.size());
     while (ctx->live_workers < desired) {
         try {

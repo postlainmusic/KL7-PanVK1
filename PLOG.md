@@ -178,3 +178,6 @@ Added standalone differential benchmark against frozen ABI 1.3 source commit 485
 
 ## 2026-12-04 | Hot-path task wake tuning and comparable benchmark
 Initial optimization run #47195421511 passed all 10 jobs. Same-runner first measurement: 1200 cold contexts baseline 76.532ms vs candidate 0.124ms; idle OS threads 5 vs 1; 2048-task sample baseline 0.797ms vs candidate 1.125ms, potentially reflecting one-time worker startup and sample jitter. Restored notify_one on per-task submission, retaining notify_all for shutdown. Revised benchmark to warm worker before timing 16384 tasks and repeat cross-platform qualification. Updated evidence will be recorded after the new run. No speedup claim for task path before verification.
+
+## 2026-12-04 | Eliminate hot-path timer overhead in adaptive workers
+Measured benchmark run #47195748541 (same runner, warmed 16384 tasks): baseline 9.215ms vs lazy candidate 12.709ms, cold context baseline 249.835ms vs candidate 0.262ms; idle threads 5 vs 1. Steady-state regression prompted change: skip chrono deadline computation unless the queue is empty, and skip pool expansion checks when active worker pool already matches configured capacity. New CI qualification required. No throughput improvement asserted before retest.
