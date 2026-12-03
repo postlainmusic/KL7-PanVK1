@@ -1,5 +1,6 @@
 # C++ Foundation SDK map
 
-- `postlain_foundation.hpp`: header-only move-only C++20 `Context`, `std::string_view` conversion, ABI-gated config erase and extended task helpers.
-- `SDK_CPP_RULES.md`: ABI boundary, ownership and callback rules.
-- Only the public C ABI is imported. There is no additional binary or SDK runtime.
+- `postlain_foundation.hpp`: header-only move-only C++20 context, string view conversion, ABI-gated v1.1 task methods and v1.2 typed scalar config / cooperative task / quiescence helpers.
+- `SDK_CPP_RULES.md`: ABI/ownership restrictions.
+
+Only public Foundation C ABI imported; no third native runtime.
