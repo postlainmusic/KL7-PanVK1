@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 | Public developer preview for official website
+Extended the existing approved Android workflow with an opt-in public prerelease job after successful APK verification. Release assets are immutable per source commit and include actual APK SHA-256. Automatic publishing is NOT enabled for every push; it only triggers when the commit message explicitly contains `[publish-preview]`, or through manual dispatch opt-in. The Developer Preview is unverified on real devices and uses a debug signing key. Website consumes GitHub's public release metadata. Actual release/CI status is verified from GitHub Actions.
+
+
 ## 2026-12-03 16:30 | Owner-approved Android APK GitHub Actions workflow
 Added `.github/workflows/android-build.yml` with scoped push/manual triggers, Java 17, SDK/NDK/CMake/Gradle 8.9 provisioning, real Android assembleDebug through build_apk.py, and verified APK upload. Adjusted APK ZIP image resource check to account for AAPT2 renaming, preserving icon source preflight. Documented workflow maps and ADR 0009. CI conclusion must be checked from GitHub Actions after push; this log records configuration, not a passing APK.
 

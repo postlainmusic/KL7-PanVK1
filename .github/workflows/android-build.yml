@@ -15,6 +15,12 @@ on:
       - "assets/branding/appicon.png"
       - "CMakeLists.txt"
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: 'Publish successful APK as a public developer preview release'
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -68,3 +74,42 @@ jobs:
           path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+  publish-preview:
+    name: Publish opt-in developer preview
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_preview == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')) }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch verified APK
+        uses: actions/download-artifact@v4
+        with:
+          name: postlain-android-dev-arm64
+          path: release
+      - name: Create immutable prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk="release/app-debug.apk"
+          test -s "$apk"
+          tag="postlain-dev-${GITHUB_SHA:0:12}"
+          hash="$(sha256sum "$apk" | cut -d' ' -f1)"
+          cat > /tmp/release-notes.md <<EOF
+          POSTLAIN Android Developer Preview (arm64-v8a).
+
+          This is an early developer shell, NOT a production Launcher.
+          Android 8.0+; currently unverified on real devices.
+          Package: com.postlain.launcher.dev
+          Source commit: $GITHUB_SHA
+          APK SHA-256: $hash
+
+          Verify the SHA-256 before installing. Debug-signed, not production-signed.
+          EOF
+          gh release create "$tag" "$apk#postlain-android-dev-arm64.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "POSTLAIN Android Developer Preview ${GITHUB_SHA:0:7}" \
+            --notes-file /tmp/release-notes.md --prerelease
