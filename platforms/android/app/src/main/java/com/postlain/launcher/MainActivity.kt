@@ -1,0 +1,107 @@
+package com.postlain.launcher
+
+import android.app.Activity
+import android.opengl.GLSurfaceView
+import android.util.Log
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+import kotlin.math.abs
+
+/** Android-only developer harness for the native reference Launcher.
+ * No HOME intent, app scanning, external game launching or production art claims. */
+class MainActivity : Activity() {
+    companion object { init { System.loadLibrary("postlain_android") } }
+    private external fun nativeCreate(): Long
+    private external fun nativeDestroy(handle: Long)
+    private external fun nativeGlReset(): Int
+    private external fun nativeInput(handle: Long, action: Int): Int
+    private external fun nativeRender(handle: Long, width: Int, height: Int, dt: Float): Int
+
+    private lateinit var surface: GLSurfaceView
+    private val renderer = ConsoleRenderer()
+    private var touchX = 0f
+    private var touchY = 0f
+
+    private inner class ConsoleRenderer : GLSurfaceView.Renderer {
+        @Volatile var handle = 0L
+        private var width = 1
+        private var height = 1
+        private var lastFrameNs = 0L
+        private var gpuReady = false
+        private var lastError = 0
+        override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+            if (handle == 0L) handle = nativeCreate()
+            val status = nativeGlReset()
+            gpuReady = status == 0
+            if (!gpuReady) Log.e("PostlainNative", "GLES2 initialization failed: $status")
+            lastFrameNs = System.nanoTime()
+        }
+        override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) { width = w; height = h }
+        override fun onDrawFrame(gl: GL10?) {
+            if (!gpuReady || handle == 0L) return
+            val now = System.nanoTime()
+            val delta = ((now - lastFrameNs).coerceAtLeast(0L) / 1_000_000_000f).coerceAtMost(0.1f)
+            lastFrameNs = now
+            val error = nativeRender(handle, width, height, delta)
+            if (error != 0 && error != lastError) Log.e("PostlainNative", "Native render failed: $error")
+            lastError = error
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+        surface = GLSurfaceView(this).apply {
+            setEGLContextClientVersion(2)
+            setEGLConfigChooser(8, 8, 8, 8, 16, 0)
+            setRenderer(renderer)
+            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            setOnTouchListener { _, event -> handleTouch(event) }
+        }
+        setContentView(surface)
+    }
+    override fun onResume() { super.onResume(); surface.onResume() }
+    override fun onPause() { surface.onPause(); super.onPause() }
+    override fun onDestroy() {
+        // onPause suspends the GL thread before native CPU-side teardown; EGL owns GL objects.
+        val handle = renderer.handle
+        renderer.handle = 0L
+        if (handle != 0L) nativeDestroy(handle)
+        super.onDestroy()
+    }
+    private fun send(action: Int) {
+        surface.queueEvent { if (renderer.handle != 0L) nativeInput(renderer.handle, action) }
+    }
+    private fun handleTouch(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {touchX = e.x; touchY = e.y; return true}
+            MotionEvent.ACTION_UP -> {
+                val dx = e.x - touchX; val dy = e.y - touchY
+                val threshold = 42f * resources.displayMetrics.density
+                if (abs(dx) < threshold && abs(dy) < threshold) send(5)
+                else if (abs(dx) >= abs(dy)) send(if (dx < 0) 2 else 1)
+                else send(if (dy < 0) 3 else 4)
+                return true
+            }
+        }
+        return true
+    }
+    override fun onKeyDown(code: Int, event: KeyEvent?): Boolean {
+        val action = when (code) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> 1
+            KeyEvent.KEYCODE_DPAD_RIGHT -> 2
+            KeyEvent.KEYCODE_DPAD_UP -> 3
+            KeyEvent.KEYCODE_DPAD_DOWN -> 4
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> 5
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> 6
+            else -> 0
+        }
+        if (action != 0) {send(action); return true}
+        return super.onKeyDown(code, event)
+    }
+}

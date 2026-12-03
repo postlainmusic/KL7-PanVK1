@@ -1,6 +1,6 @@
 # Repository map
 
-**Current state:** PAMA has portable Foundation, Controllers and Experience Engine reference core, plus developer tooling; Launcher products/Android/Windows shells remain unimplemented.
+**Current state:** PAMA has portable Foundation, Controllers and Experience Engine reference core, plus developer tooling; Launcher native state and experimental Android GLSurfaceView source now exist; no verified APK or Windows shell.
 
 - [Master Blueprint](docs/MASTER_BLUEPRINT.md): authoritative product and technical constraints (chapters 1–30).
 - [Repository Architecture](docs/REPOSITORY_ARCHITECTURE.md): the one PAMA ownership tree, dependency/ABI boundaries, build, quality and roadmap strategy.
@@ -8,7 +8,7 @@
 - `assets/`, `diagnostics/`, `feedback/`, `driver_build_only/`: existing data/branding/research; GPU driver never links into Launcher.
 - `PLOG.md`: completed tasks and evidence.
 
-**Not present:** Launcher/product app shells, runnable APK/Windows app, CI workflow and other specialist Controllers beyond Capability/Policy/Resource. Do not create placeholder components or rules before implementation starts.
+**Not present:** verified Android APK, Windows shell, production GPU backend, final Launcher UX, CI workflow and further Specialist Controllers. Do not create placeholder components or rules before implementation starts.
 
 ## Implemented engineering directories
 
@@ -44,3 +44,9 @@
 - `experience/`: real independently compiled `postlain_experience` C++20 static target, C ABI, platform-neutral layered commands, CPU reference renderer, easing, focus, C integration test and local PHD/rules.
 - `experience/rendering/`: reference RGBA8 clip/gradient/alpha and ordered draw-command visitor. Not the final GPU backend.
 - `experience/motion/`, `experience/interaction/`: working easing and edge-push focus primitives; no completed Launcher UX.
+
+## Implemented first product/platform integration
+
+- `products/launcher/`: native C++20 Launcher library, versioned C ABI, Boot/Home/Library/System model, Master integration, Experience reference scenes and C integration test.
+- `platforms/android/`: Android-only Gradle Kotlin developer shell and GLES2/JNI adapter; APK and device still unverified.
+- `docs/architecture/decisions/0007-launcher-native-android-developer-shell.md`: scope, real tests and Android limits.

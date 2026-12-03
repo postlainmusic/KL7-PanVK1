@@ -6,3 +6,4 @@
 - `decisions/0004-specialist-controller-capability-policy-resource.md`: implemented pure Specialist Controller decisions and host-only checks.
 - `decisions/0005-engineering-intelligence.md`: scoped offline governance and actual tool boundaries.
 - `decisions/0006-experience-reference-core.md`: rendering/motion/interaction reference core and ABI.
+- `decisions/0007-launcher-native-android-developer-shell.md`: first real product model and Android-specific experimental adapter/source.

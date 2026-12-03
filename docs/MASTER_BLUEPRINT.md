@@ -1,7 +1,7 @@
 # POSTLAIN MASTER BLUEPRINT v1.1
 **Architecture, Product Experience & Engineering Specification | 2026-12-03**
 
-> Status: **Product/architecture direction approved; only Foundation C++20, implemented Controllers, Experience reference core and offline developer tools have initial local implementation/tests, not a working Launcher/product or platform validation.** This living specification is the single source of truth for decisions made in the POSTLAIN design discussions. It is not a claim that any feature, SDK, optimization, or cross-platform capability is working.
+> Status: **Product/architecture direction approved; Foundation, Controllers, Experience reference core, native Launcher and Android GLES2 developer shell source have initial implementation; Android native/device validation remains unperformed, not a working Launcher/product or platform validation.** This living specification is the single source of truth for decisions made in the POSTLAIN design discussions. It is not a claim that any feature, SDK, optimization, or cross-platform capability is working.
 
 ## Decision precedence
 1. Explicitly approved product identity, product logic and UX decisions take priority.
@@ -99,7 +99,7 @@ Proprietary multi-sensory identity (visual, sonic, motion, interactive and hapti
 - **Scope of approval:** The original 24 architectural/product chapters and all six product-design decision groups are directionally agreed. Product decisions are approved, while engineering implementation choices remain proposed until validated; no code, interfaces, benchmarks or UX prototypes are completed.
 - **Decisions assistant may make autonomously:** internal engineering patterns, language/compiler/build choices within stated constraints, proposals for module boundaries, tests and diagnostics; record trade-offs.
 - **Decisions requiring user review:** product logic, feature priority, navigation, UX/visual identity, theming permissions, pricing and behavior changes.
-- **Current repository snapshot (2026-12-03):** Foundation, Controllers, an Experience reference library and developer tooling implemented/tested locally, but no runnable Launcher APK/Windows app or active APK workflow; refer to README for actual inventory. Do not refer to earlier APK experiments as the current repo state.
+- **Current repository snapshot (2026-12-03):** Foundation, Controllers, Experience reference library, native Launcher product model and Android GLES2 developer shell source implemented; native Linux tests passed, but Android APK/device build remains unverified, but no runnable Launcher APK/Windows app or active APK workflow; refer to README for actual inventory. Do not refer to earlier APK experiments as the current repo state.
 - **Migration:** preserve original brand/assets and working interfaces as available, build new foundation/controller in parallel, migrate testably, remove obsolete code only after validated replacement; keep specialist GPU driver work out of launcher build.
 - **Review gates:** capability inventory -> architecture decisions -> experience prototypes -> measurable budgets -> integration tests -> supported devices -> release checks. Each limitation or unsupported technology should have an explicit fallback.
 - **No automatic syncing:** GitHub is the versioned source. ChatGPT Project Sources may require an explicit upload or link. ChatGPT memory is an asynchronously maintained summary, not an editable external document or a complete blueprint archive.

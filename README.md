@@ -1,6 +1,6 @@
 # POSTLAIN LAUNCHER
 
-**Status (2026-12-03):** portable Foundation Core C++20 and Master/Lifecycle plus Capability/Policy/Resource Controllers static libraries are implemented and locally compiled/tested; **no runnable Android APK, Windows application or Launcher executable yet**. Experience's portable reference core is now locally tested as a separate static target.
+**Status (2026-12-03):** portable Foundation Core C++20 and Master/Lifecycle plus Capability/Policy/Resource Controllers static libraries are implemented and locally compiled/tested; **no verified Android APK or Windows application yet**. A real native Launcher static target and unverified Android GLES2 developer shell source now exist. Experience's portable reference core is now locally tested as a separate static target.
 
 | Path | Role |
 |---|---|
@@ -84,3 +84,25 @@ python tools/automation/dependency_guard.py --repo .
 ```
 
 Local Linux verification of the exact native source: GCC Debug **5/5**, Clang Release **5/5**, GCC ASan/UBSan **5/5** CTest passed. Guard: **20 source files, 22 recognized include edges, 0 reported issues**. Ninja no-op: no work to do. These figures are **not** an Android/Windows build, frame-rate/visual-quality benchmark, or an APK. The software rasterizer is a correctness baseline only; it is not designed to replace platform GPU renderers. Read [ADR 0006](docs/architecture/decisions/0006-experience-reference-core.md).
+
+## Launcher product and Android developer shell (initial integration)
+
+`postlain_launcher` now compiles as a separate C++20 native target linked to the real Controller and Experience libraries. It owns the actual native Boot/Home/Library/System state and input transitions, edge-push Library focus, a local reduce-motion switch that stops the reference focus highlight pulse, and layer-ordered scene commands. The Library count is caller-provided: no invented installed games, app discovery, third-party launch, system permissions, storage access or persisted settings. The current reference frames are **abstract geometry only**, not approved PS5-level final layout, metallic P boot rendering or a finished user interface.
+
+The Android-specific source under `platforms/android/` contains a GLES2 gradient/alpha quad renderer consuming the sorted Experience command stream, a JNI bridge and a Kotlin landscape `GLSurfaceView` Activity with touch/D-pad/gamepad-A/B mappings. This is source for an **experimental developer APK**, not a verified APK. It does not request HOME role and never touches the original GPU driver project. The original `assets/branding/appicon.png` is copied at build time to Android generated resources without changing the source asset.
+
+**Native host test:**
+```sh
+cmake -S . -B out/native-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build out/native-debug --parallel
+ctest --test-dir out/native-debug --output-on-failure
+python tools/automation/dependency_guard.py --repo .
+```
+
+**Android developer build** (requires local Android SDK platform 35, NDK, CMake, JDK 17 and Gradle 8.9; no Gradle wrapper is currently checked in):
+```sh
+cd platforms/android
+gradle :app:assembleDebug
+```
+
+Gradle metadata pins Android Gradle Plugin 8.7.3 and Kotlin plugin 2.0.21; the test application ID is `com.postlain.launcher.dev`, arm64-v8a only. No signing/distribution/release pipeline is configured. Local Linux verification on exact new native source: GCC Debug **6/6**, Clang Release **6/6**, GCC AddressSanitizer/UndefinedBehaviorSanitizer **6/6** CTest PASS; JNI and GLES2 C++ syntax validation with local GL declaration stubs plus JDK JNI headers PASS (this is **not** NDK compilation). Dependency Guard: 26 source files, 28 recognized C++ includes and 0 detected violations within its scope. No Android Kotlin/Gradle APK compilation, GPU/device validation, visual quality or frame-rate claims. Read [ADR 0007](docs/architecture/decisions/0007-launcher-native-android-developer-shell.md).

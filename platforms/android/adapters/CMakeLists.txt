@@ -1,0 +1,6 @@
+if(ANDROID)
+  add_library(postlain_android SHARED jni.cpp gles2_backend.cpp)
+  target_compile_features(postlain_android PRIVATE cxx_std_20)
+  target_include_directories(postlain_android PRIVATE "${PROJECT_SOURCE_DIR}")
+  target_link_libraries(postlain_android PRIVATE postlain::launcher GLESv2 log)
+endif()
