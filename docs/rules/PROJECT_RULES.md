@@ -14,6 +14,11 @@ Keep the two independently compiled C++20 static libraries `postlain_foundation`
 - Do not force-push or rewrite history. The pre-cleanup source remains reachable through commit `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
 - No fabricated build, ABI, performance, device or deployment claims. No arbitrary benchmarks/budgets without measurements.
 
+## Engineering completion versus physical-device validation
+- **100% complete** refers to delivery of all approved code/contracts and passing the applicable automated, host, CI and cross-toolchain acceptance checks. **Testing on physical devices is a separate post-development validation step and is not included in the 100% calculation.**
+- A missing device test must never reduce engineering completion from 100% by itself, but must be reported independently as **DEVICE NOT TESTED** (or its actual result). Do not claim runtime/device support was demonstrated without evidence.
+- Outstanding functionality, failed build/CI, incomplete automated qualification, or missing approved engineering deliverables still block a 100% claim.
+
 ## Repository governance
 - Exactly two active project-wide rule sets: `PROJECT_RULES.md` and `AGENT_RULES.md`. Local `<COMPONENT_NAME>_RULES.md` applies only to an actual component.
 - Read local rules before editing. Keep directory PHD maps accurate and root PLOG concise, dated in Vietnam local time.

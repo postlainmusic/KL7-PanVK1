@@ -154,3 +154,6 @@ Added `.github/workflows/foundation-qualification.yml` with explicit owner appro
 
 ## 2026-12-04 02:38 ICT | Foundation qualification result
 Run #30 (47186756815), tested commit 88b0d8323d89c5940a4513525160f780aa6e8b9e: all 8 jobs successful (repository intelligence/dependencies, GCC, Clang, MSVC, AppleClang, Android ARM64 cross-compile, ASan/UBSan, TSan). Run #29 failed; repaired ABI test logger expectations in tested commit. https://github.com/postlainmusic/postlain_launcher/actions/runs/47186756815 . Android device and iOS execution, incremental timing and remaining blueprint completeness not established. Remove approved temporary workflow after qualification; no runtime source changes in cleanup.
+
+## 2026-12-04 | Completion criterion: device testing excluded
+Owner explicitly clarified that physical-device testing is a separate post-development validation gate, not part of the engineering 100% completion percentage. Updated both project-wide rules and documentation map. All approved implementation, build, CI, ABI, integration and automated qualification obligations still count. Device outcomes must be reported separately and never fabricated. Scope: rules and documentation only; native sources, workflows and protected files unchanged. Engineering build/CI: NOT RUN (documentation-only rule change). Commit: this entry's commit in Git history.
