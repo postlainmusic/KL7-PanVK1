@@ -31,3 +31,17 @@ Callback user data, service objects and buffer pointers are explicitly owned by 
 ### Runtime resource policy
 
 Foundation contexts do not start worker threads until tasks arrive. A burst can grow the pool up to its configured cap; idle threads retire after a 750ms grace period, and later tasks restart them. Live-worker counts are available through the existing `runtime_stats` ABI 1.3 field. Workers block on a condition variable instead of spinning. There is no dynamic platform-level CPU affinity or system temperature control: Controllers select capacity/policy, Foundation only executes bounded work. The direct C ABI and existing bounded deque/allocator remain in place; dedicated memory pools require measured benefit before inclusion.
+
+### On-demand runtime qualification (2026-12-04)
+
+[GitHub Actions #47196005787](https://github.com/postlainmusic/postlain_launcher/actions/runs/47196005787), tested source commit `c08c1075b4b1d74b13109a01abb1bd319c92d61d`: **10/10 jobs PASS**. GCC/Clang each 7/7 native CTests plus 15-repeat regressions; MSVC, AppleClang, ASan/UBSan, TSan, Android/iOS ARM64 cross-build, offline intelligence and same-runner frozen ABI 1.3 differential measurement also passed. No-op build: GCC 0.004351s, Clang 0.006222s (runner samples).
+
+| Same Ubuntu runner; single sample | Eager ABI 1.3 baseline | Lazy adaptive build |
+|---|---:|---:|
+| 1,200 empty contexts create/destroy | 256.535ms | 0.215ms |
+| Process threads at idle (including main) | 5 | 1 |
+| Resident memory after cold test | 3,996 KiB | 3,640 KiB |
+| 16,384 warm no-op tasks | 9.130ms | 11.157ms |
+| Process CPU consumed while idle 1,200ms | 0.033ms | 0.031ms |
+
+**Tradeoff, not a universal speed win:** cold context cost and idle thread count improve, while this tiny-task throughput microbenchmark is about 22% slower. Values are one run, not robust universal device figures. CPU-idle benefit was not established, since both implementations already park workers. Do not claim a throughput uplift, battery gain or optimal task scheduling without workload-specific profiling. Dedicated memory pools were not added, because no allocation/reuse benchmark justified them.
