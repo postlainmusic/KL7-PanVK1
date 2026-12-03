@@ -9,3 +9,10 @@
 - `PLOG.md`: completed tasks and evidence.
 
 **Not present:** planned Foundation/Controller/product source trees, runnable APK/Windows app and CI workflow. Do not create placeholder components or rules before implementation starts.
+
+## Implemented engineering directories
+
+- `tools/automation/`: actual offline dependency guard and its local map/rules.
+- `tools/diagnostics/`: local command duration/error probe and local map/rules.
+- `tests/engineering_quality/`: six unit tests and local map/rules.
+- `docs/architecture/decisions/`: ADR 0001 for tool-first baseline. No app source or CI yet.
