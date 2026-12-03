@@ -5,6 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.coerceIn(1, 2000000000) ?: 1
+val sourceRevision = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: "local"
+
 val brandIcon by tasks.registering(Copy::class) {
     from(rootProject.file("../../assets/branding/appicon.png"))
     into(layout.buildDirectory.dir("generated/res/postlain/drawable-nodpi"))
@@ -18,13 +21,15 @@ android {
         applicationId = "com.postlain.launcher.dev"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-dev"
+        versionCode = buildNumber
+        versionName = "0.2.0-preview.$buildNumber"
+        buildConfigField("String", "POSTLAIN_SOURCE_SHA", "\"$sourceRevision\"")
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_shared", "-DBUILD_TESTING=OFF") }
         }
     }
+    buildFeatures { buildConfig = true }
     sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/res/postlain"))
     externalNativeBuild { cmake { path = file("../../../CMakeLists.txt") } }
     compileOptions {

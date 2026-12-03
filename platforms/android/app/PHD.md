@@ -6,3 +6,5 @@
 
 - ConsoleOverlay.kt: Android-side text/logo/bootstrap presentation of real Launcher snapshot, not fake library data; touchable tabs and session-only motion setting.
 - MainActivity queues nativeSnapshot on GL thread; visual state is updated on UI thread.
+
+- Developer Preview display uses custom Android Canvas overlay, not old Android AlertDialog-based app shell. For signed updates, persistent signing continuity remains required; current debug signer is not a production identity.

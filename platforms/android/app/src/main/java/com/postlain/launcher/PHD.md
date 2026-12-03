@@ -1,3 +1,6 @@
 # Android entrypoint map
 - `MainActivity.kt`: surface lifecycle, GL-thread JNI calls, touch/controller input, scoped discovery of launchable installed activities, explicit app launch.
 - `ConsoleOverlay.kt`: native snapshot presentation with branded text, focused app label and explicit launch control.
+
+- `ConsoleOverlay.kt`: Blueprint-driven custom native Canvas scene, real installed application icon cards, immersive atmospheric layout, focused Library and System controls (does not reuse old UI).
+- `PostlainUpdater.kt`: foreground release check, manifest validation, SHA-256 verified package download, signature/version check and user-consented PackageInstaller. Includes `PostlainUpdateReceiver`.

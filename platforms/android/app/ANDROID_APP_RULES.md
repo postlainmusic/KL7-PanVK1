@@ -5,3 +5,7 @@
 - Discover only exported MAIN/LAUNCHER activities via scoped `<queries>` package visibility; no QUERY_ALL_PACKAGES or private-app data scan.
 - Launch an Android activity only after explicit user confirmation, with safe failure handling. It is not yet a game-only scanner.
 - No HOME role, persisted settings, final UX or production privileges. CI build and on-device validation remain separate gates.
+
+- POSTLAIN Blueprint is authoritative for design. Native Canvas overlay renders real Android app icons, contextual Home/Library/System and original logo; do not import historical backup visual layout. Performance and accessibility need physical device gates.
+- Update metadata comes only from https://launcher.postlain.com/api/releases with pinned same-host HTTPS immutable APK URLs, checked content length/SHA-256, package ID, increasing versionCode and signing identity. Android OS installer consent is mandatory. Auto check while foreground (6h throttle), not a background always-on agent.
+- Developer APK continuity is NOT guaranteed until a persistent signing key is provisioned securely: current CI uses automatically provisioned debug signing. Fail closed on mismatched signer; never ask the user to delete data to update.

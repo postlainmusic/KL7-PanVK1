@@ -80,3 +80,6 @@ On Android Developer Preview, scope PackageManager visibility to MAIN/LAUNCHER a
 
 ## 2026-12-03 | Phase 1 acceptance evidence after connected-service verification
 Captured exact website/GitHub commit and Cloudflare deployment evidence, Android APK build+OIDC-R2 publish SUCCESS and matching release SHA-256, 19/19 web Node PASS, and an isolated D1 Time Travel recovery drill. Kept public browser/device acceptance, live Google OAuth, email delivery and native identity integration as explicit unresolved gates. Documentation only, no new build workflow.
+
+## 2026-12-03 | Blueprint native UI uplift and safe update foundation
+Implemented Blueprint-directed native Canvas Home/Library/System interface with original P logo, real app icons, responsive cinematic atmospheric surfaces, Home app actions, Library Hub and System update control. Added HTTPS-only automatic foreground release checking, checksum and package/signature/version verification, user-initiated APK download and Android PackageInstaller with OS consent. GitHub workflow run-number versionCode and source SHA included in APK metadata. Current debug signing continuity and physical KL7 acceptance must be verified; this is not a claim of finished visual art direction or fully unattended OTA. Historical backup read-only for updater risk patterns; no old UI copied.

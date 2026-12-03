@@ -34,3 +34,8 @@ Phase 1 is the Foundation/developer-preview phase; Android+Windows complete comm
 
 ## Release and work rules
 Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good preview, no unnecessary new workflows, and no invented CI, runtime, billing or device PASS. Preserve user assets, independent services and the original metallic P logo.
+
+## 2026-12-03 Blueprint/UI/updater migration implementation
+- Android Canvas presentation replaces visible placeholder-only shell with Home, real icon cards, Library app Hub and System controls. Existing C++ Foundation/Controller/Experience components remain; UI implementation is an Android adapter, not a copied backup screen. Original logo asset retained. Needs KL7 visual, frame timing, clip, launcher input and accessibility review.
+- Update coordinator uses trusted Cloudflare release metadata and immutable same-host URL, SHA-256, package signature, app ID, versionCode and PackageInstaller with Android consent. Auto-check is foreground only, not a true persistent background updater. No silent install or automatic restart promise.
+- Debug signing from runner cannot guarantee update-in-place across developer builds. Stable development signing secret and real test of upgrading an installed earlier APK are blocking gates; do not claim OTA PASS or tell users to uninstall and lose data.

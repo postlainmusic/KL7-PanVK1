@@ -17,7 +17,7 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.math.abs
 
 /** Android-only developer harness for the native reference Launcher.
- * No HOME intent, app scanning, external game launching or production art claims. */
+ * Scoped activity discovery; not a registered HOME role or commercial shell. */
 class MainActivity : Activity() {
     companion object { init { System.loadLibrary("postlain_android") } }
     private external fun nativeCreate(): Long
@@ -32,8 +32,7 @@ class MainActivity : Activity() {
     private lateinit var overlay: ConsoleOverlay
     private val uiHandler = Handler(Looper.getMainLooper())
     private var polling = false
-    private data class LaunchableApp(val label: String, val packageId: String, val activityName: String)
-    @Volatile private var installedApps: List<LaunchableApp> = emptyList()
+    @Volatile private var installedApps: List<LauncherItem> = emptyList()
     private var currentSnapshot: IntArray? = null
     private val snapshotPoll = object : Runnable {
         override fun run() {
@@ -42,7 +41,7 @@ class MainActivity : Activity() {
                 val handle = renderer.handle
                 val snap = if (handle != 0L) nativeSnapshot(handle) else null
                 val error = renderer.lastError
-                runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps.map { it.label }) } }
+                runOnUiThread { if (polling) { currentSnapshot = snap; overlay.render(snap, error, installedApps) } }
             }
             uiHandler.postDelayed(this, 120L)
         }
@@ -94,11 +93,13 @@ class MainActivity : Activity() {
         }
         val root = FrameLayout(this)
         root.addView(surface, FrameLayout.LayoutParams(-1, -1))
-        overlay = ConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) }, { index -> launchAppAt(index) })
+        overlay = ConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) },
+            { index -> launchAppAt(index) }, { action -> send(action) },
+            { PostlainUpdater.check(this, true) })
         root.addView(overlay.root, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
-    override fun onResume() { super.onResume(); surface.onResume(); polling = true; uiHandler.post(snapshotPoll); scanLaunchableApps() }
+    override fun onResume() { super.onResume(); surface.onResume(); polling = true; uiHandler.post(snapshotPoll); scanLaunchableApps(); PostlainUpdater.check(this, false) }
     override fun onPause() { polling = false; currentSnapshot = null; uiHandler.removeCallbacks(snapshotPoll); surface.onPause(); super.onPause() }
     override fun onDestroy() {
         // onPause suspends the GL thread before native CPU-side teardown; EGL owns GL objects.
@@ -117,7 +118,8 @@ class MainActivity : Activity() {
                     val info = result.activityInfo ?: return@mapNotNull null
                     if (!info.exported || info.packageName == packageName) return@mapNotNull null
                     val name = result.loadLabel(packageManager)?.toString()?.trim().orEmpty()
-                    if (name.isEmpty()) null else LaunchableApp(name, info.packageName, info.name)
+                    if (name.isEmpty()) null else LauncherItem(name, info.packageName, info.name,
+                        runCatching { result.loadIcon(packageManager) }.getOrNull())
                 }.distinctBy { it.packageId + "/" + it.activityName }
                     .sortedWith(compareBy({ it.label.lowercase() }, { it.packageId }))
             } catch (error: RuntimeException) {
@@ -176,7 +178,7 @@ class MainActivity : Activity() {
     }
     override fun onKeyDown(code: Int, event: KeyEvent?): Boolean {
         val snapshot = currentSnapshot
-        if (snapshot != null && snapshot.size >= 7 && snapshot[0] == 2 && snapshot[6] == 1 &&
+        if (snapshot != null && snapshot.size >= 7 && ((snapshot[0] == 2 && snapshot[6] == 1) || snapshot[0] == 1) &&
             code in intArrayOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER)) {
             launchAppAt(snapshot[2]); return true
         }
