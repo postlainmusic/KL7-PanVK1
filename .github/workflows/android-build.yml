@@ -45,6 +45,9 @@ jobs:
           cache: gradle
           cache-dependency-path: platforms/android/**/*.gradle.kts
 
+      - name: Verify distribution policy tools
+        run: python3 -m unittest discover -s distribution/tests -v
+
       - name: Install Android build packages
         run: |
           echo "ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}" >> "$GITHUB_ENV"
@@ -83,6 +86,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - name: Fetch verified APK
         uses: actions/download-artifact@v4
         with:
@@ -93,7 +97,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          apk="release/app-debug.apk"
+          mv release/app-debug.apk release/postlain-android-dev-arm64.apk
+          apk="release/postlain-android-dev-arm64.apk"
           test -s "$apk"
           tag="postlain-dev-${GITHUB_SHA:0:12}"
           hash="$(sha256sum "$apk" | cut -d' ' -f1)"
@@ -108,7 +113,9 @@ jobs:
 
           Verify the SHA-256 before installing. Debug-signed, not production-signed.
           EOF
-          gh release create "$tag" "$apk#postlain-android-dev-arm64.apk" \
+          python3 distribution/release_manifest.py create --apk "$apk" --commit "$GITHUB_SHA" --tag "$tag" --output release/postlain-release.json
+          python3 distribution/release_manifest.py verify --apk "$apk" --manifest release/postlain-release.json
+          gh release create "$tag" "$apk" release/postlain-release.json \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "POSTLAIN Android Developer Preview ${GITHUB_SHA:0:7}" \

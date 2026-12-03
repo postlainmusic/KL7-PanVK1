@@ -129,3 +129,7 @@ The owner approved the single `.github/workflows/android-build.yml` workflow. Re
 ## Phase 1 native identity contract
 
 Independent `services/identity/` C++20 library with C99 ABI evaluates externally signed leases for Free 7d, Plus 15d, Pro 30d, Elite 60d, Lifetime 365d. CTest covers boundaries. Signature verification is injected and mandatory, but no production verifier, POSTLAIN account, registered device service or Android UI integration exists yet. See ADR 0010.
+
+## Phase 1 release manifests
+
+The existing Android workflow runs offline distribution tests. Opt-in preview publishing renames the verified artifact to `postlain-android-dev-arm64.apk`, generates a SHA-256 byte-checked `postlain-release.json` (debug-only), and uploads both as GitHub Release assets. A separate dry-run R2 retention planner models max 12 versions/platform with two stable releases protected when available. Neither the planner nor workflow deploys to Cloudflare, grants stable approval or signs production APKs.

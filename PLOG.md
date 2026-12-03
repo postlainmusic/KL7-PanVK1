@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 | Phase 1 release integrity and retention policies
+Added deterministic real-APK SHA-256 preview manifest builder/validator, pure R2 max-12 retention planner with two protected stable versions, offline tests and integration into the existing Android workflow (no new workflow). Future releases contain correctly named APK plus manifest, but previously published preview remains unchanged. No Cloudflare deletion/upload, production signing or stable promotion.
+
+
 ## 2026-12-03 | Phase 1 offline identity lease policy
 Added standalone C++20 library and C99 signed offline entitlement evaluator, host integration test, CMake wiring, local rules/maps and ADR 0010. No real login, payment, app enforcement, crypto or device verification claimed. Native/Android CI status must be checked separately.
 
