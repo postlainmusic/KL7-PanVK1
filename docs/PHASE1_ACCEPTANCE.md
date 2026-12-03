@@ -53,3 +53,12 @@ Keep `main`, one coherent commit, Android-only APK workflow, R2 last-known-good 
 - Live header reads network transport and battery from OS and displays local time; controller battery requires supported API and has not been claimed. Build now checks Android APK signature and prints public certificate fingerprint in CI, not secret key material.
 
 - Visual rendering adds 14-item page grid, 7-item focus row controls, animated Home and Library focus scale, procedural ambience and persistent motion handling. Original programmatic AudioTrack cues are user-disableable. This code is NOT sufficient to assert visual/sonic Art Direction acceptance or 60fps on KL7. Hardware screenshots, controller and listening tests remain required.
+
+## Final verified developer artifact for this execution (2026-12-03 UTC)
+- Corrective commit: `aa96901905db8db0a1bded9bff6ffbcd3badec28` on `main`, after fixing the real Kotlin `else0` compile failure in failed run `47156899011`.
+- GitHub Actions run `47157693988`: Android build job **SUCCESS**, OIDC/R2 publish job **SUCCESS**. Host CMake/CTest **7/7 PASS**; Android Gradle **BUILD SUCCESSFUL**; `apksigner verify` PASS.
+- Artifact ZIP contains `app-debug.apk` (extracted directly for the user as APK, not ZIP), **2,692,176 bytes**, SHA-256 `c59d835064278833e40810cef0efc3f2b2891e43c96952137aeda11968a49769`.
+- Android APK Signing Block v2 certificate SHA-256: `c5b03e7b3de0e9248b2be74e7dc4b69933abc276fe9a748a40a09d66c849839b`; still **ephemeral Android Debug signer**, different from the previous Developer Preview. Safe in-place update is NOT accepted.
+- Live Cloudflare R2 `latest/android-arm64.json` independently verified pointing to the exact source commit, bytes and SHA-256 above. Public HTTPS GET through external tooling was not independently verified.
+- Implemented UI contains two-row Library gallery, real app icons, procedural atmosphere/focus/audio, System diagnostics, search, input and secure update flow. It has not passed physical KL7 visual/audio/controller acceptance, so Phase 1 is **IN PROGRESS**, not 100% and not Stable.
+- Still blocked: permanent owner-protected developer signing secrets and real in-place upgrade evidence, production Google OIDC credential/live sign-in and native activation, email proof, Cloudflare HTTPS external end-to-end download, physical device performance/visual/interaction checks, signed offline entitlement integration and complete backup/rollback acceptance.
