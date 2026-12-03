@@ -325,12 +325,9 @@ plf_status log_emit(plf_context* ctx, const plf_log_record* record) noexcept {
         if (ctx->stopping) return PLF_SHUTTING_DOWN;
         handler = ctx->logger;
         user = ctx->logger_user;
+        if (handler) ++ctx->logs_inflight;
     }
     if (!handler) return PLF_OK;
-    {
-        std::lock_guard lock(ctx->mutex);
-        ++ctx->logs_inflight;
-    }
     auto* prior_ctx = current_log_ctx;
     current_log_ctx = ctx;
     plf_status result = PLF_OK;
