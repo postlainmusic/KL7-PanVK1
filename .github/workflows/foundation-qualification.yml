@@ -1,6 +1,17 @@
 name: Foundation Core Qualification (temporary)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'foundation/**'
+      - 'controllers/**'
+      - 'contracts/**'
+      - 'sdk/**'
+      - 'tools/automation/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/foundation-qualification.yml'
   workflow_dispatch:
 
 permissions:
