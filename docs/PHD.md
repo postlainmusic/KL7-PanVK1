@@ -1,2 +1,8 @@
 # Documentation map
-MASTER_BLUEPRINT.md: canonical product and architecture decisions. REPOSITORY_ARCHITECTURE.md: planned directory topology and dependency/build boundaries. CHATGPT_CONTEXT_INDEX.md: compact context. rules/: two active project-wide rule sets. guides/: historical references.
+
+- `MASTER_BLUEPRINT.md`: canonical approved product/UX and architecture direction.
+- `REPOSITORY_ARCHITECTURE.md`: approved PAMA target taxonomy and engineering constraints, **not** implemented directory inventory.
+- `CHATGPT_CONTEXT_INDEX.md`: quick navigation of current project context.
+- `rules/`: exactly two active project-wide rule sets; per-component rules only after actual implementation.
+- `guides/`: preserved historical references, not precedence over current decisions.
+- Future `architecture/`, `specifications/`, `quality/`, `compatibility/`, `roadmap/`: created incrementally as substantive documents are required.

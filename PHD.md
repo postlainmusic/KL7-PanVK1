@@ -1,2 +1,11 @@
 # Repository map
-Current: documentation and preserved research only. See [target topology](docs/REPOSITORY_ARCHITECTURE.md), [Blueprint](docs/MASTER_BLUEPRINT.md), README and VISION. Existing assets/, docs/, driver_build_only/ and feedback/ are preserved. PLOG.md records completed tasks. Planned implementation directories are not yet created.
+
+**Current state:** documentation and preserved research only; PAMA is a planned architecture, not a scaffold or compiled product.
+
+- [Master Blueprint](docs/MASTER_BLUEPRINT.md): authoritative product and technical constraints (chapters 1–30).
+- [Repository Architecture](docs/REPOSITORY_ARCHITECTURE.md): the one PAMA ownership tree, dependency/ABI boundaries, build, quality and roadmap strategy.
+- [Project Rules](docs/rules/PROJECT_RULES.md) and [Agent Rules](docs/rules/AGENT_RULES.md): two project-wide rule sets.
+- `assets/`, `diagnostics/`, `feedback/`, `driver_build_only/`: existing data/branding/research; GPU driver never links into Launcher.
+- `PLOG.md`: completed tasks and evidence.
+
+**Not present:** planned Foundation/Controller/product source trees, runnable APK/Windows app and CI workflow. Do not create placeholder components or rules before implementation starts.
