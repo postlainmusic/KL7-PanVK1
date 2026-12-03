@@ -8,18 +8,18 @@
 - `assets/`, `diagnostics/`, `feedback/`, `driver_build_only/`: existing data/branding/research; GPU driver never links into Launcher.
 - `PLOG.md`: completed tasks and evidence.
 
-**Not present:** Launcher/product app shells, runnable APK/Windows app, CI workflow and specialist Controllers beyond Master + Lifecycle. Do not create placeholder components or rules before implementation starts.
+**Not present:** Launcher/product app shells, runnable APK/Windows app, CI workflow and other specialist Controllers beyond Capability/Policy/Resource. Do not create placeholder components or rules before implementation starts.
 
 ## Implemented engineering directories
 
 - `tools/automation/`: actual offline dependency guard and its local map/rules.
 - `tools/diagnostics/`: local command duration/error probe and local map/rules.
 - `tests/engineering_quality/`: six unit tests and local map/rules.
-- `docs/architecture/decisions/`: ADR 0001 for tool-first baseline. No app source or CI yet.
+- `docs/architecture/decisions/`: ADRs 0001–0004 for engineering design and evidence. No app source or CI yet.
 
 ## Implemented native code
 
-- `CMakeLists.txt`: real CMake/CTest Foundation-only build entry.
+- `CMakeLists.txt`: real CMake/CTest Foundation + Controller native build entry.
 - `foundation/`: single static C++20 native target, C ABI header, actual mechanisms, C/C++ tests, local maps/rules.
 - `sdk/cpp/`: C++20 header-only Foundation facade and local map/rules.
 - `docs/architecture/decisions/0002-foundation-core-first-implementation.md`: ABI/ownership, current limits, build evidence and next gate.
@@ -30,3 +30,6 @@
 - `controllers/master/`: actual Master Controller C ABI, lifecycle orchestration and C integration tests.
 - `controllers/lifecycle/`: deterministic DAG, version and capability planning.
 - `controllers/CMakeLists.txt`: one controller static target linked to Foundation.
+
+- `controllers/capability/`, `controllers/policy/`, `controllers/resource/`: real specialist decisions in the existing Controller target, local PHD/rules.
+- `controllers/tests/`: C client specialist integration test.

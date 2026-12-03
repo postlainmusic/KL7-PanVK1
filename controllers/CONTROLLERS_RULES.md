@@ -8,3 +8,5 @@ Owns policy and lifecycle orchestration of declared static module capabilities, 
 - All Controller operations are externally serialized, including shutdown. Module callbacks and userdata remain owned by callers and must survive in-flight activity. Callback reentrancy into controller mutation is unsupported.
 - Measure any future per-module build split rather than generating many targets by folder.
 - Run CTest and dependency guard when changing controller implementation or contract.
+- Capability uses supplied capability masks, Policy prioritizes safety > user > adaptive > default, and Resource emits advisory workload hints while preserving background choices.
+- Neither Controller nor Foundation may pretend these pure host decisions are real OS scheduling, permission grants or hardware detection.

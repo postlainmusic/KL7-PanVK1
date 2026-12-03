@@ -1,6 +1,6 @@
 # POSTLAIN LAUNCHER
 
-**Status (2026-12-03):** portable Foundation Core C++20 and first Master/Lifecycle Controller static libraries are implemented and locally compiled/tested; **no runnable Android APK, Windows application or Launcher executable yet**.
+**Status (2026-12-03):** portable Foundation Core C++20 and Master/Lifecycle plus Capability/Policy/Resource Controllers static libraries are implemented and locally compiled/tested; **no runnable Android APK, Windows application or Launcher executable yet**.
 
 | Path | Role |
 |---|---|
@@ -52,4 +52,8 @@ Local Linux evidence: GCC 14.2 and Clang 17 builds, two CTest executables passed
 
 The native build also produces `postlain_controller`, a separate static C++20 target linked to Foundation. Public contracts: `contracts/modules/postlain_module.h` and `controllers/master/postlain_controller.h`. The lifecycle planner validates dependency graphs, versions and capability masks before activation. See [ADR 0003](docs/architecture/decisions/0003-module-contracts-master-lifecycle.md).
 
-Existing CMake/CTest commands build both targets. GCC/Clang host builds and GCC sanitizer builds pass 3/3 CTest executables. No feature module, APK or Windows app exists. Controller operations are externally serialized and synchronous callbacks are user-owned; the code is not a dynamic plugin installer or sandbox.
+Existing CMake/CTest commands build both targets. GCC/Clang host builds and GCC sanitizer builds pass 4/4 CTest executables. No feature module, APK or Windows app exists. Controller operations are externally serialized and synchronous callbacks are user-owned; the code is not a dynamic plugin installer or sandbox.
+
+## Implemented Specialist Controllers
+
+The existing `postlain_controller` static C++20 target now contains **Capability** (checks host-provided capability masks), **Policy** (safety > explicit user > adaptive > default), and **Resource** (advisory workload eligibility and foreground/background priority). Lifecycle uses Capability rather than duplicating it. These functions neither detect hardware nor control OS processes, GPU clocks or power state. Explicit keep-background choices are preserved. Real Linux host checks: GCC Debug, Clang Release and GCC ASan/UBSan Debug, each 4/4 CTest PASS; dependency guard: 14 scanned files, 16 recognized include edges, 0 reported issues. No GitHub Actions, Android/Windows builds or device tests. See [ADR 0004](docs/architecture/decisions/0004-specialist-controller-capability-policy-resource.md).

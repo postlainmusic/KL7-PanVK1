@@ -1,4 +1,5 @@
 #include "controllers/lifecycle/include/postlain_lifecycle_plan.hpp"
+#include "controllers/capability/postlain_capability.h"
 
 #include <functional>
 #include <unordered_map>
@@ -9,7 +10,9 @@ Plan resolve(const std::vector<Module>& modules, uint64_t capabilities) {
     std::unordered_map<std::string, size_t> by_id;
     for (size_t i = 0; i < modules.size(); ++i) {
         if (!by_id.emplace(modules[i].module_id, i).second) return {PLF_ALREADY_EXISTS, {}};
-        if ((modules[i].required_capabilities & capabilities) != modules[i].required_capabilities)
+        plc_capability_result check{};
+        check.struct_size = sizeof(check);
+        if (plc_capability_evaluate(capabilities, modules[i].required_capabilities, &check) != PLF_OK || !check.supported)
             return {PLF_INVALID_STATE, {}};
     }
     std::vector<std::vector<size_t>> edges(modules.size());

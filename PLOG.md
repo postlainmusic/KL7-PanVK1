@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 15:50 | Capability/Policy/Resource specialists
+Implemented actual C99-facing Capability, Policy and Resource functions in the existing C++20 Controller static library. Lifecycle uses Capability evaluation; Resource returns only advisory priority/eligibility and preserves keep-background preferences. Added tests, local PHD and component rules, ADR 0004, and updated repository descriptions. Linux local GCC Debug, Clang Release and GCC ASan/UBSan Debug: 4/4 CTest PASS each. Dependency guard: 14 source files, 16 recognized includes, 0 reported issues. Ninja no-op: no work to do. CI NOT RUN (no workflow), Android/Windows apps/device tests NOT RUN. Git history identifies the containing commit.
+
+
 ## 2026-12-03 | Module Contracts and first Core Controller
 Added C99 module descriptor and a working C++20 Master + Lifecycle Controller static library linked to Foundation. Implements required/optional dependency, version, capability and cycle checks, deterministic activation, reverse shutdown and rollback. Added C integration tests, PHD/local component rules and ADR 0003. Local verification: GCC 14 Debug 3/3 CTest PASS, Clang 17 Release 3/3 PASS, GCC ASan/UBSan 3/3 PASS; dependency guard: 8 source files, 8 includes, 0 issues. GitHub CI: NOT RUN (no workflow). Android/Windows app/device tests: NOT RUN. Git history identifies this commit.
 
