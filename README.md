@@ -125,3 +125,7 @@ The helper checks prerequisites, runs real `:app:assembleDebug`, rejects a missi
 ## Android APK CI
 
 The owner approved the single `.github/workflows/android-build.yml` workflow. Relevant pushes to `main` trigger a real Android debug APK build in GitHub Actions; the Actions page shows job status and the `postlain-android-dev-arm64` artifact only after successful APK integrity checks. Workflow is Android-only, not a release or a device test.
+
+## Phase 1 native identity contract
+
+Independent `services/identity/` C++20 library with C99 ABI evaluates externally signed leases for Free 7d, Plus 15d, Pro 30d, Elite 60d, Lifetime 365d. CTest covers boundaries. Signature verification is injected and mandatory, but no production verifier, POSTLAIN account, registered device service or Android UI integration exists yet. See ADR 0010.

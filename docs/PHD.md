@@ -21,3 +21,5 @@
 
 - `ECOSYSTEM_MASTER_BLUEPRINT.md`: shared ecosystem authority and three-phase roadmap.
 - `ECOSYSTEM_COMMERCIAL_INTERNAL.md`: private commercial planning assumptions.
+
+- `architecture/decisions/0010-offline-identity-policy.md`: signed offline lease policy.

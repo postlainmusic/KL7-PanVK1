@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 | Phase 1 offline identity lease policy
+Added standalone C++20 library and C99 signed offline entitlement evaluator, host integration test, CMake wiring, local rules/maps and ADR 0010. No real login, payment, app enforcement, crypto or device verification claimed. Native/Android CI status must be checked separately.
+
+
 ## 2026-12-03 18:18 | Ecosystem blueprint and three-phase roadmap
 Added shared ecosystem specification and private commercial annex, linked native blueprint and updated project rules/map. Documentation only; no executable changes, workflow creation, deployment or device tests. CI not required for documentation; commit recorded in Git history.
 

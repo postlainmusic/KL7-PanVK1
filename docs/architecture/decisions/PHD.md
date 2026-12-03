@@ -10,3 +10,5 @@
 - `0007-launcher-native-android-developer-shell.md`: native Launcher and Android developer integration, ownership and validation.
 - `0008-android-build-preflight-gles2-vbo.md`: Android build helper, artifact validation, GLES2 VBO and remaining platform verification gates.
 - `0009-android-ci.md`: owner-approved Android-only GitHub Actions build with verified artifact upload.
+
+- `0010-offline-identity-policy.md`: native offline lease contract and missing provider gates.

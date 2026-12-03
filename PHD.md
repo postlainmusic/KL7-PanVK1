@@ -60,3 +60,5 @@
 
 ## Approved Android CI
 - `.github/workflows/android-build.yml`: Android-only APK build workflow approved on 2026-12-03, includes artifact upload. Actual run evidence in GitHub Actions.
+
+- `services/identity/`: native offline lease policy, not connected to app login yet.
