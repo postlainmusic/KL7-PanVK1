@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 | Phase 1 native identity gate in existing CI
+Included the independent identity C contract test in the existing APK workflow. No extra workflow or production auth claim; check actual GitHub run logs for outcome.
+
+
 ## 2026-12-03 | Phase 1 release integrity and retention policies
 Added deterministic real-APK SHA-256 preview manifest builder/validator, pure R2 max-12 retention planner with two protected stable versions, offline tests and integration into the existing Android workflow (no new workflow). Future releases contain correctly named APK plus manifest, but previously published preview remains unchanged. No Cloudflare deletion/upload, production signing or stable promotion.
 

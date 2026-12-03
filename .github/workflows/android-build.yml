@@ -48,6 +48,84 @@ jobs:
       - name: Verify distribution policy tools
         run: python3 -m unittest discover -s distribution/tests -v
 
+      - name: Verify signed offline lease policy on host
+        run: |
+          cmake -S . -B out/identity-ci -G Ninja -DBUILD_TESTING=ON
+          cmake --build out/identity-ci --target postlain_identity_test --parallel 2
+          ctest --test-dir out/identity-ci -R '^postlain_identity_test
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}" >> "$GITHUB_ENV"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
+          fi
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}" "cmake;3.22.1"
+
+      - name: Gradle 8.9
+        run: |
+          curl -fL --retry 3 --connect-timeout 20 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /opt
+          echo /opt/gradle-8.9/bin >> "$GITHUB_PATH"
+
+      - name: Build and verify Android APK
+        run: python3 platforms/android/build_apk.py
+
+      - name: Upload verified developer APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postlain-android-dev-arm64
+          path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-preview:
+    name: Publish opt-in developer preview
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_preview == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')) }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch verified APK
+        uses: actions/download-artifact@v4
+        with:
+          name: postlain-android-dev-arm64
+          path: release
+      - name: Create immutable prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mv release/app-debug.apk release/postlain-android-dev-arm64.apk
+          apk="release/postlain-android-dev-arm64.apk"
+          test -s "$apk"
+          tag="postlain-dev-${GITHUB_SHA:0:12}"
+          hash="$(sha256sum "$apk" | cut -d' ' -f1)"
+          cat > /tmp/release-notes.md <<EOF
+          POSTLAIN Android Developer Preview (arm64-v8a).
+
+          This is an early developer shell, NOT a production Launcher.
+          Android 8.0+; currently unverified on real devices.
+          Package: com.postlain.launcher.dev
+          Source commit: $GITHUB_SHA
+          APK SHA-256: $hash
+
+          Verify the SHA-256 before installing. Debug-signed, not production-signed.
+          EOF
+          python3 distribution/release_manifest.py create --apk "$apk" --commit "$GITHUB_SHA" --tag "$tag" --output release/postlain-release.json
+          python3 distribution/release_manifest.py verify --apk "$apk" --manifest release/postlain-release.json
+          gh release create "$tag" "$apk" release/postlain-release.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "POSTLAIN Android Developer Preview ${GITHUB_SHA:0:7}" \
+            --notes-file /tmp/release-notes.md --prerelease
+ --output-on-failure
+
       - name: Install Android build packages
         run: |
           echo "ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}" >> "$GITHUB_ENV"
