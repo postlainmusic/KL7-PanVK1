@@ -1,6 +1,6 @@
 # ADR 0007: Foundation ABI 1.2 reliability additions
 
-Status: Implemented source contract; platform verification is credited only from executed tests.
+Status: Accepted and qualified for the approved Foundation engineering scope, 2026-12-04. Physical-device validation is separate.
 
 ## Compatibility and scope
 
@@ -20,4 +20,6 @@ The context is opaque and callers serialize destruction against active API calls
 
 ## Qualification
 
-Run frozen C99 ABI 1.0, ABI 1.1 tests and ABI 1.2 deterministic regression, SDK and Controller tests. Check Linux GCC/Clang, sanitizer, MSVC, AppleClang and Android ARM64 compile separately; compile is not device validation. Measure incremental/no-op compilation rather than assume speedups. Record real CI links and explicitly unresolved physical device and iOS coverage in PLOG.
+Verified: GitHub Actions [run #47190614922](https://github.com/postlainmusic/postlain_launcher/actions/runs/47190614922), source commit `b682ad8f454ba78d15f96267e0f40ff7c53228b6`, **9/9 jobs PASS**. Matrix: Linux GCC and Clang each 6/6 native CTests, repeated 15 times; Windows MSVC and macOS AppleClang native CTests; Android NDK ARM64 and iOS ARM64 *static cross-compilation*, without device execution; ASan/UBSan and TSan instrumented native CTests; offline dependency guard, repository intelligence and engineering unit tests. Previous failed test checks compared frozen ABI 1.1 against 1.2 size; fixed by checking the exact 1.1 prefix and separately verifying the 1.2 extension. Final CI runner no-op measurements: GCC 0.005419 seconds, Clang 0.006999 seconds. These are single observed samples, not a performance improvement claim.
+
+Engineering acceptance: **100% within the current owner-approved core-only scope and qualification gates**. Device status: **DEVICE NOT TESTED** (explicitly excluded from engineering completion). No claim that the code was executed on iOS/Android devices or that ABI binaries from every platform were compared. No permanent CI workflow is retained.
