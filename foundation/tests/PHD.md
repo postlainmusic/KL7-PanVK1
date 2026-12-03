@@ -19,3 +19,5 @@ Compilation and device tests are distinct acceptance gates.
 - Policy test enables metrics explicitly and verifies invalid flag rejection and tracked-queue backpressure accounting.
 
 - Comparative benchmark includes 50k pairs of long-key config/service lookups and 10k single-listener events, against frozen ABI1.3.
+
+- `stress_test.cpp`: deterministic ABI1.4 six-producer contention/cancellation, 7-listener inline event spill + exception isolation, randomized long-key config state model, buffer alignment and OOM rejection. Covered by CTest and sanitizers.

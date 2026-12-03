@@ -196,3 +196,6 @@ CI 47199380288 built across toolchains but policy CTest failed at rejected-task 
 
 ## 2026-12-04 04:55 | Invisible hot-path read and event allocation tuning
 Replaced per-read temporary long-key allocations with heterogeneous C++20 string_view map lookup in config/service and versioned service loan access; config/service erase uses iterators. Synchronous event handler snapshot now uses 4 inline entries before growing a vector. Expanded before/after benchmark with repeated lookups and events; no new external deps or compiled targets. CI comparison pending; DEVICE NOT TESTED.
+
+## 2026-12-04 05:00 | Invisible Core multithread and model-based stress qualification
+Added deterministic six-producer bounded task stress (1152 tasks with cancellation/backpressure), 7-listener event snapshot overflow/exception handling, 2000 randomized config transitions with expected model state, malloc alignment and oversized allocation rejection. New test integrated with CTest/sanitizers and PHD. CI validation pending, device NOT TESTED.
