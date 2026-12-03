@@ -1,5 +1,4 @@
 # Foundation implementation map
 
-- `foundation.cpp`: private C++20 implementation, static ABI table. Per-context FIFO worker, pending queue max 256, tracked task records max 512, schema registry, synchronous event callbacks, in-memory configuration, borrowed service registry, malloc/free and structured logging.
-- ABI v1.0 behavior is retained; v1.1 appends extended task, event and config operations.
-- Cancellation applies only to pending tasks. Callback lifetimes and destruction are caller-synchronized. No forced thread termination, telemetry, persistence or OS privilege.
+- `foundation.cpp`: private C++20 Foundation, single FIFO worker, bounded task queue/results, v1.0–1.2 static ABI table views, synchronous events, typed-event schema checks, typed scalar + legacy string config, versioned service loan tokens, callback quiescence, matching malloc/free allocation and structured logging.
+- 1.2 cancellation is cooperative; user work must poll. Service loans prevent unregister, not freeing caller-owned memory. Quiescence blocks until callbacks drain. Destruction still externally serialized. No forced termination, persistence, telemetry, platform driver, Controller or GPU dependency.
