@@ -71,6 +71,9 @@ struct plf_context {
 };
 
 namespace {
+thread_local plf_context* current_event_ctx = nullptr;
+thread_local uint64_t current_subscription_id = 0;
+thread_local plf_context* current_log_ctx = nullptr;
 constexpr bool valid_string(plf_string_view text) noexcept {
     return (text.data != nullptr || text.size == 0);
 }
@@ -116,7 +119,10 @@ void worker_main(plf_context* ctx) noexcept {
         }
         if (error_logger) {
             const plf_log_record record{3, {"foundation.task", 15}, {"task_failed", 11}};
+            auto* prior_ctx = current_log_ctx;
+            current_log_ctx = ctx;
             try { error_logger(error_logger_user, &record); } catch (...) {}
+            current_log_ctx = prior_ctx;
             std::lock_guard lock(ctx->mutex);
             --ctx->logs_inflight;
             ctx->log_quiesced.notify_all();
@@ -262,7 +268,13 @@ plf_status event_publish(plf_context* ctx, const plf_event* event) noexcept {
         plf_status outcome = PLF_OK;
         for (const auto& s : handlers) {
             if (outcome == PLF_OK) {
+                auto* prior_ctx = current_event_ctx;
+                auto prior_subscription = current_subscription_id;
+                current_event_ctx = ctx;
+                current_subscription_id = s.id;
                 try { s.handler(s.user, event); } catch (...) { outcome = PLF_INTERNAL_ERROR; }
+                current_event_ctx = prior_ctx;
+                current_subscription_id = prior_subscription;
             }
             std::lock_guard lock(ctx->mutex);
             auto it = ctx->event_inflight.find(s.id);
@@ -315,7 +327,21 @@ plf_status log_emit(plf_context* ctx, const plf_log_record* record) noexcept {
         user = ctx->logger_user;
     }
     if (!handler) return PLF_OK;
-    try { handler(user, record); return PLF_OK; } catch (...) { return PLF_INTERNAL_ERROR; }
+    {
+        std::lock_guard lock(ctx->mutex);
+        ++ctx->logs_inflight;
+    }
+    auto* prior_ctx = current_log_ctx;
+    current_log_ctx = ctx;
+    plf_status result = PLF_OK;
+    try { handler(user, record); } catch (...) { result = PLF_INTERNAL_ERROR; }
+    current_log_ctx = prior_ctx;
+    {
+        std::lock_guard lock(ctx->mutex);
+        --ctx->logs_inflight;
+        ctx->log_quiesced.notify_all();
+    }
+    return result;
 }
 
 /* ABI 1.1: bounded observable tasks, no ID reuse and no forced interruption. */
@@ -577,6 +603,7 @@ plf_status task_cancel_requested(plf_context* ctx, uint64_t id, uint32_t* reques
 }
 plf_status event_unsubscribe_wait(plf_context* ctx, uint64_t id) noexcept {
     if (!ctx || !id) return PLF_INVALID_ARGUMENT;
+    if (current_event_ctx == ctx) return PLF_INVALID_STATE;
     std::unique_lock lock(ctx->mutex);
     const auto it = std::find_if(ctx->subscriptions.begin(), ctx->subscriptions.end(),
                                  [id](const Subscription& s) { return s.id == id; });
@@ -587,6 +614,7 @@ plf_status event_unsubscribe_wait(plf_context* ctx, uint64_t id) noexcept {
 }
 plf_status logger_clear_wait(plf_context* ctx) noexcept {
     if (!ctx) return PLF_INVALID_ARGUMENT;
+    if (current_log_ctx == ctx) return PLF_INVALID_STATE;
     std::unique_lock lock(ctx->mutex);
     ctx->logger = nullptr;
     ctx->logger_user = nullptr;
