@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 | Module Contracts and first Core Controller
+Added C99 module descriptor and a working C++20 Master + Lifecycle Controller static library linked to Foundation. Implements required/optional dependency, version, capability and cycle checks, deterministic activation, reverse shutdown and rollback. Added C integration tests, PHD/local component rules and ADR 0003. Local verification: GCC 14 Debug 3/3 CTest PASS, Clang 17 Release 3/3 PASS, GCC ASan/UBSan 3/3 PASS; dependency guard: 8 source files, 8 includes, 0 issues. GitHub CI: NOT RUN (no workflow). Android/Windows app/device tests: NOT RUN. Git history identifies this commit.
+
+
 ## 2026-12-03 15:39 | Foundation Core C++20 implemented
 Added real single-target Foundation C++20 native static library and version-negotiated C ABI (opaque context, fixed-width errors, allocation, in-memory configuration, borrowed service registry, synchronous events, one-worker task queue, structured log dispatch), plus C++ RAII SDK. Added CMake/CTest, C and C++ unit tests, Foundation/SDK component-local rules and PHD, ADR 0002, .gitignore, and factual repository status refresh. Local GCC 14.2 Debug 2/2 PASS; Clang 17 Release 2/2 PASS; GCC ASan/UBSan 2/2 PASS; repeated GCC Release tests 20x PASS; PAMA guard 0 issues. Single-sample compile/link only: cold 1466.89 ms, no-op 15.70 ms. No Android/Windows app, APK/EXE, CI workflow or device test. **GitHub CI: NOT RUN** (no workflow). Git history identifies this commit.
 

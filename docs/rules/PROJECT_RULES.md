@@ -35,4 +35,4 @@ These are the project-wide decisions and boundaries of POSTLAIN. Agent working b
 - Treat files under `docs/guides/` as preserved historical design references and observations, **not** additional binding rules when they conflict with the latest owner-approved plan.
 
 ## Current status
-This repository now has a locally tested C++20 Foundation Core library and engineering tools, but no runnable Launcher app, Android/Windows package or CI workflow. The six product-design decision groups and their latest decisions are governed by `docs/MASTER_BLUEPRINT.md`. Documentation approval does not authorize source scaffolding or APK compilation.
+This repository now has locally tested C++20 Foundation and first Master/Lifecycle Controller libraries and engineering tools, but no runnable Launcher app, Android/Windows package or CI workflow. The six product-design decision groups and their latest decisions are governed by `docs/MASTER_BLUEPRINT.md`. Documentation approval does not authorize source scaffolding or APK compilation.

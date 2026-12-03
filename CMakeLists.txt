@@ -3,3 +3,4 @@ project(PostlainFoundation LANGUAGES C CXX)
 
 include(CTest)
 add_subdirectory(foundation)
+add_subdirectory(controllers)

@@ -1,6 +1,6 @@
 # POSTLAIN LAUNCHER
 
-**Status (2026-12-03):** first portable Foundation Core C++20 static library is implemented and locally compiled/tested; **no runnable Android APK, Windows application or Launcher executable yet**.
+**Status (2026-12-03):** portable Foundation Core C++20 and first Master/Lifecycle Controller static libraries are implemented and locally compiled/tested; **no runnable Android APK, Windows application or Launcher executable yet**.
 
 | Path | Role |
 |---|---|
@@ -47,3 +47,9 @@ python tools/automation/dependency_guard.py --repo .
 Native target: `postlain_foundation` (static); ABI: `foundation/abi/postlain_foundation.h`; C++ facade: `sdk/cpp/postlain_foundation.hpp`; local component constraints: `foundation/FOUNDATION_RULES.md` and `sdk/cpp/SDK_CPP_RULES.md`. ABI is **native ABI per OS/toolchain** with version negotiation, not yet validated on Android or Windows.
 
 Local Linux evidence: GCC 14.2 and Clang 17 builds, two CTest executables passed each; GCC ASan/UBSan passed 2/2; dependency guard 0 issues. Sample compile/link timing **only**: 1466.89 ms cold; 15.70 ms no-op on one host. These do not measure APK/EXE packaging. See [ADR 0002](docs/architecture/decisions/0002-foundation-core-first-implementation.md).
+
+## Contracts + Core Controller
+
+The native build also produces `postlain_controller`, a separate static C++20 target linked to Foundation. Public contracts: `contracts/modules/postlain_module.h` and `controllers/master/postlain_controller.h`. The lifecycle planner validates dependency graphs, versions and capability masks before activation. See [ADR 0003](docs/architecture/decisions/0003-module-contracts-master-lifecycle.md).
+
+Existing CMake/CTest commands build both targets. GCC/Clang host builds and GCC sanitizer builds pass 3/3 CTest executables. No feature module, APK or Windows app exists. Controller operations are externally serialized and synchronous callbacks are user-owned; the code is not a dynamic plugin installer or sandbox.

@@ -8,7 +8,7 @@
 - `assets/`, `diagnostics/`, `feedback/`, `driver_build_only/`: existing data/branding/research; GPU driver never links into Launcher.
 - `PLOG.md`: completed tasks and evidence.
 
-**Not present:** Controllers, Launcher/product app shells, runnable APK/Windows app and CI workflow. Do not create placeholder components or rules before implementation starts.
+**Not present:** Launcher/product app shells, runnable APK/Windows app, CI workflow and specialist Controllers beyond Master + Lifecycle. Do not create placeholder components or rules before implementation starts.
 
 ## Implemented engineering directories
 
@@ -23,3 +23,10 @@
 - `foundation/`: single static C++20 native target, C ABI header, actual mechanisms, C/C++ tests, local maps/rules.
 - `sdk/cpp/`: C++20 header-only Foundation facade and local map/rules.
 - `docs/architecture/decisions/0002-foundation-core-first-implementation.md`: ABI/ownership, current limits, build evidence and next gate.
+
+## Implemented contracts and orchestration
+
+- `contracts/modules/`: real C99 descriptor, version/dependency/capability contract and local rules/map.
+- `controllers/master/`: actual Master Controller C ABI, lifecycle orchestration and C integration tests.
+- `controllers/lifecycle/`: deterministic DAG, version and capability planning.
+- `controllers/CMakeLists.txt`: one controller static target linked to Foundation.
