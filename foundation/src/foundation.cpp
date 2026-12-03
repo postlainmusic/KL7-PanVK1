@@ -258,7 +258,8 @@ void worker_main(plf_context* ctx, size_t slot) noexcept {
             std::lock_guard lock(ctx->mutex);
             --ctx->running;
             if (ctx->tasks.empty() && ctx->running == 0) {
-                ctx->idle_delay_ms = idle_delay_locked(ctx);
+                if (ctx->idle_min_ms != ctx->idle_max_ms)
+                    ctx->idle_delay_ms = idle_delay_locked(ctx);
                 ctx->idle.notify_all();
             }
         }

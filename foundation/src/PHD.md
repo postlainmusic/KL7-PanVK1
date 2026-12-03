@@ -22,3 +22,5 @@
 - In the legacy/default strict-priority and fixed 750ms idle policy, scheduling bypasses queue-tail fairness inspection and adaptive pending peak updates entirely. These opt-in computations remain available only when controllers actually configure fairness or an idle range.
 
 - Legacy/default strict-priority dequeues directly from the ordered queue, with no fairness examination or counter mutation. Fairness remains opt-in.
+
+- Work completion skips adaptive cooldown re-evaluation unless opt-in idle_min_ms differs from idle_max_ms; default fixed grace is not recomputed every idle transition.

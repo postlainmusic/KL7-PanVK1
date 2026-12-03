@@ -220,3 +220,6 @@ Narrowed the worker dequeue fairness check and four task-submit recent-peak upda
 
 ## 2026-12-04 | Default scheduler direct dequeue and repeated warmed benchmark
 Source and benchmark change: direct pop_front for strict-priority default, bypassing opt-in fairness bookkeeping. Added 9 warmed batches (4096 tasks each) with min/median/max as comparative evidence; requires matching CI qualification. No ABI change or extra production dependencies. DEVICE NOT TESTED.
+
+## 2026-12-04 | Fast path cooldown guard
+Avoided needless idle-delay calculation on the default fixed idle policy; variable cooldown still updates when explicitly configured. No API/ABI change. Requires same-commit CI validation.
