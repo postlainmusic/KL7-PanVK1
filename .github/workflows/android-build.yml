@@ -43,7 +43,7 @@ jobs:
 
       - name: Check repository agent rules and changed component maps
         run: |
-          python3 tools/automation/repository_intelligence.py --repo . --base HEAD^ --json
+          python3 tools/automation/repository_intelligence.py --repo . --base "$(git rev-parse HEAD^)" --json
       - name: Verify Android build preflight regression tests
         run: python3 -m unittest discover -s platforms/android/tests -v
       - name: Verify distribution policy tools
