@@ -148,3 +148,6 @@ Reviewed the ABI 1.1 append-only change and restored precise v1.0 `struct_size`/
 
 ## 2026-12-04 | Foundation idle/logging lifetime and frozen ABI consumer test
 Fixed task worker ordering so `task_wait_idle` does not return while its structured error log callback is still executing. Added a standalone C99 ABI v1.0 snapshot test with exact struct-size assertion and real API calls, and updated Foundation maps/ADR. GitHub Actions: NOT RUN (no workflow). Native CTest and device: NOT RUN in connector session; no unverified compatibility claims. Commit documented in Git history.
+
+## 2026-12-04 | Owner-approved temporary Foundation Qualification workflow
+Added `.github/workflows/foundation-qualification.yml` with explicit owner approval. Manual `workflow_dispatch`, `contents: read`, no release, APK or distribution. Includes repository intelligence/dependency tests, Linux GCC and Clang, Windows MSVC, macOS AppleClang, Android NDK arm64 cross-compile, ASan/UBSan and TSan. GitHub workflow registered ACTIVE (id 440049576). CI status: NOT RUN because `workflow_dispatch` requires a manual trigger and the connected GitHub action set does not expose dispatch. Owner can run it from GitHub Actions; do not claim test success or remove the workflow before results are checked. Workflow-creation commit: 97cf7b251715518804e2e76e12ec42c75b4afcf1.
