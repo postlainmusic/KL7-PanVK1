@@ -48,6 +48,39 @@ public:
         return api_ && api_->minor >= 1 &&
             api_->struct_size >= offsetof(plf_api_v1, config_erase) + sizeof(api_->config_erase);
     }
+    bool supports_minor2() const noexcept {
+        return api_ && api_->minor >= 2 &&
+            api_->struct_size >= offsetof(plf_api_v1, logger_clear_wait) + sizeof(api_->logger_clear_wait);
+    }
+    plf_status set_bool(std::string_view key, bool value) const noexcept {
+        if (!supports_minor2()) return PLF_INVALID_STATE;
+        plf_config_value v{};
+        v.kind = PLF_CONFIG_BOOL;
+        v.data.boolean = value ? 1u : 0u;
+        return api_->config_set_typed(ctx_, view(key), &v);
+    }
+    plf_status set_i64(std::string_view key, int64_t value) const noexcept {
+        if (!supports_minor2()) return PLF_INVALID_STATE;
+        plf_config_value v{};
+        v.kind = PLF_CONFIG_I64;
+        v.data.i64 = value;
+        return api_->config_set_typed(ctx_, view(key), &v);
+    }
+    plf_status get_typed(std::string_view key, plf_config_value& value) const noexcept {
+        return supports_minor2() ? api_->config_get_typed(ctx_, view(key), &value) : PLF_INVALID_STATE;
+    }
+    plf_status request_cancel(uint64_t id) const noexcept {
+        return supports_minor2() ? api_->task_cancel_request(ctx_, id) : PLF_INVALID_STATE;
+    }
+    plf_status submit_cooperative(plf_task_handler_coop handler, void* user, uint64_t& id) const noexcept {
+        return supports_minor2() ? api_->task_submit_cooperative(ctx_, handler, user, &id) : PLF_INVALID_STATE;
+    }
+    plf_status unsubscribe_wait(uint64_t subscription) const noexcept {
+        return supports_minor2() ? api_->event_unsubscribe_wait(ctx_, subscription) : PLF_INVALID_STATE;
+    }
+    plf_status clear_logger_wait() const noexcept {
+        return supports_minor2() ? api_->logger_clear_wait(ctx_) : PLF_INVALID_STATE;
+    }
     plf_status wait_idle() const noexcept {
         return api_ ? api_->task_wait_idle(ctx_) : PLF_INVALID_STATE;
     }
