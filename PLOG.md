@@ -104,3 +104,6 @@ Android header now displays a factual local clock, battery reading and network t
 
 ## 2026-12-03 | Blueprint-focused Gallery, motion and sonic navigation
 Reworked real Android Library from one-row strip to 7x2 grid pages with native ABI selection, D-pad/analog row traversal, scaled and unclipped focus ring, Home edge-page focus and procedural animated backdrop that obeys reduced-motion. Added original synthesized navigation audio with persisted on/off user control and asynchronous AudioTrack. No old backup layout or audio files copied. Actual audio/visual fidelity and KL7 performance await device evidence; Android CI may only prove compilation.
+
+## 2026-12-03 | Sixth APK build syntax correction
+GitHub run 47156899011 failed Kotlin compilation on a malformed Library row expression (`else0`). Corrected to a valid explicit if/else. Publish job skipped and Cloudflare last-good pointer remained unchanged. Build and publish for corrective commit require independent confirmation.

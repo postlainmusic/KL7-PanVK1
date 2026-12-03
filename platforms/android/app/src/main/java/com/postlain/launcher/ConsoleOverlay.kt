@@ -429,7 +429,7 @@ internal class ConsoleOverlay(
                         if(y in 299f..613f){
                             val cw=min(186f,(logicalWidth-160f)/7f-15f)
                             val slot=((x-55f)/(cw+16f)).toInt()
-                            val row=if(y>=454f)1 else0
+                            val row=if (y >= 454f) 1 else 0
                             val idx=(selected/14)*14+row*7+slot
                             if(slot in 0..6 && idx in apps.indices){
                                 val delta=idx-selected
