@@ -25,3 +25,10 @@ Recorded 2026-12-03 (Vietnam) from read-only connected-account inspection. Not a
 - No Cloudflare Pages projects created or changed by this GitHub-only implementation. No deployment is confirmed.
 - No production signature key or stable promotion approval, real POSTLAIN ID provider, billing/charity processing, Windows device validation, or mail provider migration is confirmed.
 - This inventory is a private operational document, not a basis to publish internal app endpoints or keys.
+
+## Phase 1 staging changes after initial inventory
+- Cloudflare Pages project `postlain-official-website` build config updated to `node scripts/build.mjs main` -> `dist/main`; deployment of GitHub commit `d450deda27158695bd561a6a7cdd2df58e41a012` passed build/deploy.
+- New GitHub-connected Pages project `postlain-launcher-web` created with `node scripts/build.mjs launcher` -> `dist/launcher`; same commit passed build/deploy.
+- Added Pages custom-domain registration `launcher.postlain.com` and new proxied CNAME pointing to `postlain-launcher-web.pages.dev`, Cloudflare domain validation observed `pending`; TLS/HTTP smoke test not yet confirmed.
+- Apex `postlain.com` continues using the old portfolio Pages project; no existing Workers/Pages, R2 objects, MX, email routing or other records were deleted.
+- Android APK workflow run 47097597240 succeeded on code commit `e5a4e97e951fce85831e93ec4e9d35b3dec2b34a`, with native policy test, three release-policy tests, APK build and uploaded artifact. Final repo head includes later documentation only.
