@@ -57,3 +57,17 @@ Existing CMake/CTest commands build both targets. GCC/Clang host builds and GCC 
 ## Implemented Specialist Controllers
 
 The existing `postlain_controller` static C++20 target now contains **Capability** (checks host-provided capability masks), **Policy** (safety > explicit user > adaptive > default), and **Resource** (advisory workload eligibility and foreground/background priority). Lifecycle uses Capability rather than duplicating it. These functions neither detect hardware nor control OS processes, GPU clocks or power state. Explicit keep-background choices are preserved. Real Linux host checks: GCC Debug, Clang Release and GCC ASan/UBSan Debug, each 4/4 CTest PASS; dependency guard: 14 scanned files, 16 recognized include edges, 0 reported issues. No GitHub Actions, Android/Windows builds or device tests. See [ADR 0004](docs/architecture/decisions/0004-specialist-controller-capability-policy-resource.md).
+
+## Repository Intelligence (developer-only)
+
+The existing dependency checker is reused by a new offline developer tool. Default behavior is read-only; `--sync-docs` explicitly writes **only generated inventories** inside existing PHD maps:
+
+```sh
+python tools/automation/repository_intelligence.py --repo . --all --json
+python tools/automation/repository_intelligence.py --repo . --base HEAD --json
+python tools/automation/repository_intelligence.py --repo . --changed-file foundation/abi/postlain_foundation.h --json
+python tools/automation/repository_intelligence.py --repo . --changed-file tools/automation/repository_intelligence.py --sync-docs
+python -m unittest discover -s tests/engineering_quality -v
+```
+
+This performs scoped AI context routing, existing literal-include dependency checks, a conservative version-change signal for three public C ABI contracts, basic filename policy and managed PHD drift checks. ABI binary-layout/consumer compatibility, compiler build graphs, deliverable-specific module versions and packaging speed **are not validated** by it. `.editorconfig` and `.clang-format` configure optional formatter tools, not automated rewrites. No CI workflow, Launcher build or network service is created. See [ADR 0005](docs/architecture/decisions/0005-engineering-intelligence.md).

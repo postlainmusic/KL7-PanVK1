@@ -12,10 +12,10 @@
 
 ## Implemented engineering directories
 
-- `tools/automation/`: actual offline dependency guard and its local map/rules.
+- `tools/automation/`: offline dependency guard plus repository intelligence (context routing, ABI/version signals, opt-in PHD inventory and naming checks).
 - `tools/diagnostics/`: local command duration/error probe and local map/rules.
-- `tests/engineering_quality/`: six unit tests and local map/rules.
-- `docs/architecture/decisions/`: ADRs 0001–0004 for engineering design and evidence. No app source or CI yet.
+- `tests/engineering_quality/`: six baseline tooling tests and seven repository-governance tests, local map/rules.
+- `docs/architecture/decisions/`: ADRs 0001–0005 for engineering design and evidence. No app source or CI yet.
 
 ## Implemented native code
 
@@ -33,3 +33,8 @@
 
 - `controllers/capability/`, `controllers/policy/`, `controllers/resource/`: real specialist decisions in the existing Controller target, local PHD/rules.
 - `controllers/tests/`: C client specialist integration test.
+
+## Engineering governance (local tooling)
+
+- `.editorconfig`, `.clang-format`: formatting conventions only; no bulk formatting without an installed and explicitly executed tool.
+- `tools/automation/repository_intelligence.py`: opt-in/changed-file local check with JSON report. Does not build, start CI, alter user data or rewrite PHD prose; only `--sync-docs` updates managed generated inventories.

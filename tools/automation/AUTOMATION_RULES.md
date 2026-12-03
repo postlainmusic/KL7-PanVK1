@@ -7,3 +7,9 @@ Owns read-only repository architecture checks. The current dependency guard chec
 - Fail on unsupported cross-layer imports and confirmed component cycles; expose incomplete coverage instead of calling checks comprehensive.
 - Tests live in tests/engineering_quality; verify legitimate imports, illegal upward imports, cycles and empty source trees.
 - This script is a developer tool, not a production Controller or automated CI gate until separately approved.
+
+## Repository Intelligence (developer-only)
+- `repository_intelligence.py` reuses the existing dependency guard, supplies bounded AI context navigation, changed-file naming/ABI version checks, and optional managed PHD inventories.
+- Default check is read-only. Only explicit `--sync-docs` modifies the marked inventory section of existing PHD maps. Never rewrite human descriptions, create missing components, or silently edit Git history.
+- Compare ABI against `--base` only when a local Git base exists. Contract text/version checks are not binary ABI proof. No assertion of independent module versioning or a complete compiler/build DAG.
+- Emit truthful warnings for unchecked areas. Do not run a build, CI, create a workflow, access the network or report fabricated coverage.

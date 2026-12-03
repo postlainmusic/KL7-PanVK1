@@ -1,6 +1,17 @@
 # Automation directory map
 
 - `dependency_guard.py`: offline conservative PAMA literal C/C++ include boundary and cycle check. Standard library only.
+- `repository_intelligence.py`: offline architecture, focused AI context, public ABI version, naming and managed PHD drift guard. Read-only by default.
 - `AUTOMATION_RULES.md`: local component limits and validation.
 
-Run: `python tools/automation/dependency_guard.py --repo . --json`. Current coverage is explicitly narrower than a compiler/build-system dependency graph; add extraction from real build data when native targets exist.
+Run: `python tools/automation/repository_intelligence.py --repo . --all --json`.
+To focus a local change: `python tools/automation/repository_intelligence.py --repo . --base HEAD --json`.
+To add/refresh a generated inventory: `python tools/automation/repository_intelligence.py --repo . --changed-file tools/automation/repository_intelligence.py --sync-docs`.
+This does not implement a compiler dependency graph or start a build.
+
+<!-- POSTLAIN-INVENTORY:START -->
+<!-- Generated file/directory names only; descriptions above are human-authored. -->
+- `AUTOMATION_RULES.md`
+- `dependency_guard.py`
+- `repository_intelligence.py`
+<!-- POSTLAIN-INVENTORY:END -->

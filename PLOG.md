@@ -1,5 +1,9 @@
 # POSTLAIN change log
 
+## 2026-12-03 15:52 | Repository Intelligence and Engineering Governance
+Extended the existing offline Python automation, reusing the dependency guard and adding scoped AI context navigation, an explicit Git-baseline ABI version-change signal, conservative naming checks and opt-in generated PHD inventory drift detection/synchronization. Added EditorConfig/ClangFormat policy (not automatic formatting), seven negative/behavioral tests, ADR 0005 and updated maps/rules. Tests on local synthetic repositories: 7/7 PASS with a local dependency-guard stand-in. Official dependency guard integration and prior six tests have not been executed on the full checkout here. GitHub Actions: NOT RUN (no workflow). No Launcher APK/Windows app, device checks, workflows, user assets or game data modified. Exact commit: consult Git history for this entry.
+
+
 ## 2026-12-03 15:50 | Capability/Policy/Resource specialists
 Implemented actual C99-facing Capability, Policy and Resource functions in the existing C++20 Controller static library. Lifecycle uses Capability evaluation; Resource returns only advisory priority/eligibility and preserves keep-background preferences. Added tests, local PHD and component rules, ADR 0004, and updated repository descriptions. Linux local GCC Debug, Clang Release and GCC ASan/UBSan Debug: 4/4 CTest PASS each. Dependency guard: 14 source files, 16 recognized includes, 0 reported issues. Ninja no-op: no work to do. CI NOT RUN (no workflow), Android/Windows apps/device tests NOT RUN. Git history identifies the containing commit.
 

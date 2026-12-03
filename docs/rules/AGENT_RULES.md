@@ -31,6 +31,9 @@ These rules govern AI coding behavior for POSTLAIN. They are **not** product arc
 20. Never commit credentials, tokens, secrets, private user data or raw sensitive logs; respect consent, licenses and OS security.
 21. Make changes traceable and rollback-scoped; do not roll back independent changes.
 22. Verify within the real impact scope. Distinguish source compilation, tests, CI artifacts and real-device acceptance.
+23. For engineering code changes, run `tools/automation/repository_intelligence.py` using real local changed files or `--base` where available; examine all warnings. This is not a substitute for build, ABI layout, integration or device tests. Do not require repository-wide scans for unrelated documentation changes.
+24. Use `.editorconfig` and `.clang-format` as optional formatting policy. Only report real checks run, and never reformat unrelated code.
+25. Check PHD managed inventories for changed directories; use explicit `--sync-docs` to update generated blocks while preserving human-authored maps and PLOG entries.
 
 ## Scope and precedence
 - Apply these work rules to coding/software-development tasks, not unrelated conversation topics.

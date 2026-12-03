@@ -1,0 +1,120 @@
+"""Offline behavior/negative tests for POSTLAIN repository governance."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / 'tools' / 'automation' / 'repository_intelligence.py'
+
+
+class RepositoryIntelligenceTests(unittest.TestCase):
+    def run_check(self, repo, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), '--repo', str(repo),
+                               '--json', *args], capture_output=True, text=True)
+
+    def fixture(self, base, files):
+        for name, contents in files.items():
+            p = base / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(contents, encoding='utf-8')
+
+    def test_context_minimal_selected_and_no_network(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {
+                'docs/CHATGPT_CONTEXT_INDEX.md': 'index',
+                'docs/rules/AGENT_RULES.md': 'agent',
+                'docs/rules/PROJECT_RULES.md': 'project',
+                'foundation/PHD.md': 'map',
+                'foundation/FOUNDATION_RULES.md': 'rules',
+                'foundation/src/PHD.md': 'source map',
+                'foundation/src/code.cpp': 'int f(){return 1;}',
+            })
+            p = self.run_check(root, '--changed-file', 'foundation/src/code.cpp')
+            self.assertEqual(p.returncode, 0, p.stderr + p.stdout)
+            out = json.loads(p.stdout)
+            self.assertIn('foundation/FOUNDATION_RULES.md', out['context']['read_first'])
+            self.assertIn('foundation/src/PHD.md', out['context']['read_first'])
+            self.assertNotIn('docs/MASTER_BLUEPRINT.md', out['context']['read_first'])
+            self.assertEqual(out['documents_written'], [])
+
+    def test_path_traversal_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = self.run_check(Path(td), '--changed-file', '../outside.cpp')
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn('Unsafe path', p.stderr)
+
+    def test_sync_only_managed_section_and_detect_drift(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {'tools/automation/PHD.md': '# Keep my authored description\n',
+                                'tools/automation/task.py': 'print(123)\n'})
+            cmd = ('--changed-file', 'tools/automation/task.py')
+            before = self.run_check(root, *cmd)
+            self.assertEqual(before.returncode, 0)
+            self.assertNotIn('POSTLAIN-INVENTORY:START', (root/'tools/automation/PHD.md').read_text())
+            update = self.run_check(root, *cmd, '--sync-docs')
+            self.assertEqual(update.returncode, 0, update.stdout)
+            content = (root/'tools/automation/PHD.md').read_text()
+            self.assertIn('# Keep my authored description', content)
+            self.assertIn('`task.py`', content)
+            self.assertEqual(self.run_check(root, *cmd).returncode, 0)
+            self.fixture(root, {'tools/automation/extra.py': 'print(999)\n'})
+            stale = self.run_check(root, *cmd)
+            self.assertEqual(stale.returncode, 1)
+            self.assertIn('inventory_stale', [x['kind'] for x in json.loads(stale.stdout)['issues']])
+            repaired = self.run_check(root, *cmd, '--sync-docs')
+            self.assertEqual(repaired.returncode, 0)
+            self.assertIn('`extra.py`', (root/'tools/automation/PHD.md').read_text())
+
+    def test_aborted_invalid_inventory_preserves_user_text(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {'foundation/PHD.md': '# Human\n<!-- POSTLAIN-INVENTORY:START -->\n',
+                                'foundation/entry.cpp': 'int main(){}'})
+            p = self.run_check(root, '--changed-file', 'foundation/entry.cpp', '--sync-docs')
+            self.assertEqual(p.returncode, 1)
+            self.assertIn('inventory_marker_error', [x['kind'] for x in json.loads(p.stdout)['issues']])
+            self.assertNotIn('POSTLAIN-INVENTORY:END', (root/'foundation/PHD.md').read_text())
+
+    def test_literal_upward_dependency_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {'foundation/src/f.cpp': '#include "controllers/master/postlain_controller.h"\n'})
+            p = self.run_check(root, '--changed-file', 'foundation/src/f.cpp')
+            self.assertEqual(p.returncode, 1)
+            self.assertTrue(any(x['kind']=='layer_violation' for x in json.loads(p.stdout)['issues']), p.stdout)
+
+    def test_abi_contract_change_without_bump_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            path = 'foundation/abi/postlain_foundation.h'
+            self.fixture(root, {path: 'enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 0 };\n'})
+            subprocess.run(['git', '-C', td, 'init', '-q'], check=True)
+            subprocess.run(['git', '-C', td, 'add', '.'], check=True)
+            subprocess.run(['git', '-C', td, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
+                            'commit', '-qm', 'baseline'], check=True)
+            self.fixture(root, {path: 'enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 0 };\nint new_function(void);\n'})
+            p = self.run_check(root, '--base', 'HEAD')
+            self.assertEqual(p.returncode, 1, p.stdout)
+            self.assertIn('abi_unversioned_change', [x['kind'] for x in json.loads(p.stdout)['issues']])
+            self.fixture(root, {path: 'enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 1 };\nint new_function(void);\n'})
+            p = self.run_check(root, '--base', 'HEAD')
+            self.assertEqual(p.returncode, 0, p.stdout)
+            self.assertTrue(any('still needs compiler' in w for w in json.loads(p.stdout)['warnings']))
+
+    def test_full_scan_does_not_modify_docs(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {'tests/engineering_quality/PHD.md': 'Manual map\n',
+                                'tests/engineering_quality/sample.py': 'pass\n'})
+            p = self.run_check(root, '--all')
+            self.assertEqual(p.returncode, 0, p.stdout)
+            self.assertEqual((root/'tests/engineering_quality/PHD.md').read_text(), 'Manual map\n')
+
+
+if __name__ == '__main__':
+    unittest.main()

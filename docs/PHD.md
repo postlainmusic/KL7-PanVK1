@@ -10,3 +10,5 @@
 - `architecture/decisions/0003-module-contracts-master-lifecycle.md`: implemented first Controller and module contracts with host-only validation.
 
 - `architecture/decisions/0004-specialist-controller-capability-policy-resource.md`: implemented host-side Capability/Policy/Resource decision logic and limits.
+
+- `architecture/decisions/0005-engineering-intelligence.md`: verified offline governance functionality, boundaries and usage.

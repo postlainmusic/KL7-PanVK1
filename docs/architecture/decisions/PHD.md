@@ -4,3 +4,5 @@
 - `0002-foundation-core-first-implementation.md`: portable Foundation C ABI, SDK, ownership boundaries and local build evidence.
 - `0003-module-contracts-master-lifecycle.md`: actual module descriptor, dependency planner, Controller lifecycle, host tests and limitations.
 - `0004-specialist-controller-capability-policy-resource.md`: Capability, Policy and Resource contracts, test evidence and limitations.
+
+- `0005-engineering-intelligence.md`: offline repository governance, focused context, version signaling, safe PHD inventory sync and known limits.
