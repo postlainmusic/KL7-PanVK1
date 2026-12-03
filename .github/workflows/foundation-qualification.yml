@@ -145,3 +145,24 @@ jobs:
         run: cmake --build out/sanitizer --parallel 2
       - name: Instrumented CTest
         run: ctest --test-dir out/sanitizer --output-on-failure --timeout 90
+
+  ios-arm64:
+    name: iOS arm64 static cross-compile (no device)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify iPhoneOS SDK
+        run: xcrun --sdk iphoneos --show-sdk-path
+      - name: Configure arm64 iPhoneOS libraries
+        run: >
+          cmake -S . -B out/ios-arm64 -G Xcode
+          -DCMAKE_SYSTEM_NAME=iOS
+          -DCMAKE_OSX_SYSROOT=iphoneos
+          -DCMAKE_OSX_ARCHITECTURES=arm64
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+          -DBUILD_TESTING=OFF
+      - name: Cross-compile both native static targets
+        run: cmake --build out/ios-arm64 --config Release --parallel 2
