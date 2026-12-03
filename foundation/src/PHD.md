@@ -4,3 +4,5 @@
 - Owns no Controller, app shell, GPU, telemetry, persistent storage or network dependency. Destruction is externally serialized; user callbacks are borrowed and cannot destroy the context.
 
 - Workers are lazy: creation starts 0 threads; queued work spawns at most configured capacity; a 750ms idle grace period retires worker threads, which are joined before their slots are reused. `runtime_stats.worker_count` reports live workers, not configured capacity.
+
+- Task submission wakes a single sleeping worker per queued task; shutdown still wakes the whole pool. Benchmarks exclude the one-time worker startup from warmed steady-state task throughput.

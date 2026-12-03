@@ -175,3 +175,6 @@ Implemented in Foundation source and native regression tests: zero thread startu
 
 ## 2026-12-04 | Comparative Foundation runtime benchmark harness
 Added standalone differential benchmark against frozen ABI 1.3 source commit 485633f0 and candidate, same Linux runner. Measures empty context create/destroy, idle thread count, process idle CPU, memory samples and 2048 queued task throughput. Extended temporary qualification CI with a measurement-only job, no arbitrary performance threshold and no new production build target. CI results pending in this entry. DEVICE NOT TESTED.
+
+## 2026-12-04 | Hot-path task wake tuning and comparable benchmark
+Initial optimization run #47195421511 passed all 10 jobs. Same-runner first measurement: 1200 cold contexts baseline 76.532ms vs candidate 0.124ms; idle OS threads 5 vs 1; 2048-task sample baseline 0.797ms vs candidate 1.125ms, potentially reflecting one-time worker startup and sample jitter. Restored notify_one on per-task submission, retaining notify_all for shutdown. Revised benchmark to warm worker before timing 16384 tasks and repeat cross-platform qualification. Updated evidence will be recorded after the new run. No speedup claim for task path before verification.

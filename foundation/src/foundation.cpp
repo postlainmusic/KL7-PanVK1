@@ -386,7 +386,7 @@ plf_status task_submit(plf_context* ctx, plf_task_handler handler, void* user) n
                 return PLF_INTERNAL_ERROR;
             }
         }
-        ctx->has_tasks.notify_all();
+        ctx->has_tasks.notify_one();
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -454,7 +454,7 @@ plf_status task_submit_ex(plf_context* ctx, plf_task_handler_ex handler, void* u
         }
         ++ctx->next_task_id;
         *out = id;
-        ctx->has_tasks.notify_all();
+        ctx->has_tasks.notify_one();
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -667,7 +667,7 @@ plf_status task_submit_cooperative(plf_context* ctx, plf_task_handler_coop handl
         }
         ++ctx->next_task_id;
         *id = next;
-        ctx->has_tasks.notify_all();
+        ctx->has_tasks.notify_one();
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -754,7 +754,7 @@ plf_status task_submit_priority(plf_context* ctx, plf_task_handler_ex handler,
         }
         ++ctx->next_task_id;
         *out = id;
-        ctx->has_tasks.notify_all();
+        ctx->has_tasks.notify_one();
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }

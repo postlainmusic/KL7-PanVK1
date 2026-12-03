@@ -11,3 +11,5 @@ Compilation and device tests are distinct acceptance gates.
 - `runtime_test.cpp` additionally checks zero-worker cold start, adaptive burst spawning, bounded idle retirement and reactivation after retirement.
 
 - `benchmark.cpp`: standalone comparative ABI 1.3 Linux-runner harness for cold context creation, idle thread/CPU/RSS samples and bounded task throughput. Measurement only, no arbitrary pass threshold or new default build target.
+
+- Differential benchmark warms up task execution before timing 16,384 no-op tasks, separating one-time worker startup from steady-state scheduling.
