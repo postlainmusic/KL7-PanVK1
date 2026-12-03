@@ -16,3 +16,5 @@
 - `architecture/decisions/0006-experience-reference-core.md`: actual platform-neutral Experience reference implementation and validation limits.
 
 - `architecture/decisions/0007-launcher-native-android-developer-shell.md`: native product reference and Android developer integration with explicit verification gaps.
+
+- `architecture/decisions/0008-android-build-preflight-gles2-vbo.md`: actual local Android build verifier and GLES2 buffer hardening, with explicit no-SDK blocker.

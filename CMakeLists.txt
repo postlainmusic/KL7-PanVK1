@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.21)
 project(PostlainFoundation LANGUAGES C CXX)
 
 include(CTest)
+# JNI shared library links all portable static targets on Android.
+if(ANDROID)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 add_subdirectory(foundation)
 add_subdirectory(controllers)
 add_subdirectory(experience)

@@ -7,3 +7,4 @@
 - `decisions/0005-engineering-intelligence.md`: scoped offline governance and actual tool boundaries.
 - `decisions/0006-experience-reference-core.md`: rendering/motion/interaction reference core and ABI.
 - `decisions/0007-launcher-native-android-developer-shell.md`: first real product model and Android-specific experimental adapter/source.
+- `decisions/0008-android-build-preflight-gles2-vbo.md`: Android packaging preflight, VBO and missing SDK/Gradle limitation.

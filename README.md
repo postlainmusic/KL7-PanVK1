@@ -106,3 +106,18 @@ gradle :app:assembleDebug
 ```
 
 Gradle metadata pins Android Gradle Plugin 8.7.3 and Kotlin plugin 2.0.21; the test application ID is `com.postlain.launcher.dev`, arm64-v8a only. No signing/distribution/release pipeline is configured. Local Linux verification on exact new native source: GCC Debug **6/6**, Clang Release **6/6**, GCC AddressSanitizer/UndefinedBehaviorSanitizer **6/6** CTest PASS; JNI and GLES2 C++ syntax validation with local GL declaration stubs plus JDK JNI headers PASS (this is **not** NDK compilation). Dependency Guard: 26 source files, 28 recognized C++ includes and 0 detected violations within its scope. No Android Kotlin/Gradle APK compilation, GPU/device validation, visual quality or frame-rate claims. Read [ADR 0007](docs/architecture/decisions/0007-launcher-native-android-developer-shell.md).
+
+## Android build hardening (2026-12-03)
+
+The Android GLES2 adapter now streams quad vertices through an OpenGL ES 2.0 VBO, avoiding implicit client-memory vertex arrays and stale GL_ARRAY_BUFFER assumptions. Android shared JNI now requests position-independent native static objects. Generated APK/AAB outputs, Gradle caches and private `local.properties` are ignored by Git.
+
+Use a single **local** command from the repository root once Android SDK Platform 35, SDK build-tools, NDK, CMake, JDK 17+ and Gradle 8.9 are installed:
+
+```sh
+python platforms/android/build_apk.py --check
+python platforms/android/build_apk.py
+```
+
+The helper checks prerequisites, runs real `:app:assembleDebug`, rejects a missing/broken APK or one without arm64 `libpostlain_android.so`, `classes.dex`, manifest or branded icon resource, and emits the APK's actual SHA-256. `--json` provides a local machine-readable report. It **cannot download/install the Android SDK or sign a production build**.
+
+**Verification completed:** 7/7 offline Python build-helper unit tests, existing 6/6 native CTest, GCC/Clang -Werror GLES2 host syntax using declaration stubs, and Kotlin 1.9 host syntax compilation against temporary API stubs. The actual Android SDK/NDK/Gradle is absent from this runtime and network download unavailable, so **no Gradle/NDK/Android APK build, GitHub CI, install or TECNO KL7 device validation was run**. See [ADR 0008](docs/architecture/decisions/0008-android-build-preflight-gles2-vbo.md).

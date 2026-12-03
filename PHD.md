@@ -50,3 +50,10 @@
 - `products/launcher/`: native C++20 Launcher library, versioned C ABI, Boot/Home/Library/System model, Master integration, Experience reference scenes and C integration test.
 - `platforms/android/`: Android-only Gradle Kotlin developer shell and GLES2/JNI adapter; APK and device still unverified.
 - `docs/architecture/decisions/0007-launcher-native-android-developer-shell.md`: scope, real tests and Android limits.
+
+## Android build validation
+
+- `platforms/android/build_apk.py`: local build preflight, real Gradle debug invocation and fail-closed APK structure/hash verification.
+- `platforms/android/tests/`: offline build helper unit tests and local component rules.
+- `platforms/android/adapters/gles2_backend.cpp`: GLES2 VBO streaming code replaces client-side pointers.
+- `docs/architecture/decisions/0008-android-build-preflight-gles2-vbo.md`: engineering evidence and missing platform-toolchain blocker.

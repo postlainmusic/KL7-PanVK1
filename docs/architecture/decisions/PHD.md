@@ -8,3 +8,4 @@
 - `0005-engineering-intelligence.md`: offline repository governance, focused context, version signaling, safe PHD inventory sync and known limits.
 - `0006-experience-reference-core.md`: real Experience reference library, C ABI, host verification, backend and UX gaps.
 - `0007-launcher-native-android-developer-shell.md`: native Launcher and Android developer integration, ownership and validation.
+- `0008-android-build-preflight-gles2-vbo.md`: Android build helper, artifact validation, GLES2 VBO and remaining platform verification gates.

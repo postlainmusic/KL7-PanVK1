@@ -19,3 +19,13 @@
 *.pdb
 __pycache__/
 *.pyc
+
+# Android build outputs, device-local SDK paths and unsigned developer packages
+/platforms/android/.gradle/
+/platforms/android/.cxx/
+/platforms/android/build/
+/platforms/android/app/build/
+/platforms/android/local.properties
+/platforms/android/app/local.properties
+*.apk
+*.aab
