@@ -1,14 +1,13 @@
 # Repository map | Core-only baseline
 
-- `CMakeLists.txt`: exactly two native static library targets, Foundation and Controllers, no application packaging.
-- `foundation/`: portable C++20 core with append-only C ABI 1.1, tasks, events, config, logging and native C/C++ tests; local maps/rules.
-- `controllers/`: existing Master, Lifecycle, Capability, Policy and Resource source and native tests consuming public Foundation ABI.
-- `contracts/modules/`: C-compatible module descriptors; no feature implementations.
-- `sdk/cpp/`: Foundation header-only C++20 facade, no third native core.
-- `tests/engineering_quality/`: offline engineering governance unit tests.
-- `tools/automation/`: dependency checks and repository intelligence; no build/deploy workflow.
-- `docs/rules/`: two global rule sets; `docs/architecture/decisions/`: retained ADRs including ABI 1.1.
-- `PLOG.md`: append-only chronological repository changes.
-- `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`, `VISION.md`: protected, unchanged references, excluded from active build.
+- `CMakeLists.txt`: exactly two static libraries Foundation and Controllers.
+- `foundation/`: portable C++20 Foundation, ABI 1.0/1.1/1.2, worker, typed config, service lifetime loans, event/log quiescence and native tests.
+- `controllers/`: Master/Lifecycle/Capability/Policy/Resource consumers of public C ABI, unchanged.
+- `contracts/modules/`: C module descriptors, no feature implementations.
+- `sdk/cpp/`: header-only C++ facade, no third compiled core.
+- `tests/engineering_quality/`, `tools/automation/`: offline governance and dependency intelligence.
+- `docs/rules/`: two global rules; `docs/architecture/decisions/`: ADRs.
+- `PLOG.md`: dated completed-task log.
+- `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`, `VISION.md`: protected, unchanged archives.
 
-**Absent on purpose:** products, app platforms, Experience, distribution, services, GitHub Actions workflows, APK and EXE. Recoverable source before cleanup: `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
+No Launcher, applications, product releases, APK/EXE or permanent GitHub workflow. Historical pre-cleanup source at `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
