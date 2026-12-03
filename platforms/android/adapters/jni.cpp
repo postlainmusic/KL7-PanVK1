@@ -46,3 +46,21 @@ extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_MainActivity_native
     if(result==PLF_OK)result=postlain_gles2_draw(experience,s->frame,s->width,s->height);
     return static_cast<jint>(result);
 }
+
+extern "C" JNIEXPORT jintArray JNICALL Java_com_postlain_launcher_MainActivity_nativeSnapshot(JNIEnv* env,jobject,jlong handle){
+    auto* session=as_session(handle);
+    if(!session||!session->launcher)return nullptr;
+    const auto* api=pll_get_api(PLL_ABI_MAJOR,PLL_ABI_MINOR);
+    if(!api||!api->snapshot)return nullptr;
+    pll_snapshot state{};state.struct_size=sizeof(pll_snapshot);
+    if(api->snapshot(session->launcher,&state)!=PLF_OK)return nullptr;
+    const jint values[]={
+        static_cast<jint>(state.screen),static_cast<jint>(state.selected_tab),
+        static_cast<jint>(state.selected_item),static_cast<jint>(state.visible_start),
+        static_cast<jint>(state.library_count),static_cast<jint>(state.system_reduce_motion),
+        static_cast<jint>(state.opened_item),static_cast<jint>(state.boot_progress*1000.0F)
+    };
+    jintArray out=env->NewIntArray(8);
+    if(out)env->SetIntArrayRegion(out,0,8,values);
+    return out;
+}

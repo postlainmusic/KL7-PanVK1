@@ -4,6 +4,9 @@ import android.app.Activity
 import android.opengl.GLSurfaceView
 import android.util.Log
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.FrameLayout
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -20,8 +23,24 @@ class MainActivity : Activity() {
     private external fun nativeGlReset(): Int
     private external fun nativeInput(handle: Long, action: Int): Int
     private external fun nativeRender(handle: Long, width: Int, height: Int, dt: Float): Int
+    private external fun nativeSnapshot(handle: Long): IntArray?
 
     private lateinit var surface: GLSurfaceView
+    private lateinit var overlay: ConsoleOverlay
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var polling = false
+    private val snapshotPoll = object : Runnable {
+        override fun run() {
+            if (!polling) return
+            surface.queueEvent {
+                val handle = renderer.handle
+                val snap = if (handle != 0L) nativeSnapshot(handle) else null
+                val error = renderer.lastError
+                runOnUiThread { if (polling) overlay.render(snap, error) }
+            }
+            uiHandler.postDelayed(this, 120L)
+        }
+    }
     private val renderer = ConsoleRenderer()
     private var touchX = 0f
     private var touchY = 0f
@@ -32,7 +51,7 @@ class MainActivity : Activity() {
         private var height = 1
         private var lastFrameNs = 0L
         private var gpuReady = false
-        private var lastError = 0
+        @Volatile var lastError = 0
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
             if (handle == 0L) handle = nativeCreate()
             val status = nativeGlReset()
@@ -63,16 +82,35 @@ class MainActivity : Activity() {
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             setOnTouchListener { _, event -> handleTouch(event) }
         }
-        setContentView(surface)
+        val root = FrameLayout(this)
+        root.addView(surface, FrameLayout.LayoutParams(-1, -1))
+        overlay = ConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) })
+        root.addView(overlay.root, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
     }
-    override fun onResume() { super.onResume(); surface.onResume() }
-    override fun onPause() { surface.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); surface.onResume(); polling = true; uiHandler.post(snapshotPoll) }
+    override fun onPause() { polling = false; uiHandler.removeCallbacks(snapshotPoll); surface.onPause(); super.onPause() }
     override fun onDestroy() {
         // onPause suspends the GL thread before native CPU-side teardown; EGL owns GL objects.
+        polling = false
+        uiHandler.removeCallbacks(snapshotPoll)
         val handle = renderer.handle
         renderer.handle = 0L
         if (handle != 0L) nativeDestroy(handle)
         super.onDestroy()
+    }
+    private fun openTab(target: Int) {
+        surface.queueEvent {
+            val handle = renderer.handle
+            val snap = if (handle != 0L) nativeSnapshot(handle) else null
+            if (snap != null && snap[0] != 0) {
+                when (target) {
+                    1 -> nativeInput(handle, 6)
+                    2 -> when (snap[0]) { 1 -> nativeInput(handle, 2); 3 -> nativeInput(handle, 3) }
+                    3 -> when (snap[0]) { 1 -> nativeInput(handle, 1); 2 -> nativeInput(handle, 4) }
+                }
+            }
+        }
     }
     private fun send(action: Int) {
         surface.queueEvent { if (renderer.handle != 0L) nativeInput(renderer.handle, action) }

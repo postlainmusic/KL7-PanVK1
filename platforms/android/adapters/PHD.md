@@ -4,3 +4,5 @@
 - `postlain_gles2.h`: internal GLES2 adapter interface, must have current EGL/GLES2 context.
 - `CMakeLists.txt`: Android-only `postlain_android` JNI shared library target linked to native Launcher.
 - `ANDROID_ADAPTERS_RULES.md`: GL-thread and non-root boundaries.
+
+- JNI exposes read-only 8-int snapshot of current Launcher screen/tab/library/motion, called on GL thread.

@@ -71,3 +71,6 @@ Synchronized latest approved zero-cost, autonomy, adaptive environments, offline
 
 ## 2026-12-03 | Phase 1 verified launch plumbing and approved legacy cleanup
 Cloudflare apex/www moved to new official Pages; R2 public download domain active; both Pages R2 bindings + Node test builds verified. Single Android Action run 47106356604 passed build and real OIDC/R2 publish, actual APK/JSON pointer checked in R2. Deleted seven obsolete POSTLAIN Workers, two legacy KV and one old Pages; retained unrelated services and mail. Email Sending free verified-only domain onboarded, DNS ready but first test sends returned 409 (not ready). Direct external browser GET, physical device acceptance, real Google ID and live outbound email remain unverified. See latest section of docs/PHASE1_INFRASTRUCTURE_AUDIT.md for exact details.
+
+## 2026-12-03 | Native Android visible UI integration
+Replaced user-visible quad-only result with Android text and immutable official icon overlay on native GLES2 scene. Added native read-only snapshot JNI bridge, boot logo and indeterminate loading, Home/Library/System labels and accurate empty Library, touchable tabs and actual session motion toggle; all native calls remain GL-thread serialized. No synthetic games, final product UX, GPU-driver change, root or new workflow. CI and KL7 acceptance must be separately verified.
