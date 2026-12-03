@@ -27,8 +27,10 @@ int main(void){
  CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_HOME && s.boot_progress==1);
  CHECK(a->set_library_count(app,9)==PLF_OK);
  CHECK(a->input(app,PLL_RIGHT)==PLF_OK);
+ CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_HOME && s.selected_item==1);
+ CHECK(a->input(app,PLL_DOWN)==PLF_OK);
  CHECK(a->snapshot(app,&s)==PLF_OK && s.screen==PLL_LIBRARY && s.selected_tab==1);
- for(int i=0;i<6;++i) CHECK(a->input(app,PLL_RIGHT)==PLF_OK);
+ for(int i=0;i<5;++i) CHECK(a->input(app,PLL_RIGHT)==PLF_OK);
  CHECK(a->snapshot(app,&s)==PLF_OK && s.selected_item==6 && s.visible_start==2);
  CHECK(a->input(app,PLL_SELECT)==PLF_OK);
  CHECK(a->snapshot(app,&s)==PLF_OK && s.opened_item==1);

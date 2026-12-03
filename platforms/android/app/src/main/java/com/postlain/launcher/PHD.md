@@ -15,3 +15,8 @@
 - ConsoleOverlay: cinematic focus scaling, true two-row installed-app gallery and reduced-motion-aware procedural atmospheric paths.
 
 - 2026-12-04 visual rebuild: staged optical Home, authentic icon-centered carousel and artwork-safe Library, editorial System, full-width App Hub, responsive header and revised touch hit targets. This is source implementation only; physical device review is mandatory.
+
+- LegacyConsoleOverlay.kt: active View-based backup console migration, native Launcher snapshots/actions; old Canvas ConsoleOverlay.kt is dormant.
+- HomeCardRenderer.kt, HomeColorEngine.kt: original glass cards, external focus rings, glow, reflection and icon edge algorithms.
+- HomeGlass.kt, HomeArtworkView.kt, MainBackground.kt, AdaptiveArtwork.kt: original environment and genuine-banner/fallback layers.
+- ConsoleStatusIcons.kt, ConsoleTabTransition.kt: original controller/status indicators and screen transitions.

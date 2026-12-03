@@ -44,7 +44,7 @@ class MainActivity : Activity() {
     private external fun nativeSnapshot(handle: Long): IntArray?
 
     private lateinit var surface: GLSurfaceView
-    private lateinit var overlay: ConsoleOverlay
+    private lateinit var overlay: LegacyConsoleOverlay
     private val sonic = PostlainSonicEngine()
     private val uiHandler = Handler(Looper.getMainLooper())
     private var polling = false
@@ -136,7 +136,7 @@ class MainActivity : Activity() {
         }
         val root = FrameLayout(this)
         root.addView(surface, FrameLayout.LayoutParams(-1, -1))
-        overlay = ConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) },
+        overlay = LegacyConsoleOverlay(this, { destination -> openTab(destination) }, { send(5) },
             { index -> launchAppAt(index) }, { action -> send(action) },
             { PostlainUpdater.check(this, true) }, { showSearch() }, { exportDiagnosticReport() },
             { toggleNavigationAudio() })
@@ -318,8 +318,8 @@ class MainActivity : Activity() {
             if (snap != null && snap[0] != 0) {
                 when (target) {
                     1 -> nativeInput(handle, 6)
-                    2 -> when (snap[0]) { 1 -> nativeInput(handle, 2); 3 -> nativeInput(handle, 3) }
-                    3 -> when (snap[0]) { 1 -> nativeInput(handle, 1); 2 -> nativeInput(handle, 4) }
+                    2 -> when (snap[0]) { 1 -> nativeInput(handle, 4); 3 -> nativeInput(handle, 3) }
+                    3 -> when (snap[0]) { 1 -> nativeInput(handle, 3); 2 -> nativeInput(handle, 4) }
                 }
             }
         }
@@ -372,7 +372,32 @@ class MainActivity : Activity() {
         }
         return super.onGenericMotionEvent(event)
     }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // The native Controller owns navigation; Android view focus must not swallow D-Pad keys.
+        val controlled = event.keyCode in intArrayOf(
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B,
+            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
+            KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_PAGE_DOWN)
+        if (controlled) {
+            if (event.action == KeyEvent.ACTION_DOWN) return onKeyDown(event.keyCode,event)
+            if (event.action == KeyEvent.ACTION_UP) return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
     override fun onKeyDown(code: Int, event: KeyEvent?): Boolean {
+        if(code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_BACK) {
+            if(overlay.handleBack()) return true
+        }
+        if((code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_BUTTON_X) &&
+            currentSnapshot?.getOrNull(0) == 1) {
+            overlay.openSelectedHub()
+            return true
+        }
         when(code){
             KeyEvent.KEYCODE_BUTTON_L1,KeyEvent.KEYCODE_PAGE_UP -> {
                 repeat(5){send(1)};return true
@@ -382,7 +407,7 @@ class MainActivity : Activity() {
             }
             KeyEvent.KEYCODE_BUTTON_L2 -> {repeat(10){send(1)};return true}
             KeyEvent.KEYCODE_BUTTON_R2 -> {repeat(10){send(2)};return true}
-            KeyEvent.KEYCODE_BUTTON_X -> {send(5);return true}
+            KeyEvent.KEYCODE_BUTTON_X -> {overlay.openSelectedHub();return true}
             KeyEvent.KEYCODE_BUTTON_Y -> {showSearch();return true}
         }
         val snapshot = currentSnapshot

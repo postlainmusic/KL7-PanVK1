@@ -116,3 +116,6 @@ Replaced developer-dashboard-style Android Canvas surfaces with original cinemat
 
 ## 2026-12-04 | New Blueprint UX verified in CI and R2
 GitHub Actions run 47164902670 succeeded: native host tests, Android APK build, apksigner and R2 publish. Cloudflare latest R2 metadata verified exact source 0aef88a, 2692584 bytes and SHA-256 a12691c07e0e00695c8b263fae98aaafbdec909f1e8d5987de617abb6d34d63f. No device visual/OTA signer acceptance claimed; debug signing and device validation remain blocked.
+
+## 2026-12-04 | Restore original View-based console on new Core
+Ported eight original backup_launcher presentation primitives (glass, artwork, card, background, colors, status, transition) and new minimal Android View adapter. Active UI restores old HOME hero and edge-push card rail, 1920x1080 reference composition, Library gallery, System groups and full-width Hub. MainActivity still routes input and discovery via new C++ Launcher/Controllers, with no old CorePro or GPU runtime. Real hardware parity and CI pending.

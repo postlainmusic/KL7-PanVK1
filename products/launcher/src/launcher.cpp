@@ -117,8 +117,15 @@ plf_status input(pll_launcher* app, pll_action action) noexcept {
     } else if (app->screen == PLL_LIBRARY && action == PLL_SELECT && app->item_count > 0) {
         app->preview = true; // no external games are launched or user data accessed
     } else if (app->screen == PLL_HOME && (action == PLL_LEFT || action == PLL_RIGHT)) {
-        app->tab = action == PLL_RIGHT ? 1U : 2U;
-        app->screen = static_cast<pll_screen>(app->tab+1U);
+        // Same native selection contract drives the restored Home edge-push rail.
+        // Tab changes remain UP/DOWN or explicit platform navigation controls.
+        if (app->item_count > 0) {
+            if (action == PLL_RIGHT && app->item < app->item_count-1) ++app->item;
+            if (action == PLL_LEFT && app->item > 0) --app->item;
+            const plf_status status = app->experience_api->focus_window(
+                app->item_count,7,app->window,app->item,&app->window);
+            if (status != PLF_OK) return status;
+        }
     }
     return PLF_OK;
 }

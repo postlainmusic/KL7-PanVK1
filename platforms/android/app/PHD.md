@@ -10,3 +10,5 @@
 - Developer Preview display uses custom Android Canvas overlay, not old Android AlertDialog-based app shell. For signed updates, persistent signing continuity remains required; current debug signer is not a production identity.
 
 - Native launch themes in `src/main/res/values*/styles.xml` keep system startup and Android 12+ splash on dark POSTLAIN surfaces before GL/Canvas readiness. The application label is POSTLAIN LAUNCHER; developer package ID remains unchanged.
+
+- Active presentation migrated from custom Canvas to original legacy View hierarchy adapted to new C++ Foundation/Controller/JNI, not the old CorePro host.
