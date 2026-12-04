@@ -245,6 +245,12 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(text);
         root.addView(run);
+        Button eeLab = new Button(this);
+        eeLab.setText("Experience Engine Lab • 12 stages / Run All / Export JSON");
+        eeLab.setAllCaps(false);
+        root.addView(eeLab);
+        eeLab.setOnClickListener(v ->
+            startActivity(new Intent(this, EEDiagnosticActivity.class)));
         root.addView(copy);
         root.addView(scroll);
         setContentView(root);

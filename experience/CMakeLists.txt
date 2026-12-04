@@ -80,7 +80,7 @@ add_library(postlain_composition_runtime STATIC
   composition/src/qualification.cpp)
 add_library(postlain::composition ALIAS postlain_composition_runtime)
 target_compile_features(postlain_composition_runtime PUBLIC cxx_std_20)
-target_include_directories(postlain_composition_runtime PUBLIC "\${PROJECT_SOURCE_DIR}")
+target_include_directories(postlain_composition_runtime PUBLIC "${PROJECT_SOURCE_DIR}")
 target_link_libraries(postlain_composition_runtime PUBLIC postlain::technology_bridge)
 if(MSVC)
   target_compile_options(postlain_composition_runtime PRIVATE /W4 /permissive-)

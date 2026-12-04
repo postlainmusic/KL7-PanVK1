@@ -1,7 +1,15 @@
 cmake_minimum_required(VERSION 3.21)
 project(KL7Probe LANGUAGES C CXX)
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 add_subdirectory(../../.. core)
 add_library(kl7probe SHARED probe.cpp)
 target_link_libraries(kl7probe PRIVATE postlain::platform)
 target_compile_features(kl7probe PRIVATE cxx_std_20)
+# Owner-approved real-device EE diagnostic, separate from original Platform fixture.
+add_library(eediagnostic SHARED ee_diagnostic.cpp)
+target_compile_features(eediagnostic PRIVATE cxx_std_20)
+target_include_directories(eediagnostic PRIVATE "${CMAKE_SOURCE_DIR}/../../..")
+target_link_libraries(eediagnostic PRIVATE
+  postlain::composition postlain::platform android log vulkan aaudio)
+target_compile_options(eediagnostic PRIVATE -Wall -Wextra -Wpedantic -Werror)
