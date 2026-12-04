@@ -45,3 +45,5 @@
 - `platform_unified_coordinator_c_test.c`: pure C99 consumer tests coordinator creation, a real scratch-backed CPU callback, snapshot and ownership teardown.
 
 - `platform_process_isolation_test.cpp`: native host executable child launched without shell; verifies exit 0, exit 7, intentional process abort surviving in supervising process, bounded child timeout and next successful launch. Same executable is then run via the Unified Coordinator callback, verifies two faults trigger a cooldown and next owner tick after cooldown restarts cleanly. OS targets without process spawn return NOT_FOUND; no claim of isolated native function pointers.
+
+- `platform_host_resources_test.c`: C99 native public OS RAM/battery provenance validation, no unknown-field fabrication or clobbered output on unsupported mobile hosts.

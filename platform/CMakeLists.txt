@@ -2,6 +2,7 @@ add_library(postlain_platform_runtime STATIC
   src/platform_runtime.cpp
   adapters/host/postlain_host_adapter.cpp
   adapters/host/postlain_process_isolation.cpp
+  adapters/host/postlain_host_resources.cpp
   adapters/android/postlain_android_adapter.cpp
   adapters/android/postlain_android_intelligence.cpp
   adapters/android/postlain_android_energy.cpp
@@ -27,6 +28,10 @@ else()
 endif()
 
 if(BUILD_TESTING)
+  add_executable(postlain_platform_host_resources_test tests/platform_host_resources_test.c)
+  target_link_libraries(postlain_platform_host_resources_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_host_resources_test COMMAND postlain_platform_host_resources_test)
+
   add_executable(postlain_platform_process_isolation_test tests/platform_process_isolation_test.cpp)
   target_link_libraries(postlain_platform_process_isolation_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_process_isolation_test COMMAND postlain_platform_process_isolation_test)
