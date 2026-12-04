@@ -24,6 +24,8 @@ enum { PXC_PROPERTY_X=1, PXC_PROPERTY_Y=2, PXC_PROPERTY_OPACITY=3,
        PXC_PROPERTY_WIDTH=4, PXC_PROPERTY_HEIGHT=5 };
 enum { PXC_EASE_LINEAR=0, PXC_EASE_CUBIC=1, PXC_EASE_SPRING=2 };
 enum { PXC_INPUT_DOWN=1, PXC_INPUT_UP=2, PXC_INPUT_MOVE=3 };
+enum { PXC_ACTION_FOCUS=1, PXC_ACTION_ACTIVATE=2, PXC_ACTION_BACK=3,
+       PXC_ACTION_POINTER=4 };
 enum { PXC_FOCUS_LEFT=1, PXC_FOCUS_RIGHT=2, PXC_FOCUS_UP=3, PXC_FOCUS_DOWN=4 };
 enum { PXC_WAVE_SINE=1, PXC_WAVE_TRIANGLE=2, PXC_WAVE_NOISE=3 };
 enum { PXC_COMPONENT_BUTTON=1, PXC_COMPONENT_CARD=2, PXC_COMPONENT_LABEL=3 };
@@ -69,6 +71,11 @@ typedef struct pxc_input {
   float x,y;
   int64_t value;
 } pxc_input;
+typedef struct pxc_action {
+  uint32_t struct_size, kind, code, reserved;
+  uint64_t node, timestamp_ns;
+  float x,y;
+} pxc_action;
 typedef struct pxc_remap {
   uint32_t struct_size, source_code, mapped_code, reserved;
 } pxc_remap;
@@ -130,6 +137,7 @@ typedef struct pxc_api_v1 {
   plf_status (*remap_set)(pxc_runtime*,const pxc_remap*);
   plf_status (*input)(pxc_runtime*,const pxc_input*);
   plf_status (*input_drain)(pxc_runtime*,uint32_t max_events,uint32_t* processed);
+  plf_status (*action_poll)(pxc_runtime*,pxc_action*);
   plf_status (*motion_start)(pxc_runtime*,pxc_motion* inout);
   plf_status (*motion_cancel)(pxc_runtime*,uint64_t id);
   plf_status (*timeline_tick)(pxc_runtime*,uint64_t now_ns);

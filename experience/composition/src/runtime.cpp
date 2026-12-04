@@ -104,6 +104,9 @@ plf_status route(pxc_runtime* ptr,const pxc_input* value) noexcept {
 plf_status drain(pxc_runtime* ptr,uint32_t maximum,uint32_t* out) noexcept {
   return guarded(ptr,[&](Runtime& s){return input_drain(s,maximum,out);});
 }
+plf_status poll_action(pxc_runtime* ptr,pxc_action* out) noexcept {
+  return guarded(ptr,[&](Runtime& s){return action_poll(s,out);});
+}
 plf_status animate(pxc_runtime* ptr,pxc_motion* value) noexcept {
   return guarded(ptr,[&](Runtime& s){return motion_start(s,value);});
 }
@@ -149,7 +152,7 @@ plf_status report(pxc_runtime* ptr,pxc_qualification* out) noexcept {
 const pxc_api_v1 api{
   sizeof(pxc_api_v1),PXC_ABI_MAJOR,PXC_ABI_MINOR,
   create,destroy_checked,node_upsert,node_remove,node_get,style,texture,
-  remove_texture,font,text,focus,focus_direction,remap,route,drain,animate,
+  remove_texture,font,text,focus,focus_direction,remap,route,drain,poll_action,animate,
   cancel,time,compose,display,play,mix,submit,haptic,haptic_output,
   preferences,telemetry,component,report
 };

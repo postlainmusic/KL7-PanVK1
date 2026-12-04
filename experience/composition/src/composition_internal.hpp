@@ -43,6 +43,7 @@ struct Voice {
   pxc_sonic_cue config{};
   double phase=0;
 };
+struct Action {pxc_action event{};};
 struct Haptic {
   bool live=false;
   pxc_haptic_cue desc{};
@@ -71,6 +72,9 @@ struct Runtime {
   std::array<uint32_t,512> order{};
   std::array<uint32_t,512> remap_from{},remap_to{};
   uint32_t remap_count=0;
+  std::array<Action,64> actions{};
+  uint32_t action_head=0,action_count=0;
+  uint64_t action_drops=0;
   uint64_t next_motion=0,next_voice=0,focus=0;
   std::unique_ptr<uint8_t[]> pixels;
   std::unique_ptr<int16_t[]> audio_scratch;
@@ -146,6 +150,7 @@ plf_status focus_move(Runtime&,uint32_t,uint64_t*);
 plf_status remap_set(Runtime&,const pxc_remap*);
 plf_status input(Runtime&,const pxc_input*);
 plf_status input_drain(Runtime&,uint32_t,uint32_t*);
+plf_status action_poll(Runtime&,pxc_action*);
 plf_status motion_start(Runtime&,pxc_motion*);
 plf_status motion_cancel(Runtime&,uint64_t);
 plf_status tick(Runtime&,uint64_t);
