@@ -39,15 +39,6 @@ plf_status remove(Runtime& r,uint64_t id){
   if(!lookup(r,id))return PLF_NOT_FOUND;
   /* Descendant closure: remove root then every child of a removed parent.
    * No dynamic allocations, stable generation handles invalidate old IDs. */
-  for(uint32_t i=0;i<r.max_nodes;++i){
-    bool found=false;
-    for(uint32_t j=0;j<r.max_nodes;++j)if(r.nodes[j].live){
-      auto& n=r.nodes[j];
-      if(n.desc.id!=id && !lookup(r,n.desc.parent))continue;
-      if(n.desc.id==id)found=true;
-    }
-    if(found)break;
-  }
   for(uint32_t pass=0;pass<r.max_nodes;++pass){
     bool changed=false;
     for(uint32_t i=0;i<r.max_nodes;++i){
@@ -144,12 +135,11 @@ plf_status font_set(Runtime& r,const pxc_bitmap_font* font){
   for(uint64_t y=0;y<height;++y)
     std::memcpy(pixels.get()+y*row_bytes,
                 font->alpha8+y*font->stride_bytes,static_cast<size_t>(row_bytes));
+  const uint64_t previous_bytes=r.font_bytes;
   r.font=std::move(pixels);r.font_bytes=bytes;
   r.font_info=*font;r.font_info.alpha8=nullptr;
   r.font_info.stride_bytes=static_cast<uint32_t>(row_bytes);
-  r.owned=r.owned-r.font_bytes+bytes; /* updated again just below safely */
-  /* Recompute accounting from immutable previous font bytes was done before
-   * replacement; new font bytes are already owned. */
+  r.owned=r.owned-previous_bytes+bytes;
   ++r.scene_revision;r.frame.composed=false;
   return PLF_OK;
 }
