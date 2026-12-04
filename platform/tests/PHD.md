@@ -13,3 +13,5 @@
 - `platform_active_test.c`: C consumer regression for process CPU/IO/RSS delta ownership, invalid monotonic windows, missing fields and safe projection.
 
 - Active v1.1 regression: Android severe thermal, low-memory, power-saver, stale/missing observations, essential-work protection and optional-work deferral.
+
+- Active v1.2 test cases: thread CPU delta valid/missing/backwards/overflow-saturation and no-clobber error handling, without claiming OS-wide CPU utilization.

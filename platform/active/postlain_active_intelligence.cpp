@@ -10,6 +10,52 @@
 #include <string.h>
 #endif
 
+extern "C" plf_status plp_active_sample_thread(plp_active_thread_sample* out) {
+    if (!out || out->struct_size != sizeof(*out)) return PLF_INVALID_ARGUMENT;
+#ifdef __ANDROID__
+    plp_active_thread_sample sample{};
+    sample.struct_size = sizeof(sample);
+    timespec wall{}, cpu{};
+    if (clock_gettime(CLOCK_MONOTONIC, &wall) != 0 ||
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu) != 0) return PLF_INTERNAL_ERROR;
+    sample.monotonic_ns = static_cast<uint64_t>(wall.tv_sec)*1000000000ULL +
+                          static_cast<uint64_t>(wall.tv_nsec);
+    sample.thread_cpu_ns = static_cast<uint64_t>(cpu.tv_sec)*1000000000ULL +
+                           static_cast<uint64_t>(cpu.tv_nsec);
+    sample.valid = 1;
+    *out = sample;
+    return PLF_OK;
+#else
+    return PLF_NOT_FOUND;
+#endif
+}
+
+extern "C" plf_status plp_active_compute_thread_delta(
+    const plp_active_thread_sample* before,
+    const plp_active_thread_sample* after,
+    plp_active_thread_delta* out) {
+    if (!before || !after || !out ||
+        before->struct_size != sizeof(*before) ||
+        after->struct_size != sizeof(*after) ||
+        out->struct_size != sizeof(*out)) return PLF_INVALID_ARGUMENT;
+    if (before->valid != 1 || after->valid != 1)
+        return PLF_NOT_FOUND;
+    if (after->monotonic_ns <= before->monotonic_ns ||
+        after->thread_cpu_ns < before->thread_cpu_ns)
+        return PLF_INVALID_STATE;
+    const uint64_t wall = after->monotonic_ns - before->monotonic_ns;
+    const uint64_t cpu = after->thread_cpu_ns - before->thread_cpu_ns;
+    plp_active_thread_delta d{};
+    d.struct_size = sizeof(d);
+    d.valid = 1;
+    d.elapsed_ns = wall;
+    d.thread_cpu_delta_ns = cpu;
+    const uint64_t unit = wall / 1000ULL + (wall % 1000ULL != 0);
+    d.thread_busy_permille = cpu >= wall ? 1000U : static_cast<uint32_t>(cpu / unit);
+    *out = d;
+    return PLF_OK;
+}
+
 extern "C" plf_status plp_active_admit_work(
     const plp_active_environment* environment,
     const plp_active_work_request* request,

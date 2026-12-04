@@ -16,3 +16,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - v5 thermal-aware diagnostic: test explicit admission before active optional workload, skip CPU stress when Android thermal severity >= 3, report interactive/optional policy separately. Device v5 not tested yet.
 
 - v5 thermal admission qualification: [CI #47297468969](https://github.com/postlainmusic/postlain_launcher/actions/runs/47297468969), 10/10 PASS, 24/24 CTests twice, `POSTLAIN-KL7-Thermal-v5-APK` artifact ID 15821524594. Physical v5 KL7 test pending.
+
+- v6 performance fixture: 3 paired warm-up/control-vs-Controller runs (52k cycles each) with per-run latency percentiles, control clock baseline and test-thread CPU/wall; on-demand Android admission before BOTH synthetic and active CPU stress, refreshed again at active boundary; fail-closed age <=500ms using System.nanoTime origin and native monotonic clock; thread-only CPU separated from process aggregate. CI/device validation pending.

@@ -183,3 +183,6 @@ KL7 v2 exposed a critical proxy-quality issue: synthetic benchmark CPU time was 
 
 ### Active Intelligence v1.1 thermal safety
 Added opt-in, caller-triggered admission for optional / interactive / critical workloads using fresh Android thermal status, low-memory and power saver. At Android thermal severity 3+, optional CPU diagnostics are deferred instead of exercised during severe heat; Core lifecycle remains permitted. This is an app-owned work gate, not OS governor, GPU boost, or global scheduler. [CI 10/10 PASS](https://github.com/postlainmusic/postlain_launcher/actions/runs/47297468969). [KL7 Thermal v5 APK artifact](https://github.com/postlainmusic/postlain_launcher/actions/runs/47297468969/artifacts/15821524594). Physical KL7 v5 test pending.
+
+### KL7 performance diagnostic v6 (CI pending)
+The one-shot diagnostic now measures three paired warm-up/control-vs-Controller runs, reports per-run p50/p95/p99 with clock overhead baseline, uses process and current-thread CPU separately, and checks a fresh Android thermal/memory/power snapshot BEFORE every optional benchmark. Unknown/stale SDK state blocks optional workload. This is evidence collection, not a claim of increased FPS or fixed CPU governor. Existing Foundation/Controller unchanged.

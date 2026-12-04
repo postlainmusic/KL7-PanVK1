@@ -4,3 +4,5 @@
 - Callers own samples and workload timing; metrics describe entire process, not isolated runtime. Missing counters stay unknown.
 
 - v1.1: thermal-aware optional/interactive/critical workload admission via fresh Android severity + MemoryInfo.lowMemory and optional power-saver signal. Pure, fail-closed advisory function; actual caller must enforce at each work boundary.
+
+- v1.2 thread CPU on-demand samples use CLOCK_THREAD_CPUTIME_ID independently from process CPU. C ABI v1.1 remains stable; explicit fresh (Android SDK) thermal/memory admission is still caller-enforced.

@@ -17,6 +17,113 @@ uint64_t elapsed_ns() {
     return static_cast<uint64_t>(t.tv_sec) * 1000000000ULL +
            static_cast<uint64_t>(t.tv_nsec);
 }
+bool capture_admission(JNIEnv* env, jobject activity, plp_active_environment* out) {
+    if (!out || out->struct_size != sizeof(*out)) return false;
+    jlong fresh[5]{};
+    bool valid=false;
+    jclass klass=env->GetObjectClass(activity);
+    if(klass) {
+        jmethodID method=env->GetMethodID(klass,"collectAdmission","()[J");
+        if(method && !env->ExceptionCheck()) {
+            auto values=static_cast<jlongArray>(env->CallObjectMethod(activity,method));
+            if(!env->ExceptionCheck() && values) {
+                if(env->GetArrayLength(values)==5) {
+                    env->GetLongArrayRegion(values,0,5,fresh);
+                    valid=!env->ExceptionCheck();
+                }
+                env->DeleteLocalRef(values);
+            }
+        }
+        env->DeleteLocalRef(klass);
+    }
+    if(env->ExceptionCheck()) env->ExceptionClear();
+    if(!valid || fresh[4]<=0 || fresh[0]<0 || (fresh[0]&~7LL))
+        return false;
+    plp_active_environment observed{};
+    observed.struct_size=sizeof(observed);
+    observed.observed_mask=static_cast<uint32_t>(fresh[0]);
+    observed.thermal_status=static_cast<uint32_t>(fresh[1]);
+    observed.memory_low=static_cast<uint32_t>(fresh[2]);
+    observed.power_save=static_cast<uint32_t>(fresh[3]);
+    observed.monotonic_ns=static_cast<uint64_t>(fresh[4]);
+    *out=observed;
+    return true;
+}
+uint64_t thread_ns() {
+    timespec t{};
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) != 0) return 0;
+    return static_cast<uint64_t>(t.tv_sec) * 1000000000ULL +
+           static_cast<uint64_t>(t.tv_nsec);
+}
+uint64_t quantile(std::array<uint64_t,4096>& values, size_t count,
+                  uint32_t numerator) {
+    if (!count) return 0;
+    std::sort(values.begin(),values.begin()+count);
+    return values[((count-1)*numerator)/100];
+}
+struct BenchReport {
+    plf_status status=PLF_NOT_FOUND;
+    unsigned passes=0;
+    uint64_t samples=0;
+    uint64_t p50=0,p95=0,p99=0;
+    uint64_t control_p50=0,control_p95=0,control_p99=0;
+    uint64_t wall_ns=0,thread_cpu_ns=0;
+    uint64_t checksum=0;
+};
+BenchReport benchmark_controller(const plp_api_v1* api,
+                                 const plp_adapter_v1* adapter,
+                                 bool control_only) {
+    BenchReport out{};
+    plp_host* host=nullptr;
+    const auto created=api->create(adapter,&host);
+    if(created!=PLF_OK) {out.status=created;return out;}
+    plp_resource_signal signal{};
+    signal.struct_size=sizeof(signal);
+    signal.foreground=1;signal.max_workers=2;signal.max_pending=8;
+    signal.feedback_alpha=250;signal.enable_below=200;signal.disable_above=900;
+    signal.policy.struct_size=sizeof(signal.policy);
+    signal.policy.safety_allowed=1;signal.policy.default_enabled=1;
+    plc_controller_adaptation decision{};decision.struct_size=sizeof(decision);
+    volatile uint64_t marker=0;
+    uint64_t stamp=0;
+    uint64_t wall_start=0,thread_start=0,wall_end=0,thread_end=0;
+    std::array<uint64_t,4096> latency{},control{};
+    for(unsigned i=1;i<=52000;++i) {
+        signal.generation=i;
+        signal.now_tick=i;
+        signal.cpu_pressure=i%10 ? 100 : 900;
+        const bool record=i>1000 && i<=50960 && (i%13)==0;
+        const bool control_record=record && out.samples<latency.size();
+        if(control_record) {
+            stamp=elapsed_ns();
+            const uint64_t later=elapsed_ns();
+            control[out.samples]=later-stamp;
+        }
+        if(i==1001){wall_start=elapsed_ns();thread_start=thread_ns();}
+        const uint64_t begin=control_record ? elapsed_ns():0;
+        const auto rc=control_only ? PLF_OK : api->reconcile(host,&signal,&decision);
+        if(control_record) latency[out.samples++]=elapsed_ns()-begin;
+        if(rc!=PLF_OK){out.status=rc;break;}
+        marker=marker + (i & 1u);
+        ++out.passes;
+    }
+    wall_end=elapsed_ns();thread_end=thread_ns();
+    out.wall_ns=wall_end>wall_start?wall_end-wall_start:0;
+    out.thread_cpu_ns=thread_end>=thread_start?thread_end-thread_start:0;
+    out.checksum=marker;
+    if(out.passes==52000 && out.samples>=3000){
+        out.p50=quantile(latency,out.samples,50);
+        out.p95=quantile(latency,out.samples,95);
+        out.p99=quantile(latency,out.samples,99);
+        out.control_p50=quantile(control,out.samples,50);
+        out.control_p95=quantile(control,out.samples,95);
+        out.control_p99=quantile(control,out.samples,99);
+        out.status=PLF_OK;
+    }
+    const auto closed=api->destroy_checked(&host,1000);
+    if(closed!=PLF_OK) out.status=closed;
+    return out;
+}
 const char* feature_name(uint32_t s) {
     switch(s) {
     case PLP_FEATURE_AVAILABLE: return "AVAILABLE";
@@ -35,12 +142,13 @@ void print_assessment(std::ostringstream& o, const plp_api_v1* api, plp_host* ho
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_postlain_kl7probe_MainActivity_probe(
-    JNIEnv* env, jclass,
+    JNIEnv* env, jobject self,
     jint observed_mask, jint battery_permille, jint thermal_status,
     jlong memory_available, jlong memory_total,
     jint display_width, jint display_height, jint refresh_millihz,
     jint notification_permission, jint overlay_permission, jint usage_permission,
-    jint memory_low, jlong memory_threshold, jboolean power_save) {
+    jint memory_low, jlong memory_threshold, jboolean power_save,
+    jlong observed_at_ns) {
     std::ostringstream o;
     const auto* api = plp_get_api(PLP_ABI_MAJOR, PLP_ABI_MINOR);
     plp_android_state android{};
@@ -53,7 +161,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     }
     plp_device_info info{}; info.struct_size = sizeof(info);
     const auto device_status = api->device_info(host, &info);
-    o << "POSTLAIN Active Intelligence v1.1\n"
+    o << "POSTLAIN Performance Intelligence v1.2\n"
       << "Platform ABI: " << api->major << "." << api->minor << "\n"
       << "Device probe: " << device_status << "\n"
       << "Android API: " << info.os_api_level << "\n"
@@ -80,7 +188,8 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     observation.struct_size = sizeof(observation);
     observation.observed_mask = static_cast<uint32_t>(observed_mask);
     observation.generation = 1;
-    observation.monotonic_ns = elapsed_ns();
+    observation.monotonic_ns = observed_at_ns > 0 ?
+        static_cast<uint64_t>(observed_at_ns) : 0ULL;
     observation.battery_permille = static_cast<uint32_t>(battery_permille);
     observation.thermal_status = static_cast<uint32_t>(thermal_status);
     observation.memory_available_bytes = static_cast<uint64_t>(memory_available);
@@ -145,62 +254,89 @@ Java_com_postlain_kl7probe_MainActivity_probe(
       << "Initial snapshot: " << snapshot_status << "\n"
       << "Idle workers: " << initial.controller.live_foundation_workers << "\n";
 
-    /* A synthetic benchmark must NEVER serve as a workload observation. */
-    plp_host* synthetic = nullptr;
-    const auto synth_create = api->create(&adapter, &synthetic);
-    unsigned passed = 0;
-    std::array<uint64_t,4096> latency_ns{};
-    plp_android_native_sample bench_before{}; bench_before.struct_size=sizeof(bench_before);
-    plp_android_native_sample bench_after{}; bench_after.struct_size=sizeof(bench_after);
-    const auto bench_start_status = plp_android_collect_native(&bench_before);
-    plf_status synth_close = PLF_NOT_FOUND;
-    if (synth_create == PLF_OK) {
-        plp_resource_signal signal{};
-        signal.struct_size = sizeof(signal);
-        signal.foreground=1; signal.max_workers=2; signal.max_pending=8;
-        signal.feedback_alpha=250; signal.enable_below=200; signal.disable_above=900;
-        signal.policy.struct_size=sizeof(signal.policy);
-        signal.policy.safety_allowed=1; signal.policy.default_enabled=1;
-        plc_controller_adaptation decision{}; decision.struct_size=sizeof(decision);
-        for (unsigned i=1; i<=50000; ++i) {
-            signal.generation=i; signal.now_tick=i;
-            signal.cpu_pressure=i%10 ? 100 : 900;
-            const uint64_t begin = i<=latency_ns.size() ? elapsed_ns() : 0;
-            const auto rc=api->reconcile(synthetic,&signal,&decision);
-            if (i<=latency_ns.size()) latency_ns[i-1]=elapsed_ns()-begin;
-            if (rc!=PLF_OK) break;
-            ++passed;
-        }
-        synth_close=api->destroy_checked(&synthetic,1000);
+    /* Synthetic reconciliation is also optional stress: respect current SDK
+     * severity BEFORE starting it, independently of the later workload gate. */
+    plp_active_environment bench_environment{};
+    bench_environment.struct_size=sizeof(bench_environment);
+    const bool bench_observed=capture_admission(env,self,&bench_environment);
+    plp_active_work_request bench_req{};
+    bench_req.struct_size=sizeof(bench_req);
+    bench_req.importance=PLP_ACTIVE_WORK_OPTIONAL;
+    bench_req.now_ns=elapsed_ns();
+    bench_req.max_age_ns=500000000ULL;
+    plp_active_work_decision bench_admission{};
+    bench_admission.struct_size=sizeof(bench_admission);
+    const auto bench_gate=bench_observed ?
+        plp_active_admit_work(&bench_environment,&bench_req,&bench_admission):
+        PLF_NOT_FOUND;
+    const bool bench_allowed=bench_gate==PLF_OK &&
+        bench_admission.disposition!=PLP_ACTIVE_ADMIT_DEFER;
+    o << "Synthetic benchmark admission: " << bench_gate
+      << ", " << (bench_allowed ? "ALLOWED":"DEFERRED") << "\n";
+    /* Warm-up and repeated paired control versus Controller trials. Samples
+     * measure clock overhead in-place, not an inferred hardware speedup. */
+    plp_android_native_sample bench_before{};bench_before.struct_size=sizeof(bench_before);
+    plp_android_native_sample bench_after{};bench_after.struct_size=sizeof(bench_after);
+    const auto bench_start_status=plp_android_collect_native(&bench_before);
+    std::array<BenchReport,3> controller_trials{},control_trials{};
+    bool benchmark_pass=true;
+    for(size_t run=0;bench_allowed && run<controller_trials.size();++run) {
+        control_trials[run]=benchmark_controller(api,&adapter,true);
+        controller_trials[run]=benchmark_controller(api,&adapter,false);
+        benchmark_pass &= controller_trials[run].status==PLF_OK &&
+                          control_trials[run].status==PLF_OK;
     }
     const auto bench_end_status=plp_android_collect_native(&bench_after);
-    o << "Synthetic reconcile: " << passed << "/50000\n"
-      << "Synthetic host shutdown: " << synth_close << "\n";
-    if (passed >= latency_ns.size()) {
-        std::sort(latency_ns.begin(),latency_ns.end());
-        o << "Synthetic dispatch p50/p95/p99: "
-          << latency_ns[2047] << " / " << latency_ns[3890] << " / "
-          << latency_ns[4054] << " ns (clock overhead included)\n";
+    o << "Benchmark runs: 3 paired control/Controller, 1000 warm-up each\n";
+    o << "Benchmark status: " << (!bench_allowed ? "DEFERRED" : benchmark_pass ? "PASS":"FAIL") << "\n";
+    for(size_t run=0;bench_allowed && run<controller_trials.size();++run) {
+        const auto& c=controller_trials[run];
+        const auto& control=control_trials[run];
+        o << "Run " << (run+1) << " Controller p50/p95/p99: "
+          << c.p50 << " / " << c.p95 << " / " << c.p99 << " ns"
+          << " (samples " << c.samples << ", status " << c.status << ")\n"
+          << "Run " << (run+1) << " Control-only p50/p95/p99: "
+          << control.p50 << " / " << control.p95 << " / " << control.p99
+          << " ns (clock and branch measurement baseline)\n"
+          << "Run " << (run+1) << " Controller thread CPU/wall: "
+          << c.thread_cpu_ns/1000000.0 << " / "
+          << c.wall_ns/1000000.0 << " ms\n";
     }
-    if (bench_start_status==PLF_OK && bench_end_status==PLF_OK) {
-        o << "BENCHMARK-only process CPU time: "
+    if(bench_start_status==PLF_OK && bench_end_status==PLF_OK &&
+       bench_after.process_cpu_ns>=bench_before.process_cpu_ns) {
+        o << "TOTAL benchmark process CPU/wall: "
           << (bench_after.process_cpu_ns-bench_before.process_cpu_ns)/1000000.0
-          << " ms\n"
-          << "BENCHMARK wall time: "
+          << " / "
           << (bench_after.monotonic_ns-bench_before.monotonic_ns)/1000000.0
-          << " ms\n";
+          << " ms (all trials, not Runtime-only)\n";
     }
 
     /* Separate quiescent observation window: never feed artificial CPU work into
      * resource decisions. Runtime remains idle while the diagnostic waits. */
     plp_android_native_sample idle_before{}; idle_before.struct_size=sizeof(idle_before);
     plp_android_native_sample idle_after{}; idle_after.struct_size=sizeof(idle_after);
+    plp_active_thread_sample thread_idle_before{};thread_idle_before.struct_size=sizeof(thread_idle_before);
+    plp_active_thread_sample thread_idle_after{};thread_idle_after.struct_size=sizeof(thread_idle_after);
+    const auto idle_thread_before_status=plp_active_sample_thread(&thread_idle_before);
     const auto idle_before_status=plp_android_collect_native(&idle_before);
     if (idle_before_status==PLF_OK) {
         timespec pause{0,100000000L};
         while (nanosleep(&pause,&pause)==-1 && errno==EINTR) {}
     }
     const auto idle_after_status=plp_android_collect_native(&idle_after);
+    const auto idle_thread_after_status=plp_active_sample_thread(&thread_idle_after);
+    plp_active_thread_delta idle_thread{};idle_thread.struct_size=sizeof(idle_thread);
+    const auto idle_thread_delta_status=
+        idle_thread_before_status==PLF_OK && idle_thread_after_status==PLF_OK ?
+            plp_active_compute_thread_delta(&thread_idle_before,&thread_idle_after,
+                                            &idle_thread):PLF_NOT_FOUND;
+    o << "Quiescent test thread sample: " << idle_thread_delta_status;
+    if(idle_thread_delta_status==PLF_OK)
+        o << ", CPU " << idle_thread.thread_cpu_delta_ns/1000000.0
+          << " ms, busy " << idle_thread.thread_busy_permille
+          << "/1000 of one core";
+    o << "\n";
+
     o << "Process peak RSS (process, not Runtime alone): "
       << idle_after.process_peak_rss_bytes << " bytes\n";
     o << "\nCLOSED-LOOP FEEDBACK\n";
@@ -245,31 +381,31 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     } else {
         o << "Feedback UNKNOWN: missing SDK low-memory/thermal or CPU sample.\n";
     }
-    /* Thermal admission uses Android severity, not Celsius. The diagnostic
-     * measures rather than actively pushing optional work in severe heat. */
-    plp_active_environment environment{};
-    environment.struct_size=sizeof(environment);
-    environment.monotonic_ns=elapsed_ns();
-    environment.observed_mask=0;
-    if (observation.observed_mask & PLP_ANDROID_OBS_THERMAL) {
-        environment.observed_mask|=PLP_ACTIVE_ENV_THERMAL;
-        environment.thermal_status=observation.thermal_status;
+    /* SDK is sampled at the optional workload boundary. Unknown/expired
+     * values cannot silently authorize optional work. */
+    plp_active_environment environment{};environment.struct_size=sizeof(environment);
+    const bool fresh_valid=capture_admission(env,self,&environment);
+    o << "Active-boundary Android refresh: "
+      << (fresh_valid ? "SDK returned data" : "UNKNOWN") << "\n";
+    if (fresh_valid) {
+        if(environment.observed_mask & PLP_ACTIVE_ENV_THERMAL)
+            o << "Fresh Android thermal severity: " << environment.thermal_status << "\n";
+        if(environment.observed_mask & PLP_ACTIVE_ENV_MEMORY)
+            o << "Fresh Android low-memory: " << environment.memory_low << "\n";
     }
-    if (observation.observed_mask & PLP_ANDROID_OBS_MEMORY_STATE) {
-        environment.observed_mask|=PLP_ACTIVE_ENV_MEMORY;
-        environment.memory_low=observation.memory_low;
-    }
-    environment.observed_mask|=PLP_ACTIVE_ENV_POWER;
-    environment.power_save=power_save==JNI_TRUE ? 1U:0U;
     plp_active_work_request work_request{};
     work_request.struct_size=sizeof(work_request);
     work_request.importance=PLP_ACTIVE_WORK_OPTIONAL;
     work_request.now_ns=elapsed_ns();
-    work_request.max_age_ns=1000000000ULL;
+    work_request.max_age_ns=500000000ULL; /* conservative 500ms age */
     plp_active_work_decision admission{};
     admission.struct_size=sizeof(admission);
     const auto admit=plp_active_admit_work(&environment,&work_request,&admission);
     o << "\nTHERMAL / WORKLOAD ADMISSION\n"
+      << "SDK observation age: "
+      << (work_request.now_ns>=environment.monotonic_ns ?
+          (work_request.now_ns-environment.monotonic_ns)/1000000ULL : 0ULL)
+      << " ms (max 500ms, stale fails closed)\n"
       << "Optional workload admission: " << admit;
     if (admit==PLF_OK) o << ", decision " << admission.disposition
                          << ", budget " << admission.suggested_work_permille
@@ -288,6 +424,9 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     o << "\nACTIVE WORKLOAD INTELLIGENCE\n";
     plp_active_sample work_before{}; work_before.struct_size=sizeof(work_before);
     plp_active_sample work_after{}; work_after.struct_size=sizeof(work_after);
+    plp_active_thread_sample active_thread_before{};active_thread_before.struct_size=sizeof(active_thread_before);
+    plp_active_thread_sample active_thread_after{};active_thread_after.struct_size=sizeof(active_thread_after);
+    const auto thread_start_status=plp_active_sample_thread(&active_thread_before);
     const auto sb=plp_active_sample_android(&work_before);
     uint64_t checksum=1469598103934665603ULL;
     const uint64_t workload_begin=elapsed_ns();
@@ -300,6 +439,13 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     }
     const uint64_t workload_end=elapsed_ns();
     const auto sa=plp_active_sample_android(&work_after);
+    const auto thread_end_status=plp_active_sample_thread(&active_thread_after);
+    plp_active_thread_delta active_thread{};active_thread.struct_size=sizeof(active_thread);
+    const auto thread_delta_status=
+        thread_start_status==PLF_OK && thread_end_status==PLF_OK ?
+            plp_active_compute_thread_delta(&active_thread_before,&active_thread_after,
+                                            &active_thread):PLF_NOT_FOUND;
+
     work_before.valid_mask|=PLP_ACTIVE_LATENCY;
     work_after.valid_mask|=PLP_ACTIVE_LATENCY;
     work_before.operation_count=0;
@@ -312,6 +458,13 @@ Java_com_postlain_kl7probe_MainActivity_probe(
       << "Workload wall time: " << (workload_end-workload_begin)/1000000.0 << " ms\n"
       << "Process sample before/after: " << sb << " / " << sa << "\n"
       << "Active computation: " << computed << "\n";
+    o << "Active test THREAD CPU sample: " << thread_delta_status;
+    if(thread_delta_status==PLF_OK)
+        o << ", CPU " << active_thread.thread_cpu_delta_ns/1000000.0
+          << " ms, busy " << active_thread.thread_busy_permille
+          << "/1000 of one core";
+    o << "\n";
+
     if (computed==PLF_OK) {
         o << "Observed mask: 0x" << std::hex << active.observed_mask << std::dec << "\n";
         if(active.observed_mask & PLP_ACTIVE_CPU)
@@ -345,8 +498,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     const auto shutdown=api->destroy_checked(&host,1000);
     o << "Final shutdown: " << shutdown << "\n";
     const bool passed_all = device_status==PLF_OK && validation==PLF_OK &&
-        snapshot_status==PLF_OK && passed==50000 && synth_create==PLF_OK &&
-        synth_close==PLF_OK && shutdown==PLF_OK;
+        snapshot_status==PLF_OK && benchmark_pass && shutdown==PLF_OK;
     o << (passed_all ? "NATIVE BASELINE PASS" : "NATIVE BASELINE FAIL");
     return env->NewStringUTF(o.str().c_str());
 }

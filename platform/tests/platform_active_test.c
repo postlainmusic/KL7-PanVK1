@@ -102,6 +102,34 @@ int main(void) {
     environment.observed_mask=PLP_ACTIVE_ENV_POWER;
     CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_NOT_FOUND &&
           admission.disposition==99);
+    /* Thread-specific process accounting is distinct from process-wide CPU. */
+    plp_active_thread_sample tb={0}, ta={0};
+    plp_active_thread_delta td={0};
+    tb.struct_size=ta.struct_size=sizeof(tb);
+    td.struct_size=sizeof(td);
+    tb.valid=ta.valid=1;
+    tb.monotonic_ns=100000000ULL; ta.monotonic_ns=200000000ULL;
+    tb.thread_cpu_ns=5000000ULL; ta.thread_cpu_ns=65000000ULL;
+    CHECK(plp_active_compute_thread_delta(&tb,&ta,&td)==PLF_OK &&
+          td.valid==1 && td.thread_cpu_delta_ns==60000000ULL &&
+          td.thread_busy_permille==600);
+    ta.thread_cpu_ns=105000000ULL;
+    CHECK(plp_active_compute_thread_delta(&tb,&ta,&td)==PLF_OK &&
+          td.thread_busy_permille==1000);
+    td.thread_busy_permille=17;
+    ta.monotonic_ns=tb.monotonic_ns;
+    CHECK(plp_active_compute_thread_delta(&tb,&ta,&td)==PLF_INVALID_STATE &&
+          td.thread_busy_permille==17);
+    ta.monotonic_ns=200000000ULL;
+    ta.thread_cpu_ns=tb.thread_cpu_ns-1;
+    CHECK(plp_active_compute_thread_delta(&tb,&ta,&td)==PLF_INVALID_STATE &&
+          td.thread_busy_permille==17);
+    ta.valid=0;
+    CHECK(plp_active_compute_thread_delta(&tb,&ta,&td)==PLF_NOT_FOUND &&
+          td.thread_busy_permille==17);
+#ifndef __ANDROID__
+    CHECK(plp_active_sample_thread(&ta)==PLF_NOT_FOUND);
+#endif
     puts("Platform Active Intelligence measurement provenance PASS");
     return 0;
 }

@@ -10,7 +10,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 1 };
+enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 2 };
 enum { PLP_ACTIVE_CPU = 1u, PLP_ACTIVE_MEMORY = 2u, PLP_ACTIVE_IO = 4u,
        PLP_ACTIVE_LATENCY = 8u, PLP_ACTIVE_GPU = 16u };
 enum { PLP_ACTIVE_SOURCE_NONE = 0, PLP_ACTIVE_SOURCE_PROCESS = 1,
@@ -90,6 +90,32 @@ typedef struct plp_active_work_decision {
 plf_status plp_active_admit_work(const plp_active_environment* environment,
                                 const plp_active_work_request* request,
                                 plp_active_work_decision* out);
+
+/* The diagnostic's executing thread is not the entire Android process.
+ * This separate 1.2 schema intentionally does not mutate the v1.0 sample ABI.
+ * source THREAD only means CLOCK_THREAD_CPUTIME_ID for the caller's thread.
+ * A short counter interval cannot establish system-wide utilization.
+ */
+typedef struct plp_active_thread_sample {
+    uint32_t struct_size;
+    uint32_t valid;
+    uint64_t monotonic_ns;
+    uint64_t thread_cpu_ns;
+} plp_active_thread_sample;
+typedef struct plp_active_thread_delta {
+    uint32_t struct_size;
+    uint32_t valid;
+    uint64_t elapsed_ns;
+    uint64_t thread_cpu_delta_ns;
+    uint32_t thread_busy_permille; /* fraction of one logical core, capped */
+    uint32_t reserved;
+} plp_active_thread_delta;
+/* Explicit on-demand thread sampler. On non-Android returns NOT_FOUND. */
+plf_status plp_active_sample_thread(plp_active_thread_sample* out);
+plf_status plp_active_compute_thread_delta(
+    const plp_active_thread_sample* before,
+    const plp_active_thread_sample* after,
+    plp_active_thread_delta* out);
 
 /* No global pressure inference. Missing counters remain absent in observed_mask.
  * On bad sizes/monotonicity, returns error without modifying *out. */

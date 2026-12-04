@@ -28,7 +28,7 @@ public final class MainActivity extends Activity {
     private static final int BATTERY=1, THERMAL=2, MEMORY=4, DISPLAY=8;
     private static final int NOTIFICATIONS=16, OVERLAY=64, USAGE=128, MEMORY_STATE=256;
 
-    private static native String probe(int known, int batteryPermille, int thermalStatus,
+    private native String probe(int known, int batteryPermille, int thermalStatus,
         long memoryAvailable, long memoryTotal, int displayWidth, int displayHeight,
         int refreshMillihz, int notificationPermitted, int overlayPermitted, int usagePermitted,
         int memoryLow, long memoryThreshold, boolean powerSave);
@@ -135,6 +135,31 @@ public final class MainActivity extends Activity {
         } catch (RuntimeException e) { a.diagnostics += "App storage: UNKNOWN\n"; }
         a.diagnostics += "No special permission requested or granted by this diagnostic.\n";
         return a;
+    }
+
+    /** One-shot safety observation at actual optional work boundary. */
+    private long[] collectAdmission() {
+        long[] v = new long[5]; // mask, thermal, lowMemory, powerSave, nanoTime
+        v[4] = System.nanoTime();
+        try {
+            PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);
+            if (pm!=null && Build.VERSION.SDK_INT>=29) {
+                int status=pm.getCurrentThermalStatus();
+                if(status>=0 && status<=6) {v[1]=status;v[0]|=1;}
+                v[3]=pm.isPowerSaveMode()?1:0;v[0]|=4;
+            }
+        } catch (RuntimeException ignored) { }
+        try {
+            ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
+            if(am!=null) {
+                ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                if(mi.totalMem>0 && mi.threshold>0 && mi.threshold<=mi.totalMem) {
+                    v[2]=mi.lowMemory?1:0;v[0]|=2;
+                }
+            }
+        } catch (RuntimeException ignored) { }
+        return v;
     }
 
     @Override public void onCreate(Bundle saved) {
