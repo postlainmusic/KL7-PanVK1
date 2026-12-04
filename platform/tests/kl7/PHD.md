@@ -14,3 +14,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - v4 Active source qualification [CI #47295906355](https://github.com/postlainmusic/postlain_launcher/actions/runs/47295906355): 10/10 PASS, 24/24 CTests twice, APK `POSTLAIN-KL7-Active-v4-APK` artifact ID 15821063639. Physical KL7 v4 test pending.
 
 - v5 thermal-aware diagnostic: test explicit admission before active optional workload, skip CPU stress when Android thermal severity >= 3, report interactive/optional policy separately. Device v5 not tested yet.
+
+- v5 thermal admission qualification: [CI #47297468969](https://github.com/postlainmusic/postlain_launcher/actions/runs/47297468969), 10/10 PASS, 24/24 CTests twice, `POSTLAIN-KL7-Thermal-v5-APK` artifact ID 15821524594. Physical v5 KL7 test pending.
