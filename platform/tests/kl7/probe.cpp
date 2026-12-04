@@ -9,6 +9,8 @@
 #include "platform/adapters/android/postlain_android_adapter.h"
 #include "platform/adapters/android/postlain_android_intelligence.h"
 #include "platform/active/postlain_active_intelligence.h"
+#include "platform/ultimate/postlain_ultimate_runtime.h"
+#include <memory>
 
 namespace {
 uint64_t elapsed_ns() {
@@ -161,7 +163,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     }
     plp_device_info info{}; info.struct_size = sizeof(info);
     const auto device_status = api->device_info(host, &info);
-    o << "POSTLAIN Deep Resource Intelligence v1.3\n"
+    o << "POSTLAIN Platform Runtime Ultimate v1.0\n"
       << "Platform ABI: " << api->major << "." << api->minor << "\n"
       << "Device probe: " << device_status << "\n"
       << "Android API: " << info.os_api_level << "\n"
@@ -538,6 +540,73 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     if(io_window==PLF_OK)
         o << ", " << throughput.bytes_per_second << " B/s";
     o << " (may be zero even if cache reads occurred)\n";
+    o << "\nULTIMATE RUNTIME SESSION\n";
+    plu_config ultimate_cfg{};
+    ultimate_cfg.struct_size=sizeof(ultimate_cfg);
+    ultimate_cfg.observation_max_age_ns=500000000ULL;
+    ultimate_cfg.recovery_cooldown_ns=200000000ULL;
+    ultimate_cfg.maximum_memory_bytes=1024*1024;
+    ultimate_cfg.limit_units_per_epoch=10000;
+    plu_session* ultimate=nullptr;
+    const auto ultimate_created=plu_create(&ultimate_cfg,&ultimate);
+    o << "Ultimate session create: " << ultimate_created << "\n";
+    if(ultimate_created==PLF_OK) {
+        plu_environment recent{};
+        recent.struct_size=sizeof(recent);
+        plp_active_environment new_sdk{};
+        new_sdk.struct_size=sizeof(new_sdk);
+        const bool latest=capture_admission(env,self,&new_sdk);
+        if(latest) {
+            recent.observed_mask=new_sdk.observed_mask;
+            recent.monotonic_ns=new_sdk.monotonic_ns;
+            recent.thermal_status=new_sdk.thermal_status;
+            recent.memory_low=new_sdk.memory_low;
+            recent.power_save=new_sdk.power_save;
+        }
+        const auto observed_status=latest?plu_observe(ultimate,&recent):PLF_NOT_FOUND;
+        o << "Fresh SDK -> Ultimate environment: " << observed_status << "\n";
+        plu_work work{};
+        work.struct_size=sizeof(work);work.kind=PLU_WORK_CPU;
+        work.importance=PLP_ACTIVE_WORK_OPTIONAL;
+        work.units=4096;work.now_ns=elapsed_ns();
+        uint64_t ultimate_checksum=0;
+        plu_decision ultimate_admission{};ultimate_admission.struct_size=sizeof(ultimate_admission);
+        const auto ultimate_status=plu_execute(ultimate,&work,
+            [](void* user,uint32_t units)->plf_status {
+                auto* count=static_cast<uint64_t*>(user);
+                for(uint32_t n=0;n<units;++n) *count=(*count*33ULL)^(n+1);
+                return PLF_OK;
+            },&ultimate_checksum,&ultimate_admission);
+        o << "Ultimate execution: " << ultimate_status
+          << ", decision " << ultimate_admission.disposition
+          << ", admitted units " << ultimate_admission.admitted_units
+          << ", reason flags " << ultimate_admission.reason_flags
+          << ", checksum " << ultimate_checksum << "\n";
+        if(ultimate_status==PLF_OK &&
+           ultimate_admission.disposition!=PLU_DISPATCH_DEFER) {
+            std::unique_ptr<uint8_t[]> block(new(std::nothrow) uint8_t[2048]);
+            if(block) {
+                const auto alloc=plu_memory(ultimate,2048,1);
+                for(size_t i=0;i<2048;++i)block[i]=static_cast<uint8_t>(i);
+                const auto free_status=alloc==PLF_OK?
+                    plu_memory(ultimate,2048,0):alloc;
+                o << "Ultimate owned memory ledger: " << alloc << " / "
+                  << free_status << " (2KiB explicitly owned fixture allocation)\n";
+            } else o << "Ultimate memory allocation: OUT OF MEMORY\n";
+        }
+        plu_snapshot ultimate_state{};ultimate_state.struct_size=sizeof(ultimate_state);
+        const auto stats_status=plu_snapshot_state(ultimate,&ultimate_state);
+        o << "Ultimate snapshot: " << stats_status;
+        if(stats_status==PLF_OK)
+            o << ", completed units " << ultimate_state.work_completed_units
+              << ", deferred " << ultimate_state.deferred_count
+              << ", live/peak tracked bytes " << ultimate_state.live_memory_bytes
+              << "/" << ultimate_state.peak_memory_bytes
+              << ", events " << ultimate_state.accepted_events
+              << ", rejected " << ultimate_state.rejected_events;
+        o << "\n";
+        o << "Ultimate session destroy: " << plu_destroy(&ultimate) << "\n";
+    }
     o << "GPU/IO pressure: UNKNOWN (no fabricated 0% measurement)\n";
     const auto shutdown=api->destroy_checked(&host,1000);
     o << "Final shutdown: " << shutdown << "\n";

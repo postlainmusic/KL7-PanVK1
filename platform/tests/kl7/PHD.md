@@ -24,3 +24,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - v7 fixture: optional thermal-gated Vulkan 4KiB transfer, fence completion, GPU timestamp if advertised, process I/O rate, explicitly accounted fixture-owned allocation. Physical execution not yet tested. Not a GPU throughput benchmark or Runtime allocation accounting.
 
 - v7 CI qualification: [#47301904382](https://github.com/postlainmusic/postlain_launcher/actions/runs/47301904382) 10/10 jobs PASS and native 24/24 CTests twice. Artifact `POSTLAIN-KL7-Deep-v7-APK` ID 15825145453. PHYSICAL KL7 v7 DEVICE NOT TESTED.
+
+- Ultimate v8 fixture (device pending): after v7 checks it creates a caller-driven Ultimate session, refreshes Android thermal/memory state, runs a bounded optional CPU callback under admission, checks tracked 2KiB allocation and release, prints session snapshot and clean shutdown. v8 versionCode 8/versionName 8.0-ultimate. This is integration, not real sustained autonomous OS adaptation.
