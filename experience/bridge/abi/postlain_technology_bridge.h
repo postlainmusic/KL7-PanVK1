@@ -1,0 +1,67 @@
+#ifndef POSTLAIN_TECHNOLOGY_BRIDGE_H
+#define POSTLAIN_TECHNOLOGY_BRIDGE_H
+/* Adaptive Technology Bridge 1.0. Genuine Android NDK Vulkan WSI, AAudio,
+ * AInputEvent consumer; no CPU fake display or simulated audio.
+ * App owns ple_engine and native Android window; bridge retains a window
+ * reference while attached, not the owning app's original reference.
+ * All public functions are owner-thread-only and externally serialized with
+ * destroy; AAudio data callback is OS-managed and never calls owner APIs.
+ */
+#include "experience/abi/postlain_experience.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+enum { PLT_ABI_MAJOR=1, PLT_ABI_MINOR=0 };
+typedef struct plt_bridge plt_bridge;
+typedef uint32_t plt_present_policy;
+enum { PLT_PRESENT_BALANCED=0, PLT_PRESENT_LOW_LATENCY=1, PLT_PRESENT_POWER_SAVING=2 };
+typedef uint32_t plt_gpu_backend;
+enum { PLT_GPU_NONE=0, PLT_GPU_VULKAN=1 };
+typedef struct plt_config {
+  uint32_t struct_size, present_policy;
+  ple_engine* experience;  /* borrowed; must outlive bridge */
+  uint64_t reserved[2];
+} plt_config;
+typedef struct plt_color_frame {
+  uint32_t struct_size, reserved;
+  uint64_t now_ns;          /* monotonic host time */
+  float rgba[4];            /* finite clamped color components [0,1] */
+} plt_color_frame;
+typedef struct plt_audio_config {
+  uint32_t struct_size, sample_rate, channels, ring_frames;
+  uint32_t reserved;
+} plt_audio_config;
+typedef struct plt_snapshot {
+  uint32_t struct_size, gpu_backend, present_policy, surface_attached;
+  uint64_t surface_generation, frames_presented, frames_failed, swapchain_rebuilds;
+  uint32_t width, height, image_count, audio_running;
+  uint32_t audio_sample_rate, audio_channels;
+  uint64_t audio_frames_queued, audio_frames_played, audio_underruns, input_events;
+} plt_snapshot;
+/* Android window is an ANativeWindow*. Caller must retain a live reference
+ * during the call; the bridge acquires its own until detach/destroy.
+ * For JNI callers use ANativeWindow_fromSurface and release caller reference.
+ * On non-Android builds, hardware functions return PLF_NOT_FOUND.
+ */
+typedef struct plt_api_v1 {
+  uint32_t struct_size, major, minor;
+  plf_status (*create)(const plt_config*,plt_bridge**);
+  plf_status (*destroy_checked)(plt_bridge**);
+  plf_status (*attach_window)(plt_bridge*,void* android_native_window,uint64_t generation);
+  plf_status (*detach_window)(plt_bridge*);
+  plf_status (*present_clear)(plt_bridge*,const plt_color_frame*);
+  plf_status (*audio_start)(plt_bridge*,const plt_audio_config*);
+  plf_status (*audio_write)(plt_bridge*,const int16_t* interleaved,uint32_t frames);
+  plf_status (*audio_stop)(plt_bridge*);
+  /* AInputEvent* from NativeActivity/InputQueue, consumed synchronously;
+   * caller retains ownership and remains responsible for finishEvent.
+   * Pass only on the EE owner thread; event is marshaled via EE event router.
+   */
+  plf_status (*input_dispatch)(plt_bridge*,const void* android_input_event);
+  plf_status (*snapshot)(plt_bridge*,plt_snapshot*);
+} plt_api_v1;
+const plt_api_v1* plt_get_api(uint32_t major,uint32_t minimum_minor);
+#ifdef __cplusplus
+}
+#endif
+#endif
