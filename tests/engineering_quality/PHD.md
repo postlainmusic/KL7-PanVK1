@@ -9,7 +9,10 @@ Run: `python3 -m unittest discover -s tests/engineering_quality -v`.
 <!-- POSTLAIN-INVENTORY:START -->
 <!-- Generated file/directory names only; descriptions above are human-authored. -->
 - `ENGINEERING_QUALITY_RULES.md`
+- `test_ci_plan.py`
+- `test_repository_intelligence.py`
 - `test_repository_intelligence.py`
 - `test_tooling.py`
-- `test_ci_plan.py`\n<!-- POSTLAIN-INVENTORY:END -->
-\n- `test_ci_plan.py`: change detection, dependency closure and test-target planner regression tests.\n
+<!-- POSTLAIN-INVENTORY:END -->
+
+- `test_ci_plan.py`: change detection, dependency closure and test-target planner regression tests.

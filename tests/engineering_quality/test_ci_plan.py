@@ -17,7 +17,8 @@ class CIPlanTests(unittest.TestCase):
         self.assertEqual(ci.plan_files(["foundation/src/foundation.cpp"])["components"], list(ci.COMPONENTS))
 
     def test_docs_do_not_rebuild_native(self):
-        self.assertFalse(ci.plan_files(["docs/PHD.md", "README.md", ".github/workflows/build_apk.yml"])["native"])
+        self.assertFalse(ci.plan_files(["docs/PHD.md", "README.md"])["native"])
+        self.assertEqual(ci.plan_files([".github/workflows/build_apk.yml"])["components"], list(ci.COMPONENTS))
 
     def test_unknown_or_shared_path_fails_closed(self):
         self.assertEqual(ci.plan_files(["contracts/modules/example.h"])["components"], list(ci.COMPONENTS))

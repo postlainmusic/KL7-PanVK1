@@ -33,7 +33,7 @@ def plan_files(paths, force_all=False):
         why.append("manual full qualification")
     for path in sorted(set(paths)):
         path = path.replace("\\", "/")
-        if path == "CMakeLists.txt" or path.startswith(SHARED):
+        if path in (".github/workflows/build_apk.yml", "tools/automation/ci_plan.py") or path == "CMakeLists.txt" or path.startswith(SHARED):
             changed.update(COMPONENTS)
             why.append(path + " -> all")
         elif path.startswith("foundation/"):

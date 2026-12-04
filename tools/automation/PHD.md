@@ -1,6 +1,7 @@
 # Automation directory map
 
-- `ci_plan.py`: conservative git-diff and native target/CTest planner for the owner-approved selective build workflow.\n- `dependency_guard.py`: offline conservative PAMA literal C/C++ include boundary and cycle check. Standard library only.
+- `ci_plan.py`: conservative git-diff and native target/CTest planner for the owner-approved selective build workflow.
+- `dependency_guard.py`: offline conservative PAMA literal C/C++ include boundary and cycle check. Standard library only.
 - `repository_intelligence.py`: offline architecture, focused AI context, source-derived Core and EE library/ABI/CTest documentation consistency, naming and managed PHD drift guard. Read-only by default.
 - `AUTOMATION_RULES.md`: local component limits and validation.
 
@@ -12,6 +13,7 @@ Generated project fact blocks in root PHD and Context Index are checked in read-
 <!-- POSTLAIN-INVENTORY:START -->
 <!-- Generated file/directory names only; descriptions above are human-authored. -->
 - `AUTOMATION_RULES.md`
+- `ci_plan.py`
 - `dependency_guard.py`
 - `repository_intelligence.py`
 <!-- POSTLAIN-INVENTORY:END -->
