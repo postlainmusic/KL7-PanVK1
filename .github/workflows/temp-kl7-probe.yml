@@ -16,7 +16,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: sdkmanager 'platforms;android-35' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - uses: android-actions/setup-android@v3
+      - name: Install required SDK packages
+        run: sdkmanager 'platforms;android-35' 'ndk;27.2.12479018' 'cmake;3.22.1'
       - run: gradle -p platform/tests/kl7 assembleDebug --build-cache
       - uses: actions/upload-artifact@v4
         with:
