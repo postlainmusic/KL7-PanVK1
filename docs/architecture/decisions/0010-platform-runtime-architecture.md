@@ -19,3 +19,6 @@ C consumer, mock/NDK adapter, live capability revocation and resource budgets, f
 
 ## Qualification result
 [CI #47288547084](https://github.com/postlainmusic/postlain_launcher/actions/runs/47288547084) 9/9 jobs PASS on `88d09c1`; native C/C++ regressions, sanitizers, Android/iOS ARM64 static cross-build and dependency checks. Physical device NOT TESTED. The target iOS minimum for existing Foundation atomic waiting is 14.0. This acceptance applies only to the portable v1 source milestone, not all 20 master-plan phases.
+
+## Android Intelligence extension
+The separately versioned Android intelligence C contract preserves Platform ABI 1.0. Public Vulkan physical-device driver identity, SDK-backed capability/permission snapshot and on-demand CPU/RAM/thermal/battery signals are now integrated with the one-shot KL7 v2 diagnostics. [CI #47291364567](https://github.com/postlainmusic/postlain_launcher/actions/runs/47291364567) passed 10/10 including Android ARM64 APK artifact production. Real-device v2 acceptance and broader 20-phase plan remain separate.
