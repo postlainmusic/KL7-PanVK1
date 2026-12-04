@@ -1,3 +1,4 @@
-# Lifecycle planner implementation map
+# Lifecycle implementation map
 
-- `plan.cpp`: validates dependency targets, versions, capabilities via Capability specialist, and cycles; emits deterministic activation order when all requirements hold.
+- `plan.cpp`: deterministic iterative dependency resolution, cycle/version/capability validation, optional compatibility, selected closure activation planning.
+- `recovery.cpp`: fixed maximum retry count, saturating exponential backoff, safety veto, dependency readiness; only returns decisions, never runs a timer or kills a process.

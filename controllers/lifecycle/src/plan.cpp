@@ -1,53 +1,105 @@
 #include "controllers/lifecycle/include/postlain_lifecycle_plan.hpp"
 #include "controllers/capability/postlain_capability.h"
 
-#include <functional>
 #include <unordered_map>
 #include <utility>
 
 namespace postlain::lifecycle {
-Plan resolve(const std::vector<Module>& modules, uint64_t capabilities) {
+namespace {
+Plan resolve_impl(const std::vector<Module>& modules, uint64_t capabilities,
+                  size_t selected) {
+    const size_t n = modules.size();
+    if (selected != n && selected >= n) return {PLF_INVALID_ARGUMENT, {}};
     std::unordered_map<std::string, size_t> by_id;
-    for (size_t i = 0; i < modules.size(); ++i) {
-        if (!by_id.emplace(modules[i].module_id, i).second) return {PLF_ALREADY_EXISTS, {}};
-        plc_capability_result check{};
-        check.struct_size = sizeof(check);
-        if (plc_capability_evaluate(capabilities, modules[i].required_capabilities, &check) != PLF_OK || !check.supported)
-            return {PLF_INVALID_STATE, {}};
+    by_id.reserve(n);
+    for (size_t i = 0; i < n; ++i) {
+        if (!by_id.emplace(modules[i].module_id, i).second)
+            return {PLF_ALREADY_EXISTS, {}};
     }
-    std::vector<std::vector<size_t>> edges(modules.size());
-    for (size_t i = 0; i < modules.size(); ++i) {
+    std::vector<std::vector<size_t>> edges(n);
+    std::vector<unsigned char> included(n, selected == n ? 1 : 0);
+    if (selected != n) {
+        included[selected] = 1;
+        std::vector<size_t> pending{selected};
+        while (!pending.empty()) {
+            const size_t i = pending.back();
+            pending.pop_back();
+            for (const auto& dep : modules[i].dependencies) {
+                const auto match = by_id.find(dep.module_id);
+                if (match == by_id.end()) {
+                    if (dep.optional) continue;
+                    return {PLF_NOT_FOUND, {}};
+                }
+                const auto& target = modules[match->second];
+                if (target.version.major != dep.minimum.major ||
+                    target.version.minor < dep.minimum.minor) {
+                    if (dep.optional) continue;
+                    return {PLF_INVALID_STATE, {}};
+                }
+                edges[i].push_back(match->second);
+                if (!included[match->second]) {
+                    included[match->second] = 1;
+                    pending.push_back(match->second);
+                }
+            }
+        }
+    }
+    for (size_t i = 0; i < n; ++i) {
+        if (!included[i]) continue;
+        plc_capability_result check{sizeof(plc_capability_result), 0, 0, 0, 0};
+        if (plc_capability_evaluate(capabilities, modules[i].required_capabilities, &check) != PLF_OK ||
+            !check.supported) return {PLF_INVALID_STATE, {}};
+        if (selected != n) continue; // Selected closure was already validated.
+        edges[i].reserve(modules[i].dependencies.size());
         for (const auto& dep : modules[i].dependencies) {
-            auto match = by_id.find(dep.module_id);
+            const auto match = by_id.find(dep.module_id);
             if (match == by_id.end()) {
                 if (dep.optional) continue;
                 return {PLF_NOT_FOUND, {}};
             }
             const auto& target = modules[match->second];
-            const bool compatible = target.version.major == dep.minimum.major &&
-                                    target.version.minor >= dep.minimum.minor;
-            if (!compatible) {
+            if (target.version.major != dep.minimum.major ||
+                target.version.minor < dep.minimum.minor) {
                 if (dep.optional) continue;
                 return {PLF_INVALID_STATE, {}};
             }
             edges[i].push_back(match->second);
         }
     }
-    std::vector<unsigned char> marks(modules.size(), 0);
+    std::vector<unsigned char> marks(n, 0);
     std::vector<size_t> order;
-    order.reserve(modules.size());
-    std::function<bool(size_t)> visit = [&](size_t index) {
-        if (marks[index] == 1) return false;
-        if (marks[index] == 2) return true;
-        marks[index] = 1;
-        for (size_t dep : edges[index]) if (!visit(dep)) return false;
-        marks[index] = 2;
-        order.push_back(index);
-        return true;
-    };
-    for (size_t i = 0; i < modules.size(); ++i) {
-        if (!visit(i)) return {PLF_INVALID_STATE, {}};
+    order.reserve(n);
+    std::vector<std::pair<size_t, size_t>> stack;
+    stack.reserve(n);
+    for (size_t root = 0; root < n; ++root) {
+        if (!included[root] || marks[root]) continue;
+        marks[root] = 1;
+        stack.emplace_back(root, 0);
+        while (!stack.empty()) {
+            auto& frame = stack.back();
+            const size_t node = frame.first;
+            if (frame.second == edges[node].size()) {
+                marks[node] = 2;
+                order.push_back(node);
+                stack.pop_back();
+                continue;
+            }
+            const size_t dep = edges[node][frame.second++];
+            if (marks[dep] == 1) return {PLF_INVALID_STATE, {}};
+            if (marks[dep] == 0) {
+                marks[dep] = 1;
+                stack.emplace_back(dep, 0);
+            }
+        }
     }
     return {PLF_OK, std::move(order)};
+}
+} // namespace
+
+Plan resolve(const std::vector<Module>& modules, uint64_t capabilities) {
+    return resolve_impl(modules, capabilities, modules.size());
+}
+Plan resolve_selected(const std::vector<Module>& modules, uint64_t capabilities, size_t requested) {
+    return resolve_impl(modules, capabilities, requested);
 }
 } // namespace postlain::lifecycle

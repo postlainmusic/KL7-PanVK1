@@ -1,6 +1,6 @@
 # Resource Controller map
 
-- `postlain_resource.h`: C99 advisory workload request/result using Capability and Policy contracts.
-- `src/resource.cpp`: pure orchestration of capability check, policy resolution and foreground/background priority hints.
-- `RESOURCE_RULES.md`: no OS scheduling, no forced suspension, preserve user background preferences.
-- Tests: `controllers/tests/specialists_test.c`.
+- `postlain_resource.h`: legacy C99 advisory workload plan plus bounded CPU/RAM/thermal/queue pressure resource budget contract.
+- `src/resource.cpp`: pure capability+policy eligibility and worker/queue ceiling/priority decisions. Master may apply eligible decisions to its owned Foundation context.
+- `RESOURCE_RULES.md`: no OS process/GPU/thermal scheduling; input must come from actual adapters.
+- Tests: `controllers/tests/specialists_test.c`, `controllers/tests/autonomy_test.c`.

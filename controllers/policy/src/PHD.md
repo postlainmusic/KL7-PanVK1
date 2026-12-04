@@ -1,3 +1,3 @@
 # Policy implementation map
 
-- `policy.cpp`: chooses enable/disable and source using safety, explicit user choice, adaptation and defaults; no storage or OS control.
+- `policy.cpp`: deterministic boolean precedence, user/safety veto, adaptive pressure thresholds with cooldown and allocation-free bounded EWMA prediction. No background sampling, mutable global history or platform APIs.

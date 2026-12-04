@@ -1,10 +1,10 @@
 # Controllers map
 
-- `CMakeLists.txt`: one `postlain_controller` static C++20 target using Foundation; two CTest C consumer executables.
-- `master/`: real Master Controller public C ABI and lifecycle orchestration implementation, tests and local maps/rules.
-- `lifecycle/`: reusable dependency/compatibility/capability planner with deterministic topological order, local maps/rules.
-- `capability/`: actual C99 mask validation consumed by Lifecycle and Resource.
-- `policy/`: actual user/safety/adaptive/default decision resolution.
-- `resource/`: actual advisory workload priority and eligibility decisions.
-- `tests/`: actual compiled C client test of all three specialists.
-- Other planned Specialists remain unimplemented.
+- `CMakeLists.txt`: one C++20 `postlain_controller` static library linked only to Foundation through its public ABI; five CTest consumers (three C clients, two C++ tests), plus opt-in benchmark.
+- `master/`: versioned C99 Master API, on-demand reconcile, selective lifecycle, bounded shutdown and Foundation budget application.
+- `lifecycle/`: iterative dependency planner, selected dependency closure and pure event-driven recovery/backoff policy.
+- `capability/`: classic bitmask checks and versioned observed/unknown capability assessments.
+- `policy/`: safety/user/adaptive/default precedence, fixed-point feedback and bounded hysteresis/cooldown.
+- `resource/`: pure eligibility/priority/budget planner; no OS privileges or scheduling.
+- `tests/`: compiled C/C++ specialist, adaptation, graph depth and integration regression tests.
+- No product shell, driver, process sandbox, automatic probe, dedicated Controller worker or background telemetry.

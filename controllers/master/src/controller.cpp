@@ -2,164 +2,455 @@
 #include "controllers/lifecycle/include/postlain_lifecycle_plan.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <memory>
 #include <new>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 namespace {
 bool valid(plf_string_view s) noexcept { return s.size == 0 || s.data != nullptr; }
+std::string_view view(plf_string_view s) noexcept { return s.size ? std::string_view(s.data, s.size) : std::string_view(); }
 std::string copy(plf_string_view s) { return s.size ? std::string(s.data, s.size) : std::string(); }
+struct StringHash {
+    using is_transparent = void;
+    size_t operator()(std::string_view v) const noexcept { return std::hash<std::string_view>{}(v); }
+};
 struct Registered {
-    postlain::lifecycle::Module metadata;
-    plm_callback initialize;
-    plm_callback start;
-    plm_callback stop;
-    plm_callback shutdown;
-    void* user;
+    plm_callback initialize = nullptr;
+    plm_callback start = nullptr;
+    plm_callback stop = nullptr;
+    plm_callback shutdown = nullptr;
+    void* user = nullptr;
     plm_module_state state = PLM_REGISTERED;
 };
-plf_status call(plm_callback callback, void* user, plf_context* foundation) noexcept {
-    if (!callback) return PLF_OK;
-    try { return callback(user, foundation); }
-    catch (...) { return PLF_INTERNAL_ERROR; }
-}
 } // namespace
 
 struct plc_controller {
     uint64_t capabilities = 0;
+    uint64_t generation = 0;
+    size_t total_dependencies = 0;
     const plf_api_v1* foundation_api = nullptr;
     plf_context* foundation = nullptr;
+    std::vector<postlain::lifecycle::Module> metadata;
     std::vector<Registered> modules;
+    std::unordered_map<std::string, size_t, StringHash, std::equal_to<>> by_id;
     std::vector<size_t> active_order;
+    postlain::lifecycle::Plan cached_plan{PLF_INVALID_STATE, {}};
+    bool cached = false;
+    bool callback_active = false;
+    bool has_observation = false;
+    bool adaptive_enabled = true;
+    bool has_applied_budget = false;
+    uint64_t last_observation_generation = 0;
+    uint64_t last_observation_tick = 0;
+    uint64_t last_adaptive_transition_tick = 0;
+    uint32_t last_smoothed_pressure = 0;
+    uint32_t last_worker_limit = 1;
+    uint32_t last_max_pending = PLF_MAX_PENDING_TASKS;
+    plc_controller_adaptation last_adaptation{};
 };
 
 namespace {
+plf_status invoke(plc_controller* c, plm_callback callback, void* user) noexcept {
+    if (!callback) return PLF_OK;
+    const bool old = c->callback_active;
+    c->callback_active = true;
+    plf_status status = PLF_OK;
+    try { status = callback(user, c->foundation); }
+    catch (...) { status = PLF_INTERNAL_ERROR; }
+    c->callback_active = old;
+    return status;
+}
 plf_status create(uint64_t capabilities, plc_controller** out) noexcept {
     if (!out) return PLF_INVALID_ARGUMENT;
     *out = nullptr;
     const auto* foundation = plf_get_api(PLF_ABI_MAJOR, PLF_ABI_MINOR);
     if (!foundation || foundation->struct_size < sizeof(plf_api_v1)) return PLF_INVALID_STATE;
     try {
-        auto controller = std::make_unique<plc_controller>();
-        controller->capabilities = capabilities;
-        controller->foundation_api = foundation;
-        auto status = foundation->context_create(&controller->foundation);
+        auto c = std::make_unique<plc_controller>();
+        c->capabilities = capabilities;
+        c->foundation_api = foundation;
+        const plf_context_options options{sizeof(plf_context_options), PLF_MAX_WORKERS,
+                                          PLF_MAX_PENDING_TASKS, PLF_MAX_TRACKED_TASKS};
+        const auto status = foundation->context_create_ex(&options, &c->foundation);
         if (status != PLF_OK) return status;
-        *out = controller.release();
+        /* Foundation allocates workers lazily. Start at one eligible worker.
+         * Static configuration does not create a Controller scheduling thread. */
+        const plf_runtime_policy policy{sizeof(plf_runtime_policy), 1, 750, 750,
+                                        PLF_MAX_PENDING_TASKS, PLF_MAX_TRACKED_TASKS, 0, 0};
+        const auto applied = foundation->runtime_policy_apply(c->foundation, &policy);
+        if (applied != PLF_OK) {
+            foundation->context_destroy(c->foundation);
+            return applied;
+        }
+        *out = c.release();
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
-plf_status stop_all(plc_controller* controller) noexcept {
-    if (!controller) return PLF_INVALID_ARGUMENT;
-    // Caller must serialize all controller operations and child callback lifetimes.
-    const plf_status idle = controller->foundation_api->task_wait_idle(controller->foundation);
-    if (idle != PLF_OK) return idle;
+plf_status wait_idle(plc_controller* c, bool bounded, uint32_t timeout_ms) noexcept {
+    return bounded ? c->foundation_api->task_wait_idle_for(c->foundation, timeout_ms) :
+                     c->foundation_api->task_wait_idle(c->foundation);
+}
+plf_status stop_all_impl(plc_controller* c, bool bounded, uint32_t timeout_ms) noexcept {
+    if (!c) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active) return PLF_INVALID_STATE;
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::milliseconds(timeout_ms);
+    auto wait = [&]() noexcept {
+        if (!bounded) return wait_idle(c, false, 0);
+        const auto now = std::chrono::steady_clock::now();
+        const auto remaining = now >= deadline ? 0U :
+            static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                deadline - now).count());
+        return wait_idle(c, true, remaining);
+    };
+    plf_status status = wait();
+    if (status != PLF_OK) return status;
     plf_status result = PLF_OK;
-    for (auto it = controller->active_order.rbegin(); it != controller->active_order.rend(); ++it) {
-        auto& module = controller->modules[*it];
-        auto status = call(module.stop, module.user, controller->foundation);
+    while (!c->active_order.empty()) {
+        const size_t index = c->active_order.back();
+        auto& m = c->modules[index];
+        status = invoke(c, m.stop, m.user);
         if (result == PLF_OK && status != PLF_OK) result = status;
-        // A stop callback may schedule final work on Foundation before cleanup.
-        status = controller->foundation_api->task_wait_idle(controller->foundation);
+        status = wait();
+        if (status != PLF_OK) return status;
+        status = invoke(c, m.shutdown, m.user);
         if (result == PLF_OK && status != PLF_OK) result = status;
-        status = call(module.shutdown, module.user, controller->foundation);
-        if (result == PLF_OK && status != PLF_OK) result = status;
-        module.state = PLM_REGISTERED;
+        m.state = PLM_REGISTERED;
+        c->active_order.pop_back();
     }
-    controller->active_order.clear();
     return result;
 }
-void destroy(plc_controller* controller) noexcept {
-    if (!controller) return;
-    (void)stop_all(controller);
-    controller->foundation_api->context_destroy(controller->foundation);
-    delete controller;
+plf_status stop_all(plc_controller* c) noexcept { return stop_all_impl(c, false, 0); }
+plf_status stop_all_for(plc_controller* c, uint32_t timeout_ms) noexcept {
+    return stop_all_impl(c, true, timeout_ms);
 }
-plf_status register_module(plc_controller* controller, const plm_module_descriptor* input) noexcept {
-    if (!controller || !input || input->struct_size != sizeof(plm_module_descriptor) ||
+void destroy(plc_controller* c) noexcept {
+    if (!c || c->callback_active) return;
+    (void)stop_all(c); // Legacy destructor remains blocking for ABI compatibility.
+    c->foundation_api->context_destroy(c->foundation);
+    delete c;
+}
+plf_status destroy_checked(plc_controller** handle, uint32_t timeout_ms) noexcept {
+    if (!handle || !*handle) return PLF_INVALID_ARGUMENT;
+    plc_controller* c = *handle;
+    if (c->callback_active) return PLF_INVALID_STATE;
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::milliseconds(timeout_ms);
+    const auto status = stop_all_for(c, timeout_ms);
+    if (!c->active_order.empty() || status == PLF_TIMEOUT || status == PLF_INVALID_STATE)
+        return status;
+    const auto now = std::chrono::steady_clock::now();
+    const auto remaining = now >= deadline ? 0U :
+        static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - now).count());
+    const auto idle = wait_idle(c, true, remaining);
+    if (idle != PLF_OK) return idle;
+    c->foundation_api->context_destroy(c->foundation);
+    delete c;
+    *handle = nullptr;
+    return status;
+}
+plf_status register_module(plc_controller* c, const plm_module_descriptor* input) noexcept {
+    if (!c || !input || input->struct_size != sizeof(plm_module_descriptor) ||
         input->contract_major != PLM_CONTRACT_MAJOR || input->contract_minor > PLM_CONTRACT_MINOR ||
-        !valid(input->module_id) || !input->module_id.size ||
-        (input->dependency_count && !input->dependencies)) return PLF_INVALID_ARGUMENT;
-    if (!controller->active_order.empty()) return PLF_INVALID_STATE;
+        !valid(input->module_id) || !input->module_id.size || input->module_id.size > 256 ||
+        (input->dependency_count && !input->dependencies) || input->dependency_count > 1024)
+        return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || !c->active_order.empty()) return PLF_INVALID_STATE;
+    if (c->modules.size() >= 10000 ||
+        input->dependency_count > 100000 - c->total_dependencies) return PLF_QUEUE_FULL;
     try {
-        Registered module{};
-        module.metadata.module_id = copy(input->module_id);
-        module.metadata.version = input->module_version;
-        module.metadata.required_capabilities = input->required_capabilities;
-        module.metadata.dependencies.reserve(input->dependency_count);
+        postlain::lifecycle::Module meta{};
+        meta.module_id = copy(input->module_id);
+        meta.version = input->module_version;
+        meta.required_capabilities = input->required_capabilities;
+        if (c->by_id.find(std::string_view(meta.module_id)) != c->by_id.end())
+            return PLF_ALREADY_EXISTS;
+        meta.dependencies.reserve(input->dependency_count);
         for (size_t i = 0; i < input->dependency_count; ++i) {
             const auto& dep = input->dependencies[i];
-            if (!valid(dep.module_id) || dep.module_id.size == 0) return PLF_INVALID_ARGUMENT;
-            module.metadata.dependencies.push_back({copy(dep.module_id), dep.minimum, dep.optional != 0});
+            if (!valid(dep.module_id) || !dep.module_id.size || dep.module_id.size > 256)
+                return PLF_INVALID_ARGUMENT;
+            meta.dependencies.push_back({copy(dep.module_id), dep.minimum, dep.optional != 0});
         }
-        for (const auto& previous : controller->modules)
-            if (previous.metadata.module_id == module.metadata.module_id) return PLF_ALREADY_EXISTS;
+        const size_t index = c->modules.size();
+        Registered module{};
         module.initialize = input->initialize;
         module.start = input->start;
         module.stop = input->stop;
         module.shutdown = input->shutdown;
         module.user = input->user;
-        controller->modules.push_back(std::move(module));
+        c->modules.push_back(module);
+        try {
+            c->metadata.push_back(std::move(meta));
+            try {
+                c->by_id.emplace(c->metadata.back().module_id, index);
+            } catch (...) {
+                c->metadata.pop_back();
+                throw;
+            }
+        } catch (...) {
+            c->modules.pop_back();
+            throw;
+        }
+        c->total_dependencies += input->dependency_count;
+        c->cached = false;
+        ++c->generation;
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
-plf_status activate_all(plc_controller* controller) noexcept {
-    if (!controller) return PLF_INVALID_ARGUMENT;
-    if (!controller->active_order.empty()) return PLF_INVALID_STATE;
+plf_status run_plan(plc_controller* c, const postlain::lifecycle::Plan& plan) noexcept {
+    if (plan.status != PLF_OK) return plan.status;
+    const size_t start_count = c->active_order.size();
     try {
-        std::vector<postlain::lifecycle::Module> metadata;
-        metadata.reserve(controller->modules.size());
-        for (const auto& module : controller->modules) metadata.push_back(module.metadata);
-        auto plan = postlain::lifecycle::resolve(metadata, controller->capabilities);
-        if (plan.status != PLF_OK) return plan.status;
-        controller->active_order.reserve(plan.order.size());
+        c->active_order.reserve(c->active_order.size() + plan.order.size());
         for (size_t index : plan.order) {
-            auto& module = controller->modules[index];
-            auto status = call(module.initialize, module.user, controller->foundation);
-            if (status == PLF_OK) {
-                status = call(module.start, module.user, controller->foundation);
-            }
+            auto& m = c->modules[index];
+            if (m.state == PLM_ACTIVE) continue;
+            auto status = invoke(c, m.initialize, m.user);
+            if (status == PLF_OK) status = invoke(c, m.start, m.user);
             if (status != PLF_OK) {
-                (void)controller->foundation_api->task_wait_idle(controller->foundation);
-                (void)call(module.shutdown, module.user, controller->foundation);
-            }
-            if (status != PLF_OK) {
-                module.state = PLM_FAILED;
-                (void)stop_all(controller); // rollback successfully activated modules
+                (void)wait_idle(c, false, 0);
+                (void)invoke(c, m.shutdown, m.user);
+                m.state = PLM_FAILED;
+                while (c->active_order.size() > start_count) {
+                    const size_t rollback = c->active_order.back();
+                    auto& previous = c->modules[rollback];
+                    (void)invoke(c, previous.stop, previous.user);
+                    (void)wait_idle(c, false, 0);
+                    (void)invoke(c, previous.shutdown, previous.user);
+                    previous.state = PLM_REGISTERED;
+                    c->active_order.pop_back();
+                }
                 return status;
             }
-            module.state = PLM_ACTIVE;
-            controller->active_order.push_back(index);
+            m.state = PLM_ACTIVE;
+            c->active_order.push_back(index);
         }
         return PLF_OK;
-    } catch (const std::bad_alloc&) {
-        (void)stop_all(controller);
-        return PLF_OUT_OF_MEMORY;
-    } catch (...) {
-        (void)stop_all(controller);
-        return PLF_INTERNAL_ERROR;
-    }
-}
-plf_status get_state(plc_controller* controller, plf_string_view module_id, plm_module_state* out) noexcept {
-    if (!controller || !out || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
-    try {
-        const auto key = copy(module_id);
-        for (const auto& module : controller->modules) if (module.metadata.module_id == key) {
-            *out = module.state;
-            return PLF_OK;
-        }
-        return PLF_NOT_FOUND;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
-size_t registered_count(plc_controller* controller) noexcept { return controller ? controller->modules.size() : 0; }
-const plc_api_v1 API = {static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, PLC_ABI_MINOR,
-    create, destroy, register_module, activate_all, stop_all, get_state, registered_count};
+plf_status activate_all(plc_controller* c) noexcept {
+    if (!c) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || !c->active_order.empty()) return PLF_INVALID_STATE;
+    try {
+        if (!c->cached) {
+            c->cached_plan = postlain::lifecycle::resolve(c->metadata, c->capabilities);
+            c->cached = true;
+        }
+        return run_plan(c, c->cached_plan);
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status activate_one(plc_controller* c, plf_string_view module_id) noexcept {
+    if (!c || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active) return PLF_INVALID_STATE;
+    try {
+        const auto it = c->by_id.find(view(module_id));
+        if (it == c->by_id.end()) return PLF_NOT_FOUND;
+        if (c->modules[it->second].state == PLM_ACTIVE) return PLF_OK;
+        const auto plan = postlain::lifecycle::resolve_selected(c->metadata, c->capabilities, it->second);
+        return run_plan(c, plan);
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
+    if (!c || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active) return PLF_INVALID_STATE;
+    try {
+        const auto it = c->by_id.find(view(module_id));
+        if (it == c->by_id.end()) return PLF_NOT_FOUND;
+        if (c->modules[it->second].state != PLM_ACTIVE) return PLF_OK;
+        std::vector<std::vector<size_t>> dependents(c->metadata.size());
+        for (size_t i = 0; i < c->metadata.size(); ++i) {
+            for (const auto& dep : c->metadata[i].dependencies) {
+                const auto found = c->by_id.find(std::string_view(dep.module_id));
+                if (found == c->by_id.end()) continue;
+                const auto& target = c->metadata[found->second];
+                if (target.version.major == dep.minimum.major &&
+                    target.version.minor >= dep.minimum.minor)
+                    dependents[found->second].push_back(i);
+            }
+        }
+        std::vector<uint8_t> affected(c->metadata.size(), 0);
+        std::vector<size_t> pending{it->second};
+        affected[it->second] = 1;
+        while (!pending.empty()) {
+            const size_t current = pending.back();
+            pending.pop_back();
+            for (size_t child : dependents[current]) {
+                if (!affected[child]) { affected[child] = 1; pending.push_back(child); }
+            }
+        }
+        plf_status status = wait_idle(c, false, 0);
+        if (status != PLF_OK) return status;
+        plf_status result = PLF_OK;
+        for (size_t i = c->active_order.size(); i > 0; --i) {
+            const size_t index = c->active_order[i - 1];
+            if (!affected[index]) continue;
+            auto& m = c->modules[index];
+            status = invoke(c, m.stop, m.user);
+            if (result == PLF_OK && status != PLF_OK) result = status;
+            status = wait_idle(c, false, 0);
+            if (status != PLF_OK) return status;
+            status = invoke(c, m.shutdown, m.user);
+            if (result == PLF_OK && status != PLF_OK) result = status;
+            m.state = PLM_REGISTERED;
+            c->active_order.erase(c->active_order.begin() + static_cast<std::ptrdiff_t>(i - 1));
+        }
+        return result;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
+    if (!c) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || !c->active_order.empty()) return PLF_INVALID_STATE;
+    if (c->capabilities != capabilities) {
+        c->capabilities = capabilities;
+        ++c->generation;
+        c->cached = false;
+    }
+    return PLF_OK;
+}
+plf_status apply_budget(plc_controller* c, const plc_resource_budget_decision* b) noexcept {
+    if (!c || !b || b->struct_size != sizeof(*b) || b->eligible != PLC_RESOURCE_ELIGIBLE ||
+        b->worker_limit < 1 || b->worker_limit > PLF_MAX_WORKERS ||
+        b->max_pending < 1 || b->max_pending > PLF_MAX_PENDING_TASKS ||
+        b->priority > 3 || c->callback_active) return PLF_INVALID_ARGUMENT;
+    const plf_runtime_policy policy{sizeof(plf_runtime_policy), b->worker_limit,
+                                    750, 750, b->max_pending, PLF_MAX_TRACKED_TASKS, 0, 0};
+    return c->foundation_api->runtime_policy_apply(c->foundation, &policy);
+}
+plf_status reconcile(plc_controller* c, const plc_controller_observation* o,
+                     plc_controller_adaptation* out) noexcept {
+    if (!c || !o || !out || o->struct_size != sizeof(*o) ||
+        out->struct_size != sizeof(*out) || o->reserved ||
+        o->foreground > 1 || o->latency_sensitive > 1 || o->keep_background > 1 ||
+        o->feedback_alpha > 1000 || o->enable_below >= o->disable_above ||
+        o->disable_above > 1000 || o->cpu_pressure > 1000 ||
+        o->memory_pressure > 1000 || o->thermal_pressure > 1000 ||
+        o->queue_pressure > 1000 || o->max_pending > PLF_MAX_PENDING_TASKS ||
+        c->callback_active)
+        return PLF_INVALID_ARGUMENT;
+    if (c->has_observation) {
+        if (o->generation < c->last_observation_generation ||
+            o->now_tick < c->last_observation_tick) return PLF_INVALID_STATE;
+        if (o->generation == c->last_observation_generation) {
+            *out = c->last_adaptation;
+            out->applied = 0;
+            return PLF_OK;
+        }
+    }
+    uint32_t sample = o->cpu_pressure;
+    if (o->memory_pressure > sample) sample = o->memory_pressure;
+    if (o->thermal_pressure > sample) sample = o->thermal_pressure;
+    if (o->queue_pressure > sample) sample = o->queue_pressure;
+    uint32_t smoothed = sample;
+    uint32_t predicted = sample;
+    if (c->has_observation) {
+        plc_feedback_request feedback{sizeof(plc_feedback_request),
+                                       c->last_smoothed_pressure, sample, o->feedback_alpha};
+        plc_feedback_decision decision{};
+        decision.struct_size = sizeof(decision);
+        const auto status = plc_policy_feedback(&feedback, &decision);
+        if (status != PLF_OK) return status;
+        smoothed = decision.smoothed;
+        predicted = decision.predicted;
+    }
+    plc_resource_budget_request request{};
+    request.struct_size = sizeof(request);
+    request.foreground = o->foreground;
+    request.latency_sensitive = o->latency_sensitive;
+    request.keep_background = o->keep_background;
+    request.cpu_pressure = o->cpu_pressure;
+    request.memory_pressure = o->memory_pressure;
+    request.thermal_pressure = o->thermal_pressure;
+    request.queue_pressure = o->queue_pressure;
+    request.max_workers = o->max_workers;
+    request.max_pending = o->max_pending;
+    request.available_capabilities = c->capabilities;
+    request.required_capabilities = o->required_capabilities;
+    request.policy = o->policy;
+    bool new_adaptive_enabled = c->adaptive_enabled;
+    uint64_t new_transition_tick = c->last_adaptive_transition_tick;
+    if (!request.policy.has_user_choice && !request.policy.has_adaptive_choice) {
+        plc_adaptive_request adaptive{};
+        adaptive.struct_size = sizeof(adaptive);
+        adaptive.safety_allowed = request.policy.safety_allowed;
+        adaptive.current_enabled = c->adaptive_enabled ? 1U : 0U;
+        adaptive.pressure_per_mille = predicted;
+        adaptive.enable_below = o->enable_below;
+        adaptive.disable_above = o->disable_above;
+        adaptive.now_tick = o->now_tick;
+        adaptive.last_transition_tick = c->last_adaptive_transition_tick;
+        adaptive.cooldown_ticks = c->has_observation ? o->cooldown_ticks : 0;
+        plc_adaptive_decision chosen{};
+        chosen.struct_size = sizeof(chosen);
+        const auto status = plc_policy_adapt(&adaptive, &chosen);
+        if (status != PLF_OK) return status;
+        new_adaptive_enabled = chosen.enabled != 0;
+        new_transition_tick = chosen.transition_tick;
+        request.policy.has_adaptive_choice = 1;
+        request.policy.adaptive_enabled = chosen.enabled;
+    }
+    plc_resource_budget_decision budget{};
+    budget.struct_size = sizeof(budget);
+    const auto planned = plc_resource_budget_evaluate(&request, &budget);
+    if (planned != PLF_OK) return planned;
+    uint32_t applied = 0;
+    if (budget.eligible &&
+        (!c->has_applied_budget || c->last_worker_limit != budget.worker_limit ||
+         c->last_max_pending != budget.max_pending)) {
+        const auto status = apply_budget(c, &budget);
+        if (status != PLF_OK) return status;
+        applied = 1;
+        c->has_applied_budget = true;
+        c->last_worker_limit = budget.worker_limit;
+        c->last_max_pending = budget.max_pending;
+    }
+    c->has_observation = true;
+    c->last_observation_generation = o->generation;
+    c->last_observation_tick = o->now_tick;
+    c->last_smoothed_pressure = smoothed;
+    c->adaptive_enabled = new_adaptive_enabled;
+    c->last_adaptive_transition_tick = new_transition_tick;
+    c->last_adaptation = {sizeof(plc_controller_adaptation), applied, smoothed, predicted, budget};
+    *out = c->last_adaptation;
+    return PLF_OK;
+}
+plf_status snapshot(plc_controller* c, plc_controller_snapshot* out) noexcept {
+    if (!c || !out || out->struct_size != sizeof(*out)) return PLF_INVALID_ARGUMENT;
+    plf_lifecycle_snapshot foundation{};
+    foundation.struct_size = sizeof(foundation);
+    const auto status = c->foundation_api->runtime_lifecycle(c->foundation, &foundation);
+    if (status != PLF_OK) return status;
+    *out = {sizeof(*out), static_cast<uint32_t>(c->modules.size()),
+            static_cast<uint32_t>(c->active_order.size()),
+            static_cast<uint32_t>(foundation.live_workers), c->capabilities,
+            c->generation, foundation.state, 0};
+    return PLF_OK;
+}
+plf_status get_state(plc_controller* c, plf_string_view module_id, plm_module_state* out) noexcept {
+    if (!c || !out || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
+    const auto it = c->by_id.find(view(module_id));
+    if (it == c->by_id.end()) return PLF_NOT_FOUND;
+    *out = c->modules[it->second].state;
+    return PLF_OK;
+}
+size_t registered_count(plc_controller* c) noexcept { return c ? c->modules.size() : 0; }
+const plc_api_v1 API{static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, PLC_ABI_MINOR,
+    create, destroy, register_module, activate_all, stop_all, get_state, registered_count,
+    activate_one, stop_one, set_capabilities, apply_budget, snapshot, stop_all_for, destroy_checked,
+    reconcile};
 } // namespace
 extern "C" const plc_api_v1* plc_get_api(uint32_t major, uint32_t minimum_minor) {
     return major == PLC_ABI_MAJOR && minimum_minor <= PLC_ABI_MINOR ? &API : nullptr;

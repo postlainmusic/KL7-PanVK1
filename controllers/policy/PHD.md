@@ -1,6 +1,6 @@
 # Policy Controller map
 
-- `postlain_policy.h`: explicit boolean policy inputs, source enum, C99 decision interface.
-- `src/policy.cpp`: pure policy precedence algorithm and argument validation.
-- `POLICY_RULES.md`: decision authority and safety constraints.
-- Tests: `controllers/tests/specialists_test.c`.
+- `postlain_policy.h`: C99 precedence, adaptive hysteresis/cooldown and feedback input/output contracts.
+- `src/policy.cpp`: pure bounded decisions and fixed-point EWMA trend; caller supplies state and monotonic ticks.
+- `POLICY_RULES.md`: safety > user > adaptive > default, no hidden preference mutation.
+- Tests: `controllers/tests/specialists_test.c`, `controllers/tests/autonomy_test.c`.

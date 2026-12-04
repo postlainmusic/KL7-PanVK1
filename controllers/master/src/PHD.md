@@ -1,3 +1,3 @@
 # Master implementation map
 
-- `controller.cpp`: C API function table and the real Master orchestration state machine. Registers copied module IDs/dependencies, holds borrowed callbacks, creates one Foundation context, dispatches lifecycle callbacks, and rolls back on activation failure.
+- `controller.cpp`: single control-plane implementation; no periodic polling, dedicated threads or render/input hooks. Registry uses transparent lookup, full dependency plans cache until registry/capability change, selected activations resolve the requested closure, callbacks run without registry locks. Reconcile is caller-event-driven and applies bounded runtime budgets through the Foundation C ABI.

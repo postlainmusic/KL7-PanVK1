@@ -1,4 +1,8 @@
-# Specialist Controller tests map
+# Controller tests map
 
-- `specialists_test.c`: compiled C consumer exercising capability support/missing bits, policy precedence and invalid inputs, resource eligibility, foreground/background priority and preservation of background preference.
-- Master lifecycle integration and old regression tests remain in `controllers/master/tests/`.
+- `specialists_test.c`: legacy C specialist contracts and invalid input checks.
+- `autonomy_test.c`: new C ABI 1.1, on-demand snapshots, cache/dedup, capability known/unknown, fixed-point feedback, policy, resource budget, retry/backoff and selective lifecycle with real Foundation.
+- `graph_stress_test.cpp`: 10,000-deep chain, cycle detection and selected activation unaffected by unrelated invalid modules.
+- `controller_qualification.cpp`: 100,000 reproducible input/model invariant cases.
+- `controller_benchmark.cpp`: standalone, opt-in nine-batch timing of pure decisions and registry lookup, no automatic speedup claims.
+- `controller_test.c` is located in `master/tests/`; all tests are native, not device execution.

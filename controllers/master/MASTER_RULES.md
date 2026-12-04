@@ -1,9 +1,11 @@
 # Master Controller local rules
 
-Master owns module registry, Foundation context lifetime, versioned C control API, activation, reverse shutdown, and rollback. It must never gate the render/input hot path or assume OS-granted privileges.
+Master owns registry, Foundation context, versioned C control API, on-demand reconcile, lifecycle transactions, selective activation/stop and rollback. Never intercept a render/input path.
 
-- Validate all module dependencies and capability requirements before invoking callbacks.
-- Maintain callback and user pointer borrowing: caller owns lifetimes, serializes Master operations, and must not call destroy from a callback.
-- Start in dependency order; stop/shutdown in reverse dependency order. Cleanup after failed initialization/start must be best effort and must not hide the first error.
-- Use the lifecycle planner instead of introducing a second duplicate DAG implementation. No dynamic loader or arbitrary module download.
-- Preserve C-compatible return codes, opaque controller and explicit version handshake. Do not expose C++ types across ABI.
+- All module callbacks and userdata are borrowed; owner retains them until all tasks and callbacks quiesce. Caller externally serializes mutations and destruction.
+- Registration is bounded (10,000 modules, 100,000 dependencies, 1,024 dependencies per module, 256 bytes per ID).
+- Activate dependencies first; stop dependents before prerequisites. Failed start must clean up partial resources and roll back newly started modules, preserving prior active modules.
+- Invoke callbacks outside any lock. Do not recursively mutate Controller from a callback; never destroy from callback/worker.
+- Checked destruction may refuse to free while work is active; deadline bounds Foundation waits, not arbitrary user callback duration. Legacy void destroy is blocking by contract.
+- Apply resource decisions only to owned Foundation context; no OS privileges, forced suspension, root, GPU controls or separate scheduler.
+- Keep ABI C99 compatible; extend tables only by appending, and preserve error semantics.

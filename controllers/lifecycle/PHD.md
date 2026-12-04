@@ -1,5 +1,7 @@
-# Lifecycle map
+# Lifecycle Controller map
 
-- `include/postlain_lifecycle_plan.hpp`: internal C++20 descriptors, dependency metadata and validation result.
-- `src/plan.cpp`: actual deterministic topological resolution, version validation and Capability specialist integration.
-- `LIFECYCLE_RULES.md`: local boundaries and validation expectations.
+- `include/postlain_lifecycle_plan.hpp`: internal C++20 module descriptors and plan interface.
+- `src/plan.cpp`: iterative O(V+E) average dependency graph traversal and selected closure resolution.
+- `postlain_recovery.h`: C99 pure bounded retry/backoff/circuit-breaker decision contract.
+- `src/recovery.cpp`: no-timer/no-thread event-driven recovery decision.
+- `LIFECYCLE_RULES.md`: local lifecycle and recovery boundaries.

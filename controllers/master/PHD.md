@@ -1,6 +1,6 @@
 # Master Controller map
 
-- `postlain_controller.h`: C99 controller API table, opaque handle, static module registration, activate, reverse stop, state queries.
-- `src/controller.cpp`: actual Controller lifetime, Foundation context, metadata copies, callback dispatch, rollback and reverse shutdown.
-- `tests/controller_test.c`: C translation unit integration checks for ABI negotiation, ordering, missing/optional/incompatible dependencies, cycles, capabilities, duplicate registration, rollback and states.
-- `MASTER_RULES.md`: Controller ownership and lifecycle safety.
+- `postlain_controller.h`: versioned C99 Master ABI 1.0 prefix + 1.1 appended selective activation, bounded shutdown, snapshot, budget, event-triggered reconcile functions.
+- `src/controller.cpp`: runtime Controller ownership, Foundation context configured for lazy workers, registry/metadata index, cached plan, rollback, selective stop, adaptive reconciliation.
+- `tests/controller_test.c`: C ABI and legacy lifecycle integration regression.
+- `MASTER_RULES.md`: ownership, callback and safety boundaries.

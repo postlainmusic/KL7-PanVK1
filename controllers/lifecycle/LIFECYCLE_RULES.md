@@ -1,8 +1,9 @@
 # Lifecycle Controller local rules
 
-Owns a portable, deterministic module dependency resolution algorithm. It does **not** invoke user callbacks or select product policies; Master consumes its validated activation order.
+Own portable iterative deterministic module dependency plans and pure recovery policy, not callbacks, OS control or policy selection.
 
-- Validate exact major/minimum minor dependency versions, absent required deps, optional deps, declared capabilities and dependency cycles before returning an executable plan.
-- Preserve stable deterministic ordering by registration order for unrelated modules; reject all cyclic dependency graphs.
-- Never depend on the Master implementation, product UI, external plugin loaders or OS adapter implementations.
-- Use Capability specialist for the required vs available bitmask validation; do not duplicate that logic in Lifecycle.
+- Validate required and compatible optional dependencies, exact major/minimum minor versions, capabilities and cycles before plan execution.
+- Full plan fails atomically on invalid registration state; selective planning examines only requested dependency closure.
+- Iterative graph walk avoids recursive call-stack growth. Favor O(V+E) average complexity.
+- Recovery decisions use bounded attempts, saturating exponential backoff and safety/dependency gates. Only consumer events drive a retry; no background timer is created.
+- Master owns callbacks, state mutation and Foundation calls; Lifecycle must not import Master.

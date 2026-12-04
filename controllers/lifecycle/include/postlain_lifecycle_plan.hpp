@@ -22,8 +22,12 @@ struct Plan {
     plf_status status;
     std::vector<size_t> order;
 };
-/* Validation is all-or-nothing. Includes present, compatible optional deps.
- * Deterministic registration order for otherwise-unrelated modules. */
+/* Iterative, bounded-stack, deterministic O(V+E) average traversal.
+ * Present compatible optional deps are included in activation ordering. */
 Plan resolve(const std::vector<Module>& modules, uint64_t capabilities);
+/* Validates/activates only the requested dependency closure.
+ * Unrelated unavailable modules do not block a selected activation. */
+Plan resolve_selected(const std::vector<Module>& modules, uint64_t capabilities,
+                      size_t requested);
 } // namespace postlain::lifecycle
 #endif

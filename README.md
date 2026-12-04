@@ -80,3 +80,18 @@ The 15-phase master plan is **not certified as 100% absolute**. See ADR 0009 for
 On the **same Ubuntu CI runner**, with identical code-based harness and warmed context, the *median of nine 4,096-task samples* improved from **2.963ms** (accepted ABI 1.6 baseline `82e4668138f1f19851e046d1f9829d2cfd9a9ad4`) to **2.803ms** (tuned build), about **5.4% less time** for this no-op task workload. One 16,384-task sample also improved 13.473ms to 12.668ms. Results can vary by runner, workload and repetition; they are not a universal throughput or battery claim. Idling uses zero threads after retirement, and does not spin.
 
 The broader master plan is still **not proven 100% absolute**: realistic Controller workloads, multi-producer lock-contention profiling, automatic memory compaction, coverage-guided fuzzing and deterministic thread/allocation fault injection remain unverified. Those are separate engineering proof gates, not device-validation requirements. Physical devices **NOT TESTED**, explicitly excluded by project rules.
+
+## Autonomous Controller ABI 1.1 (engineering implementation; verification pending)
+
+The Controller remains one C++20 static library with five specialists and no dedicated worker, polling loop, platform access or telemetry. Its C99 API retains the 1.0 prefix, appends selected dependency-closure activation, dependent-aware stop, supplied capability updates, on-demand Foundation snapshot, bounded-wait stop/checked destruction and Resource policy application. The Master creates a Foundation context with a lazy upper bound of 16 workers, initially limited to one. The selected budget can change the worker/queue ceilings inside this owned context; it never tunes an unrelated OS process.
+
+New pure C99 interfaces:
+- Capability assessments distinguish known unsupported/missing requirements from unknown bits, using externally observed hardware, OS, permission, runtime and generation fields.
+- Policy offers fixed-point EWMA trend, hysteresis, cooldown, safety veto and explicit user precedence.
+- Resource evaluates bounded CPU/memory/thermal/queue pressure into eligibility, priority, worker and pending-task budgets.
+- Lifecycle offers an iterative full/selected dependency planner and event-driven retry/backoff/circuit-breaker decisions.
+- Master `reconcile` deduplicates event generations, maintains only tiny adaptive state, optionally applies eligible changes through Foundation ABI 1.4 and otherwise remains dormant.
+
+These interfaces **do not** discover hardware, grant permissions, implement process isolation, create a background monitor, interrupt a stuck callback or automatically retry without an external event. Module callbacks and userdata are borrowed; Controller mutations and destruction remain externally serialized. Checked shutdown bounds Foundation idle waits, not arbitrary callback duration. Resource inputs are advisory and must come from truthful adapters.
+
+CMake now includes Controller C/C++ tests for ABI, selected ordering, adaptive decisions, runtime snapshots, deep graph traversal and a 100,000-iteration reproducible property smoke test. Set `-DPOSTLAIN_CONTROLLER_BENCHMARK=ON` to build the measurement-only benchmark; it is not part of a normal production build. **This change has no recorded build/CTest/sanitizer/CI/cross-toolchain or measured idle-latency evidence yet**; do not promote this source implementation to a 100% qualification claim until those gates actually run. The repository deliberately has no GitHub Actions workflow. DEVICE NOT TESTED.

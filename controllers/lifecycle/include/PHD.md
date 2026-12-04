@@ -1,3 +1,3 @@
 # Lifecycle internal interface map
 
-- `postlain_lifecycle_plan.hpp`: internal C++20 plan types shared only by Master and Lifecycle; **not** a public stable binary API.
+- `postlain_lifecycle_plan.hpp`: C++20 internal planner types, iterative full-graph and selected-closure entry points used by Master. Not a stable binary ABI.
