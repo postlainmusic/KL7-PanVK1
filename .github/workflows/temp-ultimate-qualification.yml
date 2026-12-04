@@ -123,3 +123,5 @@ jobs:
           name: POSTLAIN-Ultimate-Qualification-APK
           path: platform/tests/kl7/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+# repair qualification retry trigger
