@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.21)
+project(KL7Probe LANGUAGES C CXX)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+add_subdirectory(../../.. core)
+add_library(kl7probe SHARED probe.cpp)
+target_link_libraries(kl7probe PRIVATE postlain::platform)
+target_compile_features(kl7probe PRIVATE cxx_std_20)
