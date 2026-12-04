@@ -35,7 +35,8 @@ struct Motion {
   uint64_t id=0;
   pxc_motion config{};
   float initial=0,velocity=0;
-  uint64_t last_ns=0;
+  uint64_t last_ns=0,active_start=0;
+  bool begun=false;
 };
 struct Voice {
   bool live=false;
