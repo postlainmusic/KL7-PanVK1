@@ -3,7 +3,7 @@
 These are the project-wide boundaries. AI execution rules are defined only in [Agent Rules](AGENT_RULES.md). Local component rules apply to their own actual components.
 
 ## Owner-approved current scope (2026-12-04)
-The `postlain_launcher` repository is reset to **Foundation Core + Core Controllers only**. Keep only their required contracts/SDK, tests, offline governance, rules and documentation. The Launcher, Experience Engine, Android/Windows app shells, native identity services, distribution code and all APK workflows have been retired **from the working tree**. Do not reintroduce them, generate placeholder products, create permanent workflows, or publish an APK without a new explicit owner instruction.
+The `postlain_launcher` repository is reset to **Foundation Core + Core Controllers only**. Keep only their required contracts/SDK, tests, offline governance, rules and documentation. The Launcher, Experience Engine, Android/Windows app shells, native identity services, distribution code and all APK workflows have been retired **from the working tree**. Do not reintroduce them, generate placeholder products, create permanent/recurring workflows, or publish an APK without a new explicit owner instruction. Temporary task-scoped verification workflows are pre-authorized.
 
 Keep the two independently compiled C++20 static libraries `postlain_foundation` and `postlain_controller`. Foundation owns general portable mechanisms; Controllers own module lifecycle, capability/policy/resource decisions and orchestration. Controllers depend only on Foundation's public C ABI and explicit module contracts. Foundation must never depend upward on Controllers. The SDK is a public convenience wrapper, not a third runtime core.
 
@@ -23,7 +23,9 @@ Keep the two independently compiled C++20 static libraries `postlain_foundation`
 - Exactly two active project-wide rule sets: `PROJECT_RULES.md` and `AGENT_RULES.md`. Local `<COMPONENT_NAME>_RULES.md` applies only to an actual component.
 - Read local rules before editing. Keep directory PHD maps accurate and root PLOG concise, dated in Vietnam local time.
 - Use a single coherent, non-force commit directly on main when possible; validate actual impacted CMake/CTest code and offline tooling.
-- Temporary GitHub Actions workflows for relevant engineering verification are authorized without further approval; remove their definitions after use. Permanent workflows require explicit owner approval. Use on-demand triggers and cache-first, incremental builds where valid, as specified in Agent Rules. Never imply CI ran without evidence.
+- The owner authorizes agents to create/run/retry/remove temporary, task-specific GitHub Actions workflows for builds, tests, benchmarks and verification **without asking each time**. Remove temporary workflow definitions after the work is validated; keep genuine CI run evidence. Creating a new **permanent or recurring** workflow (for example an APK build pipeline) still requires the owner's explicit prior approval.
+- Every workflow must prioritize the fastest **correct** build: caches are preferred by default (dependencies, compilers, build outputs and Gradle where applicable), alongside incremental builds, reused toolchains and minimal duplicate jobs. Cache keys must be compatible with OS/toolchain/build configuration and must not mask stale or incompatible results. Prefer on-demand triggers for temporary workflows. No correctness/verification gate may be skipped merely to save build time.
+- Never imply CI ran without actual workflow/job evidence.
 - Historical ADRs and archived visual research may describe removed components but do not reauthorize recreating them.
 
 The owner may authorize a new product phase later; until then, this core-only scope supersedes older product/build mandates.
