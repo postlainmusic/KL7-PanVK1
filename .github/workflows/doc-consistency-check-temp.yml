@@ -1,0 +1,16 @@
+name: Temporary documentation consistency qualification
+on:
+  push:
+    paths:
+      - '.github/workflows/doc-consistency-check-temp.yml'
+  workflow_dispatch:
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline governance regression tests
+        run: python3 -m unittest discover -s tests/engineering_quality -v
+      - name: Repository consistency gate
+        run: python3 tools/automation/repository_intelligence.py --repo . --all --json
