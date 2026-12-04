@@ -54,11 +54,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 05.6 Batching/conflict handling | IMPLEMENTED
 
 ### 06. Activity & Session
-- [ ] 06.1 Activity registry/lifecycle | PENDING
-- [ ] 06.2 Session transitions | PENDING
-- [ ] 06.3 Foreground/background/standby | PENDING
-- [ ] 06.4 Preserve/restore | PENDING
-- [ ] 06.5 Controller budget integration | PENDING
+- [ ] 06.1 Activity registry/lifecycle | IMPLEMENTED
+- [ ] 06.2 Session transitions | IMPLEMENTED
+- [ ] 06.3 Foreground/background/standby | IMPLEMENTED
+- [ ] 06.4 Preserve/restore | IMPLEMENTED
+- [ ] 06.5 Controller budget integration | IMPLEMENTED
 - [ ] 06.6 OS-constrained external sessions | PENDING
 
 ### 07. UI
@@ -276,7 +276,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - UI source: `framework/ui/abi/postlain_ui.h`, `framework/ui/src/ui.cpp`. Bounded declarative keyed tree snapshot reconciled against existing Composition-owned nodes and text; no new renderer. Exception: full-scene reconciliation is not cross-call transactional; host must retry after an error, and supported geometry updates are limited.
 - Application ABI 1.1 append-only direct access to existing Platform device observations, capability assessments, extended budgets, budget application and Controller-authorized module recovery. No claim of full hardware adaptation.
 - Reliability source: `framework/reliability/abi/postlain_reliability.h`, `framework/reliability/src/reliability.cpp`. Caller-triggered failure registry and Controller-owned pure retry/backoff decisions. Not process crash isolation or automatic scheduling.
-- Group 1 source-only detailed items IMPLEMENTED: 24/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Activity & Session source: `framework/activity/abi/postlain_activity.h`, `framework/activity/src/activity.cpp`. Bounded activity registry/stack, explicit Controller module transitions, foreground/pause and owner-held checkpoint/restore of navigation intent. No persisted cross-device or external app sessions.
+- Group 1 source-only detailed items IMPLEMENTED: 29/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

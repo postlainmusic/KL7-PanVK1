@@ -63,3 +63,7 @@ Added `postlain_framework_ui` C++20 target with C99 interface for bounded keyed 
 
 ## 2026-12-05 | Reliability and App ABI 1.1 source
 Reused Controller's `plc_lifecycle_recovery` rather than duplicating a policy engine. Added bounded caller-driven service failure records, checked retry decision snapshots, and Application ABI 1.1 append-only Platform capability/device/budget/recovery delegates. No background workers, automatic retry, process sandbox or privileged hardware controls. SOURCE ONLY, no CI/build/test/APK per owner stage gate; incomplete Group 1+2.
+
+
+## 2026-12-05 | Activity/session source implementation
+Added bounded native Activity & Session Framework C99 ABI 1.0 and C++20 target. Maintains app-owned activity stack/foreground/paused states, Controller-delegated module callbacks via Application, and in-memory checkpoint/restore. No external app manager, persistent save or cross-device session claim. Source only, BUILD/TEST/CI/APK NOT RUN per owner directive.
