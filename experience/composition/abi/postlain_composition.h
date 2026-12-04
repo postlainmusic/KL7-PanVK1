@@ -30,6 +30,9 @@ enum { PXC_FOCUS_LEFT=1, PXC_FOCUS_RIGHT=2, PXC_FOCUS_UP=3, PXC_FOCUS_DOWN=4 };
 enum { PXC_WAVE_SINE=1, PXC_WAVE_TRIANGLE=2, PXC_WAVE_NOISE=3 };
 enum { PXC_COMPONENT_BUTTON=1, PXC_COMPONENT_CARD=2, PXC_COMPONENT_LABEL=3 };
 enum { PXC_PREFERENCE_BALANCED=0, PXC_PREFERENCE_FPS=1, PXC_PREFERENCE_QUALITY=2 };
+enum { PXC_GATE_FRAME=1u, PXC_GATE_GPU=2u, PXC_GATE_MEMORY=4u,
+       PXC_GATE_THERMAL=8u, PXC_GATE_ENERGY=16u, PXC_GATE_RECOVERY=32u,
+       PXC_GATE_AUDIO=64u, PXC_GATE_ABI=128u, PXC_GATE_PRESENT=256u };
 enum { PXC_EVIDENCE_HOST_FRAME=1, PXC_EVIDENCE_GPU_SAMPLE=2,
        PXC_EVIDENCE_AUDIO_OUTPUT=4, PXC_EVIDENCE_DEVICE_RUNTIME=8 };
 typedef struct pxc_config {
@@ -123,6 +126,18 @@ typedef struct pxc_accessibility {
   float x,y,width,height;
   char name[96];
 } pxc_accessibility;
+/* Host-selected thresholds, never hard-coded market/device targets.
+ * Gate evaluation is observational, and never executes tests itself. */
+typedef struct pxc_qualification_requirements {
+  uint32_t struct_size, requested_gates, min_frame_samples, reserved;
+  uint64_t max_frame_p95_ns, max_frame_p99_ns, max_gpu_p95_ns;
+  uint64_t max_cpu_owned_bytes;
+  uint32_t max_thermal_pressure, max_energy_pressure;
+} pxc_qualification_requirements;
+typedef struct pxc_qualification_verdict {
+  uint32_t struct_size, passed_gates, failed_gates, unmeasured_gates;
+  uint32_t observed_samples, reserved[3];
+} pxc_qualification_verdict;
 typedef struct pxc_qualification {
   uint32_t struct_size, evidence_mask, quality_level, target_fps;
   uint32_t frame_samples, node_count, active_voices, active_motions;
@@ -136,6 +151,7 @@ typedef struct pxc_qualification {
   uint64_t cpu_p95_ns, experience_faults, swapchain_rebuilds;
   uint64_t audio_underruns, action_queue_drops;
   uint32_t energy_pressure, gpu_backend, experience_abi_minor, bridge_abi_minor;
+  uint64_t recovery_completed, recovery_failed, last_recovery_ns;
 } pxc_qualification;
 typedef struct pxc_api_v1 {
   uint32_t struct_size, major, minor;
@@ -174,6 +190,11 @@ typedef struct pxc_api_v1 {
   plf_status (*accessibility_get)(pxc_runtime*,uint64_t id,pxc_accessibility*);
   /* Engineering evidence snapshot. Does not execute or falsely PASS tests. */
   plf_status (*qualification)(pxc_runtime*,pxc_qualification*);
+  /* START before fault injection, COMPLETE after a real EE fault + recovery
+   * and newer surface lease. Only observes EE state; never injects a fault. */
+  plf_status (*recovery_checkpoint)(pxc_runtime*,uint32_t begin,uint64_t now_ns);
+  plf_status (*qualification_evaluate)(pxc_runtime*,
+    const pxc_qualification_requirements*,pxc_qualification_verdict*);
 } pxc_api_v1;
 const pxc_api_v1* pxc_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

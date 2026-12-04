@@ -86,6 +86,9 @@ struct Runtime {
   uint64_t frames_drawn=0,frames_submitted=0,frames_failed=0;
   uint64_t last_present_ns=0,frames_throttled=0;
   uint32_t render_pass_count=0,motion_cursor=0;
+  bool recovery_active=false;
+  uint64_t recovery_start_ns=0,recovery_faults_before=0,recovery_surface_before=0;
+  uint64_t recovery_completed=0,recovery_failed=0,last_recovery_ns=0;
   uint64_t inputs=0,audio_mixed=0,haptics_emitted=0;
   pxc_preferences prefs{};
   pxc_visual_profile visual{sizeof(pxc_visual_profile),0x000000ffu,{0,0},0.f,1.f,1.f,0.f,0.f};
@@ -174,6 +177,8 @@ plf_status telemetry_feed(Runtime&,const pxc_telemetry*);
 plf_status component_create(Runtime&,const pxc_component*,uint64_t*);
 plf_status accessibility_get(Runtime&,uint64_t,pxc_accessibility*);
 plf_status qualification(Runtime&,pxc_qualification*);
+plf_status recovery_checkpoint(Runtime&,uint32_t,uint64_t);
+plf_status qualification_evaluate(Runtime&,const pxc_qualification_requirements*,pxc_qualification_verdict*);
 } // namespace composition
 struct pxc_runtime:composition::Runtime {};
 namespace composition {

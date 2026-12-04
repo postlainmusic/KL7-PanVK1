@@ -38,6 +38,11 @@ plf_status qualification(Runtime& r,pxc_qualification* out){
   report.thermal_pressure=r.thermal_pressure;
   report.energy_pressure=r.energy_pressure;
   report.action_queue_drops=r.action_drops;
+  report.frames_throttled=r.frames_throttled;
+  report.render_passes=r.render_pass_count;
+  report.recovery_completed=r.recovery_completed;
+  report.recovery_failed=r.recovery_failed;
+  report.last_recovery_ns=r.last_recovery_ns;
   report.experience_abi_minor=r.ee->minor;
   report.bridge_abi_minor=r.tech->minor;
   ple_snapshot experience{};experience.struct_size=sizeof(experience);
@@ -70,5 +75,78 @@ plf_status qualification(Runtime& r,pxc_qualification* out){
    * observation report, suitable for a later device qualification harness.
    * An absent sample stays zero with its evidence bit clear. */
   return PLF_OK;
+}
+plf_status recovery_checkpoint(Runtime& r,uint32_t begin,uint64_t at){
+  if(begin>1)return PLF_INVALID_ARGUMENT;
+  ple_snapshot snap{};snap.struct_size=sizeof(snap);
+  const auto status=r.ee->snapshot(r.experience,&snap);
+  if(status!=PLF_OK)return status;
+  if(begin){
+    if(r.recovery_active || snap.state!=PLE_ACTIVE || !snap.has_surface)
+      return PLF_INVALID_STATE;
+    r.recovery_active=true;r.recovery_start_ns=at;
+    r.recovery_faults_before=snap.faults;
+    r.recovery_surface_before=snap.surface_generation;
+    return PLF_OK;
+  }
+  if(!r.recovery_active)return PLF_INVALID_STATE;
+  if(at<r.recovery_start_ns)return PLF_INVALID_ARGUMENT;
+  if(snap.state!=PLE_ACTIVE || !snap.has_surface ||
+     snap.faults<=r.recovery_faults_before ||
+     snap.surface_generation<=r.recovery_surface_before){
+    ++r.recovery_failed;
+    return PLF_INVALID_STATE;
+  }
+  r.recovery_active=false;
+  ++r.recovery_completed;
+  r.last_recovery_ns=at-r.recovery_start_ns;
+  return PLF_OK;
+}
+plf_status qualification_evaluate(Runtime& r,
+  const pxc_qualification_requirements* req,pxc_qualification_verdict* out){
+  constexpr uint32_t allowed=PXC_GATE_FRAME|PXC_GATE_GPU|PXC_GATE_MEMORY|
+    PXC_GATE_THERMAL|PXC_GATE_ENERGY|PXC_GATE_RECOVERY|PXC_GATE_AUDIO|
+    PXC_GATE_ABI|PXC_GATE_PRESENT;
+  if(!req||!out||req->struct_size!=sizeof(*req)||
+     out->struct_size!=sizeof(*out) || req->reserved ||
+     !req->requested_gates || (req->requested_gates&~allowed) ||
+     req->min_frame_samples>PXC_MAX_FRAME_SAMPLES)return PLF_INVALID_ARGUMENT;
+  pxc_qualification data{};data.struct_size=sizeof(data);
+  const auto status=qualification(r,&data);
+  if(status!=PLF_OK)return status;
+  pxc_qualification_verdict verdict{};
+  verdict.struct_size=sizeof(verdict);
+  verdict.observed_samples=data.frame_samples;
+  auto check=[&](uint32_t gate,bool observed,bool passed){
+    if(!(req->requested_gates&gate))return;
+    if(!observed)verdict.unmeasured_gates|=gate;
+    else if(passed)verdict.passed_gates|=gate;
+    else verdict.failed_gates|=gate;
+  };
+  const bool frames=data.frame_samples>=std::max(1u,req->min_frame_samples);
+  check(PXC_GATE_FRAME,frames,
+        data.frame_p95_ns<=req->max_frame_p95_ns &&
+        data.frame_p99_ns<=req->max_frame_p99_ns &&
+        req->max_frame_p95_ns>0 && req->max_frame_p99_ns>0);
+  check(PXC_GATE_GPU,frames && data.gpu_p95_ns>0,
+        data.gpu_p95_ns<=req->max_gpu_p95_ns && req->max_gpu_p95_ns>0);
+  check(PXC_GATE_MEMORY,true,req->max_cpu_owned_bytes>0 &&
+        data.cpu_bytes_owned<=req->max_cpu_owned_bytes &&
+        data.cpu_bytes_owned<=data.memory_budget_bytes);
+  check(PXC_GATE_THERMAL,frames,
+        data.thermal_pressure<=req->max_thermal_pressure);
+  check(PXC_GATE_ENERGY,frames,
+        data.energy_pressure<=req->max_energy_pressure);
+  check(PXC_GATE_RECOVERY,r.recovery_completed>0||r.recovery_failed>0,
+        r.recovery_completed>0 && r.recovery_failed==0);
+  check(PXC_GATE_AUDIO,(data.evidence_mask&PXC_EVIDENCE_AUDIO_OUTPUT)!=0,
+        data.audio_underruns==0);
+  check(PXC_GATE_ABI,true,
+        data.experience_abi_minor>=1 && data.bridge_abi_minor>=1);
+  check(PXC_GATE_PRESENT,
+        (data.evidence_mask&PXC_EVIDENCE_DEVICE_RUNTIME)!=0,
+        data.frames_submitted>0 && data.frames_failed==0);
+  *out=verdict;
+  return PLF_OK; /* verdict may be incomplete/failed: caller inspects masks */
 }
 } // namespace composition

@@ -155,12 +155,19 @@ plf_status accessibility(pxc_runtime* ptr,uint64_t id,pxc_accessibility* out) no
 plf_status report(pxc_runtime* ptr,pxc_qualification* out) noexcept {
   return guarded(ptr,[&](Runtime& s){return qualification(s,out);});
 }
+plf_status recovery(pxc_runtime* ptr,uint32_t begin,uint64_t now) noexcept {
+  return guarded(ptr,[&](Runtime& s){return recovery_checkpoint(s,begin,now);});
+}
+plf_status evaluate(pxc_runtime* ptr,const pxc_qualification_requirements* req,
+                   pxc_qualification_verdict* out) noexcept {
+  return guarded(ptr,[&](Runtime& s){return qualification_evaluate(s,req,out);});
+}
 const pxc_api_v1 api{
   sizeof(pxc_api_v1),PXC_ABI_MAJOR,PXC_ABI_MINOR,
   create,destroy_checked,node_upsert,node_remove,node_get,style,visual,texture,
   remove_texture,font,text,focus,focus_direction,remap,route,drain,poll_action,animate,
   cancel,time,compose,display,play,mix,submit,haptic,haptic_output,
-  preferences,telemetry,component,accessibility,report
+  preferences,telemetry,component,accessibility,report,recovery,evaluate
 };
 } // namespace
 extern "C" const pxc_api_v1* pxc_get_api(uint32_t major,uint32_t minimum_minor) {
