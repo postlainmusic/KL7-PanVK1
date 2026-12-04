@@ -111,7 +111,8 @@ uint64_t pick_route(const ple_engine* e,const ple_event* event) noexcept {
   for (const auto& route : e->routes) {
     if (!route.id || !(route.rule.kind_mask & bit) ||
         (route.rule.match_code && route.rule.code!=event->code)) continue;
-    if (!best || route.rule.priority>best_priority) {
+    if (!best || route.rule.priority>best_priority ||
+        (route.rule.priority==best_priority && route.id<best)) {
       best=route.id; best_priority=route.rule.priority;
     }
   }
