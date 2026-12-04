@@ -49,7 +49,9 @@ typedef struct plc_resource_budget_request {
 } plc_resource_budget_request;
 enum { PLC_RESOURCE_REASON_NONE = 0, PLC_RESOURCE_REASON_CAPABILITY = 1,
        PLC_RESOURCE_REASON_POLICY = 2, PLC_RESOURCE_REASON_PRESSURE = 4,
-       PLC_RESOURCE_REASON_THERMAL = 8 };
+       PLC_RESOURCE_REASON_THERMAL = 8,
+       PLC_RESOURCE_REASON_GPU = 16, PLC_RESOURCE_REASON_IO = 32,
+       PLC_RESOURCE_REASON_ENERGY = 64, PLC_RESOURCE_REASON_LATENCY = 128 };
 typedef struct plc_resource_budget_decision {
     uint32_t struct_size;
     uint32_t eligible;
@@ -63,6 +65,20 @@ typedef struct plc_resource_budget_decision {
 } plc_resource_budget_decision;
 plf_status plc_resource_budget_evaluate(const plc_resource_budget_request* request,
                                         plc_resource_budget_decision* decision);
+
+/* Pure extended resource signals, caller-supplied 0..1000 pressures.
+ * GPU/I/O/energy/latency are measurements or policy inputs, not OS controls.
+ * Legacy budget ABI and function remain unchanged. */
+typedef struct plc_resource_extended_request {
+    uint32_t struct_size;
+    plc_resource_budget_request base;
+    uint32_t gpu_pressure;
+    uint32_t io_pressure;
+    uint32_t energy_pressure;
+    uint32_t latency_pressure;
+} plc_resource_extended_request;
+plf_status plc_resource_budget_evaluate_extended(const plc_resource_extended_request* request,
+                                                  plc_resource_budget_decision* decision);
 #ifdef __cplusplus
 }
 #endif

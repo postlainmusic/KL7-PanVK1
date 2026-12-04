@@ -68,3 +68,37 @@ extern "C" plf_status plc_resource_budget_evaluate(const plc_resource_budget_req
     d->priority = r->latency_sensitive ? 3U : r->foreground ? 2U : 1U;
     return PLF_OK;
 }
+
+extern "C" plf_status plc_resource_budget_evaluate_extended(
+    const plc_resource_extended_request* r, plc_resource_budget_decision* d) {
+    if (!r || r->struct_size != sizeof(*r) ||
+        r->gpu_pressure > 1000 || r->io_pressure > 1000 ||
+        r->energy_pressure > 1000 || r->latency_pressure > 1000)
+        return PLF_INVALID_ARGUMENT;
+    const auto status = plc_resource_budget_evaluate(&r->base, d);
+    if (status != PLF_OK || !d->eligible) return status;
+
+    /* These limits apply exclusively to the Controller-owned Foundation queue.
+     * Never infer GPU residency, disk throttling or battery permissions. */
+    if (r->gpu_pressure >= 850) {
+        d->reason_flags |= PLC_RESOURCE_REASON_GPU;
+        if (d->worker_limit > 2) d->worker_limit = 2;
+        const uint32_t cap = r->base.max_pending > 4 ? r->base.max_pending / 4 : 1U;
+        if (d->max_pending > cap) d->max_pending = cap;
+    }
+    if (r->io_pressure >= 850) {
+        d->reason_flags |= PLC_RESOURCE_REASON_IO;
+        const uint32_t cap = r->base.max_pending > 4 ? r->base.max_pending / 4 : 1U;
+        if (d->max_pending > cap) d->max_pending = cap;
+    }
+    if (r->energy_pressure >= 750) {
+        d->reason_flags |= PLC_RESOURCE_REASON_ENERGY;
+        d->worker_limit = 1;
+        if (d->max_pending > 4) d->max_pending = 4;
+    }
+    if (r->latency_pressure >= 800) {
+        d->reason_flags |= PLC_RESOURCE_REASON_LATENCY;
+        if (r->energy_pressure < 750) d->priority = 3;
+    }
+    return PLF_OK;
+}

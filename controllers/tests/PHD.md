@@ -14,3 +14,5 @@
 - Optional `controller_benchmark.cpp` additionally measures on-demand snapshots, cached/uncached event reconciliation and hash registry lookup. Nine batch medians are not per-operation p99 or production-device claims.
 
 - `autonomy_test.c` additionally verifies Controller API 1.3 negotiation while preserving old API entrypoint compatibility.
+
+- `autonomy_test.c` checks extended advisory GPU/I/O/energy/latency resource pressures, reason bits, latency priority, validation and safety-policy veto.

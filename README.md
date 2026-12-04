@@ -113,3 +113,7 @@ The append-only Master API now accepts an **externally supplied generation-tagge
 A required-only reverse dependency index is allocated lazily on selective stop/suspend and reused until registry mutation. Optional consumers are not forcibly stopped when optional providers disappear. Index caching avoids reconstructing the full graph for every lifecycle transition; time/memory tradeoffs should be measured separately, not assumed. No user callback is interrupted or executed while holding an index lock.
 
 All qualifications must be attached to the exact resulting source commit; passing an earlier commit does not certify later ABI 1.3 changes. DEVICE NOT TESTED.
+
+## Optional extended Resource Controller hints (qualification pending)
+
+The legacy Controller budget ABI remains unchanged. A separate C99 pure function accepts caller-provided GPU, I/O, energy and latency pressure values (0..1000) in addition to CPU/RAM/thermal/queue. Its decisions are **advisory**: limit only Controller-owned Foundation workers and queue admission, prioritize latency when thermal/energy policy allows, and report reason flags. No GPU scheduling, disk shaping, battery sensor reads, Android root, or real energy savings are implied without platform adapters and measurements. The extension adds no dedicated threads, polling or required dependencies.

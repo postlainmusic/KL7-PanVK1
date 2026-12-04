@@ -60,6 +60,25 @@ int main(void) {
     rq.thermal_pressure = 900;
     CHECK(plc_resource_budget_evaluate(&rq, &budget) == PLF_OK &&
            budget.worker_limit == 1 && (budget.reason_flags & PLC_RESOURCE_REASON_THERMAL));
+    plc_resource_extended_request ex = {0};
+    ex.struct_size = sizeof(ex); ex.base = rq;
+    ex.base.thermal_pressure=0;
+    ex.gpu_pressure=900; ex.io_pressure=900;
+    ex.energy_pressure=800; ex.latency_pressure=900;
+    CHECK(plc_resource_budget_evaluate_extended(&ex,&budget)==PLF_OK);
+    CHECK(budget.eligible && budget.worker_limit==1 && budget.max_pending<=4);
+    CHECK((budget.reason_flags & PLC_RESOURCE_REASON_GPU) &&
+          (budget.reason_flags & PLC_RESOURCE_REASON_IO) &&
+          (budget.reason_flags & PLC_RESOURCE_REASON_ENERGY) &&
+          (budget.reason_flags & PLC_RESOURCE_REASON_LATENCY));
+    ex.energy_pressure=0; ex.gpu_pressure=0; ex.io_pressure=0;
+    CHECK(plc_resource_budget_evaluate_extended(&ex,&budget)==PLF_OK &&
+          budget.priority==3 && budget.worker_limit==16);
+    ex.latency_pressure=1001;
+    CHECK(plc_resource_budget_evaluate_extended(&ex,&budget)==PLF_INVALID_ARGUMENT);
+    ex.latency_pressure=0;
+    ex.base.policy.safety_allowed=0;
+    CHECK(plc_resource_budget_evaluate_extended(&ex,&budget)==PLF_OK && !budget.eligible);
     rq.thermal_pressure = 0; rq.policy.safety_allowed = 0;
     CHECK(plc_resource_budget_evaluate(&rq, &budget) == PLF_OK && !budget.eligible);
     rq.policy.safety_allowed = 1;
