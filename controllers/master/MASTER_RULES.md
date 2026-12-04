@@ -11,3 +11,5 @@ Master owns registry, Foundation context, versioned C control API, on-demand rec
 - Keep ABI C99 compatible; extend tables only by appending, and preserve error semantics.
 
 - A failed shutdown does not prove resource release. Preserve pending cleanup and retry it after quiescence; do not free borrowed resources or invoke stop twice. Capability changes invalidate cached adaptive decisions.
+
+- When observed capability bits are revoked, publish the effective mask and invalidate plans immediately, even if a module cannot stop. Retain callback/user ownership, reject activation on unavailable dependency closures, and allow retrying the same mask to complete containment. Never claim a failed stop has cancelled uncooperative work.

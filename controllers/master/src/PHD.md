@@ -6,3 +6,5 @@
 
 - Lifecycle operations retain ownership when `stop`, Foundation quiescence or `shutdown` fails; successful `stop` is never repeated during a cleanup retry. Optional dependency edges do not force consumer stop on capability revocation. Denied adaptive decisions reduce owned Foundation limits rather than preserving stale high budgets.
 - Suspension/resumption is synchronous and dependency-ordered; recovery evaluates caller-supplied backoff/safety gates and never starts a timer.
+
+- Effective capability masks are published fail-closed before attempting revocation shutdown, including when a callback fails. Replaying the same mask retries incomplete stop; idempotent activation/resumption checks the current dependency-capability plan rather than trusting stale ACTIVE state.

@@ -187,6 +187,27 @@ int main(void) {
     CHECK(provider.size==6 && mandatory.size==6 && opt_consumer.size==2);
     CHECK(a->stop_all(ctrl)==PLF_OK);
     a->destroy(ctrl);
+    // Revocation must publish the TRUE capabilities even if module stop fails.
+    // Repeating the same mask retries containment rather than falsely treating
+    // the unchanged mask as a successful no-op.
+    CHECK(a->create(2,&ctrl)==PLF_OK);
+    fixture fail_closed={0};
+    d=descriptor("fail_closed",&fail_closed,0,0);
+    d.required_capabilities=2; d.stop=flaky_stop; stop_failures=1;
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_OK);
+    CHECK(a->set_capabilities(ctrl,0)==PLF_TIMEOUT);
+    plc_controller_snapshot live={0}; live.struct_size=sizeof(live);
+    CHECK(a->snapshot(ctrl,&live)==PLF_OK && live.capabilities==0 && live.active_modules==1);
+    CHECK(a->activate_one(ctrl,s("fail_closed"))==PLF_INVALID_STATE);
+    CHECK(a->resume_one(ctrl,s("fail_closed"))==PLF_INVALID_STATE);
+    CHECK(a->set_capabilities(ctrl,0)==PLF_OK);
+    CHECK(a->get_state(ctrl,s("fail_closed"),&state)==PLF_OK && state==PLM_REGISTERED);
+    CHECK(a->activate_one(ctrl,s("fail_closed"))==PLF_INVALID_STATE);
+    CHECK(a->set_capabilities(ctrl,2)==PLF_OK);
+    CHECK(a->activate_one(ctrl,s("fail_closed"))==PLF_OK);
+    CHECK(a->stop_all(ctrl)==PLF_OK);
+    a->destroy(ctrl);
     // ABI 1.1 module callbacks suspend dependents first and resume prerequisites first.
     CHECK(a->create(0,&ctrl)==PLF_OK);
     fixture suspended_base={0}, suspended_app={0};

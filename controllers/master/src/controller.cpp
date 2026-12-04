@@ -312,7 +312,12 @@ plf_status activate_one(plc_controller* c, plf_string_view module_id) noexcept {
     try {
         const auto it = c->by_id.find(view(module_id));
         if (it == c->by_id.end()) return PLF_NOT_FOUND;
-        if (c->modules[it->second].state == PLM_ACTIVE) return PLF_OK;
+        if (c->modules[it->second].state == PLM_ACTIVE) {
+            /* A failed capability-revocation stop can leave a live module
+             * without its required capability: never report it as eligible. */
+            return postlain::lifecycle::resolve_selected(c->metadata, c->capabilities,
+                                                          it->second).status;
+        }
         const auto plan = postlain::lifecycle::resolve_selected(c->metadata, c->capabilities, it->second);
         return run_plan(c, plan);
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
@@ -379,9 +384,18 @@ plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
     if (c->callback_active || has_pending_cleanup(c))
         return PLF_INVALID_STATE;
     if (c->capabilities != capabilities) {
-        /* Caller-supplied effective capability revocations are handled in place:
-         * stop affected modules and their REQUIRED dependents before publishing
-         * the new mask. Optional dependents remain usable. */
+        /* Publish observed effective capabilities FIRST, even if module stop
+         * fails: queries and new activation must fail closed. The caller may
+         * retry the same mask after resolving a transient stop failure. */
+        c->capabilities = capabilities;
+        ++c->generation;
+        c->cached = false;
+        c->has_observation = false;
+        c->has_applied_budget = false;
+    }
+    {
+        /* Stop revoked modules and REQUIRED dependents. Re-evaluate even if
+         * the supplied mask did not change, so a failed stop can be retried. */
         for (size_t i = c->modules.size(); i > 0; --i) {
             if (c->modules[i - 1].state != PLM_ACTIVE &&
                 c->modules[i - 1].state != PLM_SUSPENDED) continue;
@@ -392,11 +406,6 @@ plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
             const auto status = stop_one(c, sv);
             if (status != PLF_OK) return status;
         }
-        c->capabilities = capabilities;
-        ++c->generation;
-        c->cached = false;
-        c->has_observation = false; // Capability change invalidates cached decisions.
-        c->has_applied_budget = false;
     }
     return PLF_OK;
 }
@@ -570,7 +579,9 @@ plf_status resume_one(plc_controller* c, plf_string_view module_id) noexcept {
     try {
         const auto it = c->by_id.find(view(module_id));
         if (it == c->by_id.end()) return PLF_NOT_FOUND;
-        if (c->modules[it->second].state == PLM_ACTIVE) return PLF_OK;
+        if (c->modules[it->second].state == PLM_ACTIVE)
+            return postlain::lifecycle::resolve_selected(c->metadata, c->capabilities,
+                                                          it->second).status;
         if (c->modules[it->second].state != PLM_SUSPENDED) return PLF_INVALID_STATE;
         const auto plan = postlain::lifecycle::resolve_selected(c->metadata, c->capabilities, it->second);
         if (plan.status != PLF_OK) return plan.status;
