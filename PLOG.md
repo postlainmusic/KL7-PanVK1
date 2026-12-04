@@ -163,3 +163,7 @@ Read back Developer, reference consumer and linked Framework contracts; replaced
 
 ## 2026-12-05 04:45 | Group2 shared bounded source engine
 Added `framework/ecosystem` ABI 1.0 native C++20 library: owner-scoped local data store, CAS revisions, explicit consent/network state, nonprivileged bounded job queue with approval and failure audit. No second Controller/worker, no server-issued identity, signed entitlements, payment, Cloudflare production mutation, build/test/CI/APK. Domain checklist unchanged pending substantive implementation.
+
+
+## 2026-12-05 04:45 | Group2 local catalog/rules/notification source
+Added locally scoped catalog with bounded dedup metadata, substring search and ranking, explicit event rule evaluation and caller-polled notice queue. Reuses one Framework core; no game scanning, network, hidden AI, OS alerts or new worker. No build/test/CI/APK.

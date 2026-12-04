@@ -184,17 +184,17 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 21.5 Encryption and revision reconciliation | PENDING
 
 ### 22. Content
-- [ ] 22.1 Authorized library index and metadata | PENDING
-- [ ] 22.2 Deduplication and content metadata | PENDING
+- [ ] 22.1 Authorized library index and metadata | IMPLEMENTED
+- [ ] 22.2 Deduplication and content metadata | IMPLEMENTED
 - [ ] 22.3 Privacy-safe storage/thumbnail handling | PENDING
 - [ ] 22.4 Format/provider capabilities | PENDING
-- [ ] 22.5 User-controlled catalog | PENDING
+- [ ] 22.5 User-controlled catalog | IMPLEMENTED
 
 ### 23. Search
-- [ ] 23.1 Indexed local search | PENDING
-- [ ] 23.2 Cross-module search contract | PENDING
-- [ ] 23.3 Ranking and incremental updates | PENDING
-- [ ] 23.4 Privacy and query scopes | PENDING
+- [ ] 23.1 Indexed local search | IMPLEMENTED
+- [ ] 23.2 Cross-module search contract | IMPLEMENTED
+- [ ] 23.3 Ranking and incremental updates | IMPLEMENTED
+- [ ] 23.4 Privacy and query scopes | IMPLEMENTED
 - [ ] 23.5 Accessible navigation | PENDING
 
 ### 24. Theme
@@ -205,14 +205,14 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 24.5 Adaptive visual quality | PENDING
 
 ### 25. Intelligence
-- [ ] 25.1 Rules-before-AI execution | PENDING
+- [ ] 25.1 Rules-before-AI execution | IMPLEMENTED
 - [ ] 25.2 Device context inference | PENDING
-- [ ] 25.3 Policy precedence | PENDING
+- [ ] 25.3 Policy precedence | IMPLEMENTED
 - [ ] 25.4 User explanations/override | PENDING
 - [ ] 25.5 Privacy/cost limits | PENDING
 
 ### 26. Automation
-- [ ] 26.1 Event-triggered operations | PENDING
+- [ ] 26.1 Event-triggered operations | IMPLEMENTED
 - [ ] 26.2 Bounded retries/idempotency | PENDING
 - [ ] 26.3 Approval-gated actions | PENDING
 - [ ] 26.4 Audit trail | PENDING
@@ -227,9 +227,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 28. Notification
 - [ ] 28.1 OS notification permission adapters | PENDING
-- [ ] 28.2 Local notification scheduling | PENDING
-- [ ] 28.3 Alert coalescing | PENDING
-- [ ] 28.4 Revocation and quiet controls | PENDING
+- [ ] 28.2 Local notification scheduling | IMPLEMENTED
+- [ ] 28.3 Alert coalescing | IMPLEMENTED
+- [ ] 28.4 Revocation and quiet controls | IMPLEMENTED
 - [ ] 28.5 Action provenance | PENDING
 
 ### 29. Communication
@@ -266,6 +266,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.3 Resource and incident insights | PENDING
 - [ ] 33.4 Human approval gates | PENDING
 - [ ] 33.5 Privacy/data retention | PENDING
+
+## 2026-12-05 Group 2 source implementation evidence
+- Local catalog/search, explicit rules and notice scheduler: `framework/ecosystem/abi/postlain_ecosystem_local.h`, `framework/ecosystem/src/ecosystem_local.cpp`. Source only, no OS I/O, no background worker, no real notification delivery. 13 Group2 entries now mapped to local source; 62 remain pending.
 
 ## 2026-12-05 first source implementation evidence
 - Application 1.0 API: `framework/application/abi/postlain_application.h`, `framework/application/src/application.cpp`. Standalone lazy per-app owned Platform host, real Controller module routing, explicit lifecycle and bounded failure-retaining destroy. Source marked only IMPLEMENTED, uncompiled and untested.
