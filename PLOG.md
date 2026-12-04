@@ -282,5 +282,5 @@ Source commit `8b1007b67bb6bd0da5b26eb0aea4c135de4fe095` verified by [GitHub Act
 Temporary workflow YAML deleted after all jobs completed, preserved run evidence, no product or Foundation implementation changes in this milestone.
 
 
-## 2026-12-04 | Controller event identity hardening (CI pending)
-Reject divergent same-generation environment/policy/timestamp observations while preserving idempotent exact replay and ABI 1.6. Added C regression; Foundation and protected archives untouched. Automated qualification pending; DEVICE NOT TESTED.
+## 2026-12-04 | Controller event identity hardening (6/6 CI PASS)
+Commit [`b71d413`](https://github.com/postlainmusic/postlain_launcher/commit/b71d413c3c882c9cc2d5fa6fd0618fe87090aaf7) rejects divergent same-generation environment/policy/timestamp observations, preserving exact-replay idempotence and ABI 1.6. Added native C regression. [Temporary CI #47278287098](https://github.com/postlainmusic/postlain_launcher/actions/runs/47278287098): 6/6 jobs PASS (Ubuntu GCC/Clang, Clang ASan/UBSan, Clang TSan, Windows MSVC, macOS AppleClang); each job ran CTest twice. Workflow removed after completed verification. Foundation and protected archives untouched. This addresses one known consistency defect, not all phases of the approved Controller roadmap. DEVICE NOT TESTED.
