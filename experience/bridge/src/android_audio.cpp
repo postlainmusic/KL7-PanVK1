@@ -23,6 +23,10 @@ aaudio_data_callback_result_t on_audio(AAudioStream*,void* user,void* out,int32_
   if(!a || !out || frames<0)return AAUDIO_CALLBACK_RESULT_STOP;
   auto* dst=static_cast<int16_t*>(out);
   const uint32_t n=static_cast<uint32_t>(frames);
+  if(a->closing.load(std::memory_order_acquire)){
+    std::memset(dst,0,static_cast<size_t>(n)*a->channels*sizeof(int16_t));
+    return AAUDIO_CALLBACK_RESULT_STOP;
+  }
   const uint64_t head=a->head.load(std::memory_order_relaxed);
   const uint64_t tail=a->tail.load(std::memory_order_acquire);
   const uint32_t available=static_cast<uint32_t>(std::min<uint64_t>(tail-head,n));
@@ -106,13 +110,19 @@ plf_status plt_android_audio_write(plt_android_audio* a,const int16_t* data,uint
   }
   return PLF_OK;
 }
-void plt_android_audio_stop(plt_android_audio* a) {
+void plt_android_audio_stop(plt_android_audio* a,plt_snapshot* final){
   if(!a)return;
   a->closing.store(true,std::memory_order_release);
-  if(a->stream) {
+  if(a->stream){
     AAudioStream_requestStop(a->stream);
     AAudioStream_close(a->stream);
-    a->stream=nullptr;
+    a->stream=nullptr; /* callback shutdown synchronized by AAudio close */
+  }
+  if(final){
+    final->audio_running=0;
+    final->audio_frames_queued=a->tail.load(std::memory_order_acquire);
+    final->audio_frames_played=a->played.load(std::memory_order_acquire);
+    final->audio_underruns=a->underruns.load(std::memory_order_acquire);
   }
   delete a;
 }

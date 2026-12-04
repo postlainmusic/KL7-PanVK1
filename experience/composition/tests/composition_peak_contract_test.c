@@ -70,7 +70,22 @@ int main(void){
   CHECK(api->qualification(ctx,&q)==PLF_OK);
   CHECK(q.cpu_raster_frames>=1 && q.reused_frames>=1);
   CHECK(q.gpu_scene_frames==0 && q.current_render_backend==PXC_RENDER_CPU);
+  /* Updating buttons must not erase their text and UTF-8 bytes must not
+   * be misinterpreted as independent glyphs in the CPU atlas path. */
+  pxc_node button={0};button.struct_size=sizeof(button);
+  button.kind=PXC_NODE_BUTTON;button.flags=PXC_VISIBLE;
+  button.parent=root.id;button.width=25;button.height=14;
+  button.x=1;button.y=38;button.opacity=1;button.scale=1;
+  button.rgba=0x55aaccffu;
+  CHECK(api->node_upsert(ctx,&button)==PLF_OK);
+  const char* caption="UTF-8 \xc3\xa9";
+  CHECK(api->text_set(ctx,button.id,caption,8)==PLF_OK);
+  button.x=2;
+  CHECK(api->node_upsert(ctx,&button)==PLF_OK);
+  CHECK(api->render_mode_set(ctx,PXC_RENDER_GPU_REQUIRED)==PLF_OK);
+  CHECK(api->render(ctx,&frame)==PLF_NOT_FOUND);
   CHECK(api->render_mode_set(ctx,PXC_RENDER_CPU)==PLF_OK);
+  CHECK(api->render(ctx,&frame)==PLF_OK);
   child.x=7;
   CHECK(api->node_upsert(ctx,&child)==PLF_OK);
   CHECK(api->render(ctx,&frame)==PLF_OK && frame.rgba8);

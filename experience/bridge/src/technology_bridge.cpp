@@ -61,7 +61,7 @@ plf_status destroy_checked(plt_bridge** pointer) noexcept {
     b->gate.clear(std::memory_order_release);
     return PLF_INVALID_STATE; /* explicit detach avoids stale EE surface */
   }
-  if(b->audio){plt_android_audio_stop(b->audio);b->audio=nullptr;}
+  if(b->audio){plt_android_audio_stop(b->audio,nullptr);b->audio=nullptr;}
 #endif
   /* External experience handle stays owned by application. */
   delete b;*pointer=nullptr;return PLF_OK;
@@ -161,12 +161,15 @@ plf_status audio_stop(plt_bridge* b) noexcept {
   return call(b,[&]()->plf_status {
 #if defined(__ANDROID__)
     if(!b->audio)return PLF_NOT_FOUND;
+    /* Close AAudio before sampling final counters. Sampling first races
+     * its last callback and can falsely report zero underruns. */
     plt_snapshot last{};last.struct_size=sizeof(last);
-    plt_android_audio_observe(b->audio,&last);
+    plt_android_audio_stop(b->audio,&last);
+    b->audio=nullptr;
     b->finished_audio_queued+=last.audio_frames_queued;
     b->finished_audio_played+=last.audio_frames_played;
     b->finished_audio_underruns+=last.audio_underruns;
-    plt_android_audio_stop(b->audio);b->audio=nullptr;return PLF_OK;
+    return PLF_OK;
 #else
     return PLF_NOT_FOUND;
 #endif
