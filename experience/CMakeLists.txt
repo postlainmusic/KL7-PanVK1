@@ -40,6 +40,10 @@ if(ANDROID)
     bridge/src/android_audio.cpp
     bridge/src/android_input.cpp)
   target_link_libraries(postlain_technology_bridge PRIVATE vulkan android aaudio)
+  # Cross-link all native NDK objects; no device execution claimed.
+  add_executable(postlain_technology_bridge_android_link_test
+    bridge/tests/technology_bridge_android_link_test.cpp)
+  target_link_libraries(postlain_technology_bridge_android_link_test PRIVATE postlain::technology_bridge)
 endif()
 if(MSVC)
   target_compile_options(postlain_technology_bridge PRIVATE /W4 /permissive-)

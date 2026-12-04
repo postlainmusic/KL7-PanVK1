@@ -23,3 +23,5 @@ The app's NativeActivity/input event owner calls input_dispatch synchronously wi
 
 ## Limitations and qualification
 The Android Vulkan + AAudio functions are real backend code but need actual Android NDK cross-compile and a physical Android device to prove driver and audio behavior. Linux host CI cannot provide Android Vulkan WSI, nor prove real speaker output. No fake GPU benchmark or guaranteed 30/60 FPS is asserted. This milestone introduces clear-present, not general engine scene rendering, audio mixing/resampling or low-latency audio hardware timing guarantees.
+
+Android NDK qualification additionally links an actual Android arm64 executable against the full bridge static library. This is a link check only, and never substitutes for a physical device test.
