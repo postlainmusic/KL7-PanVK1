@@ -68,3 +68,6 @@ One-shot Android Vulkan 1.0 probe enumerates physical devices and queue families
 
 ## Ultimate workload orchestration (qualification pending)
 `platform/ultimate/` adds a caller-serialized ABI that accepts independently timestamped SDK/NDK thermal/memory observations, expires stale inputs, applies thermal hysteresis and memory/epoch/deadline admission before synchronous caller-owned workload callbacks, and records only successful submitted-unit completion. No workers, OS governor, global CPU/GPU saturation inference, hidden polling or runtime allocator interception. The owning host must supply fresh observations and call the session. This is not automatic OS-wide control, GPU shader/rendering, real multi-OS adapters or a 72-hour device soak. CI and KL7 device qualification pending.
+
+## Ultimate Android I/O integration (device unverified)
+The KL7 diagnostic now passes the SDK's observation timestamp explicitly to JNI (previous method signature mismatch repaired) and uses a bounded private-cache 64KiB POSIX write/read/verify/unlink callback through Ultimate admission. Read timing can be entirely page-cache service and is **not** physical flash bandwidth, fsync durability, system I/O pressure or a claim of no storage wear. No permissions or network.

@@ -8,3 +8,5 @@
 - v1.2 thread CPU on-demand samples use CLOCK_THREAD_CPUTIME_ID independently from process CPU. C ABI v1.1 remains stable; explicit fresh (Android SDK) thermal/memory admission is still caller-enforced.
 
 - v1.3 deep resource: `postlain_deep_intelligence.cpp` tracks caller-attributed POSTLAIN-owned byte events and public process I/O throughput; `postlain_gpu_probe.cpp` uses Vulkan 1.0 public instance/queue/4KiB buffer copy/fence and optional queue timestamp; no GPU utilization or voltage assumption.
+
+- v1.4 adds `postlain_io_probe.cpp`: strictly opt-in Android app-private 64KiB cache write/read with integrity check and unlink. Wall times include page cache and cannot establish physical disk bandwidth, read/write saturation or energy.

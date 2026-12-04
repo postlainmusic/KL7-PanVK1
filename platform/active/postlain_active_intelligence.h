@@ -10,7 +10,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 3 };
+enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 4 };
 enum { PLP_ACTIVE_CPU = 1u, PLP_ACTIVE_MEMORY = 2u, PLP_ACTIVE_IO = 4u,
        PLP_ACTIVE_LATENCY = 8u, PLP_ACTIVE_GPU = 16u };
 enum { PLP_ACTIVE_SOURCE_NONE = 0, PLP_ACTIVE_SOURCE_PROCESS = 1,
@@ -169,6 +169,21 @@ typedef struct plp_io_window {
 } plp_io_window;
 plf_status plp_io_compute(uint64_t bytes, uint64_t elapsed_ns,
                           plp_io_window* out);
+
+/* Opt-in Android app-private cache-file I/O smoke test. Reads/writes 64KiB
+ * via public POSIX APIs. Timing includes page cache and app scheduling, NOT
+ * physical storage bandwidth or fsync latency. No access outside supplied
+ * caller-owned cache directory; unique temporary file always unlinked.
+ * Never runs in the background or without explicit caller invocation. */
+typedef struct plp_io_probe {
+    uint32_t struct_size;
+    uint32_t checksum_valid;
+    uint64_t written_bytes;
+    uint64_t read_bytes;
+    uint64_t write_wall_ns;
+    uint64_t read_wall_ns;
+} plp_io_probe;
+plf_status plp_io_probe_android(const char* app_cache_directory,plp_io_probe* out);
 
 /* No global pressure inference. Missing counters remain absent in observed_mask.
  * On bad sizes/monotonicity, returns error without modifying *out. */

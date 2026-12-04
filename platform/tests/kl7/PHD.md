@@ -28,3 +28,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - Ultimate v8 fixture (device pending): after v7 checks it creates a caller-driven Ultimate session, refreshes Android thermal/memory state, runs a bounded optional CPU callback under admission, checks tracked 2KiB allocation and release, prints session snapshot and clean shutdown. v8 versionCode 8/versionName 8.0-ultimate. This is integration, not real sustained autonomous OS adaptation.
 
 - Ultimate v8 diagnostic now uses `plu_alloc` and `plu_free` on real 2048-byte heap payload (not just manual ledger reports); still does not instrument unrelated Runtime/JVM allocations.
+
+- Ultimate JNI contract correction: Java now supplies the exact observed System.nanoTime timestamp plus its app-private cache directory; native signature matches both arguments. Ultimate v8 diagnostic gates a real 64KiB cache write/read behind optional work admission and reports integrity/timing without claiming raw storage throughput.

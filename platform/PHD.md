@@ -15,3 +15,5 @@
 - Deep Resource v1.3: portable explicit allocation ledger and I/O rate in active/, Android Vulkan transfer/fence/timestamp on demand, without Foundation/Controller rewrites.
 
 - `ultimate/`: C99 orchestration and event-driven workload policy; no separate core/daemon; one additional native integration regression.
+
+- One-shot Android cache I/O probe is opt-in under `active/`, with no stored files, service, external app storage access or battery-wasting repeated writes.

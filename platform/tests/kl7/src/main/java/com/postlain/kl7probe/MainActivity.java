@@ -31,12 +31,14 @@ public final class MainActivity extends Activity {
     private native String probe(int known, int batteryPermille, int thermalStatus,
         long memoryAvailable, long memoryTotal, int displayWidth, int displayHeight,
         int refreshMillihz, int notificationPermitted, int overlayPermitted, int usagePermitted,
-        int memoryLow, long memoryThreshold, boolean powerSave);
+        int memoryLow, long memoryThreshold, boolean powerSave,
+        long observedAtNs, String cacheDirectory);
 
     static final class Observed {
         int known, batteryPermille, thermalStatus, displayWidth, displayHeight, refreshMillihz;
         int notifications, overlay, usage, memoryLow;
-        long memoryAvailable, memoryTotal, memoryThreshold, privateFreeBytes;
+        long memoryAvailable, memoryTotal, memoryThreshold, privateFreeBytes, observedAtNs;
+        String cacheDirectory="";
         boolean powerSave;
         String os = "";
         String diagnostics = "";
@@ -44,6 +46,7 @@ public final class MainActivity extends Activity {
 
     private Observed collect() {
         Observed a = new Observed();
+        a.observedAtNs=System.nanoTime();
         a.os = "Manufacturer: " + Build.MANUFACTURER + "\n"
              + "Model: " + Build.MODEL + "\n"
              + "Android API: " + Build.VERSION.SDK_INT + "\n"
@@ -131,6 +134,7 @@ public final class MainActivity extends Activity {
         } catch (RuntimeException e) { a.diagnostics += "Usage access: UNKNOWN\n"; }
         try {
             a.privateFreeBytes = getFilesDir().getUsableSpace();
+            a.cacheDirectory=getCacheDir().getAbsolutePath();
             a.diagnostics += "Free space for this app (bytes): " + a.privateFreeBytes + "\n";
         } catch (RuntimeException e) { a.diagnostics += "App storage: UNKNOWN\n"; }
         a.diagnostics += "No special permission requested or granted by this diagnostic.\n";
@@ -192,7 +196,8 @@ public final class MainActivity extends Activity {
                           sample.memoryAvailable, sample.memoryTotal,
                           sample.displayWidth, sample.displayHeight, sample.refreshMillihz,
                           sample.notifications, sample.overlay, sample.usage,
-                          sample.memoryLow, sample.memoryThreshold, sample.powerSave);
+                          sample.memoryLow, sample.memoryThreshold, sample.powerSave,
+                          sample.observedAtNs, sample.cacheDirectory);
                 } catch (Throwable failure) {
                     report = "DIAGNOSTIC FAILURE: " + failure.getClass().getSimpleName()
                         + ": " + String.valueOf(failure.getMessage());

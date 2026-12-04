@@ -150,7 +150,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     jint display_width, jint display_height, jint refresh_millihz,
     jint notification_permission, jint overlay_permission, jint usage_permission,
     jint memory_low, jlong memory_threshold, jboolean power_save,
-    jlong observed_at_ns) {
+    jlong observed_at_ns, jstring cache_directory) {
     std::ostringstream o;
     const auto* api = plp_get_api(PLP_ABI_MAJOR, PLP_ABI_MINOR);
     plp_android_state android{};
@@ -593,6 +593,50 @@ Java_com_postlain_kl7probe_MainActivity_probe(
                 o << "Ultimate real owned allocation: " << alloc << " / "
                   << free_status << " (2048-byte tracked heap payload)\n";
             } else o << "Ultimate real allocation: " << alloc << "\n";
+        }
+        if(cache_directory) {
+            const char* path=env->GetStringUTFChars(cache_directory,nullptr);
+            if(path && !env->ExceptionCheck()) {
+                struct IoContext {
+                    const char* directory;
+                    plp_io_probe result;
+                    plf_status status;
+                };
+                IoContext io_context{path,{},PLF_NOT_FOUND};
+                io_context.result.struct_size=sizeof(io_context.result);
+                plu_work io_work{};
+                io_work.struct_size=sizeof(io_work);
+                io_work.kind=PLU_WORK_IO;
+                io_work.importance=PLP_ACTIVE_WORK_OPTIONAL;
+                io_work.units=1;
+                io_work.now_ns=elapsed_ns();
+                plu_decision io_admission{};
+                io_admission.struct_size=sizeof(io_admission);
+                const auto io_task=plu_execute(ultimate,&io_work,
+                    [](void* user,uint32_t units)->plf_status {
+                        auto& task=*static_cast<IoContext*>(user);
+                        if(units!=1)return PLF_INVALID_ARGUMENT;
+                        task.status=plp_io_probe_android(task.directory,&task.result);
+                        return task.status;
+                    },&io_context,&io_admission);
+                o << "Ultimate real cache I/O: " << io_task
+                  << ", decision " << io_admission.disposition
+                  << ", reason flags " << io_admission.reason_flags << "\n";
+                if(io_task==PLF_OK &&
+                   io_admission.disposition!=PLU_DISPATCH_DEFER) {
+                    o << "Cache file write/read verified: "
+                      << io_context.result.written_bytes << " / "
+                      << io_context.result.read_bytes << " bytes, checksum "
+                      << io_context.result.checksum_valid
+                      << ", wall " << io_context.result.write_wall_ns
+                      << " / " << io_context.result.read_wall_ns
+                      << " ns (page-cache-inclusive, not physical disk bandwidth)\n";
+                }
+                env->ReleaseStringUTFChars(cache_directory,path);
+            } else {
+                if(env->ExceptionCheck())env->ExceptionClear();
+                o << "Ultimate cache I/O: UNKNOWN (no app-private cache path)\n";
+            }
         }
         plu_snapshot ultimate_state{};ultimate_state.struct_size=sizeof(ultimate_state);
         const auto stats_status=plu_snapshot_state(ultimate,&ultimate_state);

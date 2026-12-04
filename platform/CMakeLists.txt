@@ -4,6 +4,7 @@ add_library(postlain_platform_runtime STATIC
   adapters/android/postlain_android_intelligence.cpp
   active/postlain_active_intelligence.cpp
   active/postlain_deep_intelligence.cpp
+  active/postlain_io_probe.cpp
   active/postlain_gpu_probe.cpp
   ultimate/postlain_ultimate_runtime.cpp)
 add_library(postlain::platform ALIAS postlain_platform_runtime)

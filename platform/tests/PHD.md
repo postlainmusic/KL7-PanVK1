@@ -24,3 +24,5 @@
 - `platform_ultimate_c_test.c`: authentic C99 consumer of Ultimate's separately versioned C ABI.
 
 - Ultimate memory regressions exercise 256/512-byte actual owned allocations, unknown-pointer/double-free rejection, non-reentrant lifecycle and destruction refusal with live heap blocks. 100k-event soak uses 1024-byte actual tracked allocations, not simulated byte reports.
+
+- Active v1.4 C regression verifies malformed cache probe call and truthful NOT_FOUND outside Android. Real Android file I/O requires device execution.
