@@ -34,6 +34,13 @@ class ToolingTests(unittest.TestCase):
         self.assertEqual(p.returncode, 1)
         self.assertTrue(any(e['kind'] == 'dependency_cycle' for e in json.loads(p.stdout)['issues']))
 
+    def test_experience_can_import_platform_but_platform_cannot_import_experience(self):
+        ok=self.run_guard({'experience/src/experience.cpp': '#include "platform/abi/postlain_platform.h"\n'})
+        self.assertEqual(ok.returncode,0,ok.stdout)
+        bad=self.run_guard({'platform/src/host.cpp': '#include "experience/abi/postlain_experience.h"\n'})
+        self.assertEqual(bad.returncode,1,bad.stdout)
+        self.assertIn('layer_violation',[e['kind'] for e in json.loads(bad.stdout)['issues']])
+
     def test_empty_baseline_is_not_implementation(self):
         p = self.run_guard({})
         self.assertEqual(p.returncode, 0)

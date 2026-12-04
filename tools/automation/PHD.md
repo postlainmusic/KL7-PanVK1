@@ -1,7 +1,7 @@
 # Automation directory map
 
 - `dependency_guard.py`: offline conservative PAMA literal C/C++ include boundary and cycle check. Standard library only.
-- `repository_intelligence.py`: offline architecture, focused AI context, source-derived library/ABI/CTest documentation consistency, naming and managed PHD drift guard. Read-only by default.
+- `repository_intelligence.py`: offline architecture, focused AI context, source-derived Core and EE library/ABI/CTest documentation consistency, naming and managed PHD drift guard. Read-only by default.
 - `AUTOMATION_RULES.md`: local component limits and validation.
 
 Run: `python tools/automation/repository_intelligence.py --repo . --all --json`.

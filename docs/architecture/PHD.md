@@ -1,4 +1,5 @@
 # Architecture references map
 
-- `decisions/`: ADR 0001–0009 cover native Foundation, Controllers, module contracts, ABI evolution and offline qualification.
-- Removed product, Launcher, Experience, Android, identity and commercial architecture exists in Git history only.
+- decisions/: ADR 0001–0010 cover Foundation, Controllers and Platform Runtime.
+- decisions/0011-experience-architecture-contracts.md: approved EE ABI, ownership, dependency DAG, lifecycle, threading and measurable performance contracts.
+- Retired Launcher/product implementation remains in Git history.

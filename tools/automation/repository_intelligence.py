@@ -24,6 +24,7 @@ PUBLIC_ABIS = {
     'controllers/master/postlain_controller.h': ('PLC_ABI_MAJOR', 'PLC_ABI_MINOR'),
     'contracts/modules/postlain_module.h': ('PLM_CONTRACT_MAJOR', 'PLM_CONTRACT_MINOR'),
     'platform/abi/postlain_platform.h': ('PLP_ABI_MAJOR', 'PLP_ABI_MINOR'),
+    'experience/abi/postlain_experience.h': ('PLE_ABI_MAJOR', 'PLE_ABI_MINOR'),
 }
 SOURCE_SUFFIX = {'.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.ixx', '.m', '.mm'}
 START = '<!-- POSTLAIN-INVENTORY:START -->'
@@ -39,12 +40,14 @@ ACTIVE_TARGETS = {
     'foundation': 'postlain_foundation',
     'controllers': 'postlain_controller',
     'platform': 'postlain_platform_runtime',
+    'experience': 'postlain_experience',
 }
 ABI_LABELS = {
     'foundation/abi/postlain_foundation.h': 'Foundation',
     'controllers/master/postlain_controller.h': 'Controller',
     'contracts/modules/postlain_module.h': 'Module contract',
     'platform/abi/postlain_platform.h': 'Platform',
+    'experience/abi/postlain_experience.h': 'Experience',
 }
 
 

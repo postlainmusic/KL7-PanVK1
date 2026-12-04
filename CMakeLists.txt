@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
 project(PostlainCore LANGUAGES C CXX)
 
-# Owner-approved Foundation + Controllers + Platform Runtime baseline.
-# No app shell, Experience, installer, or permanent build workflow.
+# Three Core layers plus independently compiled Experience contract layer.
+# No app shell, installer or permanent build workflow.
 include(CTest)
 add_subdirectory(foundation)
 add_subdirectory(controllers)
 add_subdirectory(platform)
+add_subdirectory(experience)

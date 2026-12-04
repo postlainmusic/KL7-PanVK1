@@ -334,3 +334,6 @@ Commits `836f1b215b8dce0669a35b649419a081300b8a43` and `ec987a5aeafc60f7ad3c0076
 
 ## 2026-12-05 | Source-derived documentation consistency gate
 Synced the three-library architecture index and root map to public ABI headers and CMake registrations. Added a read-only fail-on-drift facts gate to repository_intelligence.py, opt-in facts-only synchronization and offline negative tests. This is developer governance only, not a permanent CI workflow, native build or device test. Actual verification and commit evidence must be checked separately.
+
+## 2026-12-05 | Experience Architecture & Contracts milestone
+Authorized new standalone Experience Engine ABI 1.0, owner-thread bounded lifecycle, borrowed Platform/surface, deterministic generation-aware frame/event interfaces, caller-bounded allocation and measurable host-only contract tests. Added ADR 0011, local PHD/rules, directed dependency guard and CMake facts synchronization. No complete renderer, APK or physical-device validation is claimed. Actual CI run and final commit verified separately.

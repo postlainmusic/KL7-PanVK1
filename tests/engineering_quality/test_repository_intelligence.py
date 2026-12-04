@@ -119,14 +119,16 @@ class RepositoryIntelligenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             self.fixture(root, {
-                'CMakeLists.txt': 'add_subdirectory(foundation)\nadd_subdirectory(controllers)\nadd_subdirectory(platform)\n',
+                'CMakeLists.txt': 'add_subdirectory(foundation)\nadd_subdirectory(controllers)\nadd_subdirectory(platform)\nadd_subdirectory(experience)\n',
                 'foundation/CMakeLists.txt': 'add_library(postlain_foundation STATIC source.cpp)\nadd_test(NAME a COMMAND a)\n',
                 'controllers/CMakeLists.txt': 'add_library(postlain_controller STATIC source.cpp)\nadd_test(NAME b COMMAND b)\n',
                 'platform/CMakeLists.txt': 'add_library(postlain_platform_runtime STATIC source.cpp)\n',
+                'experience/CMakeLists.txt': 'add_library(postlain_experience STATIC source.cpp)\n',
                 'foundation/abi/postlain_foundation.h': 'enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 6 };',
                 'controllers/master/postlain_controller.h': 'enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 6 };',
                 'contracts/modules/postlain_module.h': 'enum { PLM_CONTRACT_MAJOR = 1, PLM_CONTRACT_MINOR = 1 };',
                 'platform/abi/postlain_platform.h': 'enum { PLP_ABI_MAJOR = 1, PLP_ABI_MINOR = 0 };',
+                'experience/abi/postlain_experience.h': 'enum { PLE_ABI_MAJOR = 1, PLE_ABI_MINOR = 0 };',
                 'PHD.md': '# My manually written map\n',
                 'docs/CHATGPT_CONTEXT_INDEX.md': '# Human context\n',
             })
@@ -153,14 +155,16 @@ class RepositoryIntelligenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             files = {
-                'CMakeLists.txt': 'add_subdirectory(foundation)\nadd_subdirectory(controllers)\nadd_subdirectory(platform)\n',
+                'CMakeLists.txt': 'add_subdirectory(foundation)\nadd_subdirectory(controllers)\nadd_subdirectory(platform)\nadd_subdirectory(experience)\n',
                 'foundation/CMakeLists.txt': 'add_library(postlain_foundation STATIC src.cpp)\n',
                 'controllers/CMakeLists.txt': 'add_library(postlain_controller STATIC src.cpp)\n',
                 'platform/CMakeLists.txt': 'add_library(postlain_platform_runtime STATIC src.cpp)\n',
+                'experience/CMakeLists.txt': 'add_library(postlain_experience STATIC src.cpp)\n',
                 'foundation/abi/postlain_foundation.h': 'enum { PLF_ABI_MAJOR = 1, PLF_ABI_MINOR = 6 };',
                 'controllers/master/postlain_controller.h': 'enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 6 };',
                 'contracts/modules/postlain_module.h': 'enum { PLM_CONTRACT_MAJOR = 1, PLM_CONTRACT_MINOR = 1 };',
                 'platform/abi/postlain_platform.h': 'enum { PLP_ABI_MAJOR = 1, PLP_ABI_MINOR = 0 };',
+                'experience/abi/postlain_experience.h': 'enum { PLE_ABI_MAJOR = 1, PLE_ABI_MINOR = 0 };',
                 'PHD.md': '# Map\n', 'docs/CHATGPT_CONTEXT_INDEX.md': '# Context\n',
             }
             self.fixture(root, files)

@@ -16,7 +16,7 @@ ALLOW = {
     'sdk': {'foundation', 'contracts', 'sdk'},
     'controllers': {'foundation', 'contracts', 'sdk', 'controllers'},
     'services': {'foundation', 'contracts', 'sdk', 'services'},
-    'experience': {'foundation', 'contracts', 'sdk', 'experience'},
+    'experience': {'foundation', 'contracts', 'sdk', 'experience', 'platform'},
     'modules': {'foundation', 'contracts', 'sdk', 'services', 'experience', 'modules'},
     'products': {'foundation', 'contracts', 'sdk', 'controllers', 'services', 'experience', 'modules', 'products'},
     'integrations': {'foundation', 'contracts', 'sdk', 'services', 'integrations'},
