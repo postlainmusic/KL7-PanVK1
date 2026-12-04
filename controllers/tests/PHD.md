@@ -30,3 +30,5 @@
 - Parallel rollback fault case now forces the first failed-start shutdown to fail; checked destruction must retry it while keeping a successful sibling alive until safe teardown.
 
 - `hot_module_test.c`: live hot registration, active dependency preservation, required-provider removal rejection, optional consumer survival and failed-shutdown retry before safe unregister.
+
+- `autonomy_test.c` checks that duplicate event generations cannot silently reuse cached decisions after pressure, policy or clock changes, while exact replay stays idempotent.

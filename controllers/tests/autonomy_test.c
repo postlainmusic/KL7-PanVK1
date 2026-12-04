@@ -136,6 +136,17 @@ int main(void) {
            adaptation.budget.eligible && adaptation.applied);
     CHECK(api->reconcile(c, &observation_in, &adaptation) == PLF_OK &&
            adaptation.applied == 0);
+    /* Same generation must not mask changed environmental or policy signals. */
+    observation_in.cpu_pressure = 200;
+    CHECK(api->reconcile(c, &observation_in, &adaptation) == PLF_INVALID_STATE);
+    observation_in.cpu_pressure = 100;
+    observation_in.policy.default_enabled = 0;
+    CHECK(api->reconcile(c, &observation_in, &adaptation) == PLF_INVALID_STATE);
+    observation_in.policy.default_enabled = 1;
+    observation_in.now_tick = 101;
+    CHECK(api->reconcile(c, &observation_in, &adaptation) == PLF_INVALID_STATE);
+    observation_in.now_tick = 100;
+    CHECK(api->reconcile(c, &observation_in, &adaptation) == PLF_OK && !adaptation.applied);
     observation_in.generation = 2;
     observation_in.now_tick = 200;
     observation_in.cpu_pressure = 1000;

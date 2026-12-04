@@ -65,6 +65,7 @@ struct plc_controller {
     bool has_applied_budget = false;
     uint64_t last_observation_generation = 0;
     uint64_t last_observation_tick = 0;
+    plc_controller_observation last_observation{};
     uint64_t last_adaptive_transition_tick = 0;
     uint32_t last_smoothed_pressure = 0;
     uint32_t last_worker_limit = 1;
@@ -736,6 +737,33 @@ plf_status reconcile(plc_controller* c, const plc_controller_observation* o,
         if (o->generation < c->last_observation_generation ||
             o->now_tick < c->last_observation_tick) return PLF_INVALID_STATE;
         if (o->generation == c->last_observation_generation) {
+            /* Generation is an immutable event identity, including its timestamp
+             * and policy fields. Reject conflicting replay rather than silently
+             * returning an unrelated cached decision. Compare fields explicitly
+             * to avoid padding-dependent memcmp on the C ABI structs. */
+            const auto& prev = c->last_observation;
+            if (o->now_tick != prev.now_tick || o->foreground != prev.foreground ||
+                o->latency_sensitive != prev.latency_sensitive ||
+                o->keep_background != prev.keep_background ||
+                o->cpu_pressure != prev.cpu_pressure ||
+                o->memory_pressure != prev.memory_pressure ||
+                o->thermal_pressure != prev.thermal_pressure ||
+                o->queue_pressure != prev.queue_pressure ||
+                o->max_workers != prev.max_workers ||
+                o->max_pending != prev.max_pending ||
+                o->feedback_alpha != prev.feedback_alpha ||
+                o->enable_below != prev.enable_below ||
+                o->disable_above != prev.disable_above ||
+                o->cooldown_ticks != prev.cooldown_ticks ||
+                o->required_capabilities != prev.required_capabilities ||
+                o->policy.struct_size != prev.policy.struct_size ||
+                o->policy.safety_allowed != prev.policy.safety_allowed ||
+                o->policy.has_user_choice != prev.policy.has_user_choice ||
+                o->policy.user_enabled != prev.policy.user_enabled ||
+                o->policy.has_adaptive_choice != prev.policy.has_adaptive_choice ||
+                o->policy.adaptive_enabled != prev.policy.adaptive_enabled ||
+                o->policy.default_enabled != prev.policy.default_enabled)
+                return PLF_INVALID_STATE;
             *out = c->last_adaptation;
             out->applied = 0;
             return PLF_OK;
@@ -816,6 +844,7 @@ plf_status reconcile(plc_controller* c, const plc_controller_observation* o,
     c->has_observation = true;
     c->last_observation_generation = o->generation;
     c->last_observation_tick = o->now_tick;
+    c->last_observation = *o;
     c->last_smoothed_pressure = smoothed;
     c->adaptive_enabled = new_adaptive_enabled;
     c->last_adaptive_transition_tick = new_transition_tick;
