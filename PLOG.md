@@ -255,3 +255,7 @@ Extended the append-only Controller C ABI with an opt-in deadline for stopping a
 
 ## 2026-12-04 | Controller no-wait public-operation admission hardening (qualification pending)
 Implemented a per-instance atomic admission gate for Controller public calls: races fail with INVALID_STATE; atomic registered count remains readable. Legacy and checked destruction preserve external pointer-lifetime ownership; callbacks run without waiting on a mutex. Extended deterministic fault-injection test to exercise two simultaneous threads under an intentionally blocked callback. ABI table unchanged at 1.4. Source-specific CI and TSan evidence required; device NOT TESTED. This does not yet fulfill parallel activation or platform-specific observation adapters.
+
+
+## 2026-12-04 | Controller p99 instrumentation (qualification pending)
+Extended the existing opt-in Controller benchmark to report per-call sampled p50/p99/max (50,000 samples per category), alongside nine-batch amortized estimates. Clock overhead and runner scheduling affect the results. No production ABI change, no workflow promoted to permanent. DEVICE NOT TESTED.

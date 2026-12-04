@@ -22,3 +22,5 @@
 - `autonomy_test.c` checks ABI 1.4 negotiation without changing existing policy or legacy behavior expectations.
 
 - `controller_fault_injection_test.cpp` now also runs a real two-thread blocked callback: races to snapshot/get_state/stop are rejected, count stays readable, then cleanup completes under TSan.
+
+- `controller_benchmark.cpp`: additionally records 50,000 individual samples each for policy, indexed lookup, on-demand snapshot and fresh reconciliation, reporting sampled p50/p99/max with explicit clock overhead. Opt-in benchmark only.

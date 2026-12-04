@@ -133,3 +133,7 @@ Master adds append-only `stop_one_for(id, timeout_ms)` alongside the unchanged l
 ## Controller operation admission hardening
 
 The existing 1.4 ABI layout is unchanged. Public Controller C entrypoints now share a per-instance atomic, nonblocking admission gate. Racing mutation or snapshot/state query returns `PLF_INVALID_STATE` rather than reading mutable vectors or registry maps without synchronization. `registered_count` uses an atomic snapshot. The gate never sleeps, spins, starts a worker, or holds a mutex during module callbacks; internal composed operations reuse their outer admission. Checked destruction retains its retryable handle on failure; consumers **must still coordinate pointer and borrowed callback userdata lifetime**, especially when freeing a controller. This adds fail-fast arbitration, not concurrent parallel callback execution or cross-process isolation. A real two-thread callback-blocking regression runs under the native and sanitizer test suites.
+
+### Advisory p99 measurement
+
+The opt-in Controller benchmark now samples 50,000 individual calls for policy, indexed lookup, snapshot and fresh reconcile, reports p50/p99/max nanoseconds, and explicitly includes measurement-clock overhead. Shared CI runner tails are **not guaranteed real-time bounds**, mobile performance, or proofs of the fastest possible implementation. This is measurement evidence, not a strict threshold gate.

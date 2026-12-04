@@ -24,6 +24,26 @@ template<class F> void measure(const char* name, F op) {
         name,samples.front(),samples[4],samples.back(),
         static_cast<unsigned long long>(checksum));
 }
+template<class F> void sampled_latency(const char* name, F op) {
+    using clock=std::chrono::steady_clock;
+    std::vector<std::uint64_t> times;
+    times.reserve(50000);
+    std::uint64_t checksum=0;
+    for (int i=0;i<50000;++i) {
+        const auto begin=clock::now();
+        checksum+=op();
+        const auto end=clock::now();
+        times.push_back(static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(end-begin).count()));
+    }
+    std::sort(times.begin(),times.end());
+    std::printf("%s sampled latency ns p50 %llu p99 %llu max %llu checksum %llu (includes clock overhead)\n",
+        name,
+        static_cast<unsigned long long>(times[times.size()/2]),
+        static_cast<unsigned long long>(times[(times.size()*99)/100]),
+        static_cast<unsigned long long>(times.back()),
+        static_cast<unsigned long long>(checksum));
+}
 int main() {
     plc_capability_result cap{sizeof(plc_capability_result),0,0,0,0};
     measure("capability",[&](){ return static_cast<uint64_t>(
@@ -65,6 +85,17 @@ int main() {
     measure("reconcile_cached",[&](){ return static_cast<uint64_t>(
         api->reconcile(c,&observed,&adapted)==PLF_OK && adapted.applied==0); });
     measure("reconcile_fresh",[&](){
+        ++observed.generation;
+        ++observed.now_tick;
+        return static_cast<uint64_t>(api->reconcile(c,&observed,&adapted)==PLF_OK);
+    });
+    sampled_latency("policy",[&](){ return static_cast<uint64_t>(
+        plc_policy_choose(&request,&policy)==PLF_OK && policy.enabled); });
+    sampled_latency("registry",[&](){ return static_cast<uint64_t>(
+        api->get_state(c,view("test"),&state)==PLF_OK && state==PLM_REGISTERED); });
+    sampled_latency("snapshot",[&](){ return static_cast<uint64_t>(
+        api->snapshot(c,&snapshot)==PLF_OK && snapshot.live_foundation_workers==0); });
+    sampled_latency("reconcile_fresh",[&](){
         ++observed.generation;
         ++observed.now_tick;
         return static_cast<uint64_t>(api->reconcile(c,&observed,&adapted)==PLF_OK);
