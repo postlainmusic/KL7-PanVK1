@@ -1,7 +1,7 @@
 # Experience Engine component rules
 
 The owner authorized Architecture & Contracts before full EE features.
-Independent C++20 Experience Kernel with stable public C99 ABI 1.1; Technology Bridge ABI 1.1 and Composition Runtime ABI 1.0 are separately compiled.
+Independent C++20 Experience Kernel with stable public C99 ABI 1.1; Technology Bridge ABI 1.3 and Composition Runtime ABI 1.1 are separately compiled.
 EE owns only bounded lifecycle state, fixed input queue, frame tokens and counters.
 It borrows a live Platform host and native surface, never controls the GPU or app.
 
@@ -46,3 +46,9 @@ It borrows a live Platform host and native surface, never controls the GPU or ap
 - Adaptive policies use *supplied* normalized thermal/energy signals and measured frame times. No hardware overclock, root scheduler control or fabricated thermal watts.
 - Integrated qualification reports actual submitted evidence, distinguishes unmeasured gates, and does not claim tests ran when the owner chose implementation-only delivery.
 - This authorization is stages 04–12 *source implementation*, not permission to create a product shell, modify protected archives, force CI workflows or publish an APK.
+
+## Peak upgrade, 2026-12-05
+- Real KL7 v10 measured CPU raster pressure is a performance regression baseline, not an acceptable render budget. Extend the Bridge API append-only; keep public ABI 1.0/1.1 function pointer prefixes stable.
+- Bridge 1.3 permits Vulkan 1.0 instanced draw for semantically representable rectangles, material gradients/round corners/clipping with persistent GPU SSBO and query timestamps. Renderer must use real Vulkan graphics pipeline and correctly identify CPU fallback for unsupported text/images/shadows.
+- No CPU raster benchmark can count as graphics shader GPU FPS. GPU queries report real driver timestamp or explicitly UNKNOWN.
+- AAudio underruns remain observable after a stream stops; prime real SPSC queue before stream start.

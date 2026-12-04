@@ -1,9 +1,9 @@
 # Technology Bridge implementations
 
-- technology_bridge.cpp: owner-thread ABI admission, Experience frame and surface contract integration, explicit resource lifetime.
+- technology_bridge.cpp: owner-thread ABI admission, Experience frame and surface contract integration, persistent real audio underrun lifetime counts and explicit resource lifetime.
 - android_internal.hpp: private Android-only native adapter interfaces.
-- android_gpu.cpp: real Vulkan instance/device/surface/swapchain/queue synchronization and transfer-clear and staging-buffer RGBA8 image presentation, shader module cache and VkPipelineCache allocation.
-- android_audio.cpp: AAudio playback with single-producer single-consumer ring, no callback allocations.
+- android_gpu.cpp: real Vulkan instance/device/surface/swapchain/queue synchronization and transfer-clear and staging-buffer RGBA8 image presentation, shader module cache, VkPipelineCache, persistent storage buffers, real instanced Vulkan graphics pipeline and GPU timestamp queries.
+- android_audio.cpp: AAudio playback with single-producer single-consumer ring, initial ring priming and no callback allocations.
 - android_input.cpp: NativeActivity AInputEvent key, touch and gamepad decoding to Experience router.
 
 <!-- POSTLAIN-INVENTORY:START -->

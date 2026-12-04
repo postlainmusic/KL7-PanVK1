@@ -13,9 +13,11 @@ access. Inputs and output pointers are borrowed exactly as in public C99 ABI.
 3. Scene graph uses generation handles, explicit parent lifetime and bounded
    nodes. Engine owns copied textures, alpha font atlas, framebuffer, motion
    and voice state. Enforce memory budgets before allocation/commit.
-4. Render graph order and alpha compositing must be deterministic. This version
-   composes pixels on CPU and submits RGBA8 via Vulkan transfer; SPIR-V cache
-   stores VkShaderModules but is NOT evidence of shader-driven GPU scene draws.
+4. Render graph order and alpha compositing must be deterministic. The opt-in GPU mode
+   renders eligible rounded panels via a Vulkan 1.0 SPIR-V graphics pipeline
+   and SSBO instancing. Text, texture, shadows and non-identity visual profile
+   must use the complete CPU software fallback. Renderer never claims full
+   GPU feature parity or GPU frame rates from CPU timing.
 5. Event routing consumes owner-thread EE events, remaps controller codes,
    maintains bounded action queue; deliver actions explicitly to host, never
    inject into foreign apps or hide input listeners.
@@ -33,3 +35,5 @@ access. Inputs and output pointers are borrowed exactly as in public C99 ABI.
     explicitly waived a new test pass for this turn; do not assert tests ran.
 11. Keep every directory PHD, ADR and source-derived ABI/CMake facts aligned.
     Do not create permanent workflows or release APKs without authorization.
+
+12. Peak qualification must differentiate static frame reuse, actively mutated scene, GPU-native WSI draws and CPU fallback. User hardware metrics are mandatory for KL7 FPS claims; no manufactured 60/90 FPS PASS.

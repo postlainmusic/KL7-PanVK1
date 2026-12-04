@@ -2,6 +2,7 @@
 
 - runtime.cpp: native C function table, single-owner thread admission, strict resource ownership and allocated memory ceiling.
 - composition_internal.hpp: bounded scene/motion/voice records, counters, typed handles, internal subsystem contracts.
+- gpu_scene.cpp: opt-in zero-CPU-raster Vulkan scene buffer synthesis, strict material equivalence and fallback selection.
 - renderer.cpp: deterministic ordered render passes, RGBA8 software compositing, material batches, text atlas, focus overlay and real Vulkan image presentation call.
 - scene.cpp: generation-indexed scene hierarchy, cycle prevention, clipping, texture/font copies and style registry.
 - interaction.cpp: D-pad/gamepad/touch focus and remapping, owner-thread EE event draining, bounded activation/back actions.
@@ -16,6 +17,7 @@
 <!-- Generated file/directory names only; descriptions above are human-authored. -->
 - `adaptive.cpp`
 - `composition_internal.hpp`
+- `gpu_scene.cpp`
 - `interaction.cpp`
 - `motion.cpp`
 - `qualification.cpp`
