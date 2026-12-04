@@ -6,7 +6,9 @@ Current scope: three independent C++20 static libraries (Foundation, Controllers
 
 The opt-in `postlain_platform_runtime` static library provides a C99 ABI Host over Controller 1.6, generation-tagged capability/permission observations, direct synchronous event dispatch, checked lifecycle, resource advisory and explicit Foundation-budget bridge, small on-demand metrics counters, a borrowed C++ facade, and an NDK Android adapter for read-only OS/CPU/RAM information. GPU/driver/permission/thermal capabilities must be supplied through a real authorized host; nothing is guessed. No threads or monitoring loop are created by Platform itself.
 
-See [Platform architecture and limits](platform/docs/PLATFORM_RUNTIME_ARCHITECTURE.md). Build the full CMake project and CTest suite; the Platform-specific tests are part of BUILD_TESTING. Platform Runtime is a new independent target, not a replacement for the two existing cores. Other OS adapters and Android application/JNI integration are not yet implemented. Physical device qualification is separate.
+See [Platform architecture and limits](platform/docs/PLATFORM_RUNTIME_ARCHITECTURE.md). Build the full CMake project and CTest suite; the Platform-specific tests are part of BUILD_TESTING.
+
+**Platform v1 source qualification:** [GitHub Actions #47288547084](https://github.com/postlainmusic/postlain_launcher/actions/runs/47288547084) on `88d09c1`, **9/9 jobs PASS**, native **22/22 CTests** on Linux plus Windows/macOS tests, ASan/UBSan, TSan, Android/iOS ARM64 static cross-builds and repository governance. Android device execution, production host adapters, 72-hour soak and p99 performance targets are **NOT VERIFIED**. The original 20-phase plan is not claimed complete. Platform Runtime is a new independent target, not a replacement for the two existing cores. Other OS adapters and Android application/JNI integration are not yet implemented. Physical device qualification is separate.
 
 
 ## Foundation ABI

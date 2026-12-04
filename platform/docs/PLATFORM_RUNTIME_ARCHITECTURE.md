@@ -34,3 +34,6 @@ Engineering acceptance for this source requires clean native CMake/CTest, saniti
 
 ## CI policy
 Temporary cache-first workflows may qualify source; remove their definitions after qualification and retain links and evidence in PLOG. A permanent workflow or APK is not part of this scope.
+
+## Verified source milestone (2026-12-04)
+[CI run #47288547084](https://github.com/postlainmusic/postlain_launcher/actions/runs/47288547084) qualified implementation commit `88d09c1`: 9/9 jobs PASS including Linux GCC/Clang 22 CTests twice, Windows MSVC/macOS AppleClang native testing, ASan/UBSan, TSan, Android ARM64 NDK/iOS ARM64 static cross-build and offline governance. The existing Foundation uses C++20 atomic wait/notify and requires an iOS 14.0 or newer deployment target for this cross-build. No native-device runtime test was performed. Portable library v1 qualification is not the same as full Platform Runtime roadmap completion.
