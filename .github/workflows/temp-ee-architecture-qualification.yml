@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/temp-ee-architecture-qualification.yml'
+      - 'experience/tests/experience_stress_test.cpp'
   workflow_dispatch:
 jobs:
   gcc:
