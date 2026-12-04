@@ -65,6 +65,10 @@ if(BUILD_TESTING)
   target_link_libraries(postlain_platform_ultimate_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_ultimate_test COMMAND postlain_platform_ultimate_test)
 
+  add_executable(postlain_platform_ultimate_fault_soak_test tests/platform_ultimate_fault_soak_test.cpp)
+  target_link_libraries(postlain_platform_ultimate_fault_soak_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_ultimate_fault_soak_test COMMAND postlain_platform_ultimate_fault_soak_test)
+
   add_executable(postlain_platform_ultimate_soak_test tests/platform_ultimate_soak_test.cpp)
   target_link_libraries(postlain_platform_ultimate_soak_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_ultimate_soak_test COMMAND postlain_platform_ultimate_soak_test)

@@ -87,3 +87,6 @@ A separate `plp_gpu_render_android` API builds a real Vulkan 1.0 graphics pipeli
 
 ## Portable public OS identity and C++ SDK
 The host adapter reports real logical CPU and installed physical RAM via OS public APIs (Windows GetNativeSystemInfo/GlobalMemoryStatusEx, Apple sysctl, Linux/Android sysconf). Its capability callback is deliberately absent: no permissions, hardware accelerators, app lifecycle, battery telemetry or GPU driver are inferred. The C++20 zero-owning UltimateView forwards to the stable C API; it does not create a fourth runtime core, own hidden workers, or silently mask failed destruction. Windows/macOS/Linux host integration is qualified by native C/C++ tests, whereas mobile cross-build alone is not a device test.
+
+## Failure-budget and fault-soak contract
+Any callback that was admitted and invoked consumes its authorized work-unit quota regardless of success or failure; the separately recorded completed-unit and failed-unit metrics retain their meaning. This prevents immediate repeated faults from bypassing the bounded epoch. A deterministic 200,000-event C++ host fault-soak repeatedly executes actual 1..256-byte managed allocations while inducing callback errors, thermal/memory/power/deadline deferrals and epoch resets. It is not an unattended background monitor or 72-hour device endurance proof.

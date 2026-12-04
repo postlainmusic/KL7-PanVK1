@@ -38,3 +38,5 @@
 
 - `platform_host_adapter_test.c`: real host OS CPU/RAM and C ABI adapter validation on Linux/Windows/macOS; absent capability observation must remain UNKNOWN.
 - `platform_sdk_integration_test.cpp`: actual C++20 HostView+UltimateView end-to-end host creation, scoped CPU callback, metrics and teardown.
+
+- `platform_ultimate_fault_soak_test.cpp`: deterministic 200,000 real buffered callback attempts under thermal/memory/power/deadline changes, variable 1..256-byte heap allocations, intentional callback errors, exact work-quota accounting and no-leak invariants. This is a finite host-soak, not 72h physical-device endurance.

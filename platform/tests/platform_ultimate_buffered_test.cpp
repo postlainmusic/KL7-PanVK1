@@ -24,7 +24,7 @@ static plf_status buffered(void* ctx,uint32_t units,void* scratch,uint64_t bytes
 }
 int main(){
     plu_config cfg{};cfg.struct_size=sizeof(cfg);cfg.observation_max_age_ns=500000000ULL;
-    cfg.maximum_memory_bytes=512;cfg.limit_units_per_epoch=96;
+    cfg.maximum_memory_bytes=512;cfg.limit_units_per_epoch=160;
     plu_session* session=nullptr;
     REQUIRE(plu_create(&cfg,&session)==PLF_OK);
     plu_execution_metrics metrics{};metrics.struct_size=sizeof(metrics);
@@ -69,6 +69,8 @@ int main(){
             metrics.disposition==PLU_DISPATCH_DEFER && metrics.valid_mask==0);
     req.owned_memory_bytes=256;req.now_ns=105;req.units=90;
     REQUIRE(plu_execute_buffered(session,&req,buffered,&state,&d)==PLF_OK);
+    /* Failed callbacks also consume epoch opportunity: 32 + 32 + 32
+     * admitted units leave exactly 64 of the 160-unit epoch. */
     REQUIRE(d.disposition==PLU_DISPATCH_REDUCE && d.admitted_units==64);
     REQUIRE(d.quota_permille==711);
     REQUIRE(plu_snapshot_state(session,&snap)==PLF_OK);

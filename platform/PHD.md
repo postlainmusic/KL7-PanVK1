@@ -26,3 +26,5 @@
 
 - `adapters/host/`: real public host CPU/RAM device profile and conservative Platform adapter for Linux, Windows, macOS, Android and iOS toolchains; no fabricated OS permissions or GPU support. Desktop toolchains run native host regression, mobile remains cross-compiled/physical pending.
 - `sdk/` now includes explicit non-owning Ultimate v1.2 convenience facade, tested alongside Platform Host.
+
+- Ultimate failure accounting now consumes admitted epoch budget on callback failure and protects against repeated unlimited in-epoch retries. Failure totals remain separately reported.

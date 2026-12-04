@@ -282,8 +282,11 @@ extern "C" plf_status plu_execute(plu_session* s,const plu_work* req,
         metrics.callback_thread_cpu_ns=end_thread-begin_thread;
     }
     s->last_execution=metrics;s->has_execution=true;
+    /* A failed callback still consumed an admitted execution opportunity.
+     * Charge its quota to prevent unbounded failing retries in one epoch;
+     * completed and failed units remain reported separately. */
+    s->epoch_used=saturated_add(s->epoch_used,d.admitted_units);
     if(done==PLF_OK){
-        s->epoch_used=saturated_add(s->epoch_used,d.admitted_units);
         s->stats.work_completed_units=saturated_add(s->stats.work_completed_units,d.admitted_units);
         if(d.disposition==PLU_DISPATCH_RUN)++s->stats.run_count;
         else ++s->stats.reduced_count;
