@@ -1,0 +1,31 @@
+# POSTLAIN | Project Rules
+
+These are the project-wide boundaries. AI execution rules are defined only in [Agent Rules](AGENT_RULES.md). Local component rules apply to their own actual components.
+
+## Owner-approved current scope (2026-12-04)
+The `postlain_launcher` repository retains **Foundation Core + Core Controllers**, and the owner has explicitly authorized adding a separately compiled **Platform Runtime Layer** as the next core infrastructure milestone. Keep only these layers, their required contracts/SDK, adapter implementation, tests, offline governance, rules and documentation. The Launcher, Experience Engine, Android/Windows app shells, native identity services, distribution code and all APK workflows have been retired **from the working tree**. Do not reintroduce them, generate placeholder products, create permanent/recurring workflows, or publish an APK without a new explicit owner instruction. Temporary task-scoped verification workflows are pre-authorized.
+
+Keep the independently compiled C++20 static libraries `postlain_foundation`, `postlain_controller`, and `postlain_platform_runtime`. Foundation owns general portable mechanisms; Controllers own module lifecycle, capability/policy/resource decisions and orchestration. Controllers depend only on Foundation's public C ABI and explicit module contracts. Foundation must never depend upward on Controllers. The SDK is a public convenience wrapper, not another runtime core. Platform Runtime depends on Controller's public C ABI; it must not be imported by Foundation or Controllers. Android adapter is first; other OS adapters require real implementation and qualification before support is claimed.
+
+## Security, owner data and rollback
+- No root/bypasses, game/save access, private data extraction, hidden network activity, unsigned installation or credentials in source.
+- Do not touch `/storage/emulated/0/POSTLAIN_LAUNCHER/Games/`, user data, backup repositories, live Cloudflare resources or separately deployed websites as part of core work.
+- Preserve user-owned `assets/` (including the metallic P at `assets/branding/appicon.png`), `feedback/`, `driver_build_only/`, `docs/guides/` and `VISION.md` unchanged. They are **protected archives**, not active core build inputs.
+- Do not force-push or rewrite history. The pre-cleanup source remains reachable through commit `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
+- No fabricated build, ABI, performance, device or deployment claims. No arbitrary benchmarks/budgets without measurements.
+
+## Engineering completion versus physical-device validation
+- **100% complete** refers to delivery of all approved code/contracts and passing the applicable automated, host, CI and cross-toolchain acceptance checks. **Testing on physical devices is a separate post-development validation step and is not included in the 100% calculation.**
+- A missing device test must never reduce engineering completion from 100% by itself, but must be reported independently as **DEVICE NOT TESTED** (or its actual result). Do not claim runtime/device support was demonstrated without evidence.
+- Outstanding functionality, failed build/CI, incomplete automated qualification, or missing approved engineering deliverables still block a 100% claim.
+
+## Repository governance
+- Exactly two active project-wide rule sets: `PROJECT_RULES.md` and `AGENT_RULES.md`. Local `<COMPONENT_NAME>_RULES.md` applies only to an actual component.
+- Read local rules before editing. Keep directory PHD maps accurate and root PLOG concise, dated in Vietnam local time.
+- Use a single coherent, non-force commit directly on main when possible; validate actual impacted CMake/CTest code and offline tooling.
+- The owner authorizes agents to create/run/retry/remove temporary, task-specific GitHub Actions workflows for builds, tests, benchmarks and verification **without asking each time**. Remove temporary workflow definitions after the work is validated; keep genuine CI run evidence. Creating a new **permanent or recurring** workflow (for example an APK build pipeline) still requires the owner's explicit prior approval.
+- Every workflow must prioritize the fastest **correct** build: caches are preferred by default (dependencies, compilers, build outputs and Gradle where applicable), alongside incremental builds, reused toolchains and minimal duplicate jobs. Cache keys must be compatible with OS/toolchain/build configuration and must not mask stale or incompatible results. Prefer on-demand triggers for temporary workflows. No correctness/verification gate may be skipped merely to save build time.
+- Never imply CI ran without actual workflow/job evidence.
+- Historical ADRs and archived visual research may describe removed components but do not reauthorize recreating them.
+
+This owner-approved Platform Runtime infrastructure milestone supersedes the previous two-core-only limit; product shells and permanent build workflows remain out of scope unless separately authorized.
