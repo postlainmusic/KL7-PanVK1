@@ -14,3 +14,5 @@
 - 16th CTest is a bounded 10,000-cycle lifecycle and 100,000-event Controller soak smoke.
 
 - ABI 1.3 adds externally sourced capability observation with strict effective-bit computation and lazy cached required reverse dependencies. Controller still performs no platform probing or background work.
+
+- ABI 1.4 selective time-bounded shutdown and deterministic fault injection regression. No timer or worker added to production.

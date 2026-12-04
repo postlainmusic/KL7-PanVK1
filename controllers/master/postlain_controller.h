@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 3 };
+enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 4 };
 typedef struct plc_controller plc_controller;
 
 /* On-demand snapshot; no background metrics collector. */
@@ -90,6 +90,10 @@ typedef struct plc_api_v1 {
                                       const plc_capability_snapshot* observed);
     plf_status (*get_capability_snapshot)(plc_controller* controller,
                                           plc_capability_snapshot* out);
+    /* ABI 1.4: bounded selective stop. Deadline covers Foundation quiescence
+     * waits, never arbitrary module callbacks. A timeout retains ownership. */
+    plf_status (*stop_one_for)(plc_controller* controller,
+                               plf_string_view module_id, uint32_t timeout_ms);
 } plc_api_v1;
 
 const plc_api_v1* plc_get_api(uint32_t requested_major, uint32_t minimum_minor);

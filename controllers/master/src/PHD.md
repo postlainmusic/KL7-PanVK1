@@ -11,3 +11,5 @@
 
 - `ingest_capabilities` accepts monotonic externally observed generations and an effective AND mask; repeated identical observations retry incomplete stops. Legacy raw masks clear detailed observation provenance. Required reverse dependents are indexed on first use instead of rebuilt for every selective stop/suspend.
 - `stop_one` refuses a no-op success while pending shutdown cleanup exists; `stop_all` remains the owner of deferred cleanup retry.
+
+- `stop_one_impl` shares teardown logic for old synchronous stop and ABI 1.4 timed stop, preserving borrowed resources after timeout.

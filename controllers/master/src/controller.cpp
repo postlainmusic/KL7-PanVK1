@@ -351,7 +351,18 @@ plf_status activate_one(plc_controller* c, plf_string_view module_id) noexcept {
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
-plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
+plf_status stop_one_impl(plc_controller* c, plf_string_view module_id,
+                             bool bounded, uint32_t timeout_ms) noexcept {
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::milliseconds(timeout_ms);
+    auto wait = [&]() noexcept {
+        if (!bounded) return wait_idle(c, false, 0);
+        const auto now = std::chrono::steady_clock::now();
+        const auto remaining = now >= deadline ? 0U :
+            static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                deadline - now).count());
+        return wait_idle(c, true, remaining);
+    };
     if (!c || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
     if (c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_STATE;
     try {
@@ -372,7 +383,7 @@ plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
                 if (!affected[child]) { affected[child] = 1; pending.push_back(child); }
             }
         }
-        plf_status status = wait_idle(c, false, 0);
+        plf_status status = wait();
         if (status != PLF_OK) return status;
         for (size_t i = c->active_order.size(); i > 0; --i) {
             const size_t index = c->active_order[i - 1];
@@ -383,7 +394,7 @@ plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
                 if (status != PLF_OK) return status;
                 m.stop_completed = true;
             }
-            status = wait_idle(c, false, 0);
+            status = wait();
             if (status != PLF_OK) return status;
             status = invoke(c, m.shutdown, m.user);
             if (status != PLF_OK) {
@@ -398,6 +409,13 @@ plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
+    return stop_one_impl(c, module_id, false, 0);
+}
+plf_status stop_one_for(plc_controller* c, plf_string_view module_id,
+                        uint32_t timeout_ms) noexcept {
+    return stop_one_impl(c, module_id, true, timeout_ms);
 }
 plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
     if (!c) return PLF_INVALID_ARGUMENT;
@@ -698,7 +716,7 @@ const plc_api_v1 API{static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, P
     create, destroy, register_module, activate_all, stop_all, get_state, registered_count,
     activate_one, stop_one, set_capabilities, apply_budget, snapshot, stop_all_for, destroy_checked,
     reconcile, suspend_one, resume_one, recover_one,
-    ingest_capabilities, get_capability_snapshot};
+    ingest_capabilities, get_capability_snapshot, stop_one_for};
 } // namespace
 extern "C" const plc_api_v1* plc_get_api(uint32_t major, uint32_t minimum_minor) {
     return major == PLC_ABI_MAJOR && minimum_minor <= PLC_ABI_MINOR ? &API : nullptr;

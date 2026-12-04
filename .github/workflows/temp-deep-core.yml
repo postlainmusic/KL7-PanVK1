@@ -1,0 +1,145 @@
+name: Temporary Deep Core Qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/temp-deep-core.yml'
+      - 'controllers/**'
+      - 'foundation/**'
+      - 'contracts/**'
+      - 'CMakeLists.txt'
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: Linux ${{ matrix.compiler }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-core-${{ matrix.compiler }}-${{ hashFiles('**/CMakeLists.txt', '**/*.h', '**/*.hpp') }}
+          restore-keys: |
+            ${{ runner.os }}-core-${{ matrix.compiler }}-
+      - name: Configure and compile with cached objects
+        run: |
+          if ! command -v ccache >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ccache; fi
+          ccache --max-size=500M
+          if [ "${{ matrix.compiler }}" = clang ]; then export CC=clang CXX=clang++; else export CC=gcc CXX=g++; fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DPOSTLAIN_CONTROLLER_BENCHMARK=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel 4
+      - name: CTest and repeated lifecycle
+        run: ctest --test-dir build --output-on-failure --repeat until-fail:3
+      - name: Controller microbenchmark (advisory, not a regression verdict)
+        run: ./build/controllers/postlain_controller_benchmark
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
+  sanitizer:
+    name: Sanitizer ${{ matrix.kind }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [asan-ubsan, tsan]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-core-sanitizer-${{ matrix.kind }}-${{ hashFiles('**/CMakeLists.txt', '**/*.h', '**/*.hpp') }}
+          restore-keys: |
+            ${{ runner.os }}-core-sanitizer-${{ matrix.kind }}-
+      - name: Build instrumented binaries
+        run: |
+          if ! command -v ccache >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ccache; fi
+          if [ "${{ matrix.kind }}" = "tsan" ]; then SAN=-fsanitize=thread; else SAN=-fsanitize=address,undefined; fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS="$SAN -fno-omit-frame-pointer" -DCMAKE_C_FLAGS="$SAN -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="$SAN" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel 4
+      - name: Instrumented CTest
+        run: ctest --test-dir build --output-on-failure
+  windows:
+    name: Windows MSVC
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and CTest
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -DBUILD_TESTING=ON
+          cmake --build build --config Release --parallel 4
+          ctest --test-dir build -C Release --output-on-failure
+  macos:
+    name: macOS AppleClang
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/ccache
+          key: ${{ runner.os }}-core-appleclang-${{ hashFiles('**/CMakeLists.txt', '**/*.h', '**/*.hpp') }}
+          restore-keys: |
+            ${{ runner.os }}-core-appleclang-
+      - name: Build and test
+        run: |
+          if ! command -v ccache >/dev/null; then brew install ccache; fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel 4
+          ctest --test-dir build --output-on-failure
+  quality:
+    name: Repository architecture checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+      - name: Offline rules, dependency and inventory checks
+        run: |
+          python3 -m unittest discover -s tests/engineering_quality -v
+          python3 tools/automation/dependency_guard.py --repo . --json
+          python3 tools/automation/repository_intelligence.py --repo . --base HEAD~1 --json
+
+  android-arm64:
+    name: Android arm64 NDK cross-compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-core-android-arm64-${{ hashFiles('**/CMakeLists.txt', '**/*.h', '**/*.hpp') }}
+          restore-keys: |
+            ${{ runner.os }}-core-android-arm64-
+      - name: Cross-compile both static libraries
+        run: |
+          test -f "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
+          if ! command -v ccache >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ccache; fi
+          cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel 4
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
+  ios-arm64:
+    name: iOS arm64 static cross-compile (not device)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check iPhoneOS SDK
+        run: xcrun --sdk iphoneos --show-sdk-path
+      - name: Cross-compile both static libraries
+        run: |
+          cmake -S . -B build -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DBUILD_TESTING=OFF
+          cmake --build build --config Release --parallel 4
