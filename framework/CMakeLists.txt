@@ -195,3 +195,9 @@ target_compile_features(postlain_framework_reference PUBLIC cxx_std_20)
 target_include_directories(postlain_framework_reference PUBLIC "${PROJECT_SOURCE_DIR}")
 target_link_libraries(postlain_framework_reference PUBLIC postlain::developer
   postlain::information postlain::navigation postlain::resource)
+
+if(MSVC)
+  target_compile_options(postlain_framework_reference PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_framework_reference PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()

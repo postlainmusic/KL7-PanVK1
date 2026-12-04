@@ -155,3 +155,7 @@ Source review caught missing header declarations for already-authored Compositio
 
 ## 2026-12-05 | Group 1 source scope mapping 111/111, unqualified
 Added Developer Framework C ABI1.0 metrics sampling, UI builder, accessibility regression criteria plus C++20 SDK and real multi-Framework callable source consumer. All Group1 111/111 tracker item IDs now map to source-level implementations or pre-existing Core/Composition/Platform public APIs. This is **not tested** nor accepted; some wide-scope behaviors are provided by host-provided adapters and do not imply all OS integrations are independently exercised. All qualification build/test/CI still deferred until Group2 source complete. Group2 remains 0/75. No fake PASS or product APK.
+
+
+## 2026-12-05 | Developer portability and reference source readback
+Read back Developer, reference consumer and linked Framework contracts; replaced non-portable bounded string length operation and ensured standard warning policy for the reference target. No compiler, CTest, CI or APK executed. 111/111 tracker remains source-mapped, unverified.

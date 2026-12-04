@@ -128,7 +128,8 @@ plf_status accessibility_check(pfu_session* ui,const uint64_t* keys,uint32_t cou
   const auto status=a->accessibility(ui,keys[i],&item);
   if(status!=PLF_OK){++result.unmeasured;continue;}
   ++result.observed_nodes;
-  const size_t name_len=strnlen(item.name,sizeof(item.name));
+  size_t name_len=0;
+  while(name_len<sizeof(item.name)&&item.name[name_len])++name_len;
   const bool expected_focus=i<result.focusable_nodes;
   const bool okay=name_len>=result.min_name_bytes &&
        (!expected_focus||item.focusable);
