@@ -30,12 +30,12 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 02.6 Independent version/build | PENDING
 
 ### 03. Resource
-- [ ] 03.1 Asset registry/handles | PENDING
+- [ ] 03.1 Asset registry/handles | IMPLEMENTED
 - [ ] 03.2 Async loading/preload | PENDING
 - [ ] 03.3 RAM/storage/GPU cache | PENDING
 - [ ] 03.4 Media/font/texture providers | PENDING
 - [ ] 03.5 Deduplication/streaming | PENDING
-- [ ] 03.6 Memory pressure/eviction | PENDING
+- [ ] 03.6 Memory pressure/eviction | IMPLEMENTED
 
 ### 04. Data
 - [ ] 04.1 Storage abstraction | PENDING
@@ -270,7 +270,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ## 2026-12-05 first source implementation evidence
 - Application 1.0 API: `framework/application/abi/postlain_application.h`, `framework/application/src/application.cpp`. Standalone lazy per-app owned Platform host, real Controller module routing, explicit lifecycle and bounded failure-retaining destroy. Source marked only IMPLEMENTED, uncompiled and untested.
 - Information 1.0 API: `framework/information/abi/postlain_information.h`, `framework/information/src/information.cpp`. Fixed-capacity typed state, CAS/batch atomic preflight, subscriptions and fail-fast admission. Persistence and secure storage remain missing.
-- Group 1 source-only detailed items IMPLEMENTED: 10/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Resource 1.0 source: `framework/resource/abi/postlain_resource.h`, `framework/resource/src/resource.cpp`. Caller-owned budgeted RAM asset cache with pinned leases, deterministic eviction and explicit pressure trim. No disk/GPU residency or streaming claims.
+- Group 1 source-only detailed items IMPLEMENTED: 12/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

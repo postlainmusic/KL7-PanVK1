@@ -20,3 +20,13 @@ else()
 endif()
 # Owner-directed source-first gate: no new CTest or build invocation until
 # all Group 1 + Group 2 source is implemented. Tests remain mandatory later.
+
+add_library(postlain_framework_resource STATIC resource/src/resource.cpp)
+add_library(postlain::resource ALIAS postlain_framework_resource)
+target_compile_features(postlain_framework_resource PUBLIC cxx_std_20)
+target_include_directories(postlain_framework_resource PUBLIC "${PROJECT_SOURCE_DIR}")
+if(MSVC)
+  target_compile_options(postlain_framework_resource PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_framework_resource PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()

@@ -47,3 +47,7 @@ Read current six-target dependency source and rules, retrieved historical native
 
 ## 2026-12-05 | Framework implementation: Application + Information source
 Added `postlain_framework_application` and `postlain_framework_information` native C++20 static targets with C99 ABI contracts. App context owns independent lazy Platform host and delegates all module decisions, capability/resource observations and checked teardown to existing Controller via Platform. Information store owns bounded typed/revisioned multi-key atomic state, explicit CAS and synchronous change subscriptions, separate from Experience per-frame state. Created component rules/maps, wired root CMake and marked implemented source-level tasks in master tracker. Per explicit 2026-12-05 owner directive: BUILD/TEST/CI/APK/DEVICE **NOT RUN**; no qualification/acceptance/performance claims. This is an incomplete subset of Group 1, not delivery of all 33 domains.
+
+
+## 2026-12-05 | Resource Framework bounded memory cache source
+Added independent Resource Framework C ABI/C++20 static target: caller-owned budgeted RAM buffers, immutable leases, pin-aware overwrite/eviction, deterministic priority/LRU trim and explicit budget changes. Source only, no build/test/CI/device qualification per approved Group 1+2 source-first gate; disk/GPU caching, streaming, async loader and cross-module integration remain outstanding. Commit and paths are canonical evidence of implementation, not qualification.
