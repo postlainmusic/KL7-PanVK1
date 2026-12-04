@@ -183,3 +183,7 @@ Added C99/C++20 social/continuity peer registry, explicit consent and capability
 
 ## 2026-12-05 04:45 | Governance sandbox accounting and management source
 Added sandbox-exclusive integer minor-unit commerce ledger with referenced refunds, and approval/role/audit management record engine; not a payment gateway or server authorization. No financial transactions, production service mutation, test/CI/APK.
+
+
+## 2026-12-05 04:45 | Native Android Ecosystem adapters
+Added native Credential Manager + Google ID token to caller-provided server verifier (no hardcoded OAuth secret or local account mint), permission-checked notifications and public user-consented APK installation intent. These are Android Java source, not wired into a shipping APK; login remains PENDING. No build/test/CI/APK.

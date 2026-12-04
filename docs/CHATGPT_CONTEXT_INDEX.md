@@ -123,3 +123,5 @@ Group2 Distribution signed first-party Theme, Extension and Update C ABI now sou
 Group2 social/continuity consented local peer and handoff source added, no network discovery/remote streaming or full OS cross-device resume.
 
 Group2 governance sandbox-only exact minor-unit accounting with referenced refunds and local admin request/audit, no provider payment or server-authoritative roles. Source only.
+
+Android Group2 native Java source added using Credential Manager Google ID token callback, notification permission-gated delivery, OS installer; Google auth still pending backend verification, no Gradle product build, total 56/75 source-mapped.

@@ -13,3 +13,5 @@
 - `abi/postlain_ecosystem_social.h`, `src/ecosystem_social.cpp`: caller-observed social presence and explicit consent-limited device handoff, never implicit remote control.
 
 - `abi/postlain_ecosystem_governance.h`, `src/ecosystem_governance.cpp`: sandbox-only ledger and client-management approval planning. Real payment and server role validation require approved external integration.
+
+- `android/`: Android public SDK native Google sign-in, notifications and OS-consented installer adapters, not a product shell or deployed backend.
