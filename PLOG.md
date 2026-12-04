@@ -103,3 +103,7 @@ Added Information versioned binary state snapshots with checksum/type/revision v
 
 ## 2026-12-05 | Framework developer integration source
 Extended offline governance to recognize framework/ include boundaries, track all 17 real Framework C ABI versions and libraries from CMake, and added their changes/dependents to the future selective CI planner. Missing Framework CTests fail closed when full qualification is requested after Groups 1+2 source are complete, instead of falsely skipping code. Machine-derived fact blocks updated without running the Python tool, build or tests. 66/111 source items currently marked; no ABI build/test proof.
+
+
+## 2026-12-05 | Resource async/chunk provider and RAM dedup source
+Resource ABI 1.1 adds caller-owned provider range reads, existing Foundation task-backed async loading with explicit handle lifecycle, and payload sharing only after actual byte equality (not unsafe hash identity). Cache pins/destroy rules stay strict. No private worker or unapproved filesystem. No build/test/CI/APK; source tracker Group 1 68/111.

@@ -31,10 +31,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 03. Resource
 - [ ] 03.1 Asset registry/handles | IMPLEMENTED
-- [ ] 03.2 Async loading/preload | PENDING
+- [ ] 03.2 Async loading/preload | IMPLEMENTED
 - [ ] 03.3 RAM/storage/GPU cache | PENDING
 - [ ] 03.4 Media/font/texture providers | PENDING
-- [ ] 03.5 Deduplication/streaming | PENDING
+- [ ] 03.5 Deduplication/streaming | IMPLEMENTED
 - [ ] 03.6 Memory pressure/eviction | IMPLEMENTED
 
 ### 04. Data
@@ -291,7 +291,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Information ABI 1.1 source: deterministic typed/revisioned binary snapshot export/import, checksum/schema and transactional import; caller retains authority for real durable storage.
 - Settings ABI 1.1: capability-restricted write requires actual Platform assessment; undo token checked against exact revision with bounded ring; preview validates non-mutating candidate. Automatic/Advanced/Expert UI labels still require product UI adaptation.
 - Developer source guard now includes Framework public C99 ABI declarations, directory ownership and dependency detection. CI planner future manual qualification fails closed if any Framework library lacks tests and expands impacted consumer targets. This source is NOT run as part of owner-deferred test/CI.
-- Group 1 source-backed items marked IMPLEMENTED: 66/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Resource ABI 1.1 source: caller-approved exact-chunk read, Foundation worker task submission/poll/release, byte-identical shared buffer and pin-aware eviction. GPU/disk caching and media decoder provider remain pending.
+- Group 1 source-backed items marked IMPLEMENTED: 68/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

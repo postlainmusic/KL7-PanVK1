@@ -10,7 +10,7 @@
 struct pfr_cache {
     struct entry {
         uint64_t key=0;
-        std::unique_ptr<uint8_t[]> bytes;
+        std::shared_ptr<uint8_t[]> bytes;
         size_t size=0;
         uint64_t accessed=0;
         uint32_t priority=0;
@@ -63,19 +63,20 @@ int victim(const pfr_cache* c,int excluded) noexcept {
 }
 void erase_slot(pfr_cache* c,size_t index) noexcept {
     auto& e=c->records[index];
-    c->owned-=e.size;
+    if(e.bytes.use_count()==1)c->owned-=e.size;
     e=pfr_cache::entry{};
     --c->count;
 }
 bool reclaimable(const pfr_cache* c,size_t needed,int exclude,
                  bool need_slot) noexcept {
     size_t available=c->memory_budget-c->owned;
-    if(exclude>=0) available+=c->records[static_cast<size_t>(exclude)].size;
+    if(exclude>=0 && c->records[static_cast<size_t>(exclude)].bytes.use_count()==1)
+        available+=c->records[static_cast<size_t>(exclude)].size;
     uint32_t candidates=0;
     for(uint32_t i=0;i<c->capacity;++i) {
         const auto& e=c->records[i];
         if(!e.key || e.pins || static_cast<int>(i)==exclude) continue;
-        available+=e.size;
+        if(e.bytes.use_count()==1)available+=e.size;
         ++candidates;
     }
     return available>=needed && (!need_slot || c->count<c->capacity || candidates>0);
@@ -100,7 +101,7 @@ plf_status destroy_cache(pfr_cache** handle) noexcept {
     if(!handle||!*handle) return PLF_INVALID_ARGUMENT;
     auto* c=*handle;
     if(c->gate.test_and_set(std::memory_order_acquire)) return PLF_INVALID_STATE;
-    if(c->live_leases) {
+    if(c->live_leases || c->running_jobs.load(std::memory_order_acquire)) {
         c->gate.clear(std::memory_order_release);
         return PLF_INVALID_STATE;
     }
@@ -120,23 +121,41 @@ plf_status put(pfr_cache* c,uint64_t key,const void* data,uint64_t bytes,
         }
         const size_t length=static_cast<size_t>(bytes);
         const bool need_slot=previous<0 && c->count==c->capacity;
-        if(!reclaimable(c,length,previous,need_slot)) {
-            ++c->rejected; return PLF_QUEUE_FULL;
-        }
         if(c->clock==UINT64_MAX) {
             ++c->rejected; return PLF_INVALID_STATE;
         }
-        /* Allocate + copy before any eviction, preserving old data on OOM. */
-        auto payload=std::unique_ptr<uint8_t[]>(new(std::nothrow) uint8_t[length]);
-        if(!payload) { ++c->rejected; return PLF_OUT_OF_MEMORY; }
-        std::memcpy(payload.get(),data,length);
-        if(previous>=0) erase_slot(c,static_cast<size_t>(previous));
-        while(c->memory_budget-c->owned<length ||
-              c->count>=c->capacity) {
+        if(previous>=0) {
+            auto& prior=c->records[static_cast<size_t>(previous)];
+            if(prior.size==length&&!std::memcmp(prior.bytes.get(),data,length)) {
+                prior.priority=priority;prior.accessed=++c->clock;return PLF_OK;
+            }
+        }
+        int matching=-1;
+        for(uint32_t i=0;i<c->capacity;++i) {
+            const auto& candidate=c->records[i];
+            if(candidate.key && static_cast<int>(i)!=previous &&
+               candidate.size==length &&
+               !std::memcmp(candidate.bytes.get(),data,length)) {
+                matching=static_cast<int>(i);break;
+            }
+        }
+        const size_t additional=matching>=0?0:length;
+        if(!reclaimable(c,additional,previous,need_slot)) {
+            ++c->rejected;return PLF_QUEUE_FULL;
+        }
+        std::shared_ptr<uint8_t[]> payload;
+        if(matching>=0)payload=c->records[static_cast<size_t>(matching)].bytes;
+        else {
+            auto fresh=std::unique_ptr<uint8_t[]>(new(std::nothrow)uint8_t[length]);
+            if(!fresh) {++c->rejected;return PLF_OUT_OF_MEMORY;}
+            std::memcpy(fresh.get(),data,length);
+            payload=std::shared_ptr<uint8_t[]>(std::move(fresh));
+        }
+        if(previous>=0)erase_slot(c,static_cast<size_t>(previous));
+        while(c->memory_budget-c->owned<additional || c->count>=c->capacity) {
             const int pos=victim(c,-1);
-            if(pos<0) { ++c->rejected; return PLF_INTERNAL_ERROR; }
-            erase_slot(c,static_cast<size_t>(pos));
-            ++c->evictions;
+            if(pos<0) {++c->rejected;return PLF_INTERNAL_ERROR;}
+            erase_slot(c,static_cast<size_t>(pos));++c->evictions;
         }
         const int pos=free_slot(c);
         if(pos<0) return PLF_INTERNAL_ERROR;
@@ -147,7 +166,7 @@ plf_status put(pfr_cache* c,uint64_t key,const void* data,uint64_t bytes,
         entry.priority=priority;
         entry.accessed=++c->clock;
         ++c->count;
-        c->owned+=length;
+        if(matching<0)c->owned+=length;
         return PLF_OK;
     });
 }
@@ -249,9 +268,89 @@ plf_status stats(pfr_cache* c,pfr_cache_stats* out) noexcept {
         return PLF_OK;
     });
 }
+struct pfr_async_job {
+    const plf_api_v1* api=nullptr;
+    plf_context* foundation=nullptr;
+    pfr_cache* cache=nullptr;
+    pfr_provider provider{};
+    uint64_t task_id=0;
+    std::atomic<bool> finished{false};
+};
+namespace {
+plf_status load(pfr_cache* c,const pfr_provider* p) noexcept {
+    if(!c||!p||p->struct_size!=sizeof(*p)||p->reserved||
+       !p->read||!p->key||!p->size_bytes||p->size_bytes>c->memory_budget||
+       p->priority>3||!p->chunk_bytes||p->chunk_bytes>65536)
+        return PLF_INVALID_ARGUMENT;
+    try {
+        auto bytes=std::unique_ptr<uint8_t[]>(
+            new(std::nothrow)uint8_t[static_cast<size_t>(p->size_bytes)]);
+        if(!bytes)return PLF_OUT_OF_MEMORY;
+        for(uint64_t offset=0;offset<p->size_bytes;){
+            const size_t count=static_cast<size_t>(
+                p->size_bytes-offset<p->chunk_bytes?
+                p->size_bytes-offset:p->chunk_bytes);
+            const auto status=p->read(p->user,offset,bytes.get()+offset,count);
+            if(status!=PLF_OK)return status;
+            offset+=count;
+        }
+        return put(c,p->key,bytes.get(),p->size_bytes,p->priority);
+    }catch(const std::bad_alloc&){return PLF_OUT_OF_MEMORY;}
+     catch(...){return PLF_INTERNAL_ERROR;}
+}
+plf_status work(void* user) noexcept {
+    auto* j=static_cast<pfr_async_job*>(user);
+    const auto status=load(j->cache,&j->provider);
+    j->cache->running_jobs.fetch_sub(1,std::memory_order_acq_rel);
+    j->finished.store(true,std::memory_order_release);
+    return status;
+}
+plf_status load_async(pfr_cache* cache,plf_context* foundation,
+                      const pfr_provider* provider,pfr_async_job** out) noexcept {
+    if(!out)return PLF_INVALID_ARGUMENT;
+    *out=nullptr;
+    if(!cache||!foundation||!provider||provider->struct_size!=sizeof(*provider)||
+       provider->reserved||!provider->read||!provider->key||
+       !provider->size_bytes||provider->priority>3||
+       !provider->chunk_bytes||provider->chunk_bytes>65536)
+        return PLF_INVALID_ARGUMENT;
+    const auto* api=plf_get_api(PLF_ABI_MAJOR,PLF_ABI_MINOR);
+    if(!api||api->struct_size<sizeof(plf_api_v1))return PLF_INCOMPATIBLE_SERVICE;
+    auto* job=new(std::nothrow)pfr_async_job();
+    if(!job)return PLF_OUT_OF_MEMORY;
+    job->api=api;job->cache=cache;job->foundation=foundation;job->provider=*provider;
+    cache->running_jobs.fetch_add(1,std::memory_order_acq_rel);
+    const auto result=api->task_submit_ex(foundation,work,job,&job->task_id);
+    if(result!=PLF_OK){
+        cache->running_jobs.fetch_sub(1,std::memory_order_acq_rel);
+        delete job;return result;
+    }
+    *out=job;return PLF_OK;
+}
+plf_status poll(pfr_async_job* job,plf_task_state* state,plf_status* result) noexcept {
+    if(!job||!state||!result)return PLF_INVALID_ARGUMENT;
+    const auto status=job->api->task_get(job->foundation,job->task_id,state,result);
+    if(status==PLF_OK&&*state==PLF_TASK_CANCELLED &&
+       !job->finished.exchange(true,std::memory_order_acq_rel))
+        job->cache->running_jobs.fetch_sub(1,std::memory_order_acq_rel);
+    return status;
+}
+plf_status job_release(pfr_async_job** out) noexcept {
+    if(!out||!*out)return PLF_INVALID_ARGUMENT;
+    auto* job=*out;
+    plf_task_state state{};plf_status result{};
+    const auto check=poll(job,&state,&result);
+    if(check!=PLF_OK)return check;
+    if(!job->finished.load(std::memory_order_acquire))return PLF_INVALID_STATE;
+    const auto released=job->api->task_release(job->foundation,job->task_id);
+    if(released!=PLF_OK)return released;
+    delete job;*out=nullptr;return PLF_OK;
+}
+} // namespace
 const pfr_api_v1 api{
     sizeof(pfr_api_v1),PFR_ABI_MAJOR,PFR_ABI_MINOR,
-    create_cache,destroy_cache,put,acquire,release,remove,trim,set_budget,stats
+    create_cache,destroy_cache,put,acquire,release,remove,trim,set_budget,stats,
+    load,load_async,poll,job_release
 };
 } // namespace
 extern "C" const pfr_api_v1* pfr_get_api(uint32_t major,uint32_t minor) {

@@ -10,9 +10,18 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFR_ABI_MAJOR=1, PFR_ABI_MINOR=0, PFR_MAX_RESOURCES=256,
+enum { PFR_ABI_MAJOR=1, PFR_ABI_MINOR=1, PFR_MAX_RESOURCES=256,
        PFR_MAX_LEASES=512 };
 typedef struct pfr_cache pfr_cache;
+typedef struct pfr_async_job pfr_async_job;
+typedef struct pfr_provider {
+    uint32_t struct_size,priority;
+    uint64_t key,size_bytes;
+    uint32_t chunk_bytes,reserved;
+    void* user;
+    /* Exact-sized reads; borrowed provider must outlive asynchronous jobs. */
+    plf_status (*read)(void*,uint64_t offset,uint8_t* dst,size_t bytes);
+} pfr_provider;
 typedef struct pfr_resource_view {
     uint32_t struct_size, priority;
     uint64_t key, lease;
@@ -39,6 +48,11 @@ typedef struct pfr_api_v1 {
     /* Reducing budget may fail without changing any state if leases prevent it. */
     plf_status (*budget_set)(pfr_cache*,uint64_t bytes);
     plf_status (*stats)(pfr_cache*,pfr_cache_stats*);
+    /* ABI 1.1 append-only; no private thread or unapproved file access. */
+    plf_status (*load)(pfr_cache*,const pfr_provider*);
+    plf_status (*load_async)(pfr_cache*,plf_context*,const pfr_provider*,pfr_async_job**);
+    plf_status (*job_poll)(pfr_async_job*,plf_task_state*,plf_status*);
+    plf_status (*job_release)(pfr_async_job**);
 } pfr_api_v1;
 const pfr_api_v1* pfr_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

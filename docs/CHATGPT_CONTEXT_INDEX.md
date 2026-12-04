@@ -83,3 +83,5 @@ Source 2026-12-05 Module Framework frontend uses existing Module C contract and 
 UI ABI 1.1 declared/implemented native layout, optional root-list virtualization, scene material/font/texture and semantic delegation. Source-only state 58/111, Group 2 0/75, no build/CTest/CI.
 
 2026-12-05 Information/Settings append-only ABI 1.1: deterministic typed state snapshot import/export, settings guarded writes, revision-checked undo and preview. Source-only 62/111, Group 2 0/75.
+
+Resource ABI 1.1 added caller-approved chunk streaming, Foundation task async loading and byte-identical shared buffers. No new thread. Source 68/111 marked, no build/test.
