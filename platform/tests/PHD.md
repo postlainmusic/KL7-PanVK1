@@ -19,3 +19,6 @@
 - v1.3 tests cover owned allocation underflow, invalid size, peak/live counters, observed I/O throughput and invalid Vulkan probe mode.
 
 - `platform_ultimate_test.cpp`: authentic C-linkage implementation acceptance for stale observations, lifecycle foreground/background/shutdown, thermal hysteresis, memory accounting, workload units, callback failure/reentrancy and epoch budgets.
+
+- `platform_ultimate_soak_test.cpp`: 100,000 deterministic session observations and workload-admission iterations across thermal, memory, power, epoch and cooldown transitions, with callback and ledger invariants. Finite synthetic host soak, **not** long Android-device endurance.
+- `platform_ultimate_c_test.c`: authentic C99 consumer of Ultimate's separately versioned C ABI.
