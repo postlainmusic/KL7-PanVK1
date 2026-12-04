@@ -1,6 +1,6 @@
 # Controllers map
 
-- `CMakeLists.txt`: one C++20 `postlain_controller` static library linked only to Foundation through its public ABI; five CTest consumers (three C clients, two C++ tests), plus opt-in benchmark.
+- `CMakeLists.txt`: one C++20 `postlain_controller` static library linked only to Foundation through its public ABI; nine registered CTest consumers across C and C++, plus an opt-in benchmark.
 - `master/`: versioned C99 Master API, on-demand reconcile, selective lifecycle, bounded shutdown and Foundation budget application.
 - `lifecycle/`: iterative dependency planner, selected dependency closure and pure event-driven recovery/backoff policy.
 - `capability/`: classic bitmask checks and versioned observed/unknown capability assessments.
