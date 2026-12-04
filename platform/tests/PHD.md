@@ -17,3 +17,5 @@
 - Active v1.2 test cases: thread CPU delta valid/missing/backwards/overflow-saturation and no-clobber error handling, without claiming OS-wide CPU utilization.
 
 - v1.3 tests cover owned allocation underflow, invalid size, peak/live counters, observed I/O throughput and invalid Vulkan probe mode.
+
+- `platform_ultimate_test.cpp`: authentic C-linkage implementation acceptance for stale observations, lifecycle foreground/background/shutdown, thermal hysteresis, memory accounting, workload units, callback failure/reentrancy and epoch budgets.

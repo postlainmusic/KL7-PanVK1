@@ -13,3 +13,5 @@
 - `active/`: portable, separately versioned on-demand workload observation and Android process sample implementation; no extra Runtime or background thread. Fifth platform regression CTest.
 
 - Deep Resource v1.3: portable explicit allocation ledger and I/O rate in active/, Android Vulkan transfer/fence/timestamp on demand, without Foundation/Controller rewrites.
+
+- `ultimate/`: C99 orchestration and event-driven workload policy; no separate core/daemon; one additional native integration regression.
