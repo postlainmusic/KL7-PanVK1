@@ -22,3 +22,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - v6 Performance source qualification: [CI #47299741510](https://github.com/postlainmusic/postlain_launcher/actions/runs/47299741510), 10/10 jobs PASS, GCC 24/24 CTests twice, `POSTLAIN-KL7-Performance-v6-APK` artifact ID 15823557199. Fresh Android SDK sampling protects optional benchmark/CPU stress; real KL7 v6 validation not yet performed.
 
 - v7 fixture: optional thermal-gated Vulkan 4KiB transfer, fence completion, GPU timestamp if advertised, process I/O rate, explicitly accounted fixture-owned allocation. Physical execution not yet tested. Not a GPU throughput benchmark or Runtime allocation accounting.
+
+- v7 CI qualification: [#47301904382](https://github.com/postlainmusic/postlain_launcher/actions/runs/47301904382) 10/10 jobs PASS and native 24/24 CTests twice. Artifact `POSTLAIN-KL7-Deep-v7-APK` ID 15825145453. PHYSICAL KL7 v7 DEVICE NOT TESTED.
