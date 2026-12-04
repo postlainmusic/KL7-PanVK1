@@ -30,6 +30,103 @@ START = '<!-- POSTLAIN-INVENTORY:START -->'
 END = '<!-- POSTLAIN-INVENTORY:END -->'
 
 
+
+# Explicitly audited, machine-readable project facts. Keep this section human-free:
+# sources are the CMake definitions and public header version declarations.
+DOC_FACT_START = '<!-- POSTLAIN-FACTS:START -->'
+DOC_FACT_END = '<!-- POSTLAIN-FACTS:END -->'
+ACTIVE_TARGETS = {
+    'foundation': 'postlain_foundation',
+    'controllers': 'postlain_controller',
+    'platform': 'postlain_platform_runtime',
+}
+ABI_LABELS = {
+    'foundation/abi/postlain_foundation.h': 'Foundation',
+    'controllers/master/postlain_controller.h': 'Controller',
+    'contracts/modules/postlain_module.h': 'Module contract',
+    'platform/abi/postlain_platform.h': 'Platform',
+}
+
+
+def actual_repository_facts(root: Path) -> dict | None:
+    """Derive observable facts, not claimed build/test success."""
+    required = [root / 'CMakeLists.txt']
+    required += [root / name / 'CMakeLists.txt' for name in ACTIVE_TARGETS]
+    required += [root / name for name in PUBLIC_ABIS]
+    if not all(p.is_file() for p in required):
+        return None  # Small tooling fixtures need not represent the production repo.
+    project = required[0].read_text(encoding='utf-8')
+    targets, test_counts, abis = {}, {}, {}
+    for name, target in ACTIVE_TARGETS.items():
+        cmake = (root / name / 'CMakeLists.txt').read_text(encoding='utf-8')
+        if not re.search(r'\\badd_subdirectory\\s*\\(\\s*' + re.escape(name) + r'\\s*\\)', project):
+            raise ValueError('Root CMake does not include ' + name)
+        if not re.search(r'\\badd_library\\s*\\(\\s*' + re.escape(target) + r'\\s+STATIC\\b', cmake):
+            raise ValueError('Expected independently compiled static target missing: ' + target)
+        targets[name] = target
+        test_counts[name] = len(re.findall(r'\\badd_test\\s*\\(', cmake))
+    for path, names in PUBLIC_ABIS.items():
+        version = abi_version((root / path).read_text(encoding='utf-8'), names)
+        if version is None:
+            raise ValueError('Unreadable ABI version: ' + path)
+        abis[ABI_LABELS[path]] = '%d.%d' % version
+    return {'targets': targets, 'test_counts': test_counts, 'abis': abis}
+
+
+def render_repository_facts(facts: dict) -> str:
+    lines = [DOC_FACT_START, '<!-- Generated from CMake and public ABI headers; not CI results. -->',
+             '- Active native libraries: ' + ', '.join('\\x60' + x + '\\x60' for x in facts['targets'].values()).replace('\\x60', chr(96))]
+    for label, version in facts['abis'].items():
+        lines.append('- ' + label + ' ABI: ' + version)
+    for layer, count in facts['test_counts'].items():
+        lines.append('- ' + layer.title() + ' CTest registrations: ' + str(count))
+    lines.append('- Total CTest registrations: ' + str(sum(facts['test_counts'].values())))
+    lines.append(DOC_FACT_END)
+    return '\\n'.join(lines)
+
+
+def check_repository_facts(root: Path, *, sync: bool) -> tuple[list[dict], list[str], list[str]]:
+    issues, notes, written = [], [], []
+    try:
+        facts = actual_repository_facts(root)
+    except (ValueError, OSError) as exc:
+        return ([{'kind': 'repository_facts_source_error', 'path': 'CMakeLists.txt',
+                  'detail': str(exc)}], notes, written)
+    if facts is None:
+        notes.append('Project fact gate skipped: incomplete standalone fixture or source set.')
+        return issues, notes, written
+    desired = render_repository_facts(facts)
+    for relative in ('docs/CHATGPT_CONTEXT_INDEX.md', 'PHD.md'):
+        path = root / relative
+        if not path.is_file():
+            issues.append({'kind': 'repository_facts_doc_missing', 'path': relative,
+                           'detail': 'Required project map is missing.'})
+            continue
+        body = path.read_text(encoding='utf-8')
+        if body.count(DOC_FACT_START) != body.count(DOC_FACT_END) or body.count(DOC_FACT_START) > 1:
+            issues.append({'kind': 'repository_facts_marker_error', 'path': relative,
+                           'detail': 'Malformed managed facts markers.'})
+            continue
+        if DOC_FACT_START not in body:
+            if sync:
+                path.write_text(body.rstrip() + '\\n\\n' + desired + '\\n', encoding='utf-8')
+                written.append(relative)
+            else:
+                issues.append({'kind': 'repository_facts_missing', 'path': relative,
+                               'detail': 'Run --sync-docs to install machine-derived project facts.'})
+            continue
+        before, rest = body.split(DOC_FACT_START, 1)
+        _, after = rest.split(DOC_FACT_END, 1)
+        if DOC_FACT_START + rest.split(DOC_FACT_END, 1)[0] + DOC_FACT_END != desired:
+            if sync:
+                path.write_text(before + desired + after, encoding='utf-8')
+                written.append(relative)
+            else:
+                issues.append({'kind': 'repository_facts_stale', 'path': relative,
+                               'detail': 'Active targets, ABI versions or CTest registration counts changed.'})
+    return issues, notes, written
+
+
 def valid_path(name: str) -> str:
     if not name or '\\' in name or name.startswith('/') or '\0' in name:
         raise ValueError(f'Invalid repository-relative path: {name!r}')
@@ -237,9 +334,13 @@ def check(root: Path, changes: list[str], *, base: str | None, full: bool, sync:
     doc_issues, doc_notes, written = check_or_sync_maps(root, changes, full=full, sync=sync)
     issues += doc_issues
     warnings += doc_notes
+    fact_issues, fact_notes, fact_written = check_repository_facts(root, sync=sync)
+    issues += fact_issues
+    warnings += fact_notes
+    written += fact_written
     if shutil.which('clang-format') is None:
         warnings.append('clang-format unavailable: formatter policy is configured but not executed.')
-    warnings.append('ABI scan compares contract text/version, not compiled binary layout; build target DAG and per-module deliverable versions are not yet measurable.')
+    warnings.append('ABI source facts do not prove binary compatibility or completed CTest execution; compile/link qualification remains separate.')
     warnings.append('No CI or APK build is started by this tool.')
     return {'schema_version': 1, 'status': 'fail' if issues else 'pass',
             'changed_files': changes, 'scope': 'all_maps' if full else 'changed_maps',

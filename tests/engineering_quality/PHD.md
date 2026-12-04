@@ -1,7 +1,7 @@
 # Engineering quality test map
 
 - `test_tooling.py`: four offline dependency guard cases: allowed cross-layer dependency, rejected upward dependency, cycle detection and empty-tree truthfulness.
-- `test_repository_intelligence.py`: seven offline governance tests for scoped context, path safety, PHD inventory changes, dependency and ABI version behavior.
+- `test_repository_intelligence.py`: offline governance tests, including source-derived documentation drift, recovery and fixture skips for scoped context, path safety, PHD inventory changes, dependency and ABI version behavior.
 - `ENGINEERING_QUALITY_RULES.md`: local safeguards.
 
 Run: `python3 -m unittest discover -s tests/engineering_quality -v`.
