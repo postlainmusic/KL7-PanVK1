@@ -89,3 +89,5 @@ Resource ABI 1.1 added caller-approved chunk streaming, Foundation task async lo
 2026-12-05 Navigation ABI 1.1 source: route state export/import, viewport edge-push and existing Composition focus/motion. CMake links Navigation -> Composition. Source-only 71/111.
 
 Application ABI 1.2 source owns actual Experience Kernel/Composition per app, borrowing Platform host and maintaining safe lifecycle. Source Group1 74/111, no build/tests/CI.
+
+2026-12-05 real Android native Framework Java adapters for scoped file intents/permissions/lifecycle, Android ICU/BiDi/Paint, virtual accessibility node provider and Keystore encrypted data; source-only, not compiled/attached/qualified. Group1 tracker 82/111.

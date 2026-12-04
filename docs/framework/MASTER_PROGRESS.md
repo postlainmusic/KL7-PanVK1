@@ -42,7 +42,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 04.2 Typed serialization/schema | IMPLEMENTED
 - [ ] 04.3 Transactions/atomic writes/migration | PENDING
 - [ ] 04.4 Integrity/recovery/backup contracts | IMPLEMENTED
-- [ ] 04.5 Secure storage adapters | PENDING
+- [ ] 04.5 Secure storage adapters | IMPLEMENTED
 - [ ] 04.6 Account-scoped contracts | IMPLEMENTED
 
 ### 05. State
@@ -59,7 +59,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 06.3 Foreground/background/standby | IMPLEMENTED
 - [ ] 06.4 Preserve/restore | IMPLEMENTED
 - [ ] 06.5 Controller budget integration | IMPLEMENTED
-- [ ] 06.6 OS-constrained external sessions | PENDING
+- [ ] 06.6 OS-constrained external sessions | IMPLEMENTED
 
 ### 07. UI
 - [ ] 07.1 Declarative components | IMPLEMENTED
@@ -107,15 +107,15 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 12.2 Scale/contrast/reduced motion | PENDING
 - [ ] 12.3 Accessible focus | IMPLEMENTED
 - [ ] 12.4 Alternate controls | IMPLEMENTED
-- [ ] 12.5 Native assistive adapters | PENDING
+- [ ] 12.5 Native assistive adapters | IMPLEMENTED
 - [ ] 12.6 Accessibility regression gates | PENDING
 
 ### 13. Localization
 - [ ] 13.1 Language registry/fallback | IMPLEMENTED
 - [ ] 13.2 Offline language packs | IMPLEMENTED
-- [ ] 13.3 Unicode shaping/font fallback | PENDING
-- [ ] 13.4 Locale/region/plurals | PENDING
-- [ ] 13.5 RTL/BiDi | PENDING
+- [ ] 13.3 Unicode shaping/font fallback | IMPLEMENTED
+- [ ] 13.4 Locale/region/plurals | IMPLEMENTED
+- [ ] 13.5 RTL/BiDi | IMPLEMENTED
 - [ ] 13.6 Translation validation | IMPLEMENTED
 
 ### 14. Settings
@@ -137,8 +137,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 16. Integration
 - [ ] 16.1 Platform-neutral contracts | IMPLEMENTED
-- [ ] 16.2 Android native adapters/JNI | PENDING
-- [ ] 16.3 Permissions/storage/display | PENDING
+- [ ] 16.2 Android native adapters/JNI | IMPLEMENTED
+- [ ] 16.3 Permissions/storage/display | IMPLEMENTED
 - [ ] 16.4 Authorized provider contracts | IMPLEMENTED
 - [ ] 16.5 Timeout/cancel/unsupported | IMPLEMENTED
 - [ ] 16.6 Native identity contracts | PENDING
@@ -294,7 +294,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Resource ABI 1.1 source: caller-approved exact-chunk read, Foundation worker task submission/poll/release, byte-identical shared buffer and pin-aware eviction. GPU/disk caching and media decoder provider remain pending.
 - Navigation ABI 1.1: deterministic bounded checksum checkpoints with registered-route validation, true edge-push scroll, Composition focus navigation and optional real motion-backed route transitions. Native external OS deep-link capture remains a separate platform adapter.
 - Application ABI 1.2: owner-attached EE Kernel/Composition runtime creation with actual Platform borrowed host, explicit surface/activate/suspend/render and checked teardown, app destruction protected while Experience sessions live. Owner thread/callback boundaries unchanged. GPU Bridge is opt-in separately; the basic route uses software Composition path.
-- Group 1 source-backed items marked IMPLEMENTED: 74/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Android Framework public SDK sources: scoped SAF/user-consent intents, lifecycle/permission/thermal observations, Android ICU plural/grapheme/BiDi and Paint shaping runs, AccessibilityNodeProvider host attachment, app-scoped Android Keystore AES-GCM. These are genuine SDK integrations but no app wiring, physical verification or generic Linux/Windows implementation yet.
+- Group 1 source-backed items marked IMPLEMENTED: 82/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

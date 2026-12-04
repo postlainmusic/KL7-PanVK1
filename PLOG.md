@@ -115,3 +115,7 @@ Extended route navigation with versioned checksummed checkpoint import/export, r
 
 ## 2026-12-05 | Application ABI 1.2 integrated Experience bootstrap
 Extended Application C API to lazily bootstrap actual Experience Kernel and Composition owned sessions, explicit surface/active/suspend/render and failure-retaining checked teardown with app lifetime tracking. Links existing Composition dependency, no new renderer/OS privileges, no auto GPU path, no hidden worker. Uncompiled/unverified by owner source-first gate; Group1 74/111.
+
+
+## 2026-12-05 | Android Framework native SDK adapters
+Added real public Android SDK Java adapters (no app shell) for explicit lifecycle/capability/permission observations and scoped SAF document intents, consented external app launch, ICU plural/grapheme/BiDi and Paint shaped-run metrics, virtual AccessibilityNodeProvider and app-owned Android Keystore AES-256-GCM secure private storage. No JVM build/device test/JNI binding and no consent bypass; app host must wire each adapter. Source-only under owner gate, 82/111 Group1 marked.
