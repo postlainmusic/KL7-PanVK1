@@ -1,0 +1,78 @@
+name: Temporary Adaptive Technology Bridge Qualification
+on:
+  push:
+    paths:
+      - '.github/workflows/temp-technology-bridge-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gcc-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .ccache-gcc
+          key: bridge-gcc-ubuntu-${{ hashFiles('foundation/**/*.cpp', 'controllers/**/*.cpp', 'platform/**/*.cpp', 'experience/**/*.cpp', 'experience/**/*.h') }}
+          restore-keys: |
+            bridge-gcc-ubuntu-
+      - name: Configure GCC host native suite
+        shell: bash
+        run: |
+          args=()
+          if command -v ccache >/dev/null; then
+            export CCACHE_DIR="$GITHUB_WORKSPACE/.ccache-gcc"
+            args=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+          fi
+          cmake -S . -B out/bridge-gcc -G Ninja -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release "${args[@]}"
+      - name: Build all native contracts
+        run: cmake --build out/bridge-gcc --parallel 4
+      - name: Full native regression suite
+        run: ctest --test-dir out/bridge-gcc --output-on-failure --parallel 3
+      - name: Governance and dependency gates
+        run: |
+          python3 -m unittest discover -s tests/engineering_quality -v
+          python3 tools/automation/dependency_guard.py --repo . --json
+          python3 tools/automation/repository_intelligence.py --repo . --all --json
+  clang-asan-ubsan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Clang ASan/UBSan
+        run: |
+          cmake -S . -B out/bridge-san -G Ninja -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build bridge and EE sanitizer tests
+        run: cmake --build out/bridge-san --target postlain_technology_bridge_contract_test postlain_technology_bridge_thread_test postlain_experience_kernel_test postlain_experience_kernel_soak_test --parallel 4
+      - name: Run bridge and EE sanitizer tests
+        run: ctest --test-dir out/bridge-san --output-on-failure -R '^(postlain_technology_bridge_|postlain_experience_kernel_)'
+  android-ndk-arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve Android SDK/NDK 27
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          ndk="$sdk/ndk/27.2.12479018"
+          if [[ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018'
+          fi
+          test -f "$ndk/build/cmake/android.toolchain.cmake"
+          echo "ANDROID_NDK_TOOLCHAIN=$ndk/build/cmake/android.toolchain.cmake" >> "$GITHUB_ENV"
+      - name: Cross compile all four core/EE and Android bridge
+        run: |
+          cmake -S . -B out/bridge-arm64 -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_TOOLCHAIN" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build out/bridge-arm64 --target postlain_technology_bridge --parallel 4
+      - name: Verify native archive and Android object symbols
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s out/bridge-arm64/experience/libpostlain_technology_bridge.a
+          llvm_nm out/bridge-arm64/experience/libpostlain_technology_bridge.a | grep -q plt_android_gpu_present
+          llvm_nm out/bridge-arm64/experience/libpostlain_technology_bridge.a | grep -q plt_android_audio_start
+          llvm_nm out/bridge-arm64/experience/libpostlain_technology_bridge.a | grep -q plt_android_translate_input
