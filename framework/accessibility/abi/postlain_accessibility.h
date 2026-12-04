@@ -16,6 +16,8 @@ typedef struct pfa11y_api_v1 {
  plf_status (*semantic)(pfa11y_session*,uint64_t,pxc_accessibility*);
  plf_status (*focus)(pfa11y_session*,uint64_t);
  plf_status (*apply_policy)(pfa11y_session*,const pfa11y_policy*);
+ plf_status (*scale_text_node)(pfa11y_session*,uint64_t,float,float);
+ plf_status (*policy_get)(pfa11y_session*,pfa11y_policy*);
 } pfa11y_api_v1;
 const pfa11y_api_v1* pfa11y_get_api(uint32_t,uint32_t);
 #ifdef __cplusplus

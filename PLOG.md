@@ -147,3 +147,7 @@ Added explicit pointer gestures and caller-triggered repeat, Composition node sc
 
 ## 2026-12-05 | Native identity contract, Settings dependency and concurrency ownership
 Added C99 Settings dependency DAG validation and typed expected-value constrained resolution; Google native credential audience contract/capability readiness without performing sign-in; and Information revisioned caller-serial access preserving fail-fast cross-thread ownership. No real login, production service, thread scheduler or OS bypass. Source-only, 107/111, no build/test/CI.
+
+
+## 2026-12-05 | Accessibility C API1.1 declaration parity fix
+Source review caught missing header declarations for already-authored Composition node scaling and policy introspection ABI1.1 suffix; synchronized public header to the actual table. No compile/build/CI/test performed.
