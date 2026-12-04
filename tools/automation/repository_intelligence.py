@@ -53,8 +53,14 @@ def actual_repository_facts(root: Path) -> dict | None:
     required = [root / 'CMakeLists.txt']
     required += [root / name / 'CMakeLists.txt' for name in ACTIVE_TARGETS]
     required += [root / name for name in PUBLIC_ABIS]
-    if not all(p.is_file() for p in required):
+    if not any(p.is_file() for p in required):
         return None  # Small tooling fixtures need not represent the production repo.
+    missing = [str(p.relative_to(root)) for p in required if not p.is_file()]
+    if missing:
+        # A partial production checkout is a failure, not a silent skip.
+        if (root / 'CMakeLists.txt').is_file():
+            raise ValueError('Required project fact sources missing: ' + ', '.join(missing))
+        return None
     project = required[0].read_text(encoding='utf-8')
     targets, test_counts, abis = {}, {}, {}
     for name, target in ACTIVE_TARGETS.items():
