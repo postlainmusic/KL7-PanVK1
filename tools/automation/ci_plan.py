@@ -98,7 +98,7 @@ def main():
     result = plan_files(files or [], force_all=args.full or files is None)
     component_tests, names = test_targets(repo, result["components"])
     result["targets"] = [TARGETS[x] for x in result["components"]] + component_tests
-    result["test_regex"] = "^(?:" + "|".join(re.escape(x) for x in names) + ")$" if names else ""
+    result["test_regex"] = "^(" + "|".join(re.escape(x) for x in names) + ")$" if names else ""
     result["files"] = files
     result["fallback_full"] = files is None
     print(json.dumps(result, indent=2))

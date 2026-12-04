@@ -29,6 +29,8 @@ class CIPlanTests(unittest.TestCase):
         binaries, tests = ci.test_targets(Path(__file__).resolve().parents[2], ["experience"])
         self.assertIn("postlain_experience_abi_test", tests)
         self.assertIn("postlain_experience_stress_test", binaries)
+        regex = "^(" + "|".join(tests) + ")$"
+        self.assertFalse(regex.startswith("^(?:"))
 
     def test_empty_changes(self):
         self.assertEqual(ci.plan_files([])["components"], [])
