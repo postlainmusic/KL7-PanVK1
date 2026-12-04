@@ -387,6 +387,10 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
     if(vkWaitForFences(g->device,1,&g->image_inflight[image],VK_TRUE,1000000000ULL)!=VK_SUCCESS)
       return PLF_TIMEOUT;
   }
+  /* Per-image render-finished binary semaphores must not be signalled again
+   * until prior present consumption completes. Bounded queue idle protects
+   * this conservative Vulkan 1.0 synchronization model. */
+  if(vkQueueWaitIdle(g->queue)!=VK_SUCCESS)return PLF_INVALID_STATE;
   VkBuffer upload=VK_NULL_HANDLE;
   if(pixels){
     auto* dst=static_cast<uint8_t*>(g->staging[g->slot].mapped);
