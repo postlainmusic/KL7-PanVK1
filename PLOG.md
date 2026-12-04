@@ -71,3 +71,7 @@ Added bounded native Activity & Session Framework C99 ABI 1.0 and C++20 target. 
 
 ## 2026-12-05 | Module Framework source
 Added app-scoped Module Framework manifest and registration front-end with C99 ABI 1.0 and independent C++20 library, delegating Controller's actual dependency/version/capability/lifecycle authority through Application. No duplicate module graph, optional package signing or dynamic loading claim. Source-only; BUILD/TEST/CI/APK NOT RUN.
+
+
+## 2026-12-05 | Framework source evidence correction
+Read back recently committed Framework C ABI and source implementation. Downgraded ten prematurely broad checklist labels from IMPLEMENTED to PENDING: partial Application readiness/EE integration, full Module dependency and lazy lifecycle, concurrency ownership beyond single-thread admission, full UI repertoire, navigation recovery, Settings dependencies, Adaptive profiles and Reliability circuit completeness. Strict source-backed Group 1 checklist now 24/111; Group 2 0/75. No build/test/CI; no verified or accepted items.

@@ -15,17 +15,17 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 01. Application
 - [ ] 01.1 Application Runtime và Context | IMPLEMENTED
-- [ ] 01.2 Boot, readiness, shutdown và lifecycle | IMPLEMENTED
+- [ ] 01.2 Boot, readiness, shutdown và lifecycle | PENDING
 - [ ] 01.3 Multiple application contexts | IMPLEMENTED
 - [ ] 01.4 Minimal initialization và dependency injection | PENDING
-- [ ] 01.5 Core Controller/EE integration | IMPLEMENTED
+- [ ] 01.5 Core Controller/EE integration | PENDING
 - [ ] 01.6 Resource ownership | IMPLEMENTED
 
 ### 02. Module
 - [ ] 02.1 Module manifest/registry | IMPLEMENTED
-- [ ] 02.2 Dependency compatibility | IMPLEMENTED
+- [ ] 02.2 Dependency compatibility | PENDING
 - [ ] 02.3 Essential/optional execution | IMPLEMENTED
-- [ ] 02.4 Lazy activation/standby/safe unload | IMPLEMENTED
+- [ ] 02.4 Lazy activation/standby/safe unload | PENDING
 - [ ] 02.5 Capability contracts | IMPLEMENTED
 - [ ] 02.6 Independent version/build | PENDING
 
@@ -50,7 +50,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 05.2 Revisioned subscriptions | IMPLEMENTED
 - [ ] 05.3 Snapshot/persistence | PENDING
 - [ ] 05.4 Deterministic transitions | IMPLEMENTED
-- [ ] 05.5 Concurrent ownership | IMPLEMENTED
+- [ ] 05.5 Concurrent ownership | PENDING
 - [ ] 05.6 Batching/conflict handling | IMPLEMENTED
 
 ### 06. Activity & Session
@@ -62,7 +62,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 06.6 OS-constrained external sessions | PENDING
 
 ### 07. UI
-- [ ] 07.1 Declarative components | IMPLEMENTED
+- [ ] 07.1 Declarative components | PENDING
 - [ ] 07.2 Adaptive layout | PENDING
 - [ ] 07.3 Reconciliation/dirty regions | PENDING
 - [ ] 07.4 Reusable controls/lists/overlays | PENDING
@@ -76,7 +76,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 08.3 Spatial focus/edge-push | PENDING
 - [ ] 08.4 Focus restoration | IMPLEMENTED
 - [ ] 08.5 Transitions/overlay routes | PENDING
-- [ ] 08.6 Deep-link and recovery | IMPLEMENTED
+- [ ] 08.6 Deep-link and recovery | PENDING
 
 ### 09. Interaction
 - [ ] 09.1 Unified input actions | PENDING
@@ -121,13 +121,13 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 14. Settings
 - [ ] 14.1 Typed settings schema | IMPLEMENTED
 - [ ] 14.2 Global/device/activity profiles | IMPLEMENTED
-- [ ] 14.3 Validation/dependencies | IMPLEMENTED
+- [ ] 14.3 Validation/dependencies | PENDING
 - [ ] 14.4 Automatic/Advanced/Expert metadata | PENDING
 - [ ] 14.5 Undo/rollback | PENDING
 - [ ] 14.6 Permission-aware changes | PENDING
 
 ### 15. Adaptive
-- [ ] 15.1 Capability/hardware profiles | IMPLEMENTED
+- [ ] 15.1 Capability/hardware profiles | PENDING
 - [ ] 15.2 Workload plans | PENDING
 - [ ] 15.3 Controller budgets | IMPLEMENTED
 - [ ] 15.4 Thermal/power/pressure adaptation | PENDING
@@ -146,7 +146,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 17. Reliability
 - [ ] 17.1 Structured errors | PENDING
 - [ ] 17.2 Fault containment/retry | IMPLEMENTED
-- [ ] 17.3 Circuit breakers | IMPLEMENTED
+- [ ] 17.3 Circuit breakers | PENDING
 - [ ] 17.4 Recovery/safe mode | PENDING
 - [ ] 17.5 Crash diagnostics/privacy | PENDING
 - [ ] 17.6 Fault injection | PENDING
@@ -278,7 +278,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Reliability source: `framework/reliability/abi/postlain_reliability.h`, `framework/reliability/src/reliability.cpp`. Caller-triggered failure registry and Controller-owned pure retry/backoff decisions. Not process crash isolation or automatic scheduling.
 - Activity & Session source: `framework/activity/abi/postlain_activity.h`, `framework/activity/src/activity.cpp`. Bounded activity registry/stack, explicit Controller module transitions, foreground/pause and owner-held checkpoint/restore of navigation intent. No persisted cross-device or external app sessions.
 - Module Framework source: `framework/module/abi/postlain_module_framework.h`, `framework/module/src/module.cpp`. App-scoped registrant and manifest-kind metadata, delegates actual dependency graph, module versions/capabilities and lifecycle exclusively to Controller. Dynamic package verification/loading not implemented.
-- Group 1 source-only detailed items IMPLEMENTED: 34/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Source audit corrected 10 overly broad IMPLEMENTED labels: completeness of EE integration, full boot/readiness, lifecycle orchestration, real UI component repertoire, input/recovery and module capability policy require independent source beyond the initial thin wrappers.
+- Group 1 strictly source-backed detailed items IMPLEMENTED: 24/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
