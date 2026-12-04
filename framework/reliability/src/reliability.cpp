@@ -18,6 +18,15 @@ struct pfx_reliability {
     std::atomic_flag gate=ATOMIC_FLAG_INIT;
     std::array<service,PFX_MAX_CIRCUITS> services{};
     uint32_t count=0;
+    uint64_t diagnostics=0,dropped=0,latest=0;
+    uint32_t log_count=0;
+    bool safe=false;
+    struct log_entry {
+        uint32_t category=0,code=0;
+        uint64_t timestamp=0,correlation=0;
+        char label[48]{};
+    };
+    std::array<log_entry,128> logs{};
 };
 namespace {
 template<typename F> plf_status guarded(pfx_reliability* r,F&& f) noexcept {
@@ -144,9 +153,78 @@ plf_status snapshot(pfx_reliability* r,plf_string_view key,
         return PLF_OK;
     });
 }
+plf_status log(pfx_reliability* r,const pfx_diagnostic* d) noexcept {
+    return guarded(r,[&]() -> plf_status {
+        if(!d||d->struct_size!=sizeof(*d)||d->privacy_class>PFX_PRIVACY_SECRET||
+           (d->category_name.size&&!d->category_name.data)||
+           d->timestamp_ns<r->latest)return PLF_INVALID_ARGUMENT;
+        if(r->diagnostics==UINT64_MAX)return PLF_INVALID_STATE;
+        ++r->diagnostics;r->latest=d->timestamp_ns;
+        if(d->privacy_class==PFX_PRIVACY_SECRET) {
+            ++r->dropped;return PLF_OK;
+        }
+        auto& e=r->logs[static_cast<size_t>((r->diagnostics-1)%r->logs.size())];
+        e={};e.category=d->category;e.code=d->code;
+        e.timestamp=d->timestamp_ns;e.correlation=d->correlation_id;
+        /* Name is untrusted: never log arbitrary payload or PII.
+         * Only fixed public ASCII identifier characters are retained. */
+        if(d->privacy_class==PFX_PRIVACY_PUBLIC) {
+            const size_t n=d->category_name.size<47?d->category_name.size:47;
+            for(size_t i=0;i<n;++i) {
+                const unsigned char c=static_cast<unsigned char>(d->category_name.data[i]);
+                if((c>='a'&&c<='z')||(c>='A'&&c<='Z')||
+                   (c>='0'&&c<='9')||c=='_'||c=='.'||c=='-')
+                    e.label[i]=static_cast<char>(c);
+            }
+        }
+        if(r->log_count<r->logs.size())++r->log_count;
+        return PLF_OK;
+    });
+}
+plf_status log_snapshot(pfx_reliability* r,pfx_log_snapshot* out) noexcept {
+    return guarded(r,[&]() -> plf_status {
+        if(!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+        *out={sizeof(*out),
+              static_cast<uint32_t>(r->diagnostics>UINT32_MAX?UINT32_MAX:r->diagnostics),
+              r->log_count,
+              static_cast<uint32_t>(r->dropped>UINT32_MAX?UINT32_MAX:r->dropped),
+              r->latest};
+        return PLF_OK;
+    });
+}
+plf_status safe_mode(pfx_reliability* r,uint32_t enabled,
+                     pfx_safe_mode_handler handler,void* user) noexcept {
+    return guarded(r,[&]() -> plf_status {
+        if(enabled>1||(enabled&&!handler))return PLF_INVALID_ARGUMENT;
+        if(r->safe==(enabled!=0))return PLF_OK;
+        if(enabled) {
+            bool evidence=false;
+            for(uint32_t i=0;i<r->count;++i)
+                if(r->services[i].has_failure){evidence=true;break;}
+            if(!evidence)return PLF_INVALID_STATE;
+        }
+        if(handler) {
+            try{handler(user,enabled);}catch(...){return PLF_INTERNAL_ERROR;}
+        }
+        r->safe=enabled!=0;
+        return PLF_OK;
+    });
+}
+plf_status safe_mode_get(pfx_reliability* r,uint32_t* out) noexcept {
+    return guarded(r,[&]() -> plf_status {
+        if(!out)return PLF_INVALID_ARGUMENT;
+        *out=r->safe?1u:0u;return PLF_OK;
+    });
+}
+plf_status inject_failure(pfx_reliability* r,plf_string_view name,
+                          plf_status error,uint64_t tick,uint32_t authorization) noexcept {
+    if(authorization!=0x50465831u)return PLF_INVALID_STATE;
+    return failure(r,name,error,tick);
+}
 const pfx_api_v1 api{
     sizeof(pfx_api_v1),PFX_ABI_MAJOR,PFX_ABI_MINOR,
-    create,destroy,register_service,failure,success,decide,snapshot
+    create,destroy,register_service,failure,success,decide,snapshot,
+    log,log_snapshot,safe_mode,safe_mode_get,inject_failure
 };
 } // namespace
 extern "C" const pfx_api_v1* pfx_get_api(uint32_t major,uint32_t minor) {

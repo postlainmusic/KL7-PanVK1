@@ -8,7 +8,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFI_INPUT_ABI_MAJOR=1,PFI_INPUT_ABI_MINOR=0,
+enum { PFI_INPUT_ABI_MAJOR=1,PFI_INPUT_ABI_MINOR=1,
        PFI_INPUT_MAX_MAPS=96 };
 typedef struct pfi_input pfi_input;
 enum { PFI_INPUT_TOUCH=1,PFI_INPUT_MOUSE=2,PFI_INPUT_KEYBOARD=3,
@@ -22,6 +22,15 @@ typedef struct pfi_input_event {
 typedef struct pfi_input_profile {
   uint32_t struct_size,source_code,mapped_code,deadzone_per_mille;
 } pfi_input_profile;
+typedef struct pfi_input_policy {
+    uint32_t struct_size,gesture_min_distance_px;
+    uint64_t debounce_ns,repeat_ns;
+    uint32_t reserved[2];
+} pfi_input_policy;
+typedef struct pfi_input_latency {
+    uint32_t struct_size,observed_events,reserved[2];
+    uint64_t last_input_ns,last_dispatch_ns,last_latency_ns,max_latency_ns;
+} pfi_input_latency;
 typedef struct pfi_input_snapshot {
   uint32_t struct_size,current_device,registered_remaps,reserved;
   uint64_t accepted,rejected,latest_timestamp_ns;
@@ -33,6 +42,10 @@ typedef struct pfi_input_api_v1 {
   plf_status (*remap)(pfi_input*,const pfi_input_profile*);
   plf_status (*dispatch)(pfi_input*,const pfi_input_event*);
   plf_status (*snapshot)(pfi_input*,pfi_input_snapshot*);
+  /* ABI1.1: host-provided monotonic dispatch clock, no fake touch-to-photon. */
+  plf_status (*policy)(pfi_input*,const pfi_input_policy*);
+  plf_status (*dispatch_at)(pfi_input*,const pfi_input_event*,uint64_t now_ns);
+  plf_status (*latency)(pfi_input*,pfi_input_latency*);
 } pfi_input_api_v1;
 const pfi_input_api_v1* pfi_input_get_api(uint32_t major,uint32_t min_minor);
 #ifdef __cplusplus

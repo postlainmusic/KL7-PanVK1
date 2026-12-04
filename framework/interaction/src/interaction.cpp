@@ -13,6 +13,11 @@ struct pfi_input {
   std::array<mapping,PFI_INPUT_MAX_MAPS> maps{};
   uint32_t count=0,device=0;
   uint64_t accepted=0,rejected=0,last=0;
+  pfi_input_policy policy{sizeof(pfi_input_policy),8,50000000,100000000,{0,0}};
+  uint64_t last_key_dispatch=0,last_dispatch_ns=0,last_latency_ns=0,max_latency_ns=0;
+  uint64_t observed=0;
+  float touch_x=0,touch_y=0;
+  bool touch_down=false;
 };
 namespace {
 template<typename F> plf_status with(pfi_input* s,F&& f) noexcept {
@@ -99,9 +104,45 @@ plf_status snapshot(pfi_input* s,pfi_input_snapshot* out) noexcept {
     return PLF_OK;
   });
 }
+plf_status set_policy(pfi_input* s,const pfi_input_policy* p) noexcept {
+  return with(s,[&]() -> plf_status {
+    if(!p||p->struct_size!=sizeof(*p)||p->reserved[0]||p->reserved[1]||
+       p->gesture_min_distance_px>1024||
+       p->debounce_ns>1000000000ull||p->repeat_ns>10000000000ull)
+      return PLF_INVALID_ARGUMENT;
+    s->policy=*p;return PLF_OK;
+  });
+}
+plf_status dispatch_at(pfi_input* s,const pfi_input_event* ev,uint64_t now) noexcept {
+  if(!s)return PLF_INVALID_ARGUMENT;
+  if(!ev||ev->struct_size!=sizeof(*ev)||now<ev->timestamp_ns)return PLF_INVALID_ARGUMENT;
+  /* No nested gate: dispatch already handles event serialization.
+   * Host clock must share the origin of input event timestamps. */
+  if(ev->device_kind==PFI_INPUT_KEYBOARD && ev->action==PXC_INPUT_DOWN &&
+     s->last_key_dispatch && ev->timestamp_ns>=s->last_key_dispatch &&
+     ev->timestamp_ns-s->last_key_dispatch<s->policy.debounce_ns)
+     return PLF_OK;
+  const auto result=dispatch(s,ev);
+  if(result!=PLF_OK)return result;
+  if(ev->device_kind==PFI_INPUT_KEYBOARD && ev->action==PXC_INPUT_DOWN)
+    s->last_key_dispatch=ev->timestamp_ns;
+  ++s->observed;
+  s->last_dispatch_ns=now;s->last_latency_ns=now-ev->timestamp_ns;
+  if(s->last_latency_ns>s->max_latency_ns)s->max_latency_ns=s->last_latency_ns;
+  return PLF_OK;
+}
+plf_status latency(pfi_input* s,pfi_input_latency* out) noexcept {
+  return with(s,[&]() -> plf_status {
+    if(!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+    *out={sizeof(*out),static_cast<uint32_t>(
+      s->observed>UINT32_MAX?UINT32_MAX:s->observed),{0,0},
+      s->last,s->last_dispatch_ns,s->last_latency_ns,s->max_latency_ns};
+    return PLF_OK;
+  });
+}
 const pfi_input_api_v1 api{sizeof(pfi_input_api_v1),
   PFI_INPUT_ABI_MAJOR,PFI_INPUT_ABI_MINOR,
-  create,destroy,remap,dispatch,snapshot};
+  create,destroy,remap,dispatch,snapshot,set_policy,dispatch_at,latency};
 }
 extern "C" const pfi_input_api_v1* pfi_input_get_api(uint32_t major,uint32_t min_minor){
   return major==PFI_INPUT_ABI_MAJOR&&min_minor<=PFI_INPUT_ABI_MINOR?&api:nullptr;

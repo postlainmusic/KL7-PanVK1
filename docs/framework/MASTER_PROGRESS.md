@@ -80,11 +80,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 09. Interaction
 - [ ] 09.1 Unified input actions | IMPLEMENTED
-- [ ] 09.2 Touch/gamepad/keyboard/mouse parity | PENDING
+- [ ] 09.2 Touch/gamepad/keyboard/mouse parity | IMPLEMENTED
 - [ ] 09.3 Automatic input mode | IMPLEMENTED
 - [ ] 09.4 Remap/deadzone/profiles | IMPLEMENTED
 - [ ] 09.5 Gestures/debounce/repeat | PENDING
-- [ ] 09.6 Latency tracing | PENDING
+- [ ] 09.6 Latency tracing | IMPLEMENTED
 
 ### 10. Design
 - [ ] 10.1 Protected brand/visual DNA | PENDING
@@ -144,12 +144,12 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 16.6 Native identity contracts | PENDING
 
 ### 17. Reliability
-- [ ] 17.1 Structured errors | PENDING
+- [ ] 17.1 Structured errors | IMPLEMENTED
 - [ ] 17.2 Fault containment/retry | IMPLEMENTED
-- [ ] 17.3 Circuit breakers | PENDING
-- [ ] 17.4 Recovery/safe mode | PENDING
-- [ ] 17.5 Crash diagnostics/privacy | PENDING
-- [ ] 17.6 Fault injection | PENDING
+- [ ] 17.3 Circuit breakers | IMPLEMENTED
+- [ ] 17.4 Recovery/safe mode | IMPLEMENTED
+- [ ] 17.5 Crash diagnostics/privacy | IMPLEMENTED
+- [ ] 17.6 Fault injection | IMPLEMENTED
 
 ### 18. Developer
 - [ ] 18.1 Unified SDK/C ABI | IMPLEMENTED
@@ -295,7 +295,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Navigation ABI 1.1: deterministic bounded checksum checkpoints with registered-route validation, true edge-push scroll, Composition focus navigation and optional real motion-backed route transitions. Native external OS deep-link capture remains a separate platform adapter.
 - Application ABI 1.2: owner-attached EE Kernel/Composition runtime creation with actual Platform borrowed host, explicit surface/activate/suspend/render and checked teardown, app destruction protected while Experience sessions live. Owner thread/callback boundaries unchanged. GPU Bridge is opt-in separately; the basic route uses software Composition path.
 - Android Framework public SDK sources: scoped SAF/user-consent intents, lifecycle/permission/thermal observations, Android ICU plural/grapheme/BiDi and Paint shaping runs, AccessibilityNodeProvider host attachment, app-scoped Android Keystore AES-GCM. These are genuine SDK integrations but no app wiring, physical verification or generic Linux/Windows implementation yet.
-- Group 1 source-backed items marked IMPLEMENTED: 82/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Reliability ABI 1.1: privacy-filtered bounded diagnostics, Controller circuit decisions, recovery-backed safe mode, authorized injection of registry-only failure signals. No OS process crash containment or physical failure qualification.
+- Interaction ABI 1.1: dispatch-to-input latency measures only host time, not touch-to-photon, keyboard debounce, and owner-selected policy; full gestures/repeat remain pending.
+- Group 1 source-backed items marked IMPLEMENTED: 89/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
