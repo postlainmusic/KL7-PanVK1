@@ -71,12 +71,12 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 07.7 Accessibility semantics | PENDING
 
 ### 08. Navigation
-- [ ] 08.1 Routes/navigation graph | PENDING
-- [ ] 08.2 History/back stack | PENDING
+- [ ] 08.1 Routes/navigation graph | IMPLEMENTED
+- [ ] 08.2 History/back stack | IMPLEMENTED
 - [ ] 08.3 Spatial focus/edge-push | PENDING
-- [ ] 08.4 Focus restoration | PENDING
+- [ ] 08.4 Focus restoration | IMPLEMENTED
 - [ ] 08.5 Transitions/overlay routes | PENDING
-- [ ] 08.6 Deep-link and recovery | PENDING
+- [ ] 08.6 Deep-link and recovery | IMPLEMENTED
 
 ### 09. Interaction
 - [ ] 09.1 Unified input actions | PENDING
@@ -119,9 +119,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 13.6 Translation validation | PENDING
 
 ### 14. Settings
-- [ ] 14.1 Typed settings schema | PENDING
-- [ ] 14.2 Global/device/activity profiles | PENDING
-- [ ] 14.3 Validation/dependencies | PENDING
+- [ ] 14.1 Typed settings schema | IMPLEMENTED
+- [ ] 14.2 Global/device/activity profiles | IMPLEMENTED
+- [ ] 14.3 Validation/dependencies | IMPLEMENTED
 - [ ] 14.4 Automatic/Advanced/Expert metadata | PENDING
 - [ ] 14.5 Undo/rollback | PENDING
 - [ ] 14.6 Permission-aware changes | PENDING
@@ -271,7 +271,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Application 1.0 API: `framework/application/abi/postlain_application.h`, `framework/application/src/application.cpp`. Standalone lazy per-app owned Platform host, real Controller module routing, explicit lifecycle and bounded failure-retaining destroy. Source marked only IMPLEMENTED, uncompiled and untested.
 - Information 1.0 API: `framework/information/abi/postlain_information.h`, `framework/information/src/information.cpp`. Fixed-capacity typed state, CAS/batch atomic preflight, subscriptions and fail-fast admission. Persistence and secure storage remain missing.
 - Resource 1.0 source: `framework/resource/abi/postlain_resource.h`, `framework/resource/src/resource.cpp`. Caller-owned budgeted RAM asset cache with pinned leases, deterministic eviction and explicit pressure trim. No disk/GPU residency or streaming claims.
-- Group 1 source-only detailed items IMPLEMENTED: 12/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Settings 1.0 source: `framework/settings/abi/postlain_settings.h`, `framework/settings/src/settings.cpp`. Scoped typed definitions with bounds, defaults, capability-gated resolution and app/device/activity precedence. Undo/preview/persistence not delivered.
+- Navigation 1.0 source: `framework/navigation/abi/postlain_navigation.h`, `framework/navigation/src/navigation.cpp`. Bounded route registry, history, back, deep link exact routing and route focus restoration. Spatial focus animations remain Experience-owned.
+- Group 1 source-only detailed items IMPLEMENTED: 19/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

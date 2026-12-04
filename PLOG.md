@@ -51,3 +51,7 @@ Added `postlain_framework_application` and `postlain_framework_information` nati
 
 ## 2026-12-05 | Resource Framework bounded memory cache source
 Added independent Resource Framework C ABI/C++20 static target: caller-owned budgeted RAM buffers, immutable leases, pin-aware overwrite/eviction, deterministic priority/LRU trim and explicit budget changes. Source only, no build/test/CI/device qualification per approved Group 1+2 source-first gate; disk/GPU caching, streaming, async loader and cross-module integration remain outstanding. Commit and paths are canonical evidence of implementation, not qualification.
+
+
+## 2026-12-05 | Settings and Navigation Framework source
+Added independently compiled C++20 Settings/Navigation targets and C99 ABI 1.0. Settings uses Information typed store with registered schema, numeric bounds and capability-gated global/device/app/activity resolution. Navigation offers fixed route registry, parent graph, internal route link, history/back and focus restoration, delegating spatial focus/render to existing Experience. Source-only, no build/test/CI/APK or performance evidence by owner instruction; preview/undo/persistence and renderer integration remain incomplete.

@@ -46,3 +46,5 @@ Owner-supplied physical KL7 report received 2026-12-05: Android 34, MT6789, Mali
 2026-12-05: Application and Information C99 ABI/C++20 sources introduced under `framework/`; new CMake targets (source only), build/test/CI deferred under owner mandate. Tracker `docs/framework/MASTER_PROGRESS.md` distinguishes IMPLEMENTED source from VERIFIED/ACCEPTED. Group 1 and Group 2 not complete; existing 46 prior tests do not cover new source.
 
 2026-12-05 Resource source: `postlain_framework_resource` RAM-only bounded asset cache/leases/pressure trim now registered as an additional independent target; not built or tested; no GPU/disk streaming support claimed.
+
+Settings and Navigation Framework source registered 2026-12-05. Scoped settings use Information backing; route history/focus stays presentation-agnostic. All new sources unbuilt/untested; progress 19/111 Group 1 items IMPLEMENTED, 0/75 Group 2.
