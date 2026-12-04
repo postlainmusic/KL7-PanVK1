@@ -168,6 +168,15 @@ int main(void) {
     CHECK(compute.bytes_verified==77);
 #endif
 
+    plp_gpu_render_probe render={0};
+    render.struct_size=sizeof(render);
+    render.pixels_verified=77;
+    CHECK(plp_gpu_render_android(3,&render)==PLF_INVALID_ARGUMENT);
+    CHECK(render.pixels_verified==77);
+#ifndef __ANDROID__
+    CHECK(plp_gpu_render_android(PLP_GPU_RENDER_QUERY_ONLY,&render)==PLF_NOT_FOUND);
+    CHECK(render.pixels_verified==77);
+#endif
     puts("Platform Active Intelligence measurement provenance PASS");
     return 0;
 }

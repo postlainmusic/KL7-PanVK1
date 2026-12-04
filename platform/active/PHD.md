@@ -15,3 +15,5 @@
 
 - Active v1.5 native Vulkan 1.0 compute: `postlain_gpu_compute.cpp` loads validated embedded SPIR-V with shader/descriptor/pipeline, dispatches exactly 4 workgroups x 64 threads, verifies all 256 uint32 words via host-visible/coherent storage buffer and shader->host barrier, and optionally times via reset timestamp queries. Any driver failure remains unknown, no fake GPU load or FPS.
 - `shaders/`: original GLSL and exact SPIR-V words with independent validation evidence. Physical KL7 compute shader execution is NOT TESTED until a new diagnostic report is supplied.
+
+- Active v1.6 `postlain_gpu_render.cpp`: real Vulkan 1.0 graphics pipeline, raster full-screen triangle to 64x64 RGBA8 offscreen framebuffer, copy GPU image into host staging buffer, verify all 4096 pixel colors and fence. No surface, swapchain, FPS estimate or GPU load/frequency claim; KL7 DEVICE NOT TESTED.

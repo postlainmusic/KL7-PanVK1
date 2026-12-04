@@ -567,6 +567,46 @@ Java_com_postlain_kl7probe_MainActivity_probe(
           << " ns, GPU timer source " << compute_output.gpu_time_source
           << ", GPU elapsed " << compute_output.gpu_elapsed_ns
           << " ns (compute dispatch only, not frame latency)\n";
+    o << "\nVULKAN OFFSCREEN GRAPHICS VERIFICATION\n";
+    plp_gpu_render_probe render_query{};
+    render_query.struct_size=sizeof(render_query);
+    const auto render_query_status=plp_gpu_render_android(
+        PLP_GPU_RENDER_QUERY_ONLY,&render_query);
+    o << "Render device capability: " << render_query_status;
+    if(render_query_status==PLF_OK)
+        o << ", graphics " << render_query.graphics_supported
+          << ", target " << render_query.width << "x" << render_query.height;
+    o << "\n";
+    plp_active_environment render_env{};
+    render_env.struct_size=sizeof(render_env);
+    const bool fresh_render=capture_admission(env,self,&render_env);
+    plp_active_work_request render_request{};
+    render_request.struct_size=sizeof(render_request);
+    render_request.importance=PLP_ACTIVE_WORK_OPTIONAL;
+    render_request.now_ns=elapsed_ns();
+    render_request.max_age_ns=500000000ULL;
+    plp_active_work_decision render_decision{};
+    render_decision.struct_size=sizeof(render_decision);
+    const auto render_gate=fresh_render?
+        plp_active_admit_work(&render_env,&render_request,&render_decision):
+        PLF_NOT_FOUND;
+    const bool render_allowed=render_gate==PLF_OK &&
+        render_decision.disposition==PLP_ACTIVE_ADMIT_RUN &&
+        render_query_status==PLF_OK && render_query.graphics_supported;
+    plp_gpu_render_probe render_output{};
+    render_output.struct_size=sizeof(render_output);
+    const auto render_result=render_allowed?
+        plp_gpu_render_android(PLP_GPU_RENDER_RUN,&render_output):PLF_NOT_FOUND;
+    o << "Render fresh SDK gate: " << render_gate
+      << ", policy " << render_decision.disposition
+      << ", execution allowed " << (render_allowed?1:0) << "\n"
+      << "Real GPU offscreen raster draw: " << render_result << "\n";
+    if(render_result==PLF_OK)
+        o << "Render verified RGBA8 pixels: " << render_output.pixels_verified
+          << ", bytes " << render_output.bytes_verified
+          << ", fragment checksum " << render_output.checksum_valid
+          << ", fence wall " << render_output.fence_wall_ns
+          << " ns (offscreen draw+copy, NOT display FPS)\n";
     plp_owned_memory owned{};owned.struct_size=sizeof(owned);
     const auto account_start=plp_owned_memory_change(&owned,4096,1);
     const auto account_end=account_start==PLF_OK ?

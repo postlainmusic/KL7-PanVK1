@@ -8,6 +8,7 @@ add_library(postlain_platform_runtime STATIC
   active/postlain_io_probe.cpp
   active/postlain_gpu_probe.cpp
   active/postlain_gpu_compute.cpp
+  active/postlain_gpu_render.cpp
   ultimate/postlain_ultimate_runtime.cpp)
 add_library(postlain::platform ALIAS postlain_platform_runtime)
 target_compile_features(postlain_platform_runtime PUBLIC cxx_std_20)
@@ -42,6 +43,10 @@ if(BUILD_TESTING)
   add_executable(postlain_platform_active_test tests/platform_active_test.c)
   target_link_libraries(postlain_platform_active_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_active_test COMMAND postlain_platform_active_test)
+
+  add_executable(postlain_platform_render_spirv_test tests/platform_render_spirv_test.cpp)
+  target_link_libraries(postlain_platform_render_spirv_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_render_spirv_test COMMAND postlain_platform_render_spirv_test)
 
   add_executable(postlain_platform_compute_spirv_test tests/platform_compute_spirv_test.cpp)
   target_link_libraries(postlain_platform_compute_spirv_test PRIVATE postlain::platform)

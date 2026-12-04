@@ -21,3 +21,5 @@
 - Runtime orchestration ABI 1.2 adds measured callback timing and bounded managed scratch, while Android adapter adds an explicitly registered lifecycle/thermal/memory push bridge and public battery electrical estimate. Platform ABI 1.0, Foundation and Controller remain unchanged.
 
 - GPU compute now has a separate Vulkan 1.0 shader dispatch path, actual storage-buffer checksum, optional time query and source-validated SPIR-V. This is NOT graphics rendering, GPU utilization/frequency or power control. Platform ABI 1.0 remains frozen.
+
+- GPU graphics offscreen verification added independently of actual swapchain/surface; shader compute + raster paths use public Vulkan1.0 and do not register workers, root privileges or background monitoring.

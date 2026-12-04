@@ -32,3 +32,6 @@
 
 - `platform_compute_spirv_test.cpp`: host checks embedded SPIR-V magic/version/word stream, compute entry point, shader capability and local size. Formal spirv-val validation run is recorded under `active/shaders/`; only Android-device execution can verify the Mali compute pipeline and checksum.
 - Active C regression now checks invalid compute mode and conservative non-Android NOT_FOUND without modifying output.
+
+- `platform_render_spirv_test.cpp`: host validates embedded Vulkan 1.0 vertex/fragment shader instruction stream structure and entry-point models, after independent spirv-val run.
+- Active C regression checks unsupported GPU render mode and no-clobber behavior on non-Android hosts.
