@@ -40,6 +40,31 @@ if(ANDROID)
     bridge/src/android_audio.cpp
     bridge/src/android_input.cpp)
   target_link_libraries(postlain_technology_bridge PRIVATE vulkan android aaudio)
+  # Vulkan 1.0 scene SPIR-V is compiled reproducibly on the BUILD host, not
+  # at app launch. Missing tool is a build error rather than silent CPU fallback.
+  find_program(POSTLAIN_GLSLANG_VALIDATOR NAMES glslangValidator REQUIRED)
+  find_program(POSTLAIN_SPIRV_VAL NAMES spirv-val)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(POSTLAIN_SCENE_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/postlain_scene_spirv.h")
+  set(POSTLAIN_SCENE_VERT_SPV "${CMAKE_CURRENT_BINARY_DIR}/postlain_scene.vert.spv")
+  set(POSTLAIN_SCENE_FRAG_SPV "${CMAKE_CURRENT_BINARY_DIR}/postlain_scene.frag.spv")
+  add_custom_command(
+    OUTPUT "${POSTLAIN_SCENE_GENERATED}"
+    COMMAND "${POSTLAIN_GLSLANG_VALIDATOR}" -V --target-env vulkan1.0 -S vert
+      -o "${POSTLAIN_SCENE_VERT_SPV}" "${PROJECT_SOURCE_DIR}/experience/bridge/shaders/scene.vert"
+    COMMAND "${POSTLAIN_GLSLANG_VALIDATOR}" -V --target-env vulkan1.0 -S frag
+      -o "${POSTLAIN_SCENE_FRAG_SPV}" "${PROJECT_SOURCE_DIR}/experience/bridge/shaders/scene.frag"
+    COMMAND "${Python3_EXECUTABLE}"
+      "${PROJECT_SOURCE_DIR}/experience/bridge/tools/embed_scene_shaders.py"
+      "${POSTLAIN_SCENE_VERT_SPV}" "${POSTLAIN_SCENE_FRAG_SPV}"
+      "${POSTLAIN_SCENE_GENERATED}"
+    DEPENDS "${PROJECT_SOURCE_DIR}/experience/bridge/shaders/scene.vert"
+      "${PROJECT_SOURCE_DIR}/experience/bridge/shaders/scene.frag"
+      "${PROJECT_SOURCE_DIR}/experience/bridge/tools/embed_scene_shaders.py"
+    VERBATIM)
+  add_custom_target(postlain_scene_shaders DEPENDS "${POSTLAIN_SCENE_GENERATED}")
+  add_dependencies(postlain_technology_bridge postlain_scene_shaders)
+  target_include_directories(postlain_technology_bridge PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
   # Cross-link all native NDK objects; no device execution claimed.
   add_executable(postlain_technology_bridge_android_link_test
     bridge/tests/technology_bridge_android_link_test.cpp)

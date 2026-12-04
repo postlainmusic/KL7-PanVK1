@@ -11,7 +11,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLT_ABI_MAJOR=1, PLT_ABI_MINOR=1 };
+enum { PLT_ABI_MAJOR=1, PLT_ABI_MINOR=2 };
 typedef struct plt_bridge plt_bridge;
 typedef uint32_t plt_present_policy;
 enum { PLT_PRESENT_BALANCED=0, PLT_PRESENT_LOW_LATENCY=1, PLT_PRESENT_POWER_SAVING=2 };
@@ -37,6 +37,20 @@ typedef struct plt_image_frame {
   const uint8_t* pixels_rgba8;
   uint32_t width, height, stride_bytes;
 } plt_image_frame;
+/* ABI 1.2: instanced Vulkan 1.0 scene. Five vec4 per instance are std430
+ * layout compatible. Each pointer is borrowed synchronously; the driver
+ * consumes an owned staging copy, never an app-owned allocation asynchronously.
+ * Supported subset: flat/gradient rounded rectangles, alpha and clipping.
+ * Textures/text/shadows require explicit CPU fallback; never fake parity. */
+typedef struct plt_scene_instance {
+  float rect[4], clip[4], color_start[4], color_end[4], effects[4];
+} plt_scene_instance;
+typedef struct plt_scene_frame {
+  uint32_t struct_size, reserved;
+  uint64_t now_ns;
+  uint32_t width, height, instance_count, background_rgba;
+  const plt_scene_instance* instances; /* count <= 512 */
+} plt_scene_frame;
 typedef struct plt_audio_config {
   uint32_t struct_size, sample_rate, channels, ring_frames;
   uint32_t reserved;
@@ -75,6 +89,10 @@ typedef struct plt_api_v1 {
   plf_status (*present_image)(plt_bridge*,const plt_image_frame*);
   plf_status (*shader_store)(plt_bridge*,uint64_t id,const uint32_t* spirv,uint32_t word_count);
   plf_status (*shader_remove)(plt_bridge*,uint64_t id);
+  /* ABI 1.2 append-only: output=0 if device WSI lacks COLOR_ATTACHMENT,
+   * shader pipeline creation failed or host is not Android. */
+  plf_status (*scene_supported)(plt_bridge*,uint32_t* supported);
+  plf_status (*present_scene)(plt_bridge*,const plt_scene_frame*);
 } plt_api_v1;
 const plt_api_v1* plt_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus
