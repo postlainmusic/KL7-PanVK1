@@ -10,6 +10,7 @@ struct pfm_registry {
         char name[PFM_MAX_NAME_BYTES+1]{};
         size_t length=0;
         pfm_kind kind=0;
+        plm_version version{};
         bool active_request=false;
     };
     std::atomic_flag gate=ATOMIC_FLAG_INIT;
@@ -94,6 +95,7 @@ plf_status register_module(pfm_registry* r,const pfm_manifest* manifest) noexcep
             rec.length=manifest->descriptor.module_id.size;
             std::memcpy(rec.name,manifest->descriptor.module_id.data,rec.length);
             rec.kind=manifest->kind;
+            rec.version=manifest->descriptor.module_version;
             ++r->count;++r->revision;
             return PLF_OK;
         }
@@ -156,10 +158,48 @@ plf_status snapshot(pfm_registry* r,pfm_snapshot* out) noexcept {
         return PLF_OK;
     });
 }
+plf_status profile(pfm_registry* r,plf_string_view id,pfm_module_profile* out) noexcept {
+    return guarded(r,[&]() -> plf_status {
+        if(!valid(id)||!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+        const auto* entry=find(r,id);
+        if(!entry)return PLF_NOT_FOUND;
+        *out={sizeof(*out),entry->kind,{entry->name,entry->length},
+              entry->version,1,entry->active_request?1u:0u};
+        return PLF_OK;
+    });
+}
+plf_status activate_essential(pfm_registry* r) noexcept {
+    return guarded(r,[&]() -> plf_status {
+        /* Controller remains responsible for dependency order, capability
+         * validation and rollback; repeated activate is idempotent there. */
+        for(auto& entry:r->records){
+            if(!entry.length||entry.kind!=PFM_ESSENTIAL||entry.active_request)continue;
+            const plf_string_view name{entry.name,entry.length};
+            const auto status=r->api->module_activate(r->app,name);
+            if(status!=PLF_OK)return status;
+            entry.active_request=true;
+            ++r->active_requests;++r->revision;
+        }
+        return PLF_OK;
+    });
+}
+plf_status stop(pfm_registry* r,plf_string_view name,uint32_t timeout) noexcept {
+    return guarded(r,[&]() -> plf_status {
+        if(!valid(name))return PLF_INVALID_ARGUMENT;
+        auto* entry=find(r,name);
+        if(!entry)return PLF_NOT_FOUND;
+        const auto status=r->api->module_stop(r->app,name,timeout);
+        if(status==PLF_OK&&entry->active_request){
+            entry->active_request=false;
+            --r->active_requests;++r->revision;
+        }
+        return status;
+    });
+}
 const pfm_api_v1 api{
     sizeof(pfm_api_v1),PFM_ABI_MAJOR,PFM_ABI_MINOR,
     create,destroy,register_module,activate,suspend_module,resume_module,
-    unregister_module,snapshot
+    unregister_module,snapshot,profile,activate_essential,stop
 };
 } // namespace
 extern "C" const pfm_api_v1* pfm_get_api(uint32_t major,uint32_t minor) {

@@ -127,3 +127,7 @@ Added bounded privacy-filtered error ring, explicit safe mode with actual fault 
 
 ## 2026-12-05 | Design immutable brand and Android AudioManager Focus
 App-facing Design1.1 C ABI now protects immutable first-party P asset ID and exposes Composition-backed panel/button/label primitive creation with style/tokens. Sensory1.1 explicit focus/foreground/mute gating mediates sound/haptic feedback, accompanied by public Android AudioManager Focus request/loss Java adapter. Does not replace protected P artwork, does not claim speaker/audio output without host wiring. Source-only 94/111, tests/CI off.
+
+
+## 2026-12-05 | Module Framework ABI1.1 source
+Added precise module kind/version profiles, essential-only activation and explicit checked Controller-mediated stop, complementing existing lazy register/suspend/resume/unregister. Dependency compatibility and cycle policy remain existing Master Controller responsibility, no second graph. 17 independently defined native Framework targets. Source only, no build/test, Group1 97/111 marked.

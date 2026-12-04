@@ -9,7 +9,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFM_ABI_MAJOR=1, PFM_ABI_MINOR=0,PFM_MAX_MODULES=128,
+enum { PFM_ABI_MAJOR=1, PFM_ABI_MINOR=1,PFM_MAX_MODULES=128,
        PFM_MAX_DEPENDENCIES=16,PFM_MAX_NAME_BYTES=96 };
 typedef struct pfm_registry pfm_registry;
 typedef uint32_t pfm_kind;
@@ -18,6 +18,12 @@ typedef struct pfm_manifest {
     uint32_t struct_size,kind;
     plm_module_descriptor descriptor; /* copied metadata by Controller */
 } pfm_manifest;
+typedef struct pfm_module_profile {
+    uint32_t struct_size,kind;
+    plf_string_view name;
+    plm_version version;
+    uint32_t registered,requested_active;
+} pfm_module_profile;
 typedef struct pfm_snapshot {
     uint32_t struct_size, registered_modules, active_requests, reserved;
     uint64_t revision, rejected_registrations;
@@ -34,6 +40,11 @@ typedef struct pfm_api_v1 {
     plf_status (*resume)(pfm_registry*,plf_string_view name);
     plf_status (*unregister_module)(pfm_registry*,plf_string_view name);
     plf_status (*snapshot)(pfm_registry*,pfm_snapshot*);
+    /* ABI 1.1: read exact published version and kind, plan/activate through
+     * authoritative Controller, not a second dependency planner. */
+    plf_status (*profile)(pfm_registry*,plf_string_view,pfm_module_profile*);
+    plf_status (*activate_essential)(pfm_registry*);
+    plf_status (*stop)(pfm_registry*,plf_string_view,uint32_t timeout_ms);
 } pfm_api_v1;
 const pfm_api_v1* pfm_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

@@ -23,11 +23,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 02. Module
 - [ ] 02.1 Module manifest/registry | IMPLEMENTED
-- [ ] 02.2 Dependency compatibility | PENDING
+- [ ] 02.2 Dependency compatibility | IMPLEMENTED
 - [ ] 02.3 Essential/optional execution | IMPLEMENTED
-- [ ] 02.4 Lazy activation/standby/safe unload | PENDING
+- [ ] 02.4 Lazy activation/standby/safe unload | IMPLEMENTED
 - [ ] 02.5 Capability contracts | IMPLEMENTED
-- [ ] 02.6 Independent version/build | PENDING
+- [ ] 02.6 Independent version/build | IMPLEMENTED
 
 ### 03. Resource
 - [ ] 03.1 Asset registry/handles | IMPLEMENTED
@@ -299,7 +299,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Interaction ABI 1.1: dispatch-to-input latency measures only host time, not touch-to-photon, keyboard debounce, and owner-selected policy; full gestures/repeat remain pending.
 - Design ABI 1.1: first-party protected silver P asset immutable ID with material/token contract and Composition-owned panel/button/label primitives. Protected asset bytes not modified.
 - Sensory ABI 1.1 + Android AudioManager focus adapter: explicit foreground/audio-focus/mute/reduced-motion feedback gating, native sound/haptic cues delegated to Composition. Host must connect AudioManager observer to native session.
-- Group 1 source-backed items marked IMPLEMENTED: 94/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Module ABI 1.1: version/kind introspection, explicit essential-only activation and Controller-authoritative dependency/capability/lazy module suspend/resume/checked stop and unregister. CMake artifacts remain separately linked/cached; no dynamic shared-object loader claimed.
+- Group 1 source-backed items marked IMPLEMENTED: 97/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
