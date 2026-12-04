@@ -76,7 +76,7 @@ int main() {
     const auto* api=plc_get_api(1,4);
     CHECK(api && api->struct_size==sizeof(*api) && api->stop_one_for);
     CHECK(plc_get_api(1,0) && plc_get_api(1,1) && plc_get_api(1,2) && plc_get_api(1,3));
-    CHECK(plc_get_api(1,5) && !plc_get_api(1,6));
+    CHECK(plc_get_api(1,5) && plc_get_api(1,6) && !plc_get_api(1,7));
     for (int phase : {INIT,START,STOP,SHUTDOWN,SUSPEND,RESUME}) {
         Fixture f{};
         plc_controller* c=nullptr;

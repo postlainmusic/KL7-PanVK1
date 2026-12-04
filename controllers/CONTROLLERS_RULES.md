@@ -11,3 +11,5 @@ Own portable control-plane decisions, lifecycle and static module orchestration.
 - Run CTest, dependency guard, sanitizers and relevant cross-toolchain qualification when available. Missing tests are recorded as NOT RUN.
 
 - Opt-in independent activation may use existing Foundation task workers only within the already-approved runtime budget; default activation remains deterministic and serial. The caller must guarantee parallel-safe callbacks and userdata for this API.
+
+- Hot module unloading is synchronous and explicitly requested; preserve optional consumers, reject dangling required references, retain handles on cleanup failure, and never trigger an implicit global restart.

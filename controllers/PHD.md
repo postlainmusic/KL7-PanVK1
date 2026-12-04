@@ -20,3 +20,5 @@
 - No-lock, no-worker public operation admission rejects concurrent access without requiring a dedicated Controller mutex; callback and handle lifetimes remain owner-managed.
 
 - ABI 1.5 opt-in independent callback activation dispatches through Foundation's existing worker budget; no additional permanent Controller threads.
+
+- ABI 1.6 supports lifecycle-safe hot plug/unplug without stopping unrelated active modules; reindexing is O(number of registered modules) and allocation happens only on explicit unload.

@@ -73,7 +73,7 @@ plc_resource_budget_decision four_worker_budget() {
 }
 int main() {
     const auto* api=plc_get_api(1,5);
-    CHECK(api && api->activate_all_parallel && !plc_get_api(1,6));
+    CHECK(api && api->activate_all_parallel && plc_get_api(1,6) && !plc_get_api(1,7));
     {
         plc_controller* c=nullptr;
         CHECK(api->create(0,&c)==PLF_OK);

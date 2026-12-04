@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 5 };
+enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 6 };
 typedef struct plc_controller plc_controller;
 
 /* On-demand snapshot; no background metrics collector. */
@@ -100,6 +100,10 @@ typedef struct plc_api_v1 {
      * activate_all and all legacy consumers remain sequential. */
     plf_status (*activate_all_parallel)(plc_controller* controller,
                                         uint32_t max_parallelism);
+    /* ABI 1.6: hot-unregister after quiescence, returns INVALID_STATE while a
+     * required consumer remains registered. Stop/shutdown failures retain the
+     * module for a later cleanup retry. Optional consumers remain usable. */
+    plf_status (*unregister_module)(plc_controller* controller, plf_string_view module_id);
 } plc_api_v1;
 
 const plc_api_v1* plc_get_api(uint32_t requested_major, uint32_t minimum_minor);

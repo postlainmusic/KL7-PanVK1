@@ -28,3 +28,5 @@
 - `controller_parallel_test.cpp`: tests genuine independent callback overlap on Foundation workers, required dependency ordering, idempotence and rollback preserving a previously active module after a sibling start failure.
 
 - Parallel rollback fault case now forces the first failed-start shutdown to fail; checked destruction must retry it while keeping a successful sibling alive until safe teardown.
+
+- `hot_module_test.c`: live hot registration, active dependency preservation, required-provider removal rejection, optional consumer survival and failed-shutdown retry before safe unregister.

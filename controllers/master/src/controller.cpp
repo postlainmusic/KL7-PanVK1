@@ -238,7 +238,7 @@ plf_status register_module(plc_controller* c, const plm_module_descriptor* input
         !valid(input->module_id) || !input->module_id.size || input->module_id.size > 256 ||
         (input->dependency_count && !input->dependencies) || input->dependency_count > 1024)
         return PLF_INVALID_ARGUMENT;
-    if (c->callback_active || !c->active_order.empty() || has_pending_cleanup(c))
+    if (c->callback_active || has_pending_cleanup(c))
         return PLF_INVALID_STATE;
     if (c->modules.size() >= 10000 ||
         input->dependency_count > 100000 - c->total_dependencies) return PLF_QUEUE_FULL;
@@ -585,6 +585,62 @@ plf_status stop_one_for(plc_controller* c, plf_string_view module_id,
                         uint32_t timeout_ms) noexcept {
     return stop_one_impl(c, module_id, true, timeout_ms);
 }
+/* Atomic hot-unregister: build all replacement metadata before touching the
+ * live registry. Required consumers must be removed first; optional consumers
+ * remain operational. All callbacks and Foundation work quiesce before the
+ * borrowed userdata can be released by its external owner. */
+plf_status unregister_module(plc_controller* c, plf_string_view id) noexcept {
+    if (!c || !valid(id) || !id.size) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_STATE;
+    try {
+        const auto found = c->by_id.find(view(id));
+        if (found == c->by_id.end()) return PLF_NOT_FOUND;
+        const size_t removed = found->second;
+        const auto& target = c->metadata[removed];
+        for (size_t i = 0; i < c->metadata.size(); ++i) {
+            if (i == removed) continue;
+            for (const auto& dependency : c->metadata[i].dependencies) {
+                if (!dependency.optional && dependency.module_id == target.module_id)
+                    return PLF_INVALID_STATE; // Never create a dangling required dependency.
+            }
+        }
+        /* Preallocate/rebuild before any side-effecting lifecycle callback. */
+        std::vector<postlain::lifecycle::Module> next_metadata;
+        std::vector<Registered> next_modules;
+        decltype(c->by_id) next_index;
+        next_metadata.reserve(c->metadata.size() - 1);
+        next_modules.reserve(c->modules.size() - 1);
+        next_index.reserve(c->metadata.size() - 1);
+        for (size_t i = 0; i < c->metadata.size(); ++i) {
+            if (i == removed) continue;
+            next_metadata.push_back(c->metadata[i]);
+            next_modules.push_back(c->modules[i]);
+            next_index.emplace(next_metadata.back().module_id, next_metadata.size() - 1);
+        }
+        const plf_string_view owned_id{target.module_id.data(), target.module_id.size()};
+        const auto stopped = stop_one(c, owned_id);
+        if (stopped != PLF_OK) return stopped; // Retain registered owner on failure.
+        if (std::find(c->active_order.begin(), c->active_order.end(), removed) !=
+            c->active_order.end()) return PLF_INVALID_STATE;
+        const auto idle = wait_idle(c, false, 0);
+        if (idle != PLF_OK) return idle;
+        const size_t removed_dependencies = target.dependencies.size();
+        c->metadata.swap(next_metadata);
+        c->modules.swap(next_modules);
+        c->by_id.swap(next_index);
+        for (auto& index : c->active_order) if (index > removed) --index;
+        c->total_dependencies -= removed_dependencies;
+        c->cached = false;
+        c->dependents_cached = false;
+        c->required_dependents.clear();
+        c->has_observation = false;
+        ++c->generation;
+        c->registered_count_snapshot.store(c->modules.size(), std::memory_order_release);
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+
 plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
     if (!c) return PLF_INVALID_ARGUMENT;
     if (c->callback_active || has_pending_cleanup(c))
@@ -956,13 +1012,16 @@ plf_status stop_one_for_entry(plc_controller* c, plf_string_view id, uint32_t ti
 plf_status activate_all_parallel_entry(plc_controller* c, uint32_t requested_workers) noexcept {
     return guarded_call(c, activate_all_parallel, requested_workers);
 }
+plf_status unregister_module_entry(plc_controller* c, plf_string_view id) noexcept {
+    return guarded_call(c, unregister_module, id);
+}
 const plc_api_v1 API{static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, PLC_ABI_MINOR,
     create, destroy, register_module_entry, activate_all_entry, stop_all_entry, get_state_entry,
     registered_count, activate_one_entry, stop_one_entry, set_capabilities_entry,
     apply_budget_entry, snapshot_entry, stop_all_for_entry, destroy_checked_entry,
     reconcile_entry, suspend_one_entry, resume_one_entry, recover_one_entry,
     ingest_capabilities_entry, get_capability_snapshot_entry, stop_one_for_entry,
-    activate_all_parallel_entry};
+    activate_all_parallel_entry, unregister_module_entry};
 } // namespace
 extern "C" const plc_api_v1* plc_get_api(uint32_t major, uint32_t minimum_minor) {
     return major == PLC_ABI_MAJOR && minimum_minor <= PLC_ABI_MINOR ? &API : nullptr;

@@ -14,3 +14,5 @@
 - Public operations now use a no-wait atomic admission gate for safe single-mutator coordination. Concurrent queries return INVALID_STATE, while count is atomically readable. Caller owns handle lifetime.
 
 - ABI 1.5 introduces explicit `activate_all_parallel(max_parallelism)` for independent callback-safe modules, using currently approved Foundation worker and pending-task budgets; legacy activation remains serial.
+
+- ABI 1.6 adds on-demand hot-unregistration with required-dependent safety, optional-consumer retention and failure-retry ownership; new modules may register while independent modules stay active.

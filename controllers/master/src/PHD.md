@@ -17,3 +17,5 @@
 - An atomic_flag arbitrates entry into C API operations without spinning, waiting or holding a mutex across callbacks; internal composed calls do not reacquire it. Legacy destroy and checked destroy preserve their pointer lifetime contracts. The registered module count has an atomic snapshot.
 
 - `run_plan_parallel` groups modules by topological dependency depth, submits independent level jobs to the existing Foundation task pool, and waits for tracked results before committing states or rolling back newly activated modules. Callback count is atomic; public operation admission remains nonblocking.
+
+- `unregister_module` builds replacement metadata/registry transactionally before teardown, validates registered required dependents, quiesces Foundation and removes a stopped module while remapping surviving indices. `register_module` now permits adding modules during activity; caches and atomic counts are refreshed.

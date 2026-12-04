@@ -51,7 +51,7 @@ int main(void) {
     const plc_api_v1* a=plc_get_api(1,0);
     CHECK(a && a->struct_size==sizeof *a && a->major==1);
     CHECK(!plc_get_api(2,0) && plc_get_api(1,1) && plc_get_api(1,2) &&
-          plc_get_api(1,3) && plc_get_api(1,4) && plc_get_api(1,5) && !plc_get_api(1,6));
+          plc_get_api(1,3) && plc_get_api(1,4) && plc_get_api(1,5) && plc_get_api(1,6) && !plc_get_api(1,7));
     plc_controller* ctrl=0;CHECK(a->create(0,&ctrl)==PLF_OK && ctrl);
     fixture base={0}; fixture app={0};base.tag='B';app.tag='A';
     plm_dependency req={0};req.module_id=s("core");req.minimum.major=1;req.minimum.minor=1;
@@ -65,7 +65,7 @@ int main(void) {
     CHECK(strcmp(base.trace,"is")==0 && strcmp(app.trace,"is")==0);
     CHECK(strcmp(global_order,"BiBsAiAs")==0);
     plm_module_state state=0;CHECK(a->get_state(ctrl,s("app"),&state)==PLF_OK && state==PLM_ACTIVE);
-    CHECK(a->register_module(ctrl,&core_desc)==PLF_INVALID_STATE);
+    CHECK(a->register_module(ctrl,&core_desc)==PLF_ALREADY_EXISTS);
     CHECK(a->activate_all(ctrl)==PLF_OK); /* Already-active modules are idempotent. */
     CHECK(a->stop_all(ctrl)==PLF_OK);
     CHECK(strcmp(base.trace,"istd")==0 && strcmp(app.trace,"istd")==0);
