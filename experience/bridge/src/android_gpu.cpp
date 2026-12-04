@@ -428,8 +428,8 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   return presented==VK_SUCCESS || presented==VK_SUBOPTIMAL_KHR?
          PLF_OK:PLF_INVALID_STATE;
 }
-uint64_t plt_android_gpu_rebuild_count(plt_android_gpu* g){return g?g->rebuild_count:0;}
 }
+uint64_t plt_android_gpu_rebuild_count(plt_android_gpu* g){return g?g->rebuild_count:0;}
 plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
   return present_impl(g,rgba,nullptr,0,0,0);
 }
