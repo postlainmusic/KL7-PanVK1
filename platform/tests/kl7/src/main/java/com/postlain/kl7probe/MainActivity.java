@@ -26,16 +26,18 @@ public final class MainActivity extends Activity {
     static { System.loadLibrary("kl7probe"); }
 
     private static final int BATTERY=1, THERMAL=2, MEMORY=4, DISPLAY=8;
-    private static final int NOTIFICATIONS=16, OVERLAY=64, USAGE=128;
+    private static final int NOTIFICATIONS=16, OVERLAY=64, USAGE=128, MEMORY_STATE=256;
 
     private static native String probe(int known, int batteryPermille, int thermalStatus,
         long memoryAvailable, long memoryTotal, int displayWidth, int displayHeight,
-        int refreshMillihz, int notificationPermitted, int overlayPermitted, int usagePermitted);
+        int refreshMillihz, int notificationPermitted, int overlayPermitted, int usagePermitted,
+        int memoryLow, long memoryThreshold, boolean powerSave);
 
     static final class Observed {
         int known, batteryPermille, thermalStatus, displayWidth, displayHeight, refreshMillihz;
-        int notifications, overlay, usage;
-        long memoryAvailable, memoryTotal, privateFreeBytes;
+        int notifications, overlay, usage, memoryLow;
+        long memoryAvailable, memoryTotal, memoryThreshold, privateFreeBytes;
+        boolean powerSave;
         String os = "";
         String diagnostics = "";
     }
@@ -71,7 +73,8 @@ public final class MainActivity extends Activity {
                         a.thermalStatus = status;
                         a.known |= THERMAL;
                     }
-                    a.diagnostics += "Power-save mode: " + power.isPowerSaveMode() + "\n";
+                    a.powerSave = power.isPowerSaveMode();
+                    a.diagnostics += "Power-save mode: " + a.powerSave + "\n";
                 }
             }
         } catch (RuntimeException e) { a.diagnostics += "Thermal API: UNKNOWN\n"; }
@@ -84,6 +87,11 @@ public final class MainActivity extends Activity {
                     a.memoryAvailable = mi.availMem;
                     a.memoryTotal = mi.totalMem;
                     a.known |= MEMORY;
+                    if (mi.threshold > 0 && mi.threshold <= mi.totalMem) {
+                        a.memoryThreshold = mi.threshold;
+                        a.memoryLow = mi.lowMemory ? 1 : 0;
+                        a.known |= MEMORY_STATE;
+                    }
                 }
                 a.diagnostics += "OS low-memory flag: " + mi.lowMemory + "\n";
             }
@@ -158,7 +166,8 @@ public final class MainActivity extends Activity {
                         + probe(sample.known, sample.batteryPermille, sample.thermalStatus,
                           sample.memoryAvailable, sample.memoryTotal,
                           sample.displayWidth, sample.displayHeight, sample.refreshMillihz,
-                          sample.notifications, sample.overlay, sample.usage);
+                          sample.notifications, sample.overlay, sample.usage,
+                          sample.memoryLow, sample.memoryThreshold, sample.powerSave);
                 } catch (Throwable failure) {
                     report = "DIAGNOSTIC FAILURE: " + failure.getClass().getSimpleName()
                         + ": " + String.valueOf(failure.getMessage());

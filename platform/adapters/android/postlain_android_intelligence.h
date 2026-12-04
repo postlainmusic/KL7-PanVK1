@@ -15,7 +15,8 @@ enum {
     PLP_ANDROID_OBS_BATTERY=1u, PLP_ANDROID_OBS_THERMAL=2u,
     PLP_ANDROID_OBS_MEMORY=4u, PLP_ANDROID_OBS_DISPLAY=8u,
     PLP_ANDROID_OBS_NOTIFICATION_PERMISSION=16u, PLP_ANDROID_OBS_VULKAN=32u,
-    PLP_ANDROID_OBS_OVERLAY_PERMISSION=64u, PLP_ANDROID_OBS_USAGE_PERMISSION=128u
+    PLP_ANDROID_OBS_OVERLAY_PERMISSION=64u, PLP_ANDROID_OBS_USAGE_PERMISSION=128u,
+    PLP_ANDROID_OBS_MEMORY_STATE=256u
 };
 enum {
     PLP_ANDROID_CAP_BATTERY=1u, PLP_ANDROID_CAP_THERMAL=2u,
@@ -67,6 +68,8 @@ typedef struct plp_android_system_observation {
     uint32_t notification_permission; /* 0=denied, 1=granted if known */
     uint32_t overlay_permission; /* Android Settings.canDrawOverlays */
     uint32_t usage_permission; /* Android AppOpsManager usage access */
+    uint32_t memory_low; /* ActivityManager.MemoryInfo.lowMemory, 0 or 1 */
+    uint64_t memory_threshold_bytes; /* ActivityManager.MemoryInfo.threshold */
 } plp_android_system_observation;
 
 /* Pure validation/translation. No allocations, system reads or background jobs.
@@ -77,18 +80,23 @@ plf_status plp_android_capability_snapshot(
     const plp_android_system_observation* observation,
     uint32_t vulkan_available, plc_capability_snapshot* out);
 
-/* Conservative workload feedback from a caller-delimited CPU-time window and
- * Android public observations. CPU = process CPU time / wall time (per one core);
- * memory = occupied-memory fraction; thermal = Android severity mapped to a
- * policy-risk tier; energy = low-battery policy tier. NONE are measured GPU
- * utilization, hardware power or system-wide CPU scheduler pressure.
- * Requires observed memory + thermal + two valid native samples, otherwise
- * returns PLF_NOT_FOUND; output remains untouched on error. */
+/* Android Intelligence v1.1: resource proxy input policy.
+ * CPU pressure = process CPU-time delta / elapsed * 1000 / logical CPU count,
+ * bounded to 1000. This is a device-normalized PROCESS share, not global CPU
+ * load. Memory pressure follows ActivityManager.lowMemory and the Android
+ * low-memory threshold when provided, NOT raw occupied RAM fraction. A
+ * non-low-memory observation is not proof of infinite spare RAM.
+ * CPU samples must be from a meaningful caller-chosen window, not the synthetic
+ * benchmark. Thermal uses Android OS severity, never Celsius. Battery is an
+ * optional conservation hint, not measured energy consumption.
+ * Requires memory+low-memory state+thermal and two valid CPU samples. Missing
+ * inputs return PLF_NOT_FOUND without changing output. No background thread. */
 plf_status plp_android_build_resource_signal(
     const plp_android_system_observation* observation,
     const plp_android_native_sample* before,
     const plp_android_native_sample* after,
-    uint64_t generation, uint32_t max_workers, uint32_t max_pending,
+    uint64_t generation, uint32_t logical_cpu_count,
+    uint32_t max_workers, uint32_t max_pending,
     plp_resource_signal* out);
 
 /* On Android, read-on-demand process CPU/peak RSS and basic system memory.

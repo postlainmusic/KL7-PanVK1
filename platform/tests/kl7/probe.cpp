@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cerrno>
 #include <ctime>
 #include <iomanip>
 #include <sstream>
@@ -37,7 +38,8 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     jint observed_mask, jint battery_permille, jint thermal_status,
     jlong memory_available, jlong memory_total,
     jint display_width, jint display_height, jint refresh_millihz,
-    jint notification_permission, jint overlay_permission, jint usage_permission) {
+    jint notification_permission, jint overlay_permission, jint usage_permission,
+    jint memory_low, jlong memory_threshold, jboolean power_save) {
     std::ostringstream o;
     const auto* api = plp_get_api(PLP_ABI_MAJOR, PLP_ABI_MINOR);
     plp_android_state android{};
@@ -50,7 +52,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     }
     plp_device_info info{}; info.struct_size = sizeof(info);
     const auto device_status = api->device_info(host, &info);
-    o << "POSTLAIN Android Intelligence v1\n"
+    o << "POSTLAIN Android Intelligence v1.1\n"
       << "Platform ABI: " << api->major << "." << api->minor << "\n"
       << "Device probe: " << device_status << "\n"
       << "Android API: " << info.os_api_level << "\n"
@@ -88,6 +90,8 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     observation.notification_permission = static_cast<uint32_t>(notification_permission);
     observation.overlay_permission = static_cast<uint32_t>(overlay_permission);
     observation.usage_permission = static_cast<uint32_t>(usage_permission);
+    observation.memory_low = static_cast<uint32_t>(memory_low);
+    observation.memory_threshold_bytes = static_cast<uint64_t>(memory_threshold);
 
     const auto validation = plp_android_validate_system_observation(&observation);
     o << "\nANDROID OBSERVATIONS\n"
@@ -102,6 +106,9 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     if (observation.observed_mask & PLP_ANDROID_OBS_MEMORY)
         o << "System available RAM: " << observation.memory_available_bytes
           << " / " << observation.memory_total_bytes << " bytes\n";
+    if (observation.observed_mask & PLP_ANDROID_OBS_MEMORY_STATE)
+        o << "Android low-memory: " << observation.memory_low
+          << ", threshold: " << observation.memory_threshold_bytes << " bytes\n";
     else o << "System available RAM: UNKNOWN\n";
     if (observation.observed_mask & PLP_ANDROID_OBS_DISPLAY)
         o << "Display: " << observation.display_width_pixels << "x"
@@ -131,91 +138,118 @@ Java_com_postlain_kl7probe_MainActivity_probe(
         }
     }
 
-    plp_android_native_sample before{}; before.struct_size = sizeof(before);
-    plp_android_native_sample after{}; after.struct_size = sizeof(after);
-    const auto before_status = plp_android_collect_native(&before);
     plp_runtime_snapshot initial{}; initial.struct_size = sizeof(initial);
     const auto snapshot_status = api->snapshot(host, &initial);
     o << "\nRUNTIME / PERFORMANCE\n"
       << "Initial snapshot: " << snapshot_status << "\n"
       << "Idle workers: " << initial.controller.live_foundation_workers << "\n";
 
-    /* Synthetic work is deliberately isolated in a second Runtime context,
-     * preventing its artificial generations from contaminating real feedback. */
+    /* A synthetic benchmark must NEVER serve as a workload observation. */
     plp_host* synthetic = nullptr;
     const auto synth_create = api->create(&adapter, &synthetic);
     unsigned passed = 0;
     std::array<uint64_t,4096> latency_ns{};
+    plp_android_native_sample bench_before{}; bench_before.struct_size=sizeof(bench_before);
+    plp_android_native_sample bench_after{}; bench_after.struct_size=sizeof(bench_after);
+    const auto bench_start_status = plp_android_collect_native(&bench_before);
+    plf_status synth_close = PLF_NOT_FOUND;
     if (synth_create == PLF_OK) {
-        plp_resource_signal s{};
-        s.struct_size = sizeof(s);
-        s.foreground=1; s.max_workers=2; s.max_pending=8;
-        s.feedback_alpha=250; s.enable_below=200; s.disable_above=900;
-        s.policy.struct_size=sizeof(s.policy);
-        s.policy.safety_allowed=1; s.policy.default_enabled=1;
+        plp_resource_signal signal{};
+        signal.struct_size = sizeof(signal);
+        signal.foreground=1; signal.max_workers=2; signal.max_pending=8;
+        signal.feedback_alpha=250; signal.enable_below=200; signal.disable_above=900;
+        signal.policy.struct_size=sizeof(signal.policy);
+        signal.policy.safety_allowed=1; signal.policy.default_enabled=1;
         plc_controller_adaptation decision{}; decision.struct_size=sizeof(decision);
         for (unsigned i=1; i<=50000; ++i) {
-            s.generation=i; s.now_tick=i;
-            s.cpu_pressure=i%10 ? 100 : 900;
-            const uint64_t start= i<=latency_ns.size() ? elapsed_ns() : 0;
-            const auto rc=api->reconcile(synthetic,&s,&decision);
-            if (i<=latency_ns.size()) latency_ns[i-1]=elapsed_ns()-start;
-            if (rc != PLF_OK) break;
+            signal.generation=i; signal.now_tick=i;
+            signal.cpu_pressure=i%10 ? 100 : 900;
+            const uint64_t begin = i<=latency_ns.size() ? elapsed_ns() : 0;
+            const auto rc=api->reconcile(synthetic,&signal,&decision);
+            if (i<=latency_ns.size()) latency_ns[i-1]=elapsed_ns()-begin;
+            if (rc!=PLF_OK) break;
             ++passed;
         }
-        const auto closed=api->destroy_checked(&synthetic,1000);
-        o << "Synthetic host shutdown: " << closed << "\n";
+        synth_close=api->destroy_checked(&synthetic,1000);
     }
-    const auto after_status = plp_android_collect_native(&after);
-    o << "Synthetic reconcile: " << passed << "/50000\n";
+    const auto bench_end_status=plp_android_collect_native(&bench_after);
+    o << "Synthetic reconcile: " << passed << "/50000\n"
+      << "Synthetic host shutdown: " << synth_close << "\n";
     if (passed >= latency_ns.size()) {
         std::sort(latency_ns.begin(),latency_ns.end());
         o << "Synthetic dispatch p50/p95/p99: "
           << latency_ns[2047] << " / " << latency_ns[3890] << " / "
-          << latency_ns[4054] << " ns (includes timing overhead)\n";
+          << latency_ns[4054] << " ns (clock overhead included)\n";
     }
-    if (before_status == PLF_OK && after_status == PLF_OK) {
-        o << "App process CPU time in window: "
-          << (after.process_cpu_ns-before.process_cpu_ns) / 1000000.0 << " ms\n"
-          << "Window wall time: "
-          << (after.monotonic_ns-before.monotonic_ns) / 1000000.0 << " ms\n"
-          << "Process peak RSS: " << after.process_peak_rss_bytes << " bytes\n";
-    } else o << "Process telemetry: UNKNOWN\n";
+    if (bench_start_status==PLF_OK && bench_end_status==PLF_OK) {
+        o << "BENCHMARK-only process CPU time: "
+          << (bench_after.process_cpu_ns-bench_before.process_cpu_ns)/1000000.0
+          << " ms\n"
+          << "BENCHMARK wall time: "
+          << (bench_after.monotonic_ns-bench_before.monotonic_ns)/1000000.0
+          << " ms\n";
+    }
 
-    const auto valid_real= validation == PLF_OK && before_status == PLF_OK &&
-                           after_status == PLF_OK;
-    plp_resource_signal real{}; real.struct_size = sizeof(real);
-    const auto feedback_status = valid_real ?
-        plp_android_build_resource_signal(&observation,&before,&after,1,2,8,&real) :
+    /* Separate quiescent observation window: never feed artificial CPU work into
+     * resource decisions. Runtime remains idle while the diagnostic waits. */
+    plp_android_native_sample idle_before{}; idle_before.struct_size=sizeof(idle_before);
+    plp_android_native_sample idle_after{}; idle_after.struct_size=sizeof(idle_after);
+    const auto idle_before_status=plp_android_collect_native(&idle_before);
+    if (idle_before_status==PLF_OK) {
+        timespec pause{0,100000000L};
+        while (nanosleep(&pause,&pause)==-1 && errno==EINTR) {}
+    }
+    const auto idle_after_status=plp_android_collect_native(&idle_after);
+    o << "Process peak RSS (process, not Runtime alone): "
+      << idle_after.process_peak_rss_bytes << " bytes\n";
+    o << "\nCLOSED-LOOP FEEDBACK\n";
+    plp_resource_signal real{}; real.struct_size=sizeof(real);
+    const bool available = validation == PLF_OK &&
+                           idle_before_status==PLF_OK && idle_after_status==PLF_OK &&
+                           device_status==PLF_OK;
+    const auto feedback_status = available ?
+        plp_android_build_resource_signal(&observation,&idle_before,&idle_after,
+                                           1,info.cpu_logical_count,2,8,&real) :
         PLF_NOT_FOUND;
-    o << "\nCLOSED-LOOP FEEDBACK\n"
-      << "Real observation feedback: " << feedback_status << "\n";
-    if (feedback_status == PLF_OK) {
-        plc_controller_adaptation adapted{}; adapted.struct_size=sizeof(adapted);
-        const auto rc=api->reconcile(host,&real,&adapted);
-        o << "Controller reconcile: " << rc << "\n"
-          << "Process CPU occupancy proxy: " << real.cpu_pressure << "/1000\n"
-          << "System RAM occupancy proxy: " << real.memory_pressure << "/1000\n"
+    o << "Quiescent observation feedback: " << feedback_status << "\n";
+    if (feedback_status==PLF_OK) {
+        const auto cpu_delta=idle_after.process_cpu_ns-idle_before.process_cpu_ns;
+        const auto wall_delta=idle_after.monotonic_ns-idle_before.monotonic_ns;
+        o << "Quiescent window wall: " << wall_delta/1000000.0 << " ms\n"
+          << "Quiescent process CPU: " << cpu_delta/1000000.0 << " ms\n"
+          << "Normalized PROCESS CPU proxy: " << real.cpu_pressure << "/1000\n"
+          << "Android LOW-MEMORY risk tier: " << real.memory_pressure << "/1000\n"
           << "Android thermal safety tier: " << real.thermal_pressure << "/1000\n"
-          << "Low-battery conservation tier: " << real.energy_pressure << "/1000\n";
-        if (rc == PLF_OK) {
-            o << "Controller eligible: " << adapted.budget.eligible << "\n"
-              << "Controller worker limit: " << adapted.budget.worker_limit << "\n";
+          << "Low-battery conservation tier: " << real.energy_pressure << "/1000\n"
+          << "Power saver (SDK observation): " << (power_save==JNI_TRUE ? "ON":"OFF")
+          << " (not an automatic privileged control)\n";
+        plc_controller_adaptation a{}; a.struct_size=sizeof(a);
+        const auto rc=api->reconcile(host,&real,&a);
+        o << "Controller reconcile: " << rc << "\n";
+        if (rc==PLF_OK) {
+            o << "Controller eligible: " << a.budget.eligible
+              << " (policy source " << a.budget.policy_source
+              << ", reason flags " << a.budget.reason_flags
+              << ", missing capabilities " << a.budget.missing_capabilities << ")\n"
+              << "Controller predicted pressure: " << a.predicted_pressure
+              << ", smoothed: " << a.smoothed_pressure << "\n"
+              << "Controller worker limit: " << a.budget.worker_limit << "\n";
         }
         plc_resource_budget_decision extended{}; extended.struct_size=sizeof(extended);
-        const auto evaluation=api->evaluate_extended(host,&real,&extended);
-        o << "Extended budget evaluation: " << evaluation;
-        if(evaluation==PLF_OK) o << ", worker limit: " << extended.worker_limit;
+        const auto ext=api->evaluate_extended(host,&real,&extended);
+        o << "Extended budget evaluation: " << ext;
+        if(ext==PLF_OK) o << ", eligible " << extended.eligible
+                            << ", workers " << extended.worker_limit;
         o << "\n";
     } else {
-        o << "Feedback remains UNKNOWN without memory, thermal and CPU samples.\n";
+        o << "Feedback UNKNOWN: missing SDK low-memory/thermal or CPU sample.\n";
     }
     o << "GPU/IO pressure: UNKNOWN (no fabricated 0% measurement)\n";
     const auto shutdown=api->destroy_checked(&host,1000);
     o << "Final shutdown: " << shutdown << "\n";
     const bool passed_all = device_status==PLF_OK && validation==PLF_OK &&
         snapshot_status==PLF_OK && passed==50000 && synth_create==PLF_OK &&
-        shutdown==PLF_OK;
+        synth_close==PLF_OK && shutdown==PLF_OK;
     o << (passed_all ? "NATIVE BASELINE PASS" : "NATIVE BASELINE FAIL");
     return env->NewStringUTF(o.str().c_str());
 }

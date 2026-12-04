@@ -21,7 +21,7 @@ extern "C" plf_status plp_android_validate_system_observation(
         s->observed_mask & ~(PLP_ANDROID_OBS_BATTERY|PLP_ANDROID_OBS_THERMAL|
                              PLP_ANDROID_OBS_MEMORY|PLP_ANDROID_OBS_DISPLAY|
                              PLP_ANDROID_OBS_NOTIFICATION_PERMISSION|PLP_ANDROID_OBS_OVERLAY_PERMISSION|
-                             PLP_ANDROID_OBS_USAGE_PERMISSION))
+                             PLP_ANDROID_OBS_USAGE_PERMISSION|PLP_ANDROID_OBS_MEMORY_STATE))
         return PLF_INVALID_ARGUMENT;
     if ((s->observed_mask & PLP_ANDROID_OBS_BATTERY) && s->battery_permille > 1000)
         return PLF_INVALID_ARGUMENT;
@@ -41,7 +41,14 @@ extern "C" plf_status plp_android_validate_system_observation(
         s->overlay_permission > 1) return PLF_INVALID_ARGUMENT;
     if ((s->observed_mask & PLP_ANDROID_OBS_USAGE_PERMISSION) &&
         s->usage_permission > 1) return PLF_INVALID_ARGUMENT;
-    if (!is_blank(*s, PLP_ANDROID_OBS_BATTERY, s->battery_permille) ||
+    if ((s->observed_mask & PLP_ANDROID_OBS_MEMORY_STATE) &&
+        (s->memory_low > 1 || s->memory_threshold_bytes == 0 ||
+         !(s->observed_mask & PLP_ANDROID_OBS_MEMORY) ||
+         s->memory_threshold_bytes > s->memory_total_bytes))
+        return PLF_INVALID_ARGUMENT;
+    if (!is_blank(*s, PLP_ANDROID_OBS_MEMORY_STATE, s->memory_low,
+                  s->memory_threshold_bytes) ||
+        !is_blank(*s, PLP_ANDROID_OBS_BATTERY, s->battery_permille) ||
         !is_blank(*s, PLP_ANDROID_OBS_THERMAL, s->thermal_status) ||
         !is_blank(*s, PLP_ANDROID_OBS_MEMORY, s->memory_total_bytes, s->memory_available_bytes) ||
         !is_blank(*s, PLP_ANDROID_OBS_DISPLAY, s->display_width_pixels,
@@ -92,16 +99,19 @@ extern "C" plf_status plp_android_build_resource_signal(
     const plp_android_system_observation* observation,
     const plp_android_native_sample* before,
     const plp_android_native_sample* after,
-    uint64_t generation, uint32_t max_workers, uint32_t max_pending,
+    uint64_t generation, uint32_t logical_cpu_count,
+    uint32_t max_workers, uint32_t max_pending,
     plp_resource_signal* out) {
     if (!out || out->struct_size != sizeof(*out) || !before || !after ||
         before->struct_size != sizeof(*before) || after->struct_size != sizeof(*after) ||
+        logical_cpu_count == 0 || logical_cpu_count > 256 ||
         max_workers == 0 || max_workers > PLF_MAX_WORKERS ||
         max_pending == 0 || max_pending > PLF_MAX_PENDING_TASKS)
         return PLF_INVALID_ARGUMENT;
     const auto validated = plp_android_validate_system_observation(observation);
     if (validated != PLF_OK) return validated;
     if (!(observation->observed_mask & PLP_ANDROID_OBS_MEMORY) ||
+        !(observation->observed_mask & PLP_ANDROID_OBS_MEMORY_STATE) ||
         !(observation->observed_mask & PLP_ANDROID_OBS_THERMAL) ||
         before->valid != 1 || after->valid != 1 ||
         after->monotonic_ns <= before->monotonic_ns ||
@@ -110,14 +120,21 @@ extern "C" plf_status plp_android_build_resource_signal(
     const uint64_t elapsed = after->monotonic_ns - before->monotonic_ns;
     const uint64_t consumed = after->process_cpu_ns - before->process_cpu_ns;
     /* Use division before scaling to avoid uint64 overflow for long windows. */
-    const uint64_t cpu_fraction = consumed / elapsed;
-    const uint32_t cpu = cpu_fraction >= 1 ? 1000 :
-        static_cast<uint32_t>((consumed % elapsed) * 1000ULL / elapsed);
-    const uint64_t memory_used = observation->memory_total_bytes -
-                                 observation->memory_available_bytes;
-    const uint64_t total = observation->memory_total_bytes;
-    const uint32_t memory = static_cast<uint32_t>((memory_used / total) * 1000 +
-                         ((memory_used % total) * 1000ULL / total));
+    /* Divide with integer arithmetic without multiplying enormous clock deltas.
+     * 1000*cpu_time/(elapsed*logical cores) is a PROCESS share, not load. */
+    const uint64_t per_device = elapsed > UINT64_MAX / logical_cpu_count ?
+        UINT64_MAX : elapsed * logical_cpu_count;
+    const uint64_t cpu_denominator = per_device / 1000ULL +
+                                     (per_device % 1000ULL ? 1ULL : 0ULL);
+    const uint32_t cpu = consumed >= per_device ? 1000U :
+        static_cast<uint32_t>(consumed / cpu_denominator);
+    /* Android supplies the low-memory threshold, so raw RAM occupancy is not
+     * itself a reason to disable Controller-owned work. */
+    const uint64_t threshold = observation->memory_threshold_bytes;
+    const uint64_t available = observation->memory_available_bytes;
+    const uint32_t memory = observation->memory_low ? 1000U :
+        (threshold <= UINT64_MAX / 2ULL && available >= threshold * 2ULL) ? 0U :
+        available >= threshold ? 250U : 750U;
     static constexpr uint32_t thermal[7] = {0, 100, 250, 500, 750, 900, 1000};
     plp_resource_signal s{};
     s.struct_size = sizeof(s);

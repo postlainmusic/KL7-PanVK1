@@ -18,7 +18,9 @@ int main(void) {
     s.observed_mask |= PLP_ANDROID_OBS_THERMAL;
     s.memory_available_bytes = 1000;
     s.memory_total_bytes = 4000;
-    s.observed_mask |= PLP_ANDROID_OBS_MEMORY;
+    s.memory_threshold_bytes = 400;
+    s.memory_low = 0;
+    s.observed_mask |= PLP_ANDROID_OBS_MEMORY | PLP_ANDROID_OBS_MEMORY_STATE;
     s.display_width_pixels = 1080;
     s.display_height_pixels = 2400;
     s.refresh_millihz = 90000;
@@ -62,8 +64,8 @@ int main(void) {
     before.process_cpu_ns=1000000ULL;
     after.process_cpu_ns=51000000ULL;
     plp_resource_signal signal={0}; signal.struct_size=sizeof(signal);
-    CHECK(plp_android_build_resource_signal(&s,&before,&after,1,4,16,&signal)==PLF_OK);
-    CHECK(signal.cpu_pressure==500 && signal.memory_pressure==750);
+    CHECK(plp_android_build_resource_signal(&s,&before,&after,1,4,4,16,&signal)==PLF_OK);
+    CHECK(signal.cpu_pressure==125 && signal.memory_pressure==0);
     CHECK(signal.thermal_pressure==500 && signal.energy_pressure==0);
     CHECK(signal.gpu_pressure==0 && signal.io_pressure==0);
     CHECK(signal.policy.safety_allowed==1);
@@ -72,13 +74,40 @@ int main(void) {
     s.battery_permille=100; s.thermal_status=5;
     after.monotonic_ns+=100000000ULL;
     after.process_cpu_ns+=100000000ULL;
-    CHECK(plp_android_build_resource_signal(&s,&before,&after,2,4,16,&signal)==PLF_OK);
+    CHECK(plp_android_build_resource_signal(&s,&before,&after,2,4,4,16,&signal)==PLF_OK);
     CHECK(signal.thermal_pressure==900 && signal.energy_pressure==700 &&
           signal.policy.safety_allowed==0);
     CHECK(api->reconcile(host,&signal,&decision)==PLF_OK && !decision.budget.eligible);
-    s.observed_mask &= ~PLP_ANDROID_OBS_MEMORY;
+    /* Battery/thermal and OS memory safety must remain authoritative, while
+     * a busy short measurement is normalized by CPU count. */
+    s.memory_low=1;
+    CHECK(plp_android_build_resource_signal(&s,&before,&after,3,4,4,16,&signal)==PLF_OK);
+    CHECK(signal.memory_pressure==1000);
+    s.memory_low=0;
+    s.memory_available_bytes=500;
+    CHECK(plp_android_build_resource_signal(&s,&before,&after,4,4,4,16,&signal)==PLF_OK);
+    CHECK(signal.memory_pressure==250);
+    s.memory_available_bytes=200;
+    CHECK(plp_android_build_resource_signal(&s,&before,&after,5,4,4,16,&signal)==PLF_OK);
+    CHECK(signal.memory_pressure==750);
+    s.memory_available_bytes=1000;
+    s.memory_threshold_bytes=0;
+    CHECK(plp_android_validate_system_observation(&s)==PLF_INVALID_ARGUMENT);
+    s.memory_threshold_bytes=400;
+    s.observed_mask &= ~PLP_ANDROID_OBS_MEMORY_STATE;
+    s.memory_low=0; s.memory_threshold_bytes=0;
+    CHECK(plp_android_build_resource_signal(&s,&before,&after,6,4,4,16,&signal)==PLF_NOT_FOUND);
+    s.observed_mask |= PLP_ANDROID_OBS_MEMORY_STATE;
+    s.memory_threshold_bytes=400;
+    s.memory_low=2;
+    CHECK(plp_android_validate_system_observation(&s)==PLF_INVALID_ARGUMENT);
+    s.memory_low=0;
+    /* Replay and missing data must not overwrite a successful last signal. */
+    s.generation=3;
+    s.observed_mask &= ~(PLP_ANDROID_OBS_MEMORY|PLP_ANDROID_OBS_MEMORY_STATE);
     s.memory_available_bytes=0; s.memory_total_bytes=0;
-    CHECK(plp_android_build_resource_signal(&s,&before,&after,3,4,16,&signal)==PLF_NOT_FOUND);
+    s.memory_threshold_bytes=0;
+    CHECK(plp_android_build_resource_signal(&s,&before,&after,3,4,4,16,&signal)==PLF_NOT_FOUND);
     CHECK(api->destroy_checked(&host,1000)==PLF_OK && !host);
     plp_android_native_sample n={0}; n.struct_size=sizeof(n);
     plp_android_graphics_info gpu={0}; gpu.struct_size=sizeof(gpu);
