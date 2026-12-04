@@ -178,7 +178,7 @@ plf_status load(pfd_store* s) noexcept {
     size_t received=0;
     auto status=s->config.io.read(s->config.io.user,bytes.get(),PFD_MAX_BLOB,&received);
     if(status!=PLF_OK)return status;
-    if(received<25||received>PFD_MAX_BLOB)return PLF_INCOMPATIBLE_SCHEMA;
+    if(received<29||received>PFD_MAX_BLOB)return PLF_INCOMPATIBLE_SCHEMA;
     const uint8_t* p=bytes.get(),*end=p+received;
     uint32_t m=0,major=0,minor=0,count=0,crc=0;
     uint64_t revision=0;

@@ -79,3 +79,7 @@ Read back recently committed Framework C ABI and source implementation. Downgrad
 
 ## 2026-12-05 | Data and Localization source
 Added bounded C99 Data/Localization Frameworks with independently compiled native C++20 targets. Data uses app-scoped host-provided read/atomic_replace and integrity/schema validation; no unauthorized filesystem or secret store. Localization uses English fallback, strict UTF-8 validation and explicit RTL metadata, no fake shaping. Source-only, no build/test/CI/APK. Group 1 provisional source-marked 31/111.
+
+
+## 2026-12-05 | Read-only logic audit correction for Data header
+Adjusted truncated snapshot minimum-length guard to 29 bytes: 28-byte fixed header and one namespace-length byte. No build/test/CI performed per source-first directive; independently verifying binary format is still mandatory during Group 1+2 qualification.
