@@ -106,4 +106,4 @@ jobs:
         run: |
           python3 -m unittest discover -s tests/engineering_quality -v
           python3 tools/automation/dependency_guard.py --repo . --json
-          python3 tools/automation/repository_intelligence.py --repo . --base HEAD^ --json
+          python3 tools/automation/repository_intelligence.py --repo . --base HEAD~1 --json

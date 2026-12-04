@@ -25,6 +25,9 @@ if(BUILD_TESTING)
   add_executable(postlain_controller_quality_test tests/controller_qualification.cpp)
   target_link_libraries(postlain_controller_quality_test PRIVATE postlain::controller)
   add_test(NAME postlain_controller_quality_test COMMAND postlain_controller_quality_test)
+  add_executable(postlain_controller_soak_test tests/controller_soak_test.cpp)
+  target_link_libraries(postlain_controller_soak_test PRIVATE postlain::controller)
+  add_test(NAME postlain_controller_soak_test COMMAND postlain_controller_soak_test)
 endif()
 
 # Opt-in measurement-only harness. Does not change production dependencies or CI.

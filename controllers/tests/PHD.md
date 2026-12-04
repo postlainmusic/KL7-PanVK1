@@ -8,3 +8,5 @@
 - `controller_test.c` is located in `master/tests/`; all tests are native, not device execution.
 
 - `autonomy_test.c` validates ABI 1.2 negotiation, in-place capability update and conservative Foundation budget application when policy disables workload.
+
+- `controller_soak_test.cpp`: 10,000 real Controller dependency lifecycle cycles (activate/suspend/resume/stop) plus 100,000 externally triggered policy reconciliations, with zero dedicated Controller worker assumptions. Bounded CI smoke, not a 24-hour endurance certification.

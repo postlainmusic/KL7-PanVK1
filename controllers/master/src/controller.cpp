@@ -165,8 +165,8 @@ plf_status stop_all_for(plc_controller* c, uint32_t timeout_ms) noexcept {
 }
 void destroy(plc_controller* c) noexcept {
     if (!c || c->callback_active) return;
-    (void)stop_all(c); // Legacy destructor remains blocking for ABI compatibility.
-    if (!c->active_order.empty() || has_pending_cleanup(c)) return; // Fail safe: no UAF.
+    const auto status = stop_all(c); // Legacy destructor remains blocking for ABI compatibility.
+    if (status != PLF_OK || !c->active_order.empty() || has_pending_cleanup(c)) return; // Fail safe: no UAF.
     c->foundation_api->context_destroy(c->foundation);
     delete c;
 }
@@ -177,8 +177,7 @@ plf_status destroy_checked(plc_controller** handle, uint32_t timeout_ms) noexcep
     const auto deadline = std::chrono::steady_clock::now() +
                           std::chrono::milliseconds(timeout_ms);
     const auto status = stop_all_for(c, timeout_ms);
-    if (!c->active_order.empty() || has_pending_cleanup(c) ||
-        status == PLF_TIMEOUT || status == PLF_INVALID_STATE)
+    if (status != PLF_OK || !c->active_order.empty() || has_pending_cleanup(c))
         return status == PLF_OK ? static_cast<plf_status>(PLF_INVALID_STATE) : status;
     const auto now = std::chrono::steady_clock::now();
     const auto remaining = now >= deadline ? 0U :
