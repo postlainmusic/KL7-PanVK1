@@ -151,7 +151,7 @@ plf_status input(Runtime& r,const pxc_input* value){
   if(direction){
     uint64_t result=0;
     const auto moved=focus_move(r,direction,&result);
-    return moved==PLF_NOT_FOUND?PLF_OK:moved;
+    return moved==PLF_NOT_FOUND?static_cast<plf_status>(PLF_OK):moved;
   }
   if(key==66||key==96||key==23||key==62){
     if(!r.focus)return PLF_NOT_FOUND;
