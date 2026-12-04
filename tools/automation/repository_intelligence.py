@@ -59,12 +59,12 @@ def actual_repository_facts(root: Path) -> dict | None:
     targets, test_counts, abis = {}, {}, {}
     for name, target in ACTIVE_TARGETS.items():
         cmake = (root / name / 'CMakeLists.txt').read_text(encoding='utf-8')
-        if not re.search(r'\\badd_subdirectory\\s*\\(\\s*' + re.escape(name) + r'\\s*\\)', project):
+        if not re.search(r'\badd_subdirectory\s*\(\s*' + re.escape(name) + r'\s*\)', project):
             raise ValueError('Root CMake does not include ' + name)
-        if not re.search(r'\\badd_library\\s*\\(\\s*' + re.escape(target) + r'\\s+STATIC\\b', cmake):
+        if not re.search(r'\badd_library\s*\(\s*' + re.escape(target) + r'\s+STATIC\\b', cmake):
             raise ValueError('Expected independently compiled static target missing: ' + target)
         targets[name] = target
-        test_counts[name] = len(re.findall(r'\\badd_test\\s*\\(', cmake))
+        test_counts[name] = len(re.findall(r'\badd_test\s*\(', cmake))
     for path, names in PUBLIC_ABIS.items():
         version = abi_version((root / path).read_text(encoding='utf-8'), names)
         if version is None:
