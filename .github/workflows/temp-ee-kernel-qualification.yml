@@ -1,0 +1,62 @@
+name: Temporary EE Kernel Qualification
+on:
+  push:
+    paths:
+      - '.github/workflows/temp-ee-kernel-qualification.yml'
+      - 'experience/**'
+  workflow_dispatch:
+jobs:
+  gcc-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache-gcc
+      CCACHE_MAXSIZE: 250M
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .ccache-gcc
+          key: ee-kernel-gcc-linux-${{ hashFiles('foundation/**', 'controllers/**', 'platform/**', 'experience/**') }}
+          restore-keys: |
+            ee-kernel-gcc-linux-
+      - name: Configure GCC + Ninja
+        run: |
+          if command -v ccache >/dev/null; then
+            cmake -S . -B build-kernel -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          else
+            cmake -S . -B build-kernel -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          fi
+      - name: Build native libraries and consumers
+        run: cmake --build build-kernel --parallel 3
+      - name: Run all native regression tests
+        run: ctest --test-dir build-kernel --output-on-failure --parallel 2
+      - name: Run engineering governance tests
+        run: python3 -m unittest discover -s tests/engineering_quality -v
+      - name: Verify dependency direction
+        run: python3 tools/automation/dependency_guard.py --repo . --json
+      - name: Verify ABI and documentation consistency
+        run: python3 tools/automation/repository_intelligence.py --repo . --all --json
+  clang-sanitizers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache-clang-asan
+      CCACHE_MAXSIZE: 250M
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .ccache-clang-asan
+          key: ee-kernel-clang-asan-linux-${{ hashFiles('foundation/**', 'controllers/**', 'platform/**', 'experience/**') }}
+          restore-keys: |
+            ee-kernel-clang-asan-linux-
+      - name: Configure Clang ASan and UBSan
+        run: |
+          ARGS=()
+          if command -v ccache >/dev/null; then ARGS=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache); fi
+          cmake -S . -B build-kernel-san -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" "${ARGS[@]}"
+      - name: Build EE native contracts with sanitizers
+        run: cmake --build build-kernel-san --target postlain_experience_abi_test postlain_experience_stress_test postlain_experience_kernel_test postlain_experience_kernel_edges_test postlain_experience_kernel_soak_test --parallel 3
+      - name: Run all EE tests with sanitizers
+        run: ctest --test-dir build-kernel-san --output-on-failure -R '^postlain_experience_'
