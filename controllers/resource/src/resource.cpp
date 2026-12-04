@@ -42,8 +42,8 @@ extern "C" plf_status plc_resource_budget_evaluate(const plc_resource_budget_req
     d->missing_capabilities = capability.missing;
     d->keep_background = r->keep_background;
     d->policy_source = policy.source;
-    d->reason_flags = (capability.supported ? 0U : PLC_RESOURCE_REASON_CAPABILITY) |
-                      (policy.enabled ? 0U : PLC_RESOURCE_REASON_POLICY);
+    d->reason_flags = (capability.supported ? 0U : static_cast<uint32_t>(PLC_RESOURCE_REASON_CAPABILITY)) |
+                      (policy.enabled ? 0U : static_cast<uint32_t>(PLC_RESOURCE_REASON_POLICY));
     d->worker_limit = 1;
     d->max_pending = r->max_pending;
     d->priority = 0;

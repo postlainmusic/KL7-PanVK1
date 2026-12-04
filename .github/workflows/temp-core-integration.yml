@@ -3,7 +3,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/temp-core-integration.yml']
+    paths:
+      - '.github/workflows/temp-core-integration.yml'
+      - 'controllers/**'
+      - 'foundation/**'
+      - 'CMakeLists.txt'
 permissions:
   contents: read
 jobs:

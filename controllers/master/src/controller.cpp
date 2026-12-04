@@ -173,7 +173,7 @@ plf_status destroy_checked(plc_controller** handle, uint32_t timeout_ms) noexcep
     const auto status = stop_all_for(c, timeout_ms);
     if (!c->active_order.empty() || has_pending_cleanup(c) ||
         status == PLF_TIMEOUT || status == PLF_INVALID_STATE)
-        return status == PLF_OK ? PLF_INVALID_STATE : status;
+        return status == PLF_OK ? static_cast<plf_status>(PLF_INVALID_STATE) : status;
     const auto now = std::chrono::steady_clock::now();
     const auto remaining = now >= deadline ? 0U :
         static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
