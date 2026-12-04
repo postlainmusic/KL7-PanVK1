@@ -1,7 +1,7 @@
 # Experience Engine component rules
 
 The owner authorized Architecture & Contracts before full EE features.
-Independent C++20 library with stable public C99 ABI 1.0.
+Independent C++20 Experience Kernel with stable public C99 ABI 1.1; Technology Bridge ABI 1.1 and Composition Runtime ABI 1.0 are separately compiled.
 EE owns only bounded lifecycle state, fixed input queue, frame tokens and counters.
 It borrows a live Platform host and native surface, never controls the GPU or app.
 
@@ -14,7 +14,7 @@ It borrows a live Platform host and native surface, never controls the GPU or ap
   paths must have no C++ heap allocations, and event queue cannot grow.
 - Surface loss/fault must invalidate frame tokens and stale event generations.
 - Future ABI additions are append-only, preserving C99 prefix and status codes.
-- Never claim actual scene rendering, audio, GPU FPS, physical testing or APK here.
+- Source implementation and physical-device acceptance are distinct. Do not claim actual GPU shader-based scene draw, device FPS, physical testing or release APK without evidence.
 
 ## Experience Kernel ABI 1.1 extension
 - Keep the complete ABI 1.0 function table prefix and its existing behavior; append all new function pointers and data records, never rewrite callers.
@@ -28,9 +28,21 @@ It borrows a live Platform host and native surface, never controls the GPU or ap
 ## Adaptive Technology Bridge (owner authorized 2026-12-05)
 - Bridge is a separate library target, depends on Experience's C ABI, never reverse-imported by the Core.
 - Android native window belongs to app. Bridge acquires a reference only after a successful GPU setup, releases only after explicit detach; bridge cannot destroy an attached window silently.
-- Device-driver behavior is real Vulkan WSI with explicit supported queue and format checks, swapchain image acquisition, barriers, queue submit and present. Only transfer-clear presentation exists now, not scene rendering.
+- Device-driver behavior is real Vulkan WSI with explicit supported queue and format checks, swapchain image acquisition, barriers, queue submit and present. ABI 1.1 supports persistent RGBA8 staging uploads and bounded actual VkShaderModule cache; scene raster/composition is CPU-backed and uploaded via Vulkan. It is not a SPIR-V GPU graphics pipeline.
 - Low latency tries MAILBOX when advertised; other policies use guaranteed FIFO, never force unsupported present modes.
 - Audio uses an Android AAudio output stream with a bounded PCM16 SPSC ring and an OS-managed callback. No real-time malloc, locks or customer callbacks.
 - Input is dispatched synchronously from app-owned AInputEvent on owner thread; no key capture, injected input or extra listener thread.
 - Android backend is compiled only on Android NDK API 26+; desktop builds prove C ABI/ownership and explicitly return NOT_FOUND for hardware paths.
 - No GLES/Vulkan1.3 claim, root, privileged driver toggles, clock control, transparent overlay, microphone capture, audio background service or APK product release.
+
+## Composition Runtime 04–12 (explicit owner authorization, 2026-12-05)
+- Independent postlain_composition_runtime links only public Bridge 1.1 and Experience Kernel 1.1; Core ABI stays unchanged. C++20 SDK is header-only.
+- Bounded caller-provided nodes, animations, voices and memory. Fixed-size frame/event/action buffers. Explicit texture/font ownership; no hidden OS permissions or user file reads.
+- Scene hierarchy is acyclic, generation-indexed and session-owned. Layout, clipping, visibility, z layering and focus navigation are deterministic; virtual component and accessibility semantics are host-consumed, not an Android AccessibilityService.
+- Framegraph executes bounded CPU material passes; final RGBA8 framebuffer is uploaded through actual Android Vulkan WSI. Vulkan GPU graphics pipeline rendering is a future extension; never claim shader-driven GPU scene output solely from a shader module cache.
+- Motion follows Experience shared active timeline and pauses during suspension. Input can be remapped and emits bounded actions.
+- Visual identities use material gradients, alpha bitmap font atlas supplied by the app, color grading and procedural grain. No bundled proprietary font or owner branding asset is altered.
+- Sonic generates and mixes actual PCM16 stereo frames and can feed real AAudio when the app has opened a matching stereo stream; host callback dispatches scheduled haptic requests without falsely claiming device vibration.
+- Adaptive policies use *supplied* normalized thermal/energy signals and measured frame times. No hardware overclock, root scheduler control or fabricated thermal watts.
+- Integrated qualification reports actual submitted evidence, distinguishes unmeasured gates, and does not claim tests ran when the owner chose implementation-only delivery.
+- This authorization is stages 04–12 *source implementation*, not permission to create a product shell, modify protected archives, force CI workflows or publish an APK.

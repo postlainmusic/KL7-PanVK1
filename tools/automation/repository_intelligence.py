@@ -26,6 +26,7 @@ PUBLIC_ABIS = {
     'platform/abi/postlain_platform.h': ('PLP_ABI_MAJOR', 'PLP_ABI_MINOR'),
     'experience/abi/postlain_experience.h': ('PLE_ABI_MAJOR', 'PLE_ABI_MINOR'),
     'experience/bridge/abi/postlain_technology_bridge.h': ('PLT_ABI_MAJOR', 'PLT_ABI_MINOR'),
+    'experience/composition/abi/postlain_composition.h': ('PXC_ABI_MAJOR', 'PXC_ABI_MINOR'),
 }
 SOURCE_SUFFIX = {'.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.ixx', '.m', '.mm'}
 START = '<!-- POSTLAIN-INVENTORY:START -->'
@@ -50,6 +51,7 @@ ABI_LABELS = {
     'platform/abi/postlain_platform.h': 'Platform',
     'experience/abi/postlain_experience.h': 'Experience',
     'experience/bridge/abi/postlain_technology_bridge.h': 'Technology Bridge',
+    'experience/composition/abi/postlain_composition.h': 'Composition',
 }
 
 
@@ -76,10 +78,13 @@ def actual_repository_facts(root: Path) -> dict | None:
             raise ValueError('Expected independently compiled static target missing: ' + target)
         targets[name] = target
         if name == 'experience':
-            bridge = 'postlain_technology_bridge'
-            if not re.search(r'\badd_library\s*\(\s*' + re.escape(bridge) + r'\s+STATIC\b', cmake):
-                raise ValueError('Expected independent bridge target missing: ' + bridge)
-            targets['bridge'] = bridge
+            for subkey, target_name in (
+                ('bridge', 'postlain_technology_bridge'),
+                ('composition', 'postlain_composition_runtime'),
+            ):
+                if not re.search(r'\badd_library\s*\(\s*' + re.escape(target_name) + r'\s+STATIC\b', cmake):
+                    raise ValueError('Expected independent EE target missing: ' + target_name)
+                targets[subkey] = target_name
         test_counts[name] = len(re.findall(r'\badd_test\s*\(', cmake))
     for path, names in PUBLIC_ABIS.items():
         version = abi_version((root / path).read_text(encoding='utf-8'), names)
