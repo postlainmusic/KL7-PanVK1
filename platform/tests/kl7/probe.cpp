@@ -161,7 +161,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     }
     plp_device_info info{}; info.struct_size = sizeof(info);
     const auto device_status = api->device_info(host, &info);
-    o << "POSTLAIN Performance Intelligence v1.2\n"
+    o << "POSTLAIN Deep Resource Intelligence v1.3\n"
       << "Platform ABI: " << api->major << "." << api->minor << "\n"
       << "Device probe: " << device_status << "\n"
       << "Android API: " << info.os_api_level << "\n"
@@ -494,6 +494,50 @@ Java_com_postlain_kl7probe_MainActivity_probe(
             }
         }
     }
+    /* Deep v7: GPU queue transfer is an optional workload. Respect the
+     * freshly observed admission gate, and never invent driver telemetry. */
+    o << "\nDEEP RESOURCE INTELLIGENCE\n";
+    plp_gpu_probe gpu_query{};gpu_query.struct_size=sizeof(gpu_query);
+    const auto gpu_query_status=plp_gpu_probe_android(PLP_GPU_QUERY_ONLY,&gpu_query);
+    o << "Vulkan transfer capability: " << gpu_query_status;
+    if(gpu_query_status==PLF_OK)
+        o << ", transfer " << gpu_query.transfer_supported
+          << ", timestamp " << gpu_query.timestamp_supported
+          << ", valid bits " << gpu_query.timestamp_valid_bits;
+    o << "\n";
+    const bool gpu_work_allowed=admit==PLF_OK &&
+        admission.disposition==PLP_ACTIVE_ADMIT_RUN;
+    plp_gpu_probe gpu_transfer{};gpu_transfer.struct_size=sizeof(gpu_transfer);
+    const auto gpu_status=gpu_work_allowed && gpu_query_status==PLF_OK &&
+                          gpu_query.transfer_supported ?
+        plp_gpu_probe_android(PLP_GPU_TRANSFER,&gpu_transfer) : PLF_NOT_FOUND;
+    o << "GPU transfer workload: " << (gpu_work_allowed ? "GATED ON" : "DEFERRED")
+      << ", result " << gpu_status << "\n";
+    if(gpu_status==PLF_OK)
+        o << "GPU transfer bytes verified: " << gpu_transfer.bytes_verified
+          << ", checksum " << gpu_transfer.checksum_valid
+          << ", fence wall " << gpu_transfer.fence_wall_ns << " ns\n"
+          << "GPU timestamp: " << (gpu_transfer.gpu_time_source==PLP_GPU_TIME_TIMESTAMP ?
+              "AVAILABLE" : "UNKNOWN")
+          << ", elapsed " << gpu_transfer.gpu_elapsed_ns << " ns\n";
+    plp_owned_memory owned{};owned.struct_size=sizeof(owned);
+    const auto account_start=plp_owned_memory_change(&owned,4096,1);
+    const auto account_end=account_start==PLF_OK ?
+        plp_owned_memory_change(&owned,4096,0):account_start;
+    o << "Explicit owned allocation accounting: " << account_start
+      << " / " << account_end << ", live " << owned.live_bytes
+      << ", peak " << owned.peak_bytes
+      << " bytes (fixture only, not whole Runtime)\n";
+    plp_io_window throughput{};throughput.struct_size=sizeof(throughput);
+    const auto io_window=(computed==PLF_OK &&
+                          (active.observed_mask & PLP_ACTIVE_IO)) ?
+        plp_io_compute(active.read_delta_bytes > UINT64_MAX-active.write_delta_bytes ?
+                           UINT64_MAX : active.read_delta_bytes+active.write_delta_bytes,
+                       active.interval_ns,&throughput):PLF_NOT_FOUND;
+    o << "Observed process IO window: " << io_window;
+    if(io_window==PLF_OK)
+        o << ", " << throughput.bytes_per_second << " B/s";
+    o << " (may be zero even if cache reads occurred)\n";
     o << "GPU/IO pressure: UNKNOWN (no fabricated 0% measurement)\n";
     const auto shutdown=api->destroy_checked(&host,1000);
     o << "Final shutdown: " << shutdown << "\n";

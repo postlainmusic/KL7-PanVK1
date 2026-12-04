@@ -15,3 +15,5 @@
 - Active v1.1 regression: Android severe thermal, low-memory, power-saver, stale/missing observations, essential-work protection and optional-work deferral.
 
 - Active v1.2 test cases: thread CPU delta valid/missing/backwards/overflow-saturation and no-clobber error handling, without claiming OS-wide CPU utilization.
+
+- v1.3 tests cover owned allocation underflow, invalid size, peak/live counters, observed I/O throughput and invalid Vulkan probe mode.

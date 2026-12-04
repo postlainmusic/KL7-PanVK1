@@ -130,6 +130,27 @@ int main(void) {
 #ifndef __ANDROID__
     CHECK(plp_active_sample_thread(&ta)==PLF_NOT_FOUND);
 #endif
+    plp_owned_memory own={0}; own.struct_size=sizeof(own);
+    CHECK(plp_owned_memory_change(&own,4096,1)==PLF_OK);
+    CHECK(plp_owned_memory_change(&own,1024,1)==PLF_OK);
+    CHECK(own.live_bytes==5120 && own.peak_bytes==5120 &&
+          own.successful_allocations==2);
+    CHECK(plp_owned_memory_change(&own,4096,0)==PLF_OK);
+    CHECK(own.live_bytes==1024 && own.successful_frees==1);
+    CHECK(plp_owned_memory_change(&own,2048,0)==PLF_INVALID_STATE &&
+          own.live_bytes==1024);
+    CHECK(plp_owned_memory_change(&own,1024,0)==PLF_OK && own.live_bytes==0);
+    CHECK(plp_owned_memory_change(&own,0,1)==PLF_INVALID_ARGUMENT);
+    plp_io_window iow={0};iow.struct_size=sizeof(iow);
+    CHECK(plp_io_compute(4096,1000000,&iow)==PLF_OK);
+    CHECK(iow.valid==1 && iow.bytes_per_second==4096000ULL);
+    CHECK(plp_io_compute(4096,0,&iow)==PLF_INVALID_ARGUMENT);
+    CHECK(iow.bytes_per_second==4096000ULL);
+    plp_gpu_probe gpu_probe={0};gpu_probe.struct_size=sizeof(gpu_probe);
+    CHECK(plp_gpu_probe_android(3,&gpu_probe)==PLF_INVALID_ARGUMENT);
+#ifndef __ANDROID__
+    CHECK(plp_gpu_probe_android(PLP_GPU_QUERY_ONLY,&gpu_probe)==PLF_NOT_FOUND);
+#endif
     puts("Platform Active Intelligence measurement provenance PASS");
     return 0;
 }

@@ -2,7 +2,9 @@ add_library(postlain_platform_runtime STATIC
   src/platform_runtime.cpp
   adapters/android/postlain_android_adapter.cpp
   adapters/android/postlain_android_intelligence.cpp
-  active/postlain_active_intelligence.cpp)
+  active/postlain_active_intelligence.cpp
+  active/postlain_deep_intelligence.cpp
+  active/postlain_gpu_probe.cpp)
 add_library(postlain::platform ALIAS postlain_platform_runtime)
 target_compile_features(postlain_platform_runtime PUBLIC cxx_std_20)
 target_include_directories(postlain_platform_runtime PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>")

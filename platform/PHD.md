@@ -11,3 +11,5 @@
 - No Android app, JNI app shell, privileged service, permanent workflow or background thread.
 
 - `active/`: portable, separately versioned on-demand workload observation and Android process sample implementation; no extra Runtime or background thread. Fifth platform regression CTest.
+
+- Deep Resource v1.3: portable explicit allocation ledger and I/O rate in active/, Android Vulkan transfer/fence/timestamp on demand, without Foundation/Controller rewrites.

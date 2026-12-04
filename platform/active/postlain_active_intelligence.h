@@ -10,7 +10,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 2 };
+enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 3 };
 enum { PLP_ACTIVE_CPU = 1u, PLP_ACTIVE_MEMORY = 2u, PLP_ACTIVE_IO = 4u,
        PLP_ACTIVE_LATENCY = 8u, PLP_ACTIVE_GPU = 16u };
 enum { PLP_ACTIVE_SOURCE_NONE = 0, PLP_ACTIVE_SOURCE_PROCESS = 1,
@@ -116,6 +116,59 @@ plf_status plp_active_compute_thread_delta(
     const plp_active_thread_sample* before,
     const plp_active_thread_sample* after,
     plp_active_thread_delta* out);
+
+/* Optional GPU diagnostic. QUERY requires only a Vulkan 1.0 physical device.
+ * TRANSFER performs a tiny bounded real queue copy (not shader/graphics).
+ * Timestamps, if available, measure GPU elapsed time for that copy, NOT GPU
+ * utilization/frequency/energy or complete frame latency.
+ * No retained device, queue, command buffers or background service. */
+enum { PLP_GPU_QUERY_ONLY=0, PLP_GPU_TRANSFER=1 };
+enum { PLP_GPU_TIME_UNKNOWN=0, PLP_GPU_TIME_TIMESTAMP=1 };
+typedef struct plp_gpu_probe {
+    uint32_t struct_size;
+    uint32_t device_seen;
+    uint32_t transfer_supported;
+    uint32_t timestamp_supported;
+    uint32_t timestamp_valid_bits;
+    uint32_t fence_complete;
+    uint32_t mode;
+    uint32_t gpu_time_source;
+    uint64_t fence_wall_ns;
+    uint64_t gpu_elapsed_ns;
+    uint64_t bytes_verified;
+    uint32_t checksum_valid;
+    uint32_t reserved;
+} plp_gpu_probe;
+/* On Android returns status of a real Vulkan probe. On other hosts
+ * PLF_NOT_FOUND. Safe to omit transfer for thermal-admission denial.
+ * Output remains unchanged on failure. */
+plf_status plp_gpu_probe_android(uint32_t mode, plp_gpu_probe* out);
+
+/* Portable, caller-owned resource bookkeeping. Scope is explicitly owned
+ * POSTLAIN allocations only, never process-wide RSS or libc unknown memory.
+ * Hooks are caller-supplied measured events, no allocator interception. */
+typedef struct plp_owned_memory {
+    uint32_t struct_size;
+    uint32_t reserved;
+    uint64_t live_bytes;
+    uint64_t peak_bytes;
+    uint64_t successful_allocations;
+    uint64_t successful_frees;
+} plp_owned_memory;
+plf_status plp_owned_memory_change(plp_owned_memory* state, uint64_t bytes,
+                                    uint32_t allocating);
+
+/* Owner-supplied sample interpretation only. Zero delta is valid, but not a
+ * guarantee of bandwidth or system I/O pressure. */
+typedef struct plp_io_window {
+    uint32_t struct_size;
+    uint32_t valid;
+    uint64_t bytes_completed;
+    uint64_t elapsed_ns;
+    uint64_t bytes_per_second;
+} plp_io_window;
+plf_status plp_io_compute(uint64_t bytes, uint64_t elapsed_ns,
+                          plp_io_window* out);
 
 /* No global pressure inference. Missing counters remain absent in observed_mask.
  * On bad sizes/monotonicity, returns error without modifying *out. */

@@ -186,3 +186,6 @@ Added opt-in, caller-triggered admission for optional / interactive / critical w
 
 ### KL7 performance diagnostic v6 (CI PASS)
 The one-shot diagnostic now measures three paired warm-up/control-vs-Controller runs, reports per-run p50/p95/p99 with clock overhead baseline, uses process and current-thread CPU separately, and checks a fresh Android thermal/memory/power snapshot BEFORE every optional benchmark. Unknown/stale SDK state blocks optional workload. This is evidence collection, not a claim of increased FPS or fixed CPU governor. Existing Foundation/Controller unchanged. [CI run](https://github.com/postlainmusic/postlain_launcher/actions/runs/47299741510) 10/10 PASS; [v6 Android APK artifact](https://github.com/postlainmusic/postlain_launcher/actions/runs/47299741510/artifacts/15823557199). Physical KL7 v6 test pending.
+
+### Deep Resource Intelligence v1.3 (pending qualification)
+One-shot public Vulkan 1.0 4KiB copy/fence/timestamp diagnostic, explicit POSTLAIN-owned allocation accounting and process I/O throughput provenance; workload is subject to fresh Android thermal admission. This is neither global GPU load nor a production allocator instrumentation layer. CI / KL7 hardware execution pending.
