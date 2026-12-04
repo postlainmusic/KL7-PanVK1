@@ -171,3 +171,7 @@ Added locally scoped catalog with bounded dedup metadata, substring search and r
 
 ## 2026-12-05 04:45 | Group2 signed identity/entitlement and sync conflict boundary
 Added native `ecosystem_trust` C99 ABI/C++20 target. Fails closed without a signed proof supplied by an approved cryptographic provider, supports lease checks and monotonic revocation, secure store provider callbacks, and deterministic sync conflict detection. No live identity server, payments, phone verification, crypto implementation or production deployment. No build/test/CI/APK.
+
+
+## 2026-12-05 04:45 | Signed Theme, Extension and Update source
+Added immutable first-party branding, POSTLAIN-only theme issuer, version/capability checks, signed-manifest verifier boundary and OS-approval-aware install plans for Theme/Extension/Update. No binary installer, asset mutation, unsigned trust bypass, test/CI or live release.

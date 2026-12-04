@@ -117,3 +117,5 @@ Developer source readback corrected portable bounded string length; 111/111 sour
 2026-12-05 Group2 local catalog/search/rule and notice source authored (C++20/C99 ABI). No OS notification adapter or actual AI. All pending checklist entries must be counted by actual contract coverage, not merely existence of API.
 
 Group2 signed-trust boundary added with provider-verified signed claims and device lease revocation. Actual cryptographic verifier/backend, Google auth, secure persistence remain external and unqualified.
+
+Group2 Distribution signed first-party Theme, Extension and Update C ABI now source-committed. Cryptographic verifier and installer are injected/absent; no actual signature verification or release qualification claimed.

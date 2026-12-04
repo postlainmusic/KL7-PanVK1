@@ -5,3 +5,5 @@
 - `ecosystem_local.cpp`: bounded local author-approved catalog, indexed term scanning, no OS notifications, user-triggered rule evaluations and notice delivery.
 
 - `ecosystem_trust.cpp`: fail-closed verified trust ingestion, device lease revocation and scoped sync revision decisions; no local auth token minting.
+
+- `ecosystem_distribution.cpp`: immutable protected brand ID, POSTLAIN-only theme issuer, signature-provider validation, capability and rollback planning; no actual installer.

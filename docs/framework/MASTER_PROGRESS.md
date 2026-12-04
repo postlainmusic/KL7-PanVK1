@@ -198,11 +198,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 23.5 Accessible navigation | PENDING
 
 ### 24. Theme
-- [ ] 24.1 POSTLAIN-only theme packages | PENDING
-- [ ] 24.2 Signature Collection contracts | PENDING
-- [ ] 24.3 Protected visual DNA | PENDING
-- [ ] 24.4 Signed first-party assets | PENDING
-- [ ] 24.5 Adaptive visual quality | PENDING
+- [ ] 24.1 POSTLAIN-only theme packages | IMPLEMENTED
+- [ ] 24.2 Signature Collection contracts | IMPLEMENTED
+- [ ] 24.3 Protected visual DNA | IMPLEMENTED
+- [ ] 24.4 Signed first-party assets | IMPLEMENTED
+- [ ] 24.5 Adaptive visual quality | IMPLEMENTED
 
 ### 25. Intelligence
 - [ ] 25.1 Rules-before-AI execution | IMPLEMENTED
@@ -240,18 +240,18 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 29.5 Unavailability fallback | PENDING
 
 ### 30. Update
-- [ ] 30.1 Signed update manifests | PENDING
-- [ ] 30.2 Integrity/rollback plan | PENDING
+- [ ] 30.1 Signed update manifests | IMPLEMENTED
+- [ ] 30.2 Integrity/rollback plan | IMPLEMENTED
 - [ ] 30.3 OS-consented install | PENDING
-- [ ] 30.4 Channel and retention policy | PENDING
+- [ ] 30.4 Channel and retention policy | IMPLEMENTED
 - [ ] 30.5 Release qualification | PENDING
 
 ### 31. Extension
-- [ ] 31.1 Signed/approved extension contracts | PENDING
-- [ ] 31.2 Version compatibility | PENDING
-- [ ] 31.3 Capability scopes | PENDING
-- [ ] 31.4 Safe unload | PENDING
-- [ ] 31.5 Theme publishing exclusion | PENDING
+- [ ] 31.1 Signed/approved extension contracts | IMPLEMENTED
+- [ ] 31.2 Version compatibility | IMPLEMENTED
+- [ ] 31.3 Capability scopes | IMPLEMENTED
+- [ ] 31.4 Safe unload | IMPLEMENTED
+- [ ] 31.5 Theme publishing exclusion | IMPLEMENTED
 
 ### 32. Commerce
 - [ ] 32.1 Catalog and entitlement integration | PENDING
@@ -268,6 +268,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.5 Privacy/data retention | PENDING
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Distribution ABI 1.0 signed first-party theme/extension/update metadata and policy via `framework/ecosystem/abi/postlain_ecosystem_distribution.h`, `framework/ecosystem/src/ecosystem_distribution.cpp`. No installer or cryptographic verifier shipped; signed-package enrollment requires owner-trusted provider. 13 additional source line mappings, cumulative 35/75.
 - Signed trust provider boundary and sync conflict engine `framework/ecosystem/abi/postlain_ecosystem_trust.h`, `framework/ecosystem/src/ecosystem_trust.cpp`: real C ABI runtime logic, but crypto/backend/provider verification not implemented, no self-issued entitlements. 9 additional lines source-mapped; total 22/75.
 - Local catalog/search, explicit rules and notice scheduler: `framework/ecosystem/abi/postlain_ecosystem_local.h`, `framework/ecosystem/src/ecosystem_local.cpp`. Source only, no OS I/O, no background worker, no real notification delivery. 13 Group2 entries now mapped to local source; 62 remain pending.
 
