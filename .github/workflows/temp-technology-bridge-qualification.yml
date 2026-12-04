@@ -76,6 +76,7 @@ jobs:
           set -euo pipefail
           test -s out/bridge-arm64/experience/libpostlain_technology_bridge.a
           test -x out/bridge-arm64/experience/postlain_technology_bridge_android_link_test
-          "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" out/bridge-arm64/experience/libpostlain_technology_bridge.a | grep -q plt_android_gpu_present
-          llvm_nm out/bridge-arm64/experience/libpostlain_technology_bridge.a | grep -q plt_android_audio_start
-          llvm_nm out/bridge-arm64/experience/libpostlain_technology_bridge.a | grep -q plt_android_translate_input
+          "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" out/bridge-arm64/experience/libpostlain_technology_bridge.a > "$RUNNER_TEMP/bridge-symbols.txt"
+          grep -q 'plt_android_gpu_present' "$RUNNER_TEMP/bridge-symbols.txt"
+          grep -q 'plt_android_audio_start' "$RUNNER_TEMP/bridge-symbols.txt"
+          grep -q 'plt_android_translate_input' "$RUNNER_TEMP/bridge-symbols.txt"
