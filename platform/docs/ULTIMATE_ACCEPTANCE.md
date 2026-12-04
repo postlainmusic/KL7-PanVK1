@@ -31,8 +31,8 @@ and energy integration in the current source has NOT been device-qualified.
 | Adaptive work | Stateful RUN/REDUCE/DEFER session; epoch quotas, deadline, memory limit, provenance and callback result metrics | New managed scratch and actual per-callback wall/thread CPU profiling, but work still must be explicitly hosted; no external process/game control |
 | Event engine | Synchronous lifecycle foreground/background/shutdown and observation events; no background threads | New explicit Android PowerManager/ComponentCallbacks2 Java event gateway and Activity JNI bridge added, device acceptance pending; no polling daemon |
 | Fault isolation | Callback exceptions/status contained; failed units observed; checked memory and shutdown | Cannot preempt hung arbitrary native callback; no process sandbox or crash containment |
-| Compatibility | Public Android SDK/NDK Vulkan and memory probing | Windows/macOS/iOS/Linux/Web production adapters not implemented |
-| Platform SDK | C ABI callable from C99 and C++; separately versioned Ultimate ABI 1.1, Platform ABI 1.0 preserved | No complete published SDK examples for every platform |
+| Compatibility | Public Android SDK/NDK Vulkan and memory probing | Portable public-OS CPU/RAM host adapters now implemented for Windows/Linux/macOS/Android/iOS target builds and qualified on native runner OS; other OS capabilities, GPU drivers, complete adapters and Web remain incomplete |
+| Platform SDK | C ABI callable from C99 and C++; separately versioned Ultimate ABI 1.1, Platform ABI 1.0 preserved | Non-owning C++20 UltimateView now added and tested; broader module SDK examples and platform-specific production qualification still outstanding |
 | Security | No root, hidden permissions, telemetry upload, external storage access or device-driver hooks | Formal app sandbox and security threat-model audits not completed |
 | Endurance | Deterministic 100,000-event host soak; allocation lifecycle checks; sanitizers PASS | Not multi-day on-device endurance or physical low-temperature/high-temperature recovery |
 
@@ -67,3 +67,9 @@ and energy integration in the current source has NOT been device-qualified.
 - [Original GLSL vertex + fragment compilation/spirv-val CI #47313572380](https://github.com/postlainmusic/postlain_launcher/actions/runs/47313572380): vertex shader 271 words and fragment shader 95 words, both Vulkan 1.0-compatible.
 - `plp_gpu_render_android` creates a real graphics pipeline, 64x64 RGBA8 color image, render pass, framebuffer, one full-screen triangle draw, image-to-host staging copy and per-pixel integrity check. No external display is touched.
 - Android diagnostic independently refreshes thermal/memory admission before optional render. Full driver execution, correct pixels and fence require KL7 physical verification. No swapchain FPS or mobile game rendering production claim.
+
+## Public host adapter and SDK source integration
+- Public OS host metadata adapters for Linux, Windows, macOS, Android and iOS target toolchains are added as explicit, caller-driven C API. Only CPU logical count and physical memory are reported; OS-specific permissions, GPU and runtime performance are never inferred.
+- A public host adapter intentionally has no capabilities callback. Platform Host reports UNKNOWN until a real host-provided capability snapshot exists.
+- Header-only C++20 UltimateView exposes observed admission, lifecycle, buffered work, measured execution and snapshots without owning or hiding destruction failures. A C++ host+Ultimate integration test is part of the regression matrix.
+- Native CI qualification is required for each desktop OS; Android/iOS cross-compilation alone is NOT proof of mobile execution.

@@ -1,5 +1,6 @@
 add_library(postlain_platform_runtime STATIC
   src/platform_runtime.cpp
+  adapters/host/postlain_host_adapter.cpp
   adapters/android/postlain_android_adapter.cpp
   adapters/android/postlain_android_intelligence.cpp
   adapters/android/postlain_android_energy.cpp
@@ -24,6 +25,14 @@ else()
 endif()
 
 if(BUILD_TESTING)
+  add_executable(postlain_platform_host_adapter_test tests/platform_host_adapter_test.c)
+  target_link_libraries(postlain_platform_host_adapter_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_host_adapter_test COMMAND postlain_platform_host_adapter_test)
+
+  add_executable(postlain_platform_sdk_integration_test tests/platform_sdk_integration_test.cpp)
+  target_link_libraries(postlain_platform_sdk_integration_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_sdk_integration_test COMMAND postlain_platform_sdk_integration_test)
+
   add_executable(postlain_platform_test tests/platform_test.c)
   target_link_libraries(postlain_platform_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_test COMMAND postlain_platform_test)

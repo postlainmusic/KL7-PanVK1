@@ -35,3 +35,6 @@
 
 - `platform_render_spirv_test.cpp`: host validates embedded Vulkan 1.0 vertex/fragment shader instruction stream structure and entry-point models, after independent spirv-val run.
 - Active C regression checks unsupported GPU render mode and no-clobber behavior on non-Android hosts.
+
+- `platform_host_adapter_test.c`: real host OS CPU/RAM and C ABI adapter validation on Linux/Windows/macOS; absent capability observation must remain UNKNOWN.
+- `platform_sdk_integration_test.cpp`: actual C++20 HostView+UltimateView end-to-end host creation, scoped CPU callback, metrics and teardown.
