@@ -168,10 +168,8 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
     uint32_t free_slots=0,needed=0;
     for(const auto& slot:c->slots)if(!slot.id)++free_slots;
     for(uint32_t i=0;i<count;++i)if(!slot_for(c,jobs[i].id))++needed;
-    /* A long-lived launcher may see more than 32 distinct module IDs over
-     * its lifetime. Reclaim only identities ABSENT from the current tick.
-     * Never evict a submitted fault circuit, even while it is cooling down.
-     * An evicted ID starts a fresh history if it is registered again. */
+    /* Evict only absent identities whose fault cooldown has expired.
+     * Saturated live circuits fail closed instead of resetting fault state. */
     while(needed>free_slots) {
         CoordSlot* victim=nullptr;
         for(auto& slot:c->slots) {
@@ -179,7 +177,7 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
             bool submitted=false;
             for(uint32_t i=0;i<count;++i)
                 if(jobs[i].id==slot.id){submitted=true;break;}
-            if(submitted)continue;
+            if(submitted || slot.open_until>signal->now_ns)continue;
             if(!victim || slot.last_selected_tick<victim->last_selected_tick)
                 victim=&slot;
         }
@@ -241,6 +239,17 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
         auto* slot=slot_for(c,job.id);
         slot->last_selected_tick=c->stats.ticks;
         uint32_t scale=1000;
+        /* Scratch is fixed-size even when units are reduced. */
+        const bool scratch_exceeds_headroom=memory_known &&
+            c->config.minimum_available_memory_bytes &&
+            (signal->available_memory_bytes<=c->config.minimum_available_memory_bytes ||
+             job.scratch_bytes>signal->available_memory_bytes-
+                               c->config.minimum_available_memory_bytes);
+        if(scratch_exceeds_headroom && job.scratch_bytes &&
+           job.importance!=PLP_ACTIVE_WORK_CRITICAL) {
+            out.reason_flags|=PLU_COORD_REASON_MEMORY_HEADROOM;
+            continue;
+        }
         if(signal->os.thermal_status>=2 && job.importance!=PLP_ACTIVE_WORK_CRITICAL) {
             scale=std::min<uint32_t>(scale,700);out.reason_flags|=PLU_COORD_REASON_THERMAL;
         }
@@ -274,7 +283,7 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
         }
         if(c->config.estimated_energy_budget_uj && units) {
             if(!job.estimated_energy_uj &&
-               job.importance==PLP_ACTIVE_WORK_OPTIONAL) {
+               job.importance!=PLP_ACTIVE_WORK_CRITICAL) {
                 units=0;out.reason_flags|=PLU_COORD_REASON_INSUFFICIENT_DATA;
             } else if(job.estimated_energy_uj) {
                 const uint64_t remaining=
@@ -340,10 +349,12 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
                 (predicted%job.units)*admission.admitted_units/job.units:predicted;
             lane_used[lane]=sat_add(lane_used[lane],std::max(actual,proportional));
             if(job.estimated_energy_uj) {
-                const uint64_t used=job.estimated_energy_uj/job.units*
-                    admission.admitted_units+
-                    job.estimated_energy_uj%job.units*
-                    admission.admitted_units/job.units;
+                /* Preserve nonzero fractional modeled energy when splitting work. */
+                const uint64_t whole=job.estimated_energy_uj/job.units;
+                const uint64_t fraction=(job.estimated_energy_uj%job.units)*
+                    admission.admitted_units;
+                const uint64_t used=sat_add(whole*admission.admitted_units,
+                    fraction/job.units+(fraction%job.units!=0));
                 energy_used=sat_add(energy_used,used);
                 out.estimated_energy_charged_uj=used;
                 c->stats.estimated_energy_charged_uj=sat_add(

@@ -279,7 +279,61 @@ static void bounded_identity_reuse() {
     CHECK(result.id==1 && result.authorized_units==1);
     CHECK(plu_coord_destroy(&c)==PLF_OK);
 }
+static void headroom_energy_and_live_breakers() {
+    auto cfg=config();
+    cfg.maximum_jobs_per_tick=1;
+    cfg.estimated_energy_budget_uj=10;
+    cfg.cpu_budget_ns=0;
+    plu_coordinator* c=nullptr;
+    CHECK(plu_coord_create(&cfg,&c)==PLF_OK);
+    Counter counter{c};
+    auto work=job(901,PLU_WORK_CPU,PLP_ACTIVE_WORK_INTERACTIVE,
+                  &counter,20,1000,0,64);
+    auto result=output();
+    auto sig=signal_at(60000);
+    CHECK(plu_coord_tick(c,&sig,&work,1,&result,1)==PLF_OK);
+    CHECK(result.disposition==PLU_DISPATCH_DEFER &&
+          (result.reason_flags&PLU_COORD_REASON_INSUFFICIENT_DATA));
+    work.estimated_energy_uj=20;
+    sig=signal_at(60001,0,1030);
+    CHECK(plu_coord_tick(c,&sig,&work,1,&result,1)==PLF_OK);
+    CHECK(result.disposition==PLU_DISPATCH_DEFER &&
+          (result.reason_flags&PLU_COORD_REASON_MEMORY_HEADROOM));
+    sig=signal_at(60002,0,1100);
+    CHECK(plu_coord_tick(c,&sig,&work,1,&result,1)==PLF_OK);
+    CHECK(result.disposition==PLU_DISPATCH_REDUCE &&
+          result.authorized_units<=10 &&
+          result.estimated_energy_charged_uj<=10);
+    plu_coord_snapshot stats{};stats.struct_size=sizeof(stats);
+    CHECK(plu_coord_snapshot_state(c,&stats)==PLF_OK &&
+          stats.owner_live_memory_bytes==0);
+    CHECK(plu_coord_destroy(&c)==PLF_OK);
+    cfg.breaker_failure_threshold=1;
+    cfg.breaker_cooldown_ns=2000;
+    cfg.estimated_energy_budget_uj=0;
+    cfg.minimum_available_memory_bytes=0;
+    CHECK(plu_coord_create(&cfg,&c)==PLF_OK);
+    Counter faults{c};faults.fail=true;
+    for(uint32_t id=1;id<=PLU_COORD_MAX_JOBS;++id) {
+        work=job(id,PLU_WORK_CPU,PLP_ACTIVE_WORK_INTERACTIVE,
+                 &faults,1,1000,0,0);
+        sig=signal_at(61000+id);
+        CHECK(plu_coord_tick(c,&sig,&work,1,&result,1)==PLF_OK);
+        CHECK(result.circuit_open_until_ns>sig.now_ns);
+    }
+    work.id=9001;
+    sig=signal_at(61100);
+    CHECK(plu_coord_tick(c,&sig,&work,1,&result,1)==PLF_OUT_OF_MEMORY);
+    CHECK(plu_coord_snapshot_state(c,&stats)==PLF_OK &&
+          stats.ticks==PLU_COORD_MAX_JOBS);
+    faults.fail=false;
+    sig=signal_at(64000);
+    CHECK(plu_coord_tick(c,&sig,&work,1,&result,1)==PLF_OK &&
+          result.status==static_cast<uint32_t>(PLF_OK));
+    CHECK(plu_coord_destroy(&c)==PLF_OK);
+}
 int main() {
+    headroom_energy_and_live_breakers();
     bounded_identity_reuse();
     integrated_policy();
     breaker_and_recovery();
