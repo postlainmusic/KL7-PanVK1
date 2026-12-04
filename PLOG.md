@@ -143,3 +143,7 @@ Added bounded pinned Resource texture/bitmap font upload into Composition existi
 
 ## 2026-12-05 | Gesture/Accessibility/Adaptive ABI source
 Added explicit pointer gestures and caller-triggered repeat, Composition node scaling and accessibility policy reads, real Platform hardware/capability profile and observed Controller budget metrics. No polling/second renderer or fake device measurements. Source-only, tests deferred; 104/111 Group1 marked.
+
+
+## 2026-12-05 | Native identity contract, Settings dependency and concurrency ownership
+Added C99 Settings dependency DAG validation and typed expected-value constrained resolution; Google native credential audience contract/capability readiness without performing sign-in; and Information revisioned caller-serial access preserving fail-fast cross-thread ownership. No real login, production service, thread scheduler or OS bypass. Source-only, 107/111, no build/test/CI.

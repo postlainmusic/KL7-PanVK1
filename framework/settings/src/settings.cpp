@@ -25,6 +25,12 @@ struct pfs_settings {
         bool existed=false;
         pfi_value previous{};
     };
+    struct dependency {
+        uint32_t source=0,target=0;
+        pfi_value required{};
+    };
+    std::array<dependency,128> dependencies{};
+    uint32_t dependency_count=0;
     std::array<undo_entry,32> history{};
     uint64_t next_token=1;
 };
@@ -292,10 +298,138 @@ plf_status preview(pfs_settings* s,const pfs_profile* profile,plf_string_view na
         return PLF_OK;
     });
 }
+plf_status dependency_register(pfs_settings* s,const pfs_dependency* d) noexcept {
+    return guarded(s,[&]() -> plf_status {
+        if(!d||d->struct_size!=sizeof(*d)||d->reserved||
+           !key_valid(d->setting,PFS_MAX_NAME_BYTES)||
+           !key_valid(d->requires_setting,PFS_MAX_NAME_BYTES)||
+           !value_valid(d->required_value))return PLF_INVALID_ARGUMENT;
+        const auto* src=find(s,d->setting);
+        const auto* dst=find(s,d->requires_setting);
+        if(!src||!dst)return PLF_NOT_FOUND;
+        const uint32_t from=static_cast<uint32_t>(src-s->definitions.data());
+        const uint32_t to=static_cast<uint32_t>(dst-s->definitions.data());
+        if(from==to||d->required_value.kind!=dst->fallback.kind)
+           return PLF_INVALID_ARGUMENT;
+        for(uint32_t i=0;i<s->dependency_count;++i)
+          if(s->dependencies[i].source==from &&
+             s->dependencies[i].target==to)return PLF_ALREADY_EXISTS;
+        if(s->dependency_count>=s->dependencies.size())return PLF_QUEUE_FULL;
+        /* Reject a cycle by reachability from target back to source. */
+        std::array<bool,PFS_MAX_DEFINITIONS> visited{};
+        std::array<uint32_t,PFS_MAX_DEFINITIONS> stack{};
+        uint32_t depth=0;stack[depth++]=to;
+        while(depth){
+            const uint32_t n=stack[--depth];
+            if(n==from)return PLF_INVALID_STATE;
+            if(visited[n])continue;
+            visited[n]=true;
+            for(uint32_t i=0;i<s->dependency_count;++i)
+                if(s->dependencies[i].source==n) {
+                    const uint32_t next=s->dependencies[i].target;
+                    if(!visited[next])stack[depth++]=next;
+                }
+        }
+        s->dependencies[s->dependency_count++]={from,to,d->required_value};
+        return PLF_OK;
+    });
+}
+plf_status resolve_checked(pfs_settings* s,const pfs_profile* profile,
+                          plf_string_view name,pfs_resolution* out) noexcept {
+    if(!s)return PLF_INVALID_ARGUMENT;
+    if(!profile||!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+    /* No recursive gate: read existing underlying Information entries from
+     * the same owner thread, reusing one deterministic local resolution. */
+    return guarded(s,[&]() -> plf_status {
+        const auto* def=key_valid(name,PFS_MAX_NAME_BYTES)?find(s,name):nullptr;
+        if(!def)return PLF_NOT_FOUND;
+        if(profile->struct_size!=sizeof(*profile)||profile->reserved||
+           (profile->effective_capabilities&def->required)!=def->required)
+            return PLF_INVALID_ARGUMENT;
+        const uint32_t index=static_cast<uint32_t>(def-s->definitions.data());
+        std::array<bool,PFS_MAX_DEFINITIONS> active{};
+        std::array<bool,PFS_MAX_DEFINITIONS> completed{};
+        std::array<uint32_t,PFS_MAX_DEFINITIONS> pending{};
+        uint32_t depth=0;pending[depth++]=index;
+        while(depth){
+            const uint32_t next=pending[depth-1];
+            if(!active[next])active[next]=true;
+            bool descended=false;
+            for(uint32_t i=0;i<s->dependency_count;++i)
+               if(s->dependencies[i].source==next){
+                  const uint32_t target=s->dependencies[i].target;
+                  if(active[target]&&!completed[target])return PLF_INVALID_STATE;
+                  if(!completed[target]){pending[depth++]=target;descended=true;break;}
+               }
+            if(descended)continue;
+            completed[next]=true;active[next]=false;--depth;
+            const auto& declared=s->definitions[next];
+            const plf_string_view ids[4]{
+                profile->activity,profile->application,profile->device,{"global",6}};
+            const pfs_scope scopes[4]{
+                PFS_ACTIVITY,PFS_APPLICATION,PFS_DEVICE,PFS_GLOBAL};
+            pfs_resolution selected{};
+            selected.struct_size=sizeof(selected);
+            selected.scope=PFS_DEFAULT;selected.value=declared.fallback;
+            if((profile->effective_capabilities&declared.required)!=declared.required)
+                return PLF_INVALID_STATE;
+            for(size_t j=0;j<4;++j){
+                if(scopes[j]!=PFS_GLOBAL&&!ids[j].size)continue;
+                char key[PFI_MAX_KEY_BYTES+1]{};
+                plf_string_view full{};
+                const plf_string_view n{declared.name,declared.size};
+                if(!storage_key(scopes[j],ids[j],n,key,&full))return PLF_INVALID_ARGUMENT;
+                pfi_entry entry{};entry.struct_size=sizeof(entry);
+                const auto status=s->information->get(s->store,full,&entry);
+                if(status==PLF_NOT_FOUND)continue;
+                if(status!=PLF_OK)return status;
+                selected={sizeof(selected),scopes[j],entry.revision,entry.value};
+                break;
+            }
+            for(uint32_t j=0;j<s->dependency_count;++j)
+              if(s->dependencies[j].target==next &&
+                 !completed[s->dependencies[j].source])return PLF_INVALID_STATE;
+            if(next==index)*out=selected;
+        }
+        /* Check each dependency's effective value without rerouting through
+         * another Settings gate. Value verification is strict typed scalar. */
+        for(uint32_t i=0;i<s->dependency_count;++i){
+            const auto& d=s->dependencies[i];
+            if(!completed[d.source])continue;
+            const auto& ref=s->definitions[d.target];
+            const plf_string_view ids[4]{
+                profile->activity,profile->application,profile->device,{"global",6}};
+            const pfs_scope scopes[4]{
+                PFS_ACTIVITY,PFS_APPLICATION,PFS_DEVICE,PFS_GLOBAL};
+            pfi_value val=ref.fallback;
+            for(size_t j=0;j<4;++j){
+                if(scopes[j]!=PFS_GLOBAL&&!ids[j].size)continue;
+                char key[PFI_MAX_KEY_BYTES+1]{};
+                plf_string_view full{};
+                const plf_string_view name{ref.name,ref.size};
+                if(!storage_key(scopes[j],ids[j],name,key,&full))
+                   return PLF_INVALID_ARGUMENT;
+                pfi_entry entry{};entry.struct_size=sizeof(entry);
+                const auto status=s->information->get(s->store,full,&entry);
+                if(status==PLF_NOT_FOUND)continue;
+                if(status!=PLF_OK)return status;
+                val=entry.value;break;
+            }
+            if(val.kind!=d.required.kind)return PLF_INCOMPATIBLE_TYPE;
+            if(val.kind==PFI_BOOL&&val.data.boolean!=d.required.data.boolean)
+                return PLF_INVALID_STATE;
+            if(val.kind==PFI_I64&&val.data.i64!=d.required.data.i64)
+                return PLF_INVALID_STATE;
+            if(val.kind==PFI_F64&&val.data.f64!=d.required.data.f64)
+                return PLF_INVALID_STATE;
+        }
+        return PLF_OK;
+    });
+}
 const pfs_api_v1 table{
     sizeof(pfs_api_v1),PFS_ABI_MAJOR,PFS_ABI_MINOR,
     create,destroy,define_setting,set,erase,resolve,snapshot,
-    set_authorized,undo,preview
+    set_authorized,undo,preview,dependency_register,resolve_checked
 };
 } // namespace
 extern "C" const pfs_api_v1* pfs_get_api(uint32_t major,uint32_t minor) {

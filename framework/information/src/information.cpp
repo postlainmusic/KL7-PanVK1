@@ -324,10 +324,16 @@ plf_status import_snapshot(pfi_store* s,const uint8_t* bytes,size_t size) noexce
         return PLF_OK;
     });
 }
+plf_status read_revision(pfi_store* s,uint64_t* out) noexcept {
+    return guarded(s,[&]() -> plf_status {
+        if(!out)return PLF_INVALID_ARGUMENT;
+        *out=s->revision;return PLF_OK;
+    });
+}
 const pfi_api_v1 table{
     sizeof(pfi_api_v1),PFI_ABI_MAJOR,PFI_ABI_MINOR,
     create_store,destroy_store,get,apply,subscribe,unsubscribe,enumerate,snapshot,
-    export_snapshot,import_snapshot
+    export_snapshot,import_snapshot,read_revision
 };
 } // namespace
 extern "C" const pfi_api_v1* pfi_get_api(uint32_t major,uint32_t minor) {

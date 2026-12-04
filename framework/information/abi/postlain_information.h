@@ -11,7 +11,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFI_ABI_MAJOR=1, PFI_ABI_MINOR=1, PFI_MAX_ENTRIES=1024,
+enum { PFI_ABI_MAJOR=1, PFI_ABI_MINOR=2, PFI_MAX_ENTRIES=1024,
        PFI_MAX_KEY_BYTES=96, PFI_MAX_PATCHES=64, PFI_MAX_SUBSCRIPTIONS=16 };
 typedef struct pfi_store pfi_store;
 typedef uint32_t pfi_value_kind;
@@ -55,6 +55,9 @@ typedef struct pfi_api_v1 {
      * all records before changing state; NOT encrypted or durable by itself. */
     plf_status (*export_snapshot)(pfi_store*,uint8_t*,size_t capacity,size_t* required);
     plf_status (*import_snapshot)(pfi_store*,const uint8_t*,size_t bytes);
+    /* ABI 1.2: synchronize multiple caller threads through an explicit
+     * revisioned snapshot callback, no hidden threads or worker ownership. */
+    plf_status (*read_revision)(pfi_store*,uint64_t*);
 } pfi_api_v1;
 const pfi_api_v1* pfi_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

@@ -9,7 +9,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFS_ABI_MAJOR=1, PFS_ABI_MINOR=1, PFS_MAX_DEFINITIONS=64,
+enum { PFS_ABI_MAJOR=1, PFS_ABI_MINOR=2, PFS_MAX_DEFINITIONS=64,
        PFS_MAX_NAME_BYTES=48, PFS_MAX_PROFILE_BYTES=32 };
 typedef struct pfs_settings pfs_settings;
 typedef uint32_t pfs_scope;
@@ -21,6 +21,11 @@ typedef struct pfs_definition {
     pfi_value default_value, minimum, maximum;
     uint64_t required_capabilities; /* never grant; requires caller proof */
 } pfs_definition;
+typedef struct pfs_dependency {
+    uint32_t struct_size, reserved;
+    plf_string_view setting, requires_setting;
+    pfi_value required_value;
+} pfs_dependency;
 typedef struct pfs_profile {
     uint32_t struct_size, reserved;
     plf_string_view device, application, activity; /* optional empty */
@@ -52,6 +57,11 @@ typedef struct pfs_api_v1 {
     plf_status (*undo)(pfs_settings*,pfa_application*,uint64_t undo_token);
     plf_status (*preview)(pfs_settings*,const pfs_profile*,plf_string_view,
                            const pfi_value*,pfs_resolution*);
+    /* ABI 1.2: declare acyclic typed setting dependencies; resolve with
+     * explicit caller profile and authoritative capability mask. */
+    plf_status (*dependency_register)(pfs_settings*,const pfs_dependency*);
+    plf_status (*resolve_checked)(pfs_settings*,const pfs_profile*,plf_string_view,
+                                  pfs_resolution*);
 } pfs_api_v1;
 const pfs_api_v1* pfs_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

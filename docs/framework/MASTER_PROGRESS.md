@@ -50,7 +50,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 05.2 Revisioned subscriptions | IMPLEMENTED
 - [ ] 05.3 Snapshot/persistence | IMPLEMENTED
 - [ ] 05.4 Deterministic transitions | IMPLEMENTED
-- [ ] 05.5 Concurrent ownership | PENDING
+- [ ] 05.5 Concurrent ownership | IMPLEMENTED
 - [ ] 05.6 Batching/conflict handling | IMPLEMENTED
 
 ### 06. Activity & Session
@@ -121,7 +121,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 14. Settings
 - [ ] 14.1 Typed settings schema | IMPLEMENTED
 - [ ] 14.2 Global/device/activity profiles | IMPLEMENTED
-- [ ] 14.3 Validation/dependencies | PENDING
+- [ ] 14.3 Validation/dependencies | IMPLEMENTED
 - [ ] 14.4 Automatic/Advanced/Expert metadata | IMPLEMENTED
 - [ ] 14.5 Undo/rollback | IMPLEMENTED
 - [ ] 14.6 Permission-aware changes | IMPLEMENTED
@@ -141,7 +141,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 16.3 Permissions/storage/display | IMPLEMENTED
 - [ ] 16.4 Authorized provider contracts | IMPLEMENTED
 - [ ] 16.5 Timeout/cancel/unsupported | IMPLEMENTED
-- [ ] 16.6 Native identity contracts | PENDING
+- [ ] 16.6 Native identity contracts | IMPLEMENTED
 
 ### 17. Reliability
 - [ ] 17.1 Structured errors | IMPLEMENTED
@@ -305,7 +305,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Interaction ABI1.2: pointer tap/swipe/long-press classification, host-repeat throttling, dispatch latency only (not touch-to-photon).
 - Accessibility ABI1.1: actual Composition node size scaling and visual preferences, not OS glyph shaping.
 - Adaptive ABI1.1: actual Platform device/feature profiles and measured Controller workload observations, unsupported signals remain unknown.
-- Group 1 source-backed items marked IMPLEMENTED: 104/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Settings ABI1.2 enforces acyclic typed dependencies on effective scoped profile values. Identity ABI1.1 is a capability/Google native credential contract only, never actual authentication. Information ABI1.2 exposes revisioned caller serialization plus compare-and-swap conflict checks.
+- Group 1 source-backed items marked IMPLEMENTED: 107/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

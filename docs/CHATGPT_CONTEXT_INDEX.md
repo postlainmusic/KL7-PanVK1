@@ -103,3 +103,5 @@ Source audit 2026-12-05: Resource async running_jobs member declaration correcte
 Resource ABI1.2 Composition texture/font upload and Data ABI1.1 version migration path now in source, 100/111 Group1 IMPLEMENTED. No build/test/CI.
 
 Interaction ABI1.2 gestures/host repeat, Accessibility ABI1.1 node scaling/policy, Adaptive ABI1.1 device profiles & observation metrics. Source 104/111, no build/CI.
+
+Settings ABI1.2 dependencies, Integration ABI1.1 native identity contract, Information ABI1.2 revised concurrency admission. Source 107/111, no compile or CI.
