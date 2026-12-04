@@ -1,0 +1,3 @@
+# Application Framework local rules
+
+Use Platform Runtime C API only; Controller is the sole module policy/lifecycle authority and Foundation schedules its tasks. Every app context owns exactly one Platform host and its own Controller/Foundation below. Multi-context means multiple **separate** hosts, not shared mutable module registries. Application lifecycle states model app intent; they do not silently suspend modules, input, audio or external apps. Shutdown failures retain owned host and caller pointer for safe retry. Only caller-owned adapters/descriptor callbacks are borrowed. No automatic thread, timer, network, GPU, OS service or implicit device probing. Newly authored source is NOT BUILT/TESTED under the owner source-first gate.

@@ -43,3 +43,7 @@ Documentation-only update; no new CI or APK build requested. Commit recorded in 
 
 ## 2026-12-05 | Owner-approved Framework source-first phase initiated
 Read current six-target dependency source and rules, retrieved historical native/product ecosystem blueprints from Git history, registered Group 1 (18) and Group 2 (15) detailed pending checklists and eight approved architecture decisions. Approved `build_apk.yml` remains but push-trigger is temporarily removed, manual dispatch preserved for future full qualification. This is a source/engineering governance change; no build/test/CI/APK/device run or framework acceptance is asserted. Refer to commit for exact changed paths.
+
+
+## 2026-12-05 | Framework implementation: Application + Information source
+Added `postlain_framework_application` and `postlain_framework_information` native C++20 static targets with C99 ABI contracts. App context owns independent lazy Platform host and delegates all module decisions, capability/resource observations and checked teardown to existing Controller via Platform. Information store owns bounded typed/revisioned multi-key atomic state, explicit CAS and synchronous change subscriptions, separate from Experience per-frame state. Created component rules/maps, wired root CMake and marked implemented source-level tasks in master tracker. Per explicit 2026-12-05 owner directive: BUILD/TEST/CI/APK/DEVICE **NOT RUN**; no qualification/acceptance/performance claims. This is an incomplete subset of Group 1, not delivery of all 33 domains.

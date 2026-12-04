@@ -8,3 +8,6 @@ add_subdirectory(foundation)
 add_subdirectory(controllers)
 add_subdirectory(platform)
 add_subdirectory(experience)
+
+# Owner-approved Framework groups: source first, qualifications deferred.
+add_subdirectory(framework)

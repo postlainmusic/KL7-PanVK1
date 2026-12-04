@@ -1,0 +1,22 @@
+add_library(postlain_framework_application STATIC application/src/application.cpp)
+add_library(postlain::application ALIAS postlain_framework_application)
+target_compile_features(postlain_framework_application PUBLIC cxx_std_20)
+target_include_directories(postlain_framework_application PUBLIC "${PROJECT_SOURCE_DIR}")
+target_link_libraries(postlain_framework_application PUBLIC postlain::platform)
+if(MSVC)
+  target_compile_options(postlain_framework_application PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_framework_application PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+add_library(postlain_framework_information STATIC information/src/information.cpp)
+add_library(postlain::information ALIAS postlain_framework_information)
+target_compile_features(postlain_framework_information PUBLIC cxx_std_20)
+target_include_directories(postlain_framework_information PUBLIC "${PROJECT_SOURCE_DIR}")
+if(MSVC)
+  target_compile_options(postlain_framework_information PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_framework_information PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+# Owner-directed source-first gate: no new CTest or build invocation until
+# all Group 1 + Group 2 source is implemented. Tests remain mandatory later.

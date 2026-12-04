@@ -14,12 +14,12 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ## Group 1: 18 foundation domains
 
 ### 01. Application
-- [ ] 01.1 Application Runtime và Context | PENDING
-- [ ] 01.2 Boot, readiness, shutdown và lifecycle | PENDING
-- [ ] 01.3 Multiple application contexts | PENDING
+- [ ] 01.1 Application Runtime và Context | IMPLEMENTED
+- [ ] 01.2 Boot, readiness, shutdown và lifecycle | IMPLEMENTED
+- [ ] 01.3 Multiple application contexts | IMPLEMENTED
 - [ ] 01.4 Minimal initialization và dependency injection | PENDING
-- [ ] 01.5 Core Controller/EE integration | PENDING
-- [ ] 01.6 Resource ownership | PENDING
+- [ ] 01.5 Core Controller/EE integration | IMPLEMENTED
+- [ ] 01.6 Resource ownership | IMPLEMENTED
 
 ### 02. Module
 - [ ] 02.1 Module manifest/registry | PENDING
@@ -46,12 +46,12 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 04.6 Account-scoped contracts | PENDING
 
 ### 05. State
-- [ ] 05.1 Typed state registry | PENDING
-- [ ] 05.2 Revisioned subscriptions | PENDING
+- [ ] 05.1 Typed state registry | IMPLEMENTED
+- [ ] 05.2 Revisioned subscriptions | IMPLEMENTED
 - [ ] 05.3 Snapshot/persistence | PENDING
-- [ ] 05.4 Deterministic transitions | PENDING
-- [ ] 05.5 Concurrent ownership | PENDING
-- [ ] 05.6 Batching/conflict handling | PENDING
+- [ ] 05.4 Deterministic transitions | IMPLEMENTED
+- [ ] 05.5 Concurrent ownership | IMPLEMENTED
+- [ ] 05.6 Batching/conflict handling | IMPLEMENTED
 
 ### 06. Activity & Session
 - [ ] 06.1 Activity registry/lifecycle | PENDING
@@ -266,6 +266,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.3 Resource and incident insights | PENDING
 - [ ] 33.4 Human approval gates | PENDING
 - [ ] 33.5 Privacy/data retention | PENDING
+
+## 2026-12-05 first source implementation evidence
+- Application 1.0 API: `framework/application/abi/postlain_application.h`, `framework/application/src/application.cpp`. Standalone lazy per-app owned Platform host, real Controller module routing, explicit lifecycle and bounded failure-retaining destroy. Source marked only IMPLEMENTED, uncompiled and untested.
+- Information 1.0 API: `framework/information/abi/postlain_information.h`, `framework/information/src/information.cpp`. Fixed-capacity typed state, CAS/batch atomic preflight, subscriptions and fail-fast admission. Persistence and secure storage remain missing.
+- Group 1 source-only detailed items IMPLEMENTED: 10/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
