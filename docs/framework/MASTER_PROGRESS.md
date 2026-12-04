@@ -254,20 +254,21 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 31.5 Theme publishing exclusion | IMPLEMENTED
 
 ### 32. Commerce
-- [ ] 32.1 Catalog and entitlement integration | PENDING
-- [ ] 32.2 Sandbox-only payment adapter | PENDING
-- [ ] 32.3 Exact financial ledgers/reversal | PENDING
-- [ ] 32.4 Gift/reward/Lifetime policy | PENDING
-- [ ] 32.5 Provider/legal owner gates | PENDING
+- [ ] 32.1 Catalog and entitlement integration | IMPLEMENTED
+- [ ] 32.2 Sandbox-only payment adapter | IMPLEMENTED
+- [ ] 32.3 Exact financial ledgers/reversal | IMPLEMENTED
+- [ ] 32.4 Gift/reward/Lifetime policy | IMPLEMENTED
+- [ ] 32.5 Provider/legal owner gates | IMPLEMENTED
 
 ### 33. Management
-- [ ] 33.1 Shared Management API contracts | PENDING
-- [ ] 33.2 Server-side roles/audit | PENDING
-- [ ] 33.3 Resource and incident insights | PENDING
-- [ ] 33.4 Human approval gates | PENDING
-- [ ] 33.5 Privacy/data retention | PENDING
+- [ ] 33.1 Shared Management API contracts | IMPLEMENTED
+- [ ] 33.2 Server-side roles/audit | IMPLEMENTED
+- [ ] 33.3 Resource and incident insights | IMPLEMENTED
+- [ ] 33.4 Human approval gates | IMPLEMENTED
+- [ ] 33.5 Privacy/data retention | IMPLEMENTED
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Governance ABI1.0: sandbox-only exact minor units ledger, referenced refund, role and management audit/approval records; production provider and server roles remain unavailable. 10 source mapping lines, total 53/75.
 - Social/Continuity ABI1.0 local consent/capability/expiry/revocation peer registry and handoff offers, no network or OS remote controls. 8 source lines mapped, cumulative 43/75.
 - Distribution ABI 1.0 signed first-party theme/extension/update metadata and policy via `framework/ecosystem/abi/postlain_ecosystem_distribution.h`, `framework/ecosystem/src/ecosystem_distribution.cpp`. No installer or cryptographic verifier shipped; signed-package enrollment requires owner-trusted provider. 13 additional source line mappings, cumulative 35/75.
 - Signed trust provider boundary and sync conflict engine `framework/ecosystem/abi/postlain_ecosystem_trust.h`, `framework/ecosystem/src/ecosystem_trust.cpp`: real C ABI runtime logic, but crypto/backend/provider verification not implemented, no self-issued entitlements. 9 additional lines source-mapped; total 22/75.

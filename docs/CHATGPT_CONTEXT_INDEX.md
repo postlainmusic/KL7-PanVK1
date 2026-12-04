@@ -121,3 +121,5 @@ Group2 signed-trust boundary added with provider-verified signed claims and devi
 Group2 Distribution signed first-party Theme, Extension and Update C ABI now source-committed. Cryptographic verifier and installer are injected/absent; no actual signature verification or release qualification claimed.
 
 Group2 social/continuity consented local peer and handoff source added, no network discovery/remote streaming or full OS cross-device resume.
+
+Group2 governance sandbox-only exact minor-unit accounting with referenced refunds and local admin request/audit, no provider payment or server-authoritative roles. Source only.

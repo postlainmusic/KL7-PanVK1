@@ -9,3 +9,5 @@
 - `postlain_ecosystem_distribution.h`: first-party signed Theme, approved Extension and signed Update metadata, OS-consented install plan.
 
 - `postlain_ecosystem_social.h`: consent-scoped peer presence and handoff capability C ABI, no direct device discovery.
+
+- `postlain_ecosystem_governance.h`: sandbox minor-unit ledger, server-role-bound management approval/audit ABI; no payment execution.

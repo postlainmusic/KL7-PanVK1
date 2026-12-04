@@ -11,3 +11,5 @@
 - `abi/postlain_ecosystem_distribution.h`, `src/ecosystem_distribution.cpp`: signed Theme/Extension/Update record admission and OS-consented update planning, not a marketplace or install manager.
 
 - `abi/postlain_ecosystem_social.h`, `src/ecosystem_social.cpp`: caller-observed social presence and explicit consent-limited device handoff, never implicit remote control.
+
+- `abi/postlain_ecosystem_governance.h`, `src/ecosystem_governance.cpp`: sandbox-only ledger and client-management approval planning. Real payment and server role validation require approved external integration.

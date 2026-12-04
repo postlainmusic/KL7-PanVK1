@@ -9,3 +9,5 @@
 - `ecosystem_distribution.cpp`: immutable protected brand ID, POSTLAIN-only theme issuer, signature-provider validation, capability and rollback planning; no actual installer.
 
 - `ecosystem_social.cpp`: bounded peer/consent/remote handoff grants; no peer network transport or remote input injection.
+
+- `ecosystem_governance.cpp`: exact int64 minor-unit sandbox ledger, refund reference checks and bounded management approval records; never production-authoritative.
