@@ -11,6 +11,7 @@
 #include "platform/adapters/android/postlain_android_energy.h"
 #include "platform/active/postlain_active_intelligence.h"
 #include "platform/ultimate/postlain_ultimate_runtime.h"
+#include "platform/ultimate/postlain_unified_coordinator.h"
 #include <memory>
 
 namespace {
@@ -151,6 +152,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     jint display_width, jint display_height, jint refresh_millihz,
     jint notification_permission, jint overlay_permission, jint usage_permission,
     jint memory_low, jlong memory_threshold, jboolean power_save,
+    jint battery_current_ua, jint battery_voltage_mv,
     jlong observed_at_ns, jstring cache_directory) {
     std::ostringstream o;
     const auto* api = plp_get_api(PLP_ABI_MAJOR, PLP_ABI_MINOR);
@@ -762,6 +764,148 @@ Java_com_postlain_kl7probe_MainActivity_probe(
               << ", rejected " << ultimate_state.rejected_events;
         o << "\n";
         o << "Ultimate session destroy: " << plu_destroy(&ultimate) << "\n";
+    }
+
+    o << "\nUNIFIED CLOSED-LOOP CPU/GPU/RENDER/IO ORCHESTRATION\n";
+    plu_coord_config cfg{};
+    cfg.struct_size=sizeof(cfg);
+    cfg.core.struct_size=sizeof(cfg.core);
+    cfg.core.observation_max_age_ns=500000000ULL;
+    cfg.core.recovery_cooldown_ns=200000000ULL;
+    cfg.core.maximum_memory_bytes=1024*1024;
+    cfg.core.limit_units_per_epoch=10000;
+    cfg.breaker_failure_threshold=2;
+    cfg.breaker_cooldown_ns=500000000ULL;
+    cfg.maximum_jobs_per_tick=4;
+    cfg.battery_conserve_below_permille=200; /* explicit advisory policy, not measured savings */
+    if(memory_threshold>0)
+        cfg.minimum_available_memory_bytes=static_cast<uint64_t>(memory_threshold);
+    plu_coordinator* unified=nullptr;
+    const auto create_coord=plu_coord_create(&cfg,&unified);
+    o << "Unified create: " << create_coord << "\n";
+    if(create_coord==PLF_OK) {
+        plp_active_environment sdk{};
+        sdk.struct_size=sizeof(sdk);
+        const bool sdk_fresh=capture_admission(env,self,&sdk);
+        plu_coord_signal signal{};
+        signal.struct_size=sizeof(signal);
+        if(sdk_fresh) {
+            signal.os.struct_size=sizeof(signal.os);
+            signal.os.observed_mask=sdk.observed_mask;
+            signal.os.monotonic_ns=sdk.monotonic_ns;
+            signal.os.thermal_status=sdk.thermal_status;
+            signal.os.memory_low=sdk.memory_low;
+            signal.os.power_save=sdk.power_save;
+            signal.now_ns=sdk.monotonic_ns;
+        }
+        if((observed_mask&1) && battery_permille>=0 && battery_permille<=1000) {
+            signal.known_mask|=PLU_COORD_BATTERY_LEVEL;
+            signal.battery_level_permille=static_cast<uint32_t>(battery_permille);
+        }
+        if(memory_available>=0 && memory_threshold>0) {
+            signal.known_mask|=PLU_COORD_AVAILABLE_MEMORY;
+            signal.available_memory_bytes=static_cast<uint64_t>(memory_available);
+        }
+        plp_battery_electrical_sample battery_power{};
+        battery_power.struct_size=sizeof(battery_power);
+        if(battery_voltage_mv>0 &&
+           plp_android_battery_electrical(static_cast<int64_t>(battery_current_ua),
+                 static_cast<uint32_t>(battery_voltage_mv),&battery_power)==PLF_OK) {
+            signal.known_mask|=PLU_COORD_BATTERY_TERMINAL_POWER;
+            signal.battery_terminal_power_uw=battery_power.absolute_battery_power_uw;
+        }
+        struct WorkloadState {
+            uint64_t checksum=0;
+            plp_gpu_compute_probe compute{};
+            plp_gpu_render_probe render{};
+            plp_io_probe io{};
+            const char* directory=nullptr;
+        } state{};
+        state.compute.struct_size=sizeof(state.compute);
+        state.render.struct_size=sizeof(state.render);
+        state.io.struct_size=sizeof(state.io);
+        state.directory=cache_directory?
+            env->GetStringUTFChars(cache_directory,nullptr):nullptr;
+        if(env->ExceptionCheck()) {env->ExceptionClear();state.directory=nullptr;}
+        plu_coord_job jobs[4]{};
+        for(uint32_t k=0;k<4;++k){
+            jobs[k].struct_size=sizeof(jobs[k]);
+            jobs[k].id=k+1;
+            jobs[k].importance=k?PLP_ACTIVE_WORK_OPTIONAL:PLP_ACTIVE_WORK_INTERACTIVE;
+            jobs[k].units=k?1:512;
+            jobs[k].estimated_wall_ns=1000000; /* nonbinding host hint; no lane budget set */
+            jobs[k].user=&state;
+        }
+        jobs[0].kind=PLU_WORK_CPU;jobs[0].scratch_bytes=256;
+        jobs[0].callback=[](void* ptr,uint32_t n,void* memory,uint64_t size)->plf_status {
+            if(!memory || size!=256)return PLF_INVALID_ARGUMENT;
+            auto& state=*static_cast<WorkloadState*>(ptr);
+            for(uint32_t i=0;i<n;++i) {
+                static_cast<uint8_t*>(memory)[i%size]=static_cast<uint8_t>(i);
+                state.checksum+=static_cast<uint8_t*>(memory)[i%size];
+            }
+            return PLF_OK;
+        };
+        jobs[1].kind=PLU_WORK_GPU;
+        jobs[1].callback=[](void* ptr,uint32_t n,void*,uint64_t)->plf_status {
+            if(n!=1)return PLF_INVALID_ARGUMENT;
+            auto& state=*static_cast<WorkloadState*>(ptr);
+            return plp_gpu_compute_android(PLP_GPU_COMPUTE_RUN,&state.compute);
+        };
+        jobs[2].kind=PLU_WORK_GPU;
+        jobs[2].callback=[](void* ptr,uint32_t n,void*,uint64_t)->plf_status {
+            if(n!=1)return PLF_INVALID_ARGUMENT;
+            auto& state=*static_cast<WorkloadState*>(ptr);
+            return plp_gpu_render_android(PLP_GPU_RENDER_RUN,&state.render);
+        };
+        jobs[3].kind=PLU_WORK_IO;
+        jobs[3].callback=[](void* ptr,uint32_t n,void*,uint64_t)->plf_status {
+            if(n!=1)return PLF_INVALID_ARGUMENT;
+            auto& state=*static_cast<WorkloadState*>(ptr);
+            return state.directory?plp_io_probe_android(state.directory,&state.io):
+                                  PLF_NOT_FOUND;
+        };
+        plu_coord_result outcomes[4]{};
+        for(auto& result:outcomes)result.struct_size=sizeof(result);
+        const auto tick=sdk_fresh?
+            plu_coord_tick(unified,&signal,jobs,4,outcomes,4):PLF_NOT_FOUND;
+        o << "Unified SDK gate: " << (sdk_fresh?"FRESH":"UNKNOWN")
+          << ", known mask " << signal.known_mask
+          << ", tick " << tick << "\n";
+        if(tick==PLF_OK) {
+            const char* names[4]={"CPU","GPU COMPUTE","GPU RASTER","IO"};
+            for(uint32_t k=0;k<4;++k) {
+                const auto& result=outcomes[k];
+                o << names[k] << " coordinated status " << result.status
+                  << ", disposition " << result.disposition
+                  << ", units " << result.authorized_units
+                  << ", reason " << result.reason_flags
+                  << ", wall " << result.callback_wall_ns
+                  << " ns, faults " << result.consecutive_faults << "\n";
+            }
+            o << "Coordinated integrity: CPU " << state.checksum
+              << ", GPU " << state.compute.checksum_valid
+              << ", raster " << state.render.checksum_valid
+              << ", IO " << state.io.checksum_valid
+              << " (real work routed via one coordinator)\n";
+        }
+        plu_coord_snapshot snapshot{};
+        snapshot.struct_size=sizeof(snapshot);
+        const auto snap=plu_coord_snapshot_state(unified,&snapshot);
+        o << "Unified snapshot " << snap;
+        if(snap==PLF_OK) {
+            o << ", ticks " << snapshot.ticks
+              << ", success " << snapshot.succeeded_jobs
+              << ", failures " << snapshot.failed_jobs
+              << ", deferred " << snapshot.deferred_jobs
+              << ", owner memory live/peak " << snapshot.owner_live_memory_bytes
+              << "/" << snapshot.owner_peak_memory_bytes
+              << ", energy estimate " << snapshot.estimated_energy_charged_uj
+              << " uJ (NOT measured GPU or module power)";
+        }
+        o << "\n";
+        if(state.directory)env->ReleaseStringUTFChars(cache_directory,state.directory);
+        o << "Unified destroy " << plu_coord_destroy(&unified) << "\n";
     }
     o << "GPU/IO pressure: UNKNOWN (no fabricated 0% measurement)\n";
     const auto shutdown=api->destroy_checked(&host,1000);

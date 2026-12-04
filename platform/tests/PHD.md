@@ -40,3 +40,6 @@
 - `platform_sdk_integration_test.cpp`: actual C++20 HostView+UltimateView end-to-end host creation, scoped CPU callback, metrics and teardown.
 
 - `platform_ultimate_fault_soak_test.cpp`: deterministic 200,000 real buffered callback attempts under thermal/memory/power/deadline changes, variable 1..256-byte heap allocations, intentional callback errors, exact work-quota accounting and no-leak invariants. This is a finite host-soak, not 72h physical-device endurance.
+
+- `platform_unified_coordinator_test.cpp`: end-to-end 20,000 caller-driven tick regression across CPU/GPU/IO mock work callbacks, real owned scratch allocations, thermal gating, actual battery level and OS available-memory advisories, per-lane budget, stable-ID fairness, deferred operation, error/exception circuit breaker and recovery. The GPU callback in this portable test is a **test workload**, not an assertion that a GPU device executed the shader; the KL7 JNI fixture uses Vulkan for that.
+- `platform_unified_coordinator_c_test.c`: pure C99 consumer tests coordinator creation, a real scratch-backed CPU callback, snapshot and ownership teardown.

@@ -10,7 +10,8 @@ add_library(postlain_platform_runtime STATIC
   active/postlain_gpu_probe.cpp
   active/postlain_gpu_compute.cpp
   active/postlain_gpu_render.cpp
-  ultimate/postlain_ultimate_runtime.cpp)
+  ultimate/postlain_ultimate_runtime.cpp
+  ultimate/postlain_unified_coordinator.cpp)
 add_library(postlain::platform ALIAS postlain_platform_runtime)
 target_compile_features(postlain_platform_runtime PUBLIC cxx_std_20)
 target_include_directories(postlain_platform_runtime PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>")
@@ -76,6 +77,14 @@ if(BUILD_TESTING)
   add_executable(postlain_platform_ultimate_buffered_test tests/platform_ultimate_buffered_test.cpp)
   target_link_libraries(postlain_platform_ultimate_buffered_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_ultimate_buffered_test COMMAND postlain_platform_ultimate_buffered_test)
+
+  add_executable(postlain_platform_unified_coordinator_test tests/platform_unified_coordinator_test.cpp)
+  target_link_libraries(postlain_platform_unified_coordinator_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_unified_coordinator_test COMMAND postlain_platform_unified_coordinator_test)
+
+  add_executable(postlain_platform_unified_coordinator_c_test tests/platform_unified_coordinator_c_test.c)
+  target_link_libraries(postlain_platform_unified_coordinator_c_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_unified_coordinator_c_test COMMAND postlain_platform_unified_coordinator_c_test)
 
   add_executable(postlain_platform_ultimate_c_test tests/platform_ultimate_c_test.c)
   target_link_libraries(postlain_platform_ultimate_c_test PRIVATE postlain::platform)

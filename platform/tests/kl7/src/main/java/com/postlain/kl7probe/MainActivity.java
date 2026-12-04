@@ -44,11 +44,12 @@ public final class MainActivity extends Activity {
         long memoryAvailable, long memoryTotal, int displayWidth, int displayHeight,
         int refreshMillihz, int notificationPermitted, int overlayPermitted, int usagePermitted,
         int memoryLow, long memoryThreshold, boolean powerSave,
-        long observedAtNs, String cacheDirectory);
+        int batteryCurrentUa, int batteryVoltageMv, long observedAtNs, String cacheDirectory);
 
     static final class Observed {
         int known, batteryPermille, thermalStatus, displayWidth, displayHeight, refreshMillihz;
         int notifications, overlay, usage, memoryLow;
+        int batteryCurrentUa=Integer.MIN_VALUE, batteryVoltageMv=-1;
         long memoryAvailable, memoryTotal, memoryThreshold, privateFreeBytes, observedAtNs;
         String cacheDirectory="";
         boolean powerSave;
@@ -78,9 +79,11 @@ public final class MainActivity extends Activity {
                 int plugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
                 if (plugged >= 0) a.diagnostics += "Battery plugged flag: " + plugged + "\n";
                 final int voltageMv=battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE,-1);
+                a.batteryVoltageMv=voltageMv;
                 BatteryManager source=(BatteryManager)getSystemService(BATTERY_SERVICE);
                 if(source!=null) {
                     int currentUa=source.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+                    a.batteryCurrentUa=currentUa;
                     a.diagnostics += "Battery electrical observation: "
                         + nativeBatteryElectrical(currentUa,voltageMv) + "\n";
                 } else a.diagnostics += "Battery electrical observation: UNKNOWN\n";
@@ -255,6 +258,7 @@ public final class MainActivity extends Activity {
                           sample.displayWidth, sample.displayHeight, sample.refreshMillihz,
                           sample.notifications, sample.overlay, sample.usage,
                           sample.memoryLow, sample.memoryThreshold, sample.powerSave,
+                          sample.batteryCurrentUa, sample.batteryVoltageMv,
                           sample.observedAtNs, sample.cacheDirectory);
                     synchronized(eventLock) {
                         report += "\n\nANDROID EVENT-DRIVEN INTEGRATION\n"
