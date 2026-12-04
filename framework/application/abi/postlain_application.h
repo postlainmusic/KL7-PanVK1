@@ -13,7 +13,7 @@
 extern "C" {
 #endif
 
-enum { PFA_ABI_MAJOR=1, PFA_ABI_MINOR=0 };
+enum { PFA_ABI_MAJOR=1, PFA_ABI_MINOR=1 };
 
 typedef struct pfa_application pfa_application;
 typedef uint32_t pfa_state;
@@ -57,6 +57,14 @@ typedef struct pfa_api_v1 {
      * Failed shutdown retains all ownership for explicit retry. */
     plf_status (*shutdown)(pfa_application*,uint32_t timeout_ms);
     plf_status (*destroy_checked)(pfa_application**,uint32_t timeout_ms);
+    /* ABI 1.1 append-only: direct observed capability and Controller budgets. */
+    plf_status (*device_info)(pfa_application*,plp_device_info*);
+    plf_status (*assess)(pfa_application*,uint64_t required,plp_feature_result*);
+    plf_status (*evaluate_extended)(pfa_application*,const plp_resource_signal*,
+                                     plc_resource_budget_decision*);
+    plf_status (*apply_budget)(pfa_application*,const plc_resource_budget_decision*);
+    plf_status (*module_recover)(pfa_application*,plf_string_view,
+                                 const plc_recovery_request*,plc_recovery_decision*);
 } pfa_api_v1;
 
 const pfa_api_v1* pfa_get_api(uint32_t requested_major,uint32_t minimum_minor);

@@ -59,3 +59,7 @@ Added independently compiled C++20 Settings/Navigation targets and C99 ABI 1.0. 
 
 ## 2026-12-05 | Declarative UI source over Composition
 Added `postlain_framework_ui` C++20 target with C99 interface for bounded keyed declarative tree reconciliation over the existing Composition runtime. No new renderer, scheduler or GPU allocation; preflight validates parents and duplicate keys, then records logical-to-physical node IDs. Per-call mutations are not atomic and require retry after errors. Source-only, not compiled/tested; current Group 1 and Group 2 acceptance remains zero.
+
+
+## 2026-12-05 | Reliability and App ABI 1.1 source
+Reused Controller's `plc_lifecycle_recovery` rather than duplicating a policy engine. Added bounded caller-driven service failure records, checked retry decision snapshots, and Application ABI 1.1 append-only Platform capability/device/budget/recovery delegates. No background workers, automatic retry, process sandbox or privileged hardware controls. SOURCE ONLY, no CI/build/test/APK per owner stage gate; incomplete Group 1+2.

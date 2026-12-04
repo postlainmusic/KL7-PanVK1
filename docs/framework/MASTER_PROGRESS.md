@@ -127,9 +127,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 14.6 Permission-aware changes | PENDING
 
 ### 15. Adaptive
-- [ ] 15.1 Capability/hardware profiles | PENDING
+- [ ] 15.1 Capability/hardware profiles | IMPLEMENTED
 - [ ] 15.2 Workload plans | PENDING
-- [ ] 15.3 Controller budgets | PENDING
+- [ ] 15.3 Controller budgets | IMPLEMENTED
 - [ ] 15.4 Thermal/power/pressure adaptation | PENDING
 - [ ] 15.5 Adaptive quality/cache | PENDING
 - [ ] 15.6 Hysteresis | PENDING
@@ -145,8 +145,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 17. Reliability
 - [ ] 17.1 Structured errors | PENDING
-- [ ] 17.2 Fault containment/retry | PENDING
-- [ ] 17.3 Circuit breakers | PENDING
+- [ ] 17.2 Fault containment/retry | IMPLEMENTED
+- [ ] 17.3 Circuit breakers | IMPLEMENTED
 - [ ] 17.4 Recovery/safe mode | PENDING
 - [ ] 17.5 Crash diagnostics/privacy | PENDING
 - [ ] 17.6 Fault injection | PENDING
@@ -274,7 +274,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Settings 1.0 source: `framework/settings/abi/postlain_settings.h`, `framework/settings/src/settings.cpp`. Scoped typed definitions with bounds, defaults, capability-gated resolution and app/device/activity precedence. Undo/preview/persistence not delivered.
 - Navigation 1.0 source: `framework/navigation/abi/postlain_navigation.h`, `framework/navigation/src/navigation.cpp`. Bounded route registry, history, back, deep link exact routing and route focus restoration. Spatial focus animations remain Experience-owned.
 - UI source: `framework/ui/abi/postlain_ui.h`, `framework/ui/src/ui.cpp`. Bounded declarative keyed tree snapshot reconciled against existing Composition-owned nodes and text; no new renderer. Exception: full-scene reconciliation is not cross-call transactional; host must retry after an error, and supported geometry updates are limited.
-- Group 1 source-only detailed items IMPLEMENTED: 20/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Application ABI 1.1 append-only direct access to existing Platform device observations, capability assessments, extended budgets, budget application and Controller-authorized module recovery. No claim of full hardware adaptation.
+- Reliability source: `framework/reliability/abi/postlain_reliability.h`, `framework/reliability/src/reliability.cpp`. Caller-triggered failure registry and Controller-owned pure retry/backoff decisions. Not process crash isolation or automatic scheduling.
+- Group 1 source-only detailed items IMPLEMENTED: 24/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

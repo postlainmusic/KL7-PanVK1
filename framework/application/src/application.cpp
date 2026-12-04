@@ -182,12 +182,40 @@ plf_status destroy_app(pfa_application** handle,uint32_t ms) noexcept {
     *handle=nullptr;
     return PLF_OK;
 }
+plf_status device_info(pfa_application* a,plp_device_info* out) noexcept {
+    return admitted(a,[&]() -> plf_status {
+        return ready(a)?a->api->device_info(a->host,out):PLF_INVALID_STATE;
+    });
+}
+plf_status assess(pfa_application* a,uint64_t required,plp_feature_result* out) noexcept {
+    return admitted(a,[&]() -> plf_status {
+        return ready(a)?a->api->assess(a->host,required,out):PLF_INVALID_STATE;
+    });
+}
+plf_status extended(pfa_application* a,const plp_resource_signal* signal,
+                    plc_resource_budget_decision* out) noexcept {
+    return admitted(a,[&]() -> plf_status {
+        return ready(a)?a->api->evaluate_extended(a->host,signal,out):PLF_INVALID_STATE;
+    });
+}
+plf_status apply_budget(pfa_application* a,const plc_resource_budget_decision* value) noexcept {
+    return admitted(a,[&]() -> plf_status {
+        return ready(a)?a->api->apply_budget(a->host,value):PLF_INVALID_STATE;
+    });
+}
+plf_status module_recover(pfa_application* a,plf_string_view name,
+                          const plc_recovery_request* req,plc_recovery_decision* out) noexcept {
+    return admitted(a,[&]() -> plf_status {
+        return ready(a)?a->api->recover_one(a->host,name,req,out):PLF_INVALID_STATE;
+    });
+}
 const pfa_api_v1 table{
     sizeof(pfa_api_v1),PFA_ABI_MAJOR,PFA_ABI_MINOR,
     create_app,prepare,enter_foreground,standby,suspend_app,resume_app,
     module_register,module_activate,module_suspend,module_resume,
     module_stop,module_unregister,refresh,reconcile,snapshot,
-    shutdown_app,destroy_app
+    shutdown_app,destroy_app,
+    device_info,assess,extended,apply_budget,module_recover
 };
 } // namespace
 extern "C" const pfa_api_v1* pfa_get_api(uint32_t major,uint32_t minor) {
