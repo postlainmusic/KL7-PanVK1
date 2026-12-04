@@ -166,6 +166,7 @@ plf_status haptic_flush(Runtime&,uint64_t,pxc_haptic_output,void*);
 plf_status preferences_set(Runtime&,const pxc_preferences*);
 plf_status telemetry_feed(Runtime&,const pxc_telemetry*);
 plf_status component_create(Runtime&,const pxc_component*,uint64_t*);
+plf_status accessibility_get(Runtime&,uint64_t,pxc_accessibility*);
 plf_status qualification(Runtime&,pxc_qualification*);
 } // namespace composition
 struct pxc_runtime:composition::Runtime {};

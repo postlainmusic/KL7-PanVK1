@@ -117,6 +117,12 @@ typedef struct pxc_component {
   float x,y,width,height;
   const char* label_utf8; /* borrowed only for the call, max 95 bytes */
 } pxc_component;
+typedef struct pxc_accessibility {
+  uint32_t struct_size, role, focusable, focused;
+  uint64_t node;
+  float x,y,width,height;
+  char name[96];
+} pxc_accessibility;
 typedef struct pxc_qualification {
   uint32_t struct_size, evidence_mask, quality_level, target_fps;
   uint32_t frame_samples, node_count, active_voices, active_motions;
@@ -160,6 +166,7 @@ typedef struct pxc_api_v1 {
   plf_status (*preferences_set)(pxc_runtime*,const pxc_preferences*);
   plf_status (*telemetry_feed)(pxc_runtime*,const pxc_telemetry*);
   plf_status (*component_create)(pxc_runtime*,const pxc_component*,uint64_t* id);
+  plf_status (*accessibility_get)(pxc_runtime*,uint64_t id,pxc_accessibility*);
   /* Engineering evidence snapshot. Does not execute or falsely PASS tests. */
   plf_status (*qualification)(pxc_runtime*,pxc_qualification*);
 } pxc_api_v1;

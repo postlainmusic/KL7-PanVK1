@@ -149,6 +149,9 @@ plf_status telemetry(pxc_runtime* ptr,const pxc_telemetry* sample) noexcept {
 plf_status component(pxc_runtime* ptr,const pxc_component* desc,uint64_t* id) noexcept {
   return guarded(ptr,[&](Runtime& s){return component_create(s,desc,id);});
 }
+plf_status accessibility(pxc_runtime* ptr,uint64_t id,pxc_accessibility* out) noexcept {
+  return guarded(ptr,[&](Runtime& s){return accessibility_get(s,id,out);});
+}
 plf_status report(pxc_runtime* ptr,pxc_qualification* out) noexcept {
   return guarded(ptr,[&](Runtime& s){return qualification(s,out);});
 }
@@ -157,7 +160,7 @@ const pxc_api_v1 api{
   create,destroy_checked,node_upsert,node_remove,node_get,style,visual,texture,
   remove_texture,font,text,focus,focus_direction,remap,route,drain,poll_action,animate,
   cancel,time,compose,display,play,mix,submit,haptic,haptic_output,
-  preferences,telemetry,component,report
+  preferences,telemetry,component,accessibility,report
 };
 } // namespace
 extern "C" const pxc_api_v1* pxc_get_api(uint32_t major,uint32_t minimum_minor) {
