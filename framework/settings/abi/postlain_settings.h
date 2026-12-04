@@ -5,10 +5,11 @@
  * effective capabilities must originate from a trusted Platform assessment.
  */
 #include "framework/information/abi/postlain_information.h"
+#include "framework/application/abi/postlain_application.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFS_ABI_MAJOR=1, PFS_ABI_MINOR=0, PFS_MAX_DEFINITIONS=64,
+enum { PFS_ABI_MAJOR=1, PFS_ABI_MINOR=1, PFS_MAX_DEFINITIONS=64,
        PFS_MAX_NAME_BYTES=48, PFS_MAX_PROFILE_BYTES=32 };
 typedef struct pfs_settings pfs_settings;
 typedef uint32_t pfs_scope;
@@ -42,6 +43,15 @@ typedef struct pfs_api_v1 {
     plf_status (*resolve)(pfs_settings*,const pfs_profile*,plf_string_view name,
                           pfs_resolution*);
     plf_status (*snapshot)(pfs_settings*,pfi_snapshot*);
+    /* ABI 1.1: Platform-verified capability before protected mutation.
+     * Exact revision makes undo fail safely after conflicting edits. */
+    plf_status (*set_authorized)(pfs_settings*,pfa_application*,pfs_scope,
+                                 plf_string_view profile,plf_string_view name,
+                                 const pfi_value*,uint64_t expected_revision,
+                                 uint64_t* undo_token);
+    plf_status (*undo)(pfs_settings*,pfa_application*,uint64_t undo_token);
+    plf_status (*preview)(pfs_settings*,const pfs_profile*,plf_string_view,
+                           const pfi_value*,pfs_resolution*);
 } pfs_api_v1;
 const pfs_api_v1* pfs_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

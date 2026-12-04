@@ -95,3 +95,7 @@ Added native C99 ABI/C++20 Framework sources: Controller-approved resource and E
 
 ## 2026-12-05 | UI Framework ABI 1.1 native layout and scene integration
 Extended UI C ABI append-only with bounded declarative row/column/grid layout, optional root-level virtualization, Composition-owned font/texture/material/style and accessibility semantics. No second renderer or GPU authority. Source only; no native build, quality run, ABI verification or Android qualification. Source tracker 58/111 pending full integration.
+
+
+## 2026-12-05 | State snapshots and protected Settings ABI 1.1 source
+Added Information versioned binary state snapshots with checksum/type/revision validation and all-or-nothing import; no implicit I/O/encryption. Added Settings capability-verified write via actual Platform app API, bounded undo CAS and preview, disabling old unguarded privileged writes. Updated settings link dependencies, PHD and tracker. Build/test/CI deferred, not qualified; Group 1 source marks 62/111.

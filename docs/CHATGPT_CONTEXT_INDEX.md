@@ -64,3 +64,5 @@ Source 2026-12-05 Module Framework frontend uses existing Module C contract and 
 2026-12-05 Adaptive/Accessibility/Integration native source committed, 17 independent Framework targets; 51/111 Group 1 source-marked, Group 2 0/75, no build/test/CI.
 
 UI ABI 1.1 declared/implemented native layout, optional root-list virtualization, scene material/font/texture and semantic delegation. Source-only state 58/111, Group 2 0/75, no build/CTest/CI.
+
+2026-12-05 Information/Settings append-only ABI 1.1: deterministic typed state snapshot import/export, settings guarded writes, revision-checked undo and preview. Source-only 62/111, Group 2 0/75.

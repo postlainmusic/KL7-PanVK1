@@ -35,7 +35,7 @@ add_library(postlain_framework_settings STATIC settings/src/settings.cpp)
 add_library(postlain::settings ALIAS postlain_framework_settings)
 target_compile_features(postlain_framework_settings PUBLIC cxx_std_20)
 target_include_directories(postlain_framework_settings PUBLIC "${PROJECT_SOURCE_DIR}")
-target_link_libraries(postlain_framework_settings PUBLIC postlain::information)
+target_link_libraries(postlain_framework_settings PUBLIC postlain::information postlain::application)
 
 add_library(postlain_framework_navigation STATIC navigation/src/navigation.cpp)
 add_library(postlain::navigation ALIAS postlain_framework_navigation)

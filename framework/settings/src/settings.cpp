@@ -18,6 +18,15 @@ struct pfs_settings {
     pfi_store* store=nullptr;
     std::array<definition,PFS_MAX_DEFINITIONS> definitions{};
     uint32_t count=0;
+    struct undo_entry {
+        uint64_t token=0,revision=0,required=0;
+        char key[PFI_MAX_KEY_BYTES+1]{};
+        size_t key_length=0;
+        bool existed=false;
+        pfi_value previous{};
+    };
+    std::array<undo_entry,32> history{};
+    uint64_t next_token=1;
 };
 namespace {
 template<typename F> plf_status guarded(pfs_settings* s,F&& f) noexcept {
@@ -132,6 +141,7 @@ plf_status write(pfs_settings* s,pfs_scope scope,plf_string_view profile,
     return guarded(s,[&]() -> plf_status {
         const auto* def=key_valid(name,PFS_MAX_NAME_BYTES)?find(s,name):nullptr;
         if(!def) return PLF_NOT_FOUND;
+        if(def->required) return PLF_INVALID_STATE; /* guarded setter required */
         if(!erase && (!value||!constrained(*def,*value))) return PLF_INVALID_ARGUMENT;
         char key[PFI_MAX_KEY_BYTES+1]{};
         plf_string_view full{};
@@ -192,9 +202,100 @@ plf_status snapshot(pfs_settings* s,pfi_snapshot* out) noexcept {
         return s->information->snapshot(s->store,out);
     });
 }
+plf_status set_authorized(pfs_settings* s,pfa_application* app,
+    pfs_scope scope,plf_string_view profile,plf_string_view name,
+    const pfi_value* value,uint64_t expected,uint64_t* undo_token) noexcept {
+    return guarded(s,[&]() -> plf_status {
+        if(!undo_token||!value||!key_valid(name,PFS_MAX_NAME_BYTES))
+            return PLF_INVALID_ARGUMENT;
+        const auto* definition=find(s,name);
+        if(!definition)return PLF_NOT_FOUND;
+        if(!constrained(*definition,*value))return PLF_INVALID_ARGUMENT;
+        if(definition->required){
+            if(!app)return PLF_INVALID_STATE;
+            const auto* api=pfa_get_api(PFA_ABI_MAJOR,PFA_ABI_MINOR);
+            if(!api||api->struct_size<sizeof(pfa_api_v1))
+                return PLF_INCOMPATIBLE_SERVICE;
+            plp_feature_result caps{};caps.struct_size=sizeof(caps);
+            const auto result=api->assess(app,definition->required,&caps);
+            if(result!=PLF_OK)return result;
+            if(caps.state!=PLP_FEATURE_AVAILABLE)return PLF_INVALID_STATE;
+        }
+        char key[PFI_MAX_KEY_BYTES+1]{};
+        plf_string_view full{};
+        if(!storage_key(scope,profile,name,key,&full))return PLF_INVALID_ARGUMENT;
+        pfi_entry previous{};previous.struct_size=sizeof(previous);
+        const auto prior=s->information->get(s->store,full,&previous);
+        if(prior!=PLF_NOT_FOUND&&prior!=PLF_OK)return prior;
+        if(!s->next_token)return PLF_INVALID_STATE;
+        pfi_patch patch{};
+        patch.struct_size=sizeof(patch);
+        patch.key=full;
+        patch.value=*value;
+        patch.expected_revision=expected;
+        uint64_t committed=0;
+        const auto status=s->information->apply(s->store,&patch,1,&committed);
+        if(status!=PLF_OK)return status;
+        const uint64_t token=s->next_token++;
+        auto& record=s->history[static_cast<size_t>(token%32)];
+        record={};
+        record.token=token;
+        record.revision=committed;
+        record.required=definition->required;
+        record.key_length=full.size;
+        std::memcpy(record.key,full.data,full.size);
+        record.existed=prior==PLF_OK;
+        if(record.existed)record.previous=previous.value;
+        *undo_token=token;
+        return PLF_OK;
+    });
+}
+plf_status undo(pfs_settings* s,pfa_application* app,uint64_t token) noexcept {
+    return guarded(s,[&]() -> plf_status {
+        if(!token)return PLF_INVALID_ARGUMENT;
+        auto& record=s->history[static_cast<size_t>(token%32)];
+        if(record.token!=token)return PLF_NOT_FOUND;
+        if(record.required){
+            if(!app)return PLF_INVALID_STATE;
+            const auto* api=pfa_get_api(PFA_ABI_MAJOR,PFA_ABI_MINOR);
+            if(!api||api->struct_size<sizeof(pfa_api_v1))
+                return PLF_INCOMPATIBLE_SERVICE;
+            plp_feature_result caps{};caps.struct_size=sizeof(caps);
+            const auto status=api->assess(app,record.required,&caps);
+            if(status!=PLF_OK)return status;
+            if(caps.state!=PLP_FEATURE_AVAILABLE)return PLF_INVALID_STATE;
+        }
+        const plf_string_view key{record.key,record.key_length};
+        pfi_patch patch{};
+        patch.struct_size=sizeof(patch);
+        patch.key=key;
+        patch.erase=record.existed?0u:1u;
+        patch.value=record.previous;
+        patch.expected_revision=record.revision;
+        const auto status=s->information->apply(s->store,&patch,1,nullptr);
+        if(status==PLF_OK)record={};
+        return status;
+    });
+}
+plf_status preview(pfs_settings* s,const pfs_profile* profile,plf_string_view name,
+                   const pfi_value* candidate,pfs_resolution* out) noexcept {
+    return guarded(s,[&]() -> plf_status {
+        if(!profile||profile->struct_size!=sizeof(*profile)||profile->reserved||
+           !out||out->struct_size!=sizeof(*out)||!candidate||
+           !key_valid(name,PFS_MAX_NAME_BYTES))return PLF_INVALID_ARGUMENT;
+        const auto* definition=find(s,name);
+        if(!definition)return PLF_NOT_FOUND;
+        if((profile->effective_capabilities&definition->required)!=definition->required)
+            return PLF_INVALID_STATE;
+        if(!constrained(*definition,*candidate))return PLF_INVALID_ARGUMENT;
+        *out={sizeof(*out),PFS_DEFAULT,0,*candidate};
+        return PLF_OK;
+    });
+}
 const pfs_api_v1 table{
     sizeof(pfs_api_v1),PFS_ABI_MAJOR,PFS_ABI_MINOR,
-    create,destroy,define_setting,set,erase,resolve,snapshot
+    create,destroy,define_setting,set,erase,resolve,snapshot,
+    set_authorized,undo,preview
 };
 } // namespace
 extern "C" const pfs_api_v1* pfs_get_api(uint32_t major,uint32_t minor) {

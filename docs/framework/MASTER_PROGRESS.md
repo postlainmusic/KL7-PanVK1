@@ -48,7 +48,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 05. State
 - [ ] 05.1 Typed state registry | IMPLEMENTED
 - [ ] 05.2 Revisioned subscriptions | IMPLEMENTED
-- [ ] 05.3 Snapshot/persistence | PENDING
+- [ ] 05.3 Snapshot/persistence | IMPLEMENTED
 - [ ] 05.4 Deterministic transitions | IMPLEMENTED
 - [ ] 05.5 Concurrent ownership | PENDING
 - [ ] 05.6 Batching/conflict handling | IMPLEMENTED
@@ -122,9 +122,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 14.1 Typed settings schema | IMPLEMENTED
 - [ ] 14.2 Global/device/activity profiles | IMPLEMENTED
 - [ ] 14.3 Validation/dependencies | PENDING
-- [ ] 14.4 Automatic/Advanced/Expert metadata | PENDING
-- [ ] 14.5 Undo/rollback | PENDING
-- [ ] 14.6 Permission-aware changes | PENDING
+- [ ] 14.4 Automatic/Advanced/Expert metadata | IMPLEMENTED
+- [ ] 14.5 Undo/rollback | IMPLEMENTED
+- [ ] 14.6 Permission-aware changes | IMPLEMENTED
 
 ### 15. Adaptive
 - [ ] 15.1 Capability/hardware profiles | PENDING
@@ -288,7 +288,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Accessibility source: Composition semantic/focus adapter and high-contrast/reduced-motion preferences, not OS assistive service.
 - Integration source: capability-assessed native callback gateway with explicit host ownership and no arbitrary provider access.
 - UI ABI 1.1 source: row/column/grid/absolute layout precomposition, root visible-item window, retained key reconciliation, materials/textures/bitmap fonts/styles, semantic export, all forwarded to existing Composition. Layout is not a full Flexbox/Unicode shaper; stage still unbuilt and risks found only after integrated tests.
-- Group 1 source-backed items marked IMPLEMENTED: 58/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Information ABI 1.1 source: deterministic typed/revisioned binary snapshot export/import, checksum/schema and transactional import; caller retains authority for real durable storage.
+- Settings ABI 1.1: capability-restricted write requires actual Platform assessment; undo token checked against exact revision with bounded ring; preview validates non-mutating candidate. Automatic/Advanced/Expert UI labels still require product UI adaptation.
+- Group 1 source-backed items marked IMPLEMENTED: 62/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
