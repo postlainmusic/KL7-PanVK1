@@ -1,0 +1,1 @@
+# Actions workflows map\n\n- `build_apk.yml`: automatic change-aware native build and tests; cache-first; optional manual-only KL7 diagnostic APK. There is no product Launcher shell or release APK.\n- `temp-unified-runtime-qualification.yml`: legacy task-scoped broad qualification workflow. Remove after its replacement has verifiably passed and the ongoing temp run is settled.\n

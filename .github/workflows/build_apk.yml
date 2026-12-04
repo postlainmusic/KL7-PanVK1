@@ -1,0 +1,150 @@
+name: POSTLAIN Intelligent Build and Optional APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_apk:
+        description: 'Explicitly build the KL7 diagnostic APK (not the Launcher product)'
+        type: boolean
+        required: true
+        default: false
+      qualification:
+        description: 'Qualification scope'
+        type: choice
+        options: [all, changed]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postlain-intelligent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build_apk:
+    name: Change detection / selective build / test / optional APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Resolve changed components and dependent tests
+        id: plan
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+          QUALIFICATION: ${{ inputs.qualification }}
+          BUILD_APK: ${{ inputs.build_apk }}
+        run: |
+          set -euo pipefail
+          base="$BEFORE"
+          full=()
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            base="HEAD^"
+            if [[ "$QUALIFICATION" != "changed" || "$BUILD_APK" == "true" ]]; then full=(--full); fi
+          fi
+          if [[ -n "$base" && "$base" != "0000000000000000000000000000000000000000" ]]; then
+            if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$base" || true
+            fi
+          fi
+          python3 tools/automation/ci_plan.py --repo . --base "$base" --head HEAD "${full[@]}" --output "$GITHUB_OUTPUT" | tee "$RUNNER_TEMP/ci-plan.json"
+          cat "$RUNNER_TEMP/ci-plan.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Python governance and planner regression tests
+        run: |
+          python3 -m unittest discover -s tests/engineering_quality -v
+          python3 tools/automation/dependency_guard.py --repo . --json
+          python3 tools/automation/repository_intelligence.py --repo . --all --json
+
+      - name: Install fast native build tools
+        if: steps.plan.outputs.native == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build ccache
+
+      - name: Restore safe compiler cache
+        if: steps.plan.outputs.native == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: postlain-ccache-v1-${{ runner.os }}-gcc-release-${{ hashFiles('**/CMakeLists.txt', 'foundation/**/*.cpp', 'foundation/**/*.h', 'controllers/**/*.cpp', 'controllers/**/*.h', 'platform/**/*.cpp', 'platform/**/*.h', 'experience/**/*.cpp', 'experience/**/*.h', 'contracts/**/*.h', 'sdk/**/*.h') }}
+          restore-keys: |
+            postlain-ccache-v1-${{ runner.os }}-gcc-release-
+
+      - name: Configure native qualification
+        if: steps.plan.outputs.native == 'true'
+        run: |
+          cmake -S . -B out/ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build changed components and affected test targets
+        if: steps.plan.outputs.native == 'true'
+        shell: bash
+        env:
+          TARGETS: ${{ steps.plan.outputs.targets }}
+        run: |
+          set -euo pipefail
+          read -r -a targets <<< "$TARGETS"
+          test "${#targets[@]}" -gt 0
+          cmake --build out/ci --parallel 4 --target "${targets[@]}"
+
+      - name: Run selected component and downstream regression tests
+        if: steps.plan.outputs.native == 'true'
+        env:
+          TEST_REGEX: ${{ steps.plan.outputs.test_regex }}
+        run: |
+          ctest --test-dir out/ci --output-on-failure --no-tests=error -R "$TEST_REGEX"
+
+      - name: Explain no-op native build
+        if: steps.plan.outputs.native != 'true'
+        run: echo 'Native component sources unchanged; governance checked, compilation and component CTests skipped.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Java for explicitly requested diagnostic APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle with dependency and build cache
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: false
+
+      - name: Install Android SDK components only when APK requested
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'ndk;27.2.12479018' 'cmake;3.22.1'
+
+      - name: Assemble genuine KL7 diagnostic APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        run: gradle -p platform/tests/kl7 assembleDebug --build-cache --no-daemon
+
+      - name: Verify APK existence and ZIP integrity
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(platform/tests/kl7/build/outputs/apk/debug/*.apk)
+          test "${#files[@]}" -gt 0
+          for apk in "${files[@]}"; do unzip -tq "$apk"; sha256sum "$apk"; done
+
+      - name: Upload diagnostic APK only on explicit request
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-KL7-Diagnostic-APK
+          path: platform/tests/kl7/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30

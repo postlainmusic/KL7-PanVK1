@@ -1,0 +1,1 @@
+# GitHub automation map\n\n- `workflows/`: owner-approved permanent intelligent build/test YAML and any task-scoped temporary qualification workflows. Only explicit manual requests create diagnostic APKs.\n

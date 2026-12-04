@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Conservative change-aware CMake/CTest plan. Python standard library only."""
+import argparse
+import json
+import re
+import subprocess
+from pathlib import Path
+
+COMPONENTS = ("foundation", "controllers", "platform", "experience")
+TARGETS = {
+    "foundation": "postlain_foundation",
+    "controllers": "postlain_controller",
+    "platform": "postlain_platform_runtime",
+    "experience": "postlain_experience",
+}
+# A changed dependency requires verification of its consumers.
+DEPENDENTS = {
+    "foundation": COMPONENTS,
+    "controllers": COMPONENTS[1:],
+    "platform": COMPONENTS[2:],
+    "experience": COMPONENTS[3:],
+}
+SHARED = ("contracts/", "sdk/")
+QUALITY = ("docs/", "tools/", "tests/engineering_quality/", ".github/", "PHD.md", "PLOG.md", "README.md", "VISION.md")
+IGNORED = ("assets/", "feedback/", "driver_build_only/")
+
+
+def plan_files(paths, force_all=False):
+    changed = set()
+    why = []
+    if force_all:
+        changed.update(COMPONENTS)
+        why.append("manual full qualification")
+    for path in sorted(set(paths)):
+        path = path.replace("\\", "/")
+        if path == "CMakeLists.txt" or path.startswith(SHARED):
+            changed.update(COMPONENTS)
+            why.append(path + " -> all")
+        elif path.startswith("foundation/"):
+            changed.update(DEPENDENTS["foundation"])
+            why.append(path + " -> foundation and consumers")
+        elif path.startswith("controllers/"):
+            changed.update(DEPENDENTS["controllers"])
+            why.append(path + " -> controller and consumers")
+        elif path.startswith("platform/"):
+            changed.update(DEPENDENTS["platform"])
+            why.append(path + " -> platform and experience")
+        elif path.startswith("experience/"):
+            changed.add("experience")
+            why.append(path + " -> experience")
+        elif path.startswith(QUALITY) or path.startswith(IGNORED) or path in (".gitignore", ".editorconfig", ".clang-format"):
+            continue
+        else:
+            # Unknown source paths fail closed, rather than skipping code by accident.
+            changed.update(COMPONENTS)
+            why.append(path + " -> conservative full qualification")
+    components = [component for component in COMPONENTS if component in changed]
+    return {"components": components, "native": bool(components), "reason": why}
+
+
+def test_targets(repo, components):
+    result = []
+    tests = []
+    for component in components:
+        cmake = (repo / component / "CMakeLists.txt").read_text(encoding="utf-8")
+        for match in re.finditer(r"add_test\s*\(\s*NAME\s+([\w.-]+)\s+COMMAND\s+([\w.-]+)", cmake):
+            tests.append(match.group(1))
+            result.append(match.group(2))
+        if not any(x.startswith("postlain_") for x in result):
+            raise ValueError("No registered tests found for " + component)
+    return list(dict.fromkeys(result)), tests
+
+
+def changed_paths(repo, base, head):
+    if not base or re.fullmatch("0{40}", base):
+        return None
+    try:
+        output = subprocess.check_output(
+            ["git", "-C", str(repo), "diff", "--name-only", "-z", base, head],
+            stderr=subprocess.PIPE,
+        )
+        return [name.decode("utf-8") for name in output.split(b"\0") if name]
+    except (subprocess.CalledProcessError, OSError):
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repo", default=".")
+    parser.add_argument("--base", default="")
+    parser.add_argument("--head", default="HEAD")
+    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--output", default="")
+    args = parser.parse_args()
+    repo = Path(args.repo).resolve()
+    files = changed_paths(repo, args.base, args.head)
+    # Unknown base means full verification, never a silent skip.
+    result = plan_files(files or [], force_all=args.full or files is None)
+    component_tests, names = test_targets(repo, result["components"])
+    result["targets"] = [TARGETS[x] for x in result["components"]] + component_tests
+    result["test_regex"] = "^(?:" + "|".join(re.escape(x) for x in names) + ")$" if names else ""
+    result["files"] = files
+    result["fallback_full"] = files is None
+    print(json.dumps(result, indent=2))
+    if args.output:
+        with open(args.output, "a", encoding="utf-8") as out:
+            out.write("native=" + ("true" if result["native"] else "false") + "\n")
+            out.write("targets=" + " ".join(result["targets"]) + "\n")
+            out.write("test_regex=" + result["test_regex"] + "\n")
+            out.write("components=" + ",".join(result["components"]) + "\n")
+
+
+if __name__ == "__main__":
+    main()

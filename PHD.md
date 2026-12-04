@@ -12,7 +12,7 @@
 - `PLOG.md`: dated engineering history, including retired work.
 - `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`, `VISION.md`: protected archives, not build dependencies.
 
-No active Launcher, full rendered Experience product, APK/EXE, or permanent GitHub Actions workflow. Historical pre-cleanup source: `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
+No active Launcher, full rendered Experience product or release APK/EXE. The owner-approved permanent intelligent CI workflow validates native libraries and optionally builds the existing KL7 diagnostic APK on manual request; it is not a Launcher release. Historical pre-cleanup source: `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
 
 ## Source-derived project facts
 Use `python3 tools/automation/repository_intelligence.py --repo . --all --json`; these facts must be updated with `--sync-docs` after any relevant CMake/ABI change. Target and test registration are not proof of CI/test PASS.

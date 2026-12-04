@@ -1,4 +1,4 @@
-# POSTLAIN change log
+# POSTLAIN change log\n\n## 2026-12-05 01:15 | Owner-approved intelligent build/test workflow\nAdded permanent `.github/workflows/build_apk.yml` with conservative dependency-aware selective CMake/CTest builds, governance gate, ccache and explicit manual-only KL7 diagnostic APK generation. Added tested change planner and synchronized CI/rule maps. Actual CI status must be checked from the pushed commit; no product Launcher APK, durable binary registry or physical-device test claimed.\n\n# POSTLAIN change log
 
 ## 2026-12-03 | Phase 1 private infrastructure audit
 Read-only inventory of connected Pages, Workers, DNS, R2 and Email Routing plus GitHub artifacts. Recorded safe deployment sequence and blockers; no DNS, Pages, Worker, R2, mail, billing or production changes made.
