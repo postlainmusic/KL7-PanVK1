@@ -116,7 +116,8 @@ static void integrated_policy() {
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_OK);
     CHECK(out[1].disposition==PLU_DISPATCH_DEFER &&
           (out[1].reason_flags&PLU_COORD_REASON_MEMORY_HEADROOM));
-    CHECK(out[0].disposition==PLU_DISPATCH_REDUCE);
+    CHECK(out[0].disposition==PLU_DISPATCH_DEFER &&
+          (out[0].reason_flags&PLU_COORD_REASON_MEMORY_HEADROOM));
     sig=signal_at(107,0,10000,800,4500000);
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_OK);
     CHECK(out[1].disposition==PLU_DISPATCH_REDUCE &&
@@ -211,6 +212,25 @@ static void budgets_and_fairness() {
         CHECK(plu_coord_tick(c,&sig,jobs,2,results,2)==PLF_OK);
     }
     CHECK(optional.callbacks>0 && critical.callbacks>0);
+    CHECK(plu_coord_destroy(&c)==PLF_OK);
+    /* A GPU job deferred by a shared lane budget must age until it wins
+     * first dispatch; visiting a blocked job cannot reset its fairness age. */
+    cfg.maximum_jobs_per_tick=2;
+    cfg.gpu_budget_ns=10000000ULL;
+    CHECK(plu_coord_create(&cfg,&c)==PLF_OK);
+    Counter fast{c},waiting{c};
+    plu_coord_job gpu[2]={
+        job(41,PLU_WORK_GPU,PLP_ACTIVE_WORK_OPTIONAL,
+            &fast,1,1000000,0,0),
+        job(42,PLU_WORK_GPU,PLP_ACTIVE_WORK_OPTIONAL,
+            &waiting,1,10000000,0,0)
+    };
+    plu_coord_result queue[2]={output(),output()};
+    for(uint64_t tick=800;tick<810;++tick) {
+        sig=signal_at(tick);
+        CHECK(plu_coord_tick(c,&sig,gpu,2,queue,2)==PLF_OK);
+    }
+    CHECK(fast.callbacks>0 && waiting.callbacks>0);
     CHECK(plu_coord_destroy(&c)==PLF_OK);
 }
 static void bounded_soak() {

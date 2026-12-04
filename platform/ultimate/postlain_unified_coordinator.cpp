@@ -237,7 +237,6 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
         const auto& job=jobs[best];
         auto& out=results[best];
         auto* slot=slot_for(c,job.id);
-        slot->last_selected_tick=c->stats.ticks;
         uint32_t scale=1000;
         /* Scratch is fixed-size even when units are reduced. */
         const bool scratch_exceeds_headroom=memory_known &&
@@ -324,6 +323,8 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
         out.consecutive_faults=slot->failures;
         out.circuit_open_until_ns=slot->open_until;
         if(admission.disposition!=PLU_DISPATCH_DEFER) {
+            /* Waiting age resets only when work was actually invoked. */
+            slot->last_selected_tick=c->stats.ticks;
             c->stats.selected_jobs=sat_add(c->stats.selected_jobs,1);
             plu_execution_metrics m{};m.struct_size=sizeof(m);
             if(plu_last_execution(c->core,&m)==PLF_OK) {
