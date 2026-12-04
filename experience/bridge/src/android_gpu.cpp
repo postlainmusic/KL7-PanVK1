@@ -114,7 +114,8 @@ plf_status rebuild(plt_android_gpu* g) {
     for(auto v:choices)if(caps.supportedCompositeAlpha&v){alpha=v;selected=true;break;}
     if(!selected)return PLF_NOT_FOUND;
   }
-  VkSwapchainCreateInfoKHR cfg{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};
+  VkSwapchainCreateInfoKHR cfg{};
+  cfg.sType=VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
   cfg.surface=g->surface;cfg.minImageCount=count;cfg.imageFormat=choice.format;
   cfg.imageColorSpace=choice.colorSpace;cfg.imageExtent=ext;cfg.imageArrayLayers=1;
   cfg.imageUsage=VK_IMAGE_USAGE_TRANSFER_DST_BIT;cfg.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE;
@@ -133,14 +134,16 @@ plf_status rebuild(plt_android_gpu* g) {
   }
   new_images.resize(actual);
   std::vector<VkCommandBuffer> cmds(actual,VK_NULL_HANDLE);
-  VkCommandBufferAllocateInfo alloc{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+  VkCommandBufferAllocateInfo alloc{};
+  alloc.sType=VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
   alloc.commandPool=g->pool;alloc.level=VK_COMMAND_BUFFER_LEVEL_PRIMARY;
   alloc.commandBufferCount=actual;
   if(vkAllocateCommandBuffers(g->device,&alloc,cmds.data())!=VK_SUCCESS) {
     vkDestroySwapchainKHR(g->device,next,nullptr);return PLF_OUT_OF_MEMORY;
   }
   std::vector<VkSemaphore> ready(actual,VK_NULL_HANDLE);
-  VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
+  VkSemaphoreCreateInfo sem{};
+  sem.sType=VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
   bool created=true;
   for(auto& obj:ready)if(vkCreateSemaphore(g->device,&sem,nullptr,&obj)!=VK_SUCCESS){
     created=false;break;
@@ -172,12 +175,15 @@ plf_status init(plt_android_gpu* g) {
      !extension(ie,VK_KHR_SURFACE_EXTENSION_NAME) ||
      !extension(ie,VK_KHR_ANDROID_SURFACE_EXTENSION_NAME))return PLF_NOT_FOUND;
   const char* iext[]={VK_KHR_SURFACE_EXTENSION_NAME,VK_KHR_ANDROID_SURFACE_EXTENSION_NAME};
-  VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
+  VkApplicationInfo app{};
+  app.sType=VK_STRUCTURE_TYPE_APPLICATION_INFO;
   app.pApplicationName="POSTLAIN Experience";app.apiVersion=VK_API_VERSION_1_0;
-  VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+  VkInstanceCreateInfo ci{};
+  ci.sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
   ci.pApplicationInfo=&app;ci.enabledExtensionCount=2;ci.ppEnabledExtensionNames=iext;
   if(vkCreateInstance(&ci,nullptr,&g->instance)!=VK_SUCCESS)return PLF_NOT_FOUND;
-  VkAndroidSurfaceCreateInfoKHR ac{VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR};
+  VkAndroidSurfaceCreateInfoKHR ac{};
+  ac.sType=VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
   ac.window=g->window;
   if(vkCreateAndroidSurfaceKHR(g->instance,&ac,nullptr,&g->surface)!=VK_SUCCESS)
     return PLF_INVALID_STATE;
@@ -207,21 +213,26 @@ plf_status init(plt_android_gpu* g) {
   }
   if(!g->physical)return PLF_NOT_FOUND;
   const float priority=1.f;
-  VkDeviceQueueCreateInfo qi{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
+  VkDeviceQueueCreateInfo qi{};
+  qi.sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
   qi.queueFamilyIndex=g->queue_family;qi.queueCount=1;qi.pQueuePriorities=&priority;
   const char* dext[]={VK_KHR_SWAPCHAIN_EXTENSION_NAME};
-  VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
+  VkDeviceCreateInfo dc{};
+  dc.sType=VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
   dc.queueCreateInfoCount=1;dc.pQueueCreateInfos=&qi;
   dc.enabledExtensionCount=1;dc.ppEnabledExtensionNames=dext;
   if(vkCreateDevice(g->physical,&dc,nullptr,&g->device)!=VK_SUCCESS)return PLF_NOT_FOUND;
   vkGetDeviceQueue(g->device,g->queue_family,0,&g->queue);
-  VkCommandPoolCreateInfo pool{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
+  VkCommandPoolCreateInfo pool{};
+  pool.sType=VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
   pool.queueFamilyIndex=g->queue_family;
   pool.flags=VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
   if(vkCreateCommandPool(g->device,&pool,nullptr,&g->pool)!=VK_SUCCESS)
     return PLF_OUT_OF_MEMORY;
-  VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
-  VkFenceCreateInfo fence{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+  VkSemaphoreCreateInfo sem{};
+  sem.sType=VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+  VkFenceCreateInfo fence{};
+  fence.sType=VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
   fence.flags=VK_FENCE_CREATE_SIGNALED_BIT;
   for(auto& slot:g->slots) {
     if(vkCreateSemaphore(g->device,&sem,nullptr,&slot.acquired)!=VK_SUCCESS ||
@@ -233,10 +244,12 @@ plf_status init(plt_android_gpu* g) {
 plf_status draw(plt_android_gpu* g,uint32_t image,const float rgba[4]) {
   VkCommandBuffer cmd=g->commands[image];
   if(vkResetCommandBuffer(cmd,0)!=VK_SUCCESS)return PLF_INVALID_STATE;
-  VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+  VkCommandBufferBeginInfo begin{};
+  begin.sType=VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
   begin.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
   if(vkBeginCommandBuffer(cmd,&begin)!=VK_SUCCESS)return PLF_INVALID_STATE;
-  VkImageMemoryBarrier to_transfer{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+  VkImageMemoryBarrier to_transfer{};
+  to_transfer.sType=VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
   to_transfer.oldLayout=g->initialized[image]?VK_IMAGE_LAYOUT_PRESENT_SRC_KHR:VK_IMAGE_LAYOUT_UNDEFINED;
   to_transfer.newLayout=VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
   to_transfer.srcQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
@@ -304,7 +317,8 @@ plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
   }
   if(vkResetFences(g->device,1,&slot.fence)!=VK_SUCCESS)return PLF_INVALID_STATE;
   const VkPipelineStageFlags stage=VK_PIPELINE_STAGE_TRANSFER_BIT;
-  VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+  VkSubmitInfo submit{};
+  submit.sType=VK_STRUCTURE_TYPE_SUBMIT_INFO;
   submit.waitSemaphoreCount=1;submit.pWaitSemaphores=&slot.acquired;
   submit.pWaitDstStageMask=&stage;submit.commandBufferCount=1;
   submit.pCommandBuffers=&g->commands[image];
@@ -312,7 +326,8 @@ plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
   const auto queued=vkQueueSubmit(g->queue,1,&submit,slot.fence);
   if(queued!=VK_SUCCESS)return PLF_INVALID_STATE;
   g->image_inflight[image]=slot.fence;g->initialized[image]=1;
-  VkPresentInfoKHR info{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+  VkPresentInfoKHR info{};
+  info.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
   info.waitSemaphoreCount=1;info.pWaitSemaphores=&g->render_finished[image];
   info.swapchainCount=1;info.pSwapchains=&g->swap;info.pImageIndices=&image;
   const auto presented=vkQueuePresentKHR(g->queue,&info);
