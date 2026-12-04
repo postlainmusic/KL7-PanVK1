@@ -85,10 +85,10 @@ def test_targets(repo, components):
                     continue
                 if component == "technology_bridge" and not name.startswith("postlain_technology_bridge_"):
                     continue
-                if component == "composition":
-                    continue  # Owner requested source-only EE 04-12, no new CTests.
+                if component == "composition" and not name.startswith("postlain_composition_"):
+                    continue
             selected.append((name, executable))
-        if not selected and component != "composition":
+        if not selected:
             raise ValueError("No registered tests found for " + component)
         for name, executable in selected:
             tests.append(name)

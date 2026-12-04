@@ -20,8 +20,8 @@ class CIPlanTests(unittest.TestCase):
         self.assertEqual(ci.plan_files(["experience/composition/src/renderer.cpp"])["components"], ["composition"])
         self.assertEqual(ci.plan_files(["experience/bridge/src/android_gpu.cpp"])["components"], ["technology_bridge", "composition"])
         names, tests = ci.test_targets(Path(__file__).resolve().parents[2], ["composition"])
-        self.assertEqual(names, [])
-        self.assertEqual(tests, [])
+        self.assertEqual(names, ["postlain_composition_peak_contract_test"])
+        self.assertEqual(tests, ["postlain_composition_peak_contract_test"])
 
     def test_docs_do_not_rebuild_native(self):
         self.assertFalse(ci.plan_files(["docs/PHD.md", "README.md"])["native"])

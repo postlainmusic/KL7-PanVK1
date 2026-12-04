@@ -113,3 +113,12 @@ if(MSVC)
 else()
   target_compile_options(postlain_composition_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
+
+if(BUILD_TESTING AND NOT ANDROID)
+  add_executable(postlain_composition_peak_contract_test
+    composition/tests/composition_peak_contract_test.c)
+  set_target_properties(postlain_composition_peak_contract_test PROPERTIES
+    C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+  target_link_libraries(postlain_composition_peak_contract_test PRIVATE postlain::composition)
+  add_test(NAME postlain_composition_peak_contract_test COMMAND postlain_composition_peak_contract_test)
+endif()
