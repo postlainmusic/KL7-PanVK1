@@ -5,3 +5,5 @@
 - Application holds a borrowed adapter callback/user pointer, while Platform host is owned and destroyed with checked bounded shutdown; failed teardown retains ownership for retry.
 
 - ABI 1.1 appends truthful Platform device/capability/extended-budget forwarding and Controller-authorized module recovery without altering the ABI 1.0 prefix.
+
+- ABI 1.2 append-only: actual Experience Kernel/Composition ownership from Platform host with explicit render/surface/lifecycle, borrowed Composition session and app teardown retention.

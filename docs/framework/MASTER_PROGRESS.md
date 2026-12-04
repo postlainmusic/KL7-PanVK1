@@ -15,10 +15,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 01. Application
 - [ ] 01.1 Application Runtime và Context | IMPLEMENTED
-- [ ] 01.2 Boot, readiness, shutdown và lifecycle | PENDING
+- [ ] 01.2 Boot, readiness, shutdown và lifecycle | IMPLEMENTED
 - [ ] 01.3 Multiple application contexts | IMPLEMENTED
-- [ ] 01.4 Minimal initialization và dependency injection | PENDING
-- [ ] 01.5 Core Controller/EE integration | PENDING
+- [ ] 01.4 Minimal initialization và dependency injection | IMPLEMENTED
+- [ ] 01.5 Core Controller/EE integration | IMPLEMENTED
 - [ ] 01.6 Resource ownership | IMPLEMENTED
 
 ### 02. Module
@@ -293,7 +293,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Developer source guard now includes Framework public C99 ABI declarations, directory ownership and dependency detection. CI planner future manual qualification fails closed if any Framework library lacks tests and expands impacted consumer targets. This source is NOT run as part of owner-deferred test/CI.
 - Resource ABI 1.1 source: caller-approved exact-chunk read, Foundation worker task submission/poll/release, byte-identical shared buffer and pin-aware eviction. GPU/disk caching and media decoder provider remain pending.
 - Navigation ABI 1.1: deterministic bounded checksum checkpoints with registered-route validation, true edge-push scroll, Composition focus navigation and optional real motion-backed route transitions. Native external OS deep-link capture remains a separate platform adapter.
-- Group 1 source-backed items marked IMPLEMENTED: 71/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Application ABI 1.2: owner-attached EE Kernel/Composition runtime creation with actual Platform borrowed host, explicit surface/activate/suspend/render and checked teardown, app destruction protected while Experience sessions live. Owner thread/callback boundaries unchanged. GPU Bridge is opt-in separately; the basic route uses software Composition path.
+- Group 1 source-backed items marked IMPLEMENTED: 74/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

@@ -111,3 +111,7 @@ Resource ABI 1.1 adds caller-owned provider range reads, existing Foundation tas
 
 ## 2026-12-05 | Navigation ABI 1.1 source
 Extended route navigation with versioned checksummed checkpoint import/export, route id and history validation, edge-push scroll rather than center-lock, delegated Composition spatial focus and optional motion transitions. Link dependency is native Composition, not duplicated focus engine. No actual OS deep-link capture or Android test; build/test/CI deferred. Group 1 source tracker 71/111.
+
+
+## 2026-12-05 | Application ABI 1.2 integrated Experience bootstrap
+Extended Application C API to lazily bootstrap actual Experience Kernel and Composition owned sessions, explicit surface/active/suspend/render and failure-retaining checked teardown with app lifetime tracking. Links existing Composition dependency, no new renderer/OS privileges, no auto GPU path, no hidden worker. Uncompiled/unverified by owner source-first gate; Group1 74/111.

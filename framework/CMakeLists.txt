@@ -2,7 +2,7 @@ add_library(postlain_framework_application STATIC application/src/application.cp
 add_library(postlain::application ALIAS postlain_framework_application)
 target_compile_features(postlain_framework_application PUBLIC cxx_std_20)
 target_include_directories(postlain_framework_application PUBLIC "${PROJECT_SOURCE_DIR}")
-target_link_libraries(postlain_framework_application PUBLIC postlain::platform)
+target_link_libraries(postlain_framework_application PUBLIC postlain::composition)
 if(MSVC)
   target_compile_options(postlain_framework_application PRIVATE /W4 /permissive-)
 else()
