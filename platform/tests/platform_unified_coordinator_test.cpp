@@ -240,7 +240,47 @@ static void bounded_soak() {
           snap.succeeded_jobs>20000 && snap.failed_jobs>0);
     CHECK(plu_coord_destroy(&c)==PLF_OK);
 }
+static void bounded_identity_reuse() {
+    auto cfg=config();
+    cfg.maximum_jobs_per_tick=1;
+    cfg.minimum_available_memory_bytes=0;
+    cfg.estimated_energy_budget_uj=0;
+    cfg.cpu_budget_ns=0;
+    plu_coordinator* c=nullptr;
+    CHECK(plu_coord_create(&cfg,&c)==PLF_OK);
+    Counter counter{c};
+    plu_coord_result result=output();
+    for(uint32_t id=1;id<=PLU_COORD_MAX_JOBS;++id) {
+        auto work=job(id,PLU_WORK_CPU,PLP_ACTIVE_WORK_INTERACTIVE,
+                      &counter,1,1000,0,0);
+        auto signal=signal_at(30000+id);
+        CHECK(plu_coord_tick(c,&signal,&work,1,&result,1)==PLF_OK);
+        CHECK(result.status==static_cast<uint32_t>(PLF_OK) &&
+              result.authorized_units==1);
+    }
+    plu_coord_snapshot snap{};snap.struct_size=sizeof(snap);
+    CHECK(plu_coord_snapshot_state(c,&snap)==PLF_OK);
+    CHECK(snap.tracked_job_ids==PLU_COORD_MAX_JOBS);
+    // More than 32 lifetime identities must not wedge the launcher.
+    for(uint32_t id=PLU_COORD_MAX_JOBS+1;id<=PLU_COORD_MAX_JOBS+128;++id) {
+        auto work=job(id,PLU_WORK_CPU,PLP_ACTIVE_WORK_INTERACTIVE,
+                      &counter,1,1000,0,0);
+        auto signal=signal_at(30000+id);
+        CHECK(plu_coord_tick(c,&signal,&work,1,&result,1)==PLF_OK);
+        CHECK(result.id==id && result.status==static_cast<uint32_t>(PLF_OK));
+    }
+    CHECK(plu_coord_snapshot_state(c,&snap)==PLF_OK);
+    CHECK(snap.tracked_job_ids==PLU_COORD_MAX_JOBS &&
+          snap.ticks==PLU_COORD_MAX_JOBS+128);
+    // Returning module identity can be admitted after idle eviction.
+    auto old=job(1,PLU_WORK_GPU,PLP_ACTIVE_WORK_OPTIONAL,&counter,1,1000,0,0);
+    auto signal=signal_at(31000);
+    CHECK(plu_coord_tick(c,&signal,&old,1,&result,1)==PLF_OK);
+    CHECK(result.id==1 && result.authorized_units==1);
+    CHECK(plu_coord_destroy(&c)==PLF_OK);
+}
 int main() {
+    bounded_identity_reuse();
     integrated_policy();
     breaker_and_recovery();
     budgets_and_fairness();

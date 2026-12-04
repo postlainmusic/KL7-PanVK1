@@ -168,7 +168,25 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
     uint32_t free_slots=0,needed=0;
     for(const auto& slot:c->slots)if(!slot.id)++free_slots;
     for(uint32_t i=0;i<count;++i)if(!slot_for(c,jobs[i].id))++needed;
-    if(needed>free_slots)return PLF_OUT_OF_MEMORY;
+    /* A long-lived launcher may see more than 32 distinct module IDs over
+     * its lifetime. Reclaim only identities ABSENT from the current tick.
+     * Never evict a submitted fault circuit, even while it is cooling down.
+     * An evicted ID starts a fresh history if it is registered again. */
+    while(needed>free_slots) {
+        CoordSlot* victim=nullptr;
+        for(auto& slot:c->slots) {
+            if(!slot.id)continue;
+            bool submitted=false;
+            for(uint32_t i=0;i<count;++i)
+                if(jobs[i].id==slot.id){submitted=true;break;}
+            if(submitted)continue;
+            if(!victim || slot.last_selected_tick<victim->last_selected_tick)
+                victim=&slot;
+        }
+        if(!victim)return PLF_OUT_OF_MEMORY;
+        *victim=CoordSlot{};
+        ++free_slots;
+    }
     for(uint32_t i=0;i<count;++i)if(!slot_for(c,jobs[i].id)) {
         for(auto& slot:c->slots)if(!slot.id){slot.id=jobs[i].id;break;}
     }
