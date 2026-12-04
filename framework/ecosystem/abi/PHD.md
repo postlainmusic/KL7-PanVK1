@@ -13,3 +13,5 @@
 - `postlain_ecosystem_governance.h`: sandbox minor-unit ledger, server-role-bound management approval/audit ABI; no payment execution.
 
 - `postlain_ecosystem_orchestration.h`: bounded encrypted consent-only delta queue and rules-before-AI, cost-aware policy decisions.
+
+- Local ABI1.1 append-only provider format/thumbnail/consent capability and accessible search labels.

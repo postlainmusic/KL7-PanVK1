@@ -191,3 +191,7 @@ Added native Credential Manager + Google ID token to caller-provided server veri
 
 ## 2026-12-05 04:45 | Sync delta and cost-aware rules source
 Added source-only consent/network-bound encrypted delta eligibility, explicit acknowledgments, deterministic priority rules with explainable denial and cost approval threshold; no transport, AI dependency, production payment, OS worker or CI.
+
+
+## 2026-12-05 04:45 | Provider format and accessible search source
+Added bounded content-provider format/consent/thumbnail capability records and accessible labelled local search results. No native OS file scanner or thumbnail decoder. Group2 source-mapped 65/75; build/test/CI not run.

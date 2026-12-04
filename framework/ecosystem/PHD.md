@@ -17,3 +17,5 @@
 - `android/`: Android public SDK native Google sign-in, notifications and OS-consented installer adapters, not a product shell or deployed backend.
 
 - `abi/postlain_ecosystem_orchestration.h`, `src/ecosystem_orchestration.cpp`: approval-aware synchronization and rules-first inference without network/AI provider calls.
+
+- Local ABI1.1 adds provider format/thumbnail consent capability declarations and accessible search labels. Actual thumbnail I/O is host-authorized.

@@ -6,7 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFLX_ABI_MAJOR=1,PFLX_ABI_MINOR=0,PFLX_MAX_ITEMS=512,
+enum { PFLX_ABI_MAJOR=1,PFLX_ABI_MINOR=1,PFLX_MAX_ITEMS=512,
        PFLX_MAX_TEXT=160,PFLX_MAX_RESULTS=64,PFLX_MAX_RULES=64,
        PFLX_MAX_NOTICES=128 };
 typedef struct pflx_local pflx_local;
@@ -46,6 +46,16 @@ typedef struct pflx_notice_out {
  uint64_t id,source_id,eligible_ns,expiry_ns;
  char key[PFE_MAX_KEY+1];
 } pflx_notice_out;
+typedef struct pflx_content_capability {
+ uint32_t struct_size,format_id,provider_flags,privacy_flags;
+ uint64_t provider_id,max_bytes;
+ uint32_t supports_thumbnail,requires_explicit_consent;
+} pflx_content_capability;
+typedef struct pflx_accessible_result {
+ uint32_t struct_size,kind,relevance,label_bytes;
+ uint64_t id,revision;
+ char accessible_label[PFLX_MAX_TEXT+1];
+} pflx_accessible_result;
 typedef struct pflx_stats {
  uint32_t struct_size,items,rules,notices;
  uint64_t catalog_revision,index_updates,rule_decisions,suppressed_notices;
@@ -66,6 +76,10 @@ typedef struct pflx_api_v1 {
  plf_status (*notice_cancel)(pflx_local*,uint64_t id);
  plf_status (*notice_next)(pflx_local*,uint64_t now_ns,pflx_notice_out*);
  plf_status (*stats)(pflx_local*,pflx_stats*);
+ plf_status (*provider_register)(pflx_local*,const pflx_content_capability*);
+ plf_status (*provider_get)(pflx_local*,uint64_t,pflx_content_capability*);
+ plf_status (*accessible_search)(pflx_local*,const pflx_search_query*,
+                                  pflx_accessible_result*,size_t,size_t*);
 } pflx_api_v1;
 const pflx_api_v1* pflx_get_api(uint32_t,uint32_t);
 #ifdef __cplusplus

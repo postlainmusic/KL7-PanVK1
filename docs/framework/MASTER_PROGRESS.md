@@ -186,8 +186,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 22. Content
 - [ ] 22.1 Authorized library index and metadata | IMPLEMENTED
 - [ ] 22.2 Deduplication and content metadata | IMPLEMENTED
-- [ ] 22.3 Privacy-safe storage/thumbnail handling | PENDING
-- [ ] 22.4 Format/provider capabilities | PENDING
+- [ ] 22.3 Privacy-safe storage/thumbnail handling | IMPLEMENTED
+- [ ] 22.4 Format/provider capabilities | IMPLEMENTED
 - [ ] 22.5 User-controlled catalog | IMPLEMENTED
 
 ### 23. Search
@@ -195,7 +195,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 23.2 Cross-module search contract | IMPLEMENTED
 - [ ] 23.3 Ranking and incremental updates | IMPLEMENTED
 - [ ] 23.4 Privacy and query scopes | IMPLEMENTED
-- [ ] 23.5 Accessible navigation | PENDING
+- [ ] 23.5 Accessible navigation | IMPLEMENTED
 
 ### 24. Theme
 - [ ] 24.1 POSTLAIN-only theme packages | IMPLEMENTED
@@ -268,6 +268,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.5 Privacy/data retention | IMPLEMENTED
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Local ABI1.1 provider metadata and accessible labels: 3 source mappings; cumulative source-marked 65/75, no actual thumbnail generation or OS screen-reader output.
+
 - Orchestration ABI1.0 bounded locally queued encrypted-scope deltas and rules-first cost/capability-aware decisions, no external transport or model. Six source mapping lines, total 62/75.
 - Android native public SDK sign-in/notification/installer Java sources added. Google login 19.1 stays PENDING: no host OAuth wiring or backend proof; notifications/install consent adapter source marked 3 lines, total 56/75.
 

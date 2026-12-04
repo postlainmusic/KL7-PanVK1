@@ -127,3 +127,5 @@ Group2 governance sandbox-only exact minor-unit accounting with referenced refun
 Android Group2 native Java source added using Credential Manager Google ID token callback, notification permission-gated delivery, OS installer; Google auth still pending backend verification, no Gradle product build, total 56/75 source-mapped.
 
 Group2 consent-only encrypted delta queue and cost-aware deterministic rule precedence source added; no network sync, remote user override, LLM execution. 62/75 source claims after review.
+
+2026-12-05 local ecosystem search provider ABI1.1 records authorized format/thumbnail capability and accessible textual results; no image decoding or OS screen reader. Source-mapped 65/75.

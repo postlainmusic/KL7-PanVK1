@@ -13,3 +13,5 @@
 - `ecosystem_governance.cpp`: exact int64 minor-unit sandbox ledger, refund reference checks and bounded management approval records; never production-authoritative.
 
 - `ecosystem_orchestration.cpp`: explicit offline-first incremental sync and deterministic rule precedence/cost gating; no hidden transport or worker.
+
+- Local ABI1.1 privacy-scoped provider metadata and accessible search result title copies; no bitmap creation.

@@ -1,5 +1,6 @@
 #include "framework/ecosystem/abi/postlain_ecosystem_local.h"
 #include <array>
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <new>
@@ -18,6 +19,7 @@ struct pflx_local {
  std::array<item,PFLX_MAX_ITEMS> items{};
  std::array<pflx_rule,PFLX_MAX_RULES> rules{};
  std::array<notice,PFLX_MAX_NOTICES> notices{};
+ std::array<pflx_content_capability,64> providers{};
  uint32_t count=0,rule_count=0,notice_count=0;
  uint64_t revision=0,index_updates=0,decisions=0,suppressed=0;
 };
@@ -209,9 +211,59 @@ plf_status stats(pflx_local* x,pflx_stats* out) noexcept {
   return PLF_OK;
  });
 }
+plf_status provider_register(pflx_local* x,const pflx_content_capability* cap) noexcept {
+ return with(x,[&]() -> plf_status {
+  if(!cap||cap->struct_size!=sizeof(*cap)||!cap->provider_id||
+     !cap->format_id||!cap->max_bytes||cap->supports_thumbnail>1||
+     cap->requires_explicit_consent>1)return PLF_INVALID_ARGUMENT;
+  for(auto& p:x->providers)if(p.provider_id==cap->provider_id &&
+    p.format_id==cap->format_id)return PLF_ALREADY_EXISTS;
+  for(auto& p:x->providers)if(!p.provider_id){p=*cap;return PLF_OK;}
+  return PLF_QUEUE_FULL;
+ });
+}
+plf_status provider_get(pflx_local* x,uint64_t id,pflx_content_capability* out) noexcept {
+ return with(x,[&]() -> plf_status {
+  if(!id||!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+  for(const auto& p:x->providers)if(p.provider_id==id){*out=p;return PLF_OK;}
+  return PLF_NOT_FOUND;
+ });
+}
+plf_status accessible_search(pflx_local* x,const pflx_search_query* q,
+    pflx_accessible_result* out,size_t cap,size_t* required) noexcept {
+ return with(x,[&]() -> plf_status {
+  if(!q||q->struct_size!=sizeof(*q)||!required||
+     !clean(q->term,PFLX_MAX_TEXT,true)||(cap&&!out))return PLF_INVALID_ARGUMENT;
+  std::array<pflx_accessible_result,PFLX_MAX_ITEMS> matches{};
+  size_t count=0;
+  for(const auto& item:x->items){
+   const auto& d=item.descriptor;
+   if(!d.id||!d.available||(q->kind_mask&&!(q->kind_mask&(1u<<d.kind))))
+    continue;
+   const bool in_title=contains(d.title,q->term);
+   if(!in_title&&!contains(d.normalized_tags,q->term))continue;
+   auto& r=matches[count++];
+   r.struct_size=sizeof(r);r.kind=d.kind;r.id=d.id;
+   r.relevance=in_title?200u:100u;r.revision=d.revision;
+   r.label_bytes=static_cast<uint32_t>(d.title.size);
+   std::memcpy(r.accessible_label,d.title.data,d.title.size);
+  }
+  std::sort(matches.begin(),matches.begin()+count,[](const auto& a,const auto& b){
+   return a.relevance!=b.relevance?a.relevance>b.relevance:a.id<b.id;
+  });
+  const size_t begin=std::min(static_cast<size_t>(q->offset),count);
+  const size_t page=std::min(static_cast<size_t>(q->limit?q->limit:PFLX_MAX_RESULTS),
+                             count-begin);
+  *required=page;
+  if(cap<page)return PLF_BUFFER_TOO_SMALL;
+  for(size_t i=0;i<page;++i)out[i]=matches[begin+i];
+  return PLF_OK;
+ });
+}
 const pflx_api_v1 api{sizeof(pflx_api_v1),PFLX_ABI_MAJOR,PFLX_ABI_MINOR,
  create,destroy,upsert,remove,lookup,search,register_rule,rule_decide,
- notice_schedule,notice_cancel,notice_next,stats};
+ notice_schedule,notice_cancel,notice_next,stats,
+ provider_register,provider_get,accessible_search};
 }
 extern "C" const pflx_api_v1* pflx_get_api(uint32_t a,uint32_t b){
  return a==PFLX_ABI_MAJOR&&b<=PFLX_ABI_MINOR?&api:nullptr;
