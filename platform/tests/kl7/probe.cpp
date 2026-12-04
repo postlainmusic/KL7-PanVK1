@@ -53,7 +53,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     }
     plp_device_info info{}; info.struct_size = sizeof(info);
     const auto device_status = api->device_info(host, &info);
-    o << "POSTLAIN Active Intelligence v1.0\n"
+    o << "POSTLAIN Active Intelligence v1.1\n"
       << "Platform ABI: " << api->major << "." << api->minor << "\n"
       << "Device probe: " << device_status << "\n"
       << "Android API: " << info.os_api_level << "\n"
@@ -245,6 +245,44 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     } else {
         o << "Feedback UNKNOWN: missing SDK low-memory/thermal or CPU sample.\n";
     }
+    /* Thermal admission uses Android severity, not Celsius. The diagnostic
+     * measures rather than actively pushing optional work in severe heat. */
+    plp_active_environment environment{};
+    environment.struct_size=sizeof(environment);
+    environment.monotonic_ns=elapsed_ns();
+    environment.observed_mask=0;
+    if (observation.observed_mask & PLP_ANDROID_OBS_THERMAL) {
+        environment.observed_mask|=PLP_ACTIVE_ENV_THERMAL;
+        environment.thermal_status=observation.thermal_status;
+    }
+    if (observation.observed_mask & PLP_ANDROID_OBS_MEMORY_STATE) {
+        environment.observed_mask|=PLP_ACTIVE_ENV_MEMORY;
+        environment.memory_low=observation.memory_low;
+    }
+    environment.observed_mask|=PLP_ACTIVE_ENV_POWER;
+    environment.power_save=power_save==JNI_TRUE ? 1U:0U;
+    plp_active_work_request work_request{};
+    work_request.struct_size=sizeof(work_request);
+    work_request.importance=PLP_ACTIVE_WORK_OPTIONAL;
+    work_request.now_ns=elapsed_ns();
+    work_request.max_age_ns=1000000000ULL;
+    plp_active_work_decision admission{};
+    admission.struct_size=sizeof(admission);
+    const auto admit=plp_active_admit_work(&environment,&work_request,&admission);
+    o << "\nTHERMAL / WORKLOAD ADMISSION\n"
+      << "Optional workload admission: " << admit;
+    if (admit==PLF_OK) o << ", decision " << admission.disposition
+                         << ", budget " << admission.suggested_work_permille
+                         << "/1000, reasons " << admission.reason_flags;
+    o << "\n";
+    work_request.importance=PLP_ACTIVE_WORK_INTERACTIVE;
+    plp_active_work_decision interactive{};interactive.struct_size=sizeof(interactive);
+    const auto admit_interactive=plp_active_admit_work(&environment,&work_request,&interactive);
+    o << "Interactive admission: " << admit_interactive;
+    if(admit_interactive==PLF_OK)
+        o << ", decision " << interactive.disposition
+          << ", budget " << interactive.suggested_work_permille << "/1000";
+    o << "\n";
     /* Active sample is a real, bounded workload from this process. These
      * counters remain process-wide even while a named workload is running. */
     o << "\nACTIVE WORKLOAD INTELLIGENCE\n";
@@ -253,7 +291,11 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     const auto sb=plp_active_sample_android(&work_before);
     uint64_t checksum=1469598103934665603ULL;
     const uint64_t workload_begin=elapsed_ns();
-    for(uint64_t i=0;i<2000000ULL;++i) {
+    const bool optional_allowed=admit==PLF_OK &&
+                                admission.disposition!=PLP_ACTIVE_ADMIT_DEFER;
+    const uint64_t operation_limit=optional_allowed ?
+        2000000ULL * admission.suggested_work_permille / 1000ULL : 0ULL;
+    for(uint64_t i=0;i<operation_limit;++i) {
         checksum=(checksum^i)*1099511628211ULL;
     }
     const uint64_t workload_end=elapsed_ns();
@@ -261,11 +303,12 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     work_before.valid_mask|=PLP_ACTIVE_LATENCY;
     work_after.valid_mask|=PLP_ACTIVE_LATENCY;
     work_before.operation_count=0;
-    work_after.operation_count=2000000ULL;
+    work_after.operation_count=operation_limit;
     plp_active_observation active{};active.struct_size=sizeof(active);
     const auto computed=(sb==PLF_OK && sa==PLF_OK) ?
         plp_active_compute(&work_before,&work_after,&active):PLF_NOT_FOUND;
-    o << "Workload checksum: " << checksum << "\n"
+    o << "Workload admission exercised: " << (optional_allowed ? "RUN/REDUCE" : "DEFERRED") << "\n"
+      << "Workload checksum: " << checksum << "\n"
       << "Workload wall time: " << (workload_end-workload_begin)/1000000.0 << " ms\n"
       << "Process sample before/after: " << sb << " / " << sa << "\n"
       << "Active computation: " << computed << "\n";

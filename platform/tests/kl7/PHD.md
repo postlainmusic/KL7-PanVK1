@@ -12,3 +12,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - v4 active diagnostic: opt-in bounded 2M-operation CPU workload, process sample before/after, RSS/optional procfs I/O deltas and explicit Controller feedback projection. No GPU utilization or process-isolation claim. Physical KL7 v4 test pending.
 
 - v4 Active source qualification [CI #47295906355](https://github.com/postlainmusic/postlain_launcher/actions/runs/47295906355): 10/10 PASS, 24/24 CTests twice, APK `POSTLAIN-KL7-Active-v4-APK` artifact ID 15821063639. Physical KL7 v4 test pending.
+
+- v5 thermal-aware diagnostic: test explicit admission before active optional workload, skip CPU stress when Android thermal severity >= 3, report interactive/optional policy separately. Device v5 not tested yet.

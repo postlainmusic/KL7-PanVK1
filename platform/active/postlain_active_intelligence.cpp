@@ -10,6 +10,79 @@
 #include <string.h>
 #endif
 
+extern "C" plf_status plp_active_admit_work(
+    const plp_active_environment* environment,
+    const plp_active_work_request* request,
+    plp_active_work_decision* out) {
+    if (!environment || !request || !out ||
+        environment->struct_size != sizeof(*environment) ||
+        request->struct_size != sizeof(*request) ||
+        out->struct_size != sizeof(*out) ||
+        environment->reserved || request->reserved[0] || request->reserved[1] ||
+        (environment->observed_mask & ~(PLP_ACTIVE_ENV_THERMAL | PLP_ACTIVE_ENV_MEMORY |
+                                         PLP_ACTIVE_ENV_POWER)) ||
+        (environment->observed_mask & PLP_ACTIVE_ENV_THERMAL &&
+         environment->thermal_status > 6) ||
+        (environment->observed_mask & PLP_ACTIVE_ENV_MEMORY &&
+         environment->memory_low > 1) ||
+        (environment->observed_mask & PLP_ACTIVE_ENV_POWER &&
+         environment->power_save > 1) ||
+        request->importance < PLP_ACTIVE_WORK_CRITICAL ||
+        request->importance > PLP_ACTIVE_WORK_OPTIONAL ||
+        !request->max_age_ns)
+        return PLF_INVALID_ARGUMENT;
+    if ((environment->observed_mask &
+         (PLP_ACTIVE_ENV_THERMAL | PLP_ACTIVE_ENV_MEMORY)) !=
+        (PLP_ACTIVE_ENV_THERMAL | PLP_ACTIVE_ENV_MEMORY) ||
+        environment->monotonic_ns > request->now_ns ||
+        request->now_ns - environment->monotonic_ns > request->max_age_ns)
+        return PLF_NOT_FOUND;
+
+    plp_active_work_decision d{};
+    d.struct_size = sizeof(d);
+    d.disposition = PLP_ACTIVE_ADMIT_RUN;
+    d.suggested_work_permille = 1000;
+    if (environment->memory_low) d.reason_flags |= PLP_ACTIVE_ADMIT_REASON_MEMORY;
+    if (environment->thermal_status >= 3)
+        d.reason_flags |= PLP_ACTIVE_ADMIT_REASON_THERMAL;
+    if ((environment->observed_mask & PLP_ACTIVE_ENV_POWER) &&
+        environment->power_save)
+        d.reason_flags |= PLP_ACTIVE_ADMIT_REASON_POWER;
+
+    /* Never block essential recovery/lifecycle operations; only provide an
+     * advisory workload reduction. Caller must enforce at work boundaries. */
+    if (request->importance == PLP_ACTIVE_WORK_CRITICAL) {
+        if (d.reason_flags) {
+            d.disposition = PLP_ACTIVE_ADMIT_REDUCE;
+            d.suggested_work_permille = 500;
+        }
+    } else if (request->importance == PLP_ACTIVE_WORK_OPTIONAL) {
+        if (environment->thermal_status >= 3 ||
+            environment->memory_low ||
+            ((environment->observed_mask & PLP_ACTIVE_ENV_POWER) &&
+             environment->power_save)) {
+            d.disposition = PLP_ACTIVE_ADMIT_DEFER;
+            d.suggested_work_permille = 0;
+        } else if (environment->thermal_status >= 2) {
+            d.disposition = PLP_ACTIVE_ADMIT_REDUCE;
+            d.suggested_work_permille = 500;
+            d.reason_flags |= PLP_ACTIVE_ADMIT_REASON_THERMAL;
+        }
+    } else {
+        if (environment->thermal_status >= 5 || environment->memory_low) {
+            d.disposition = PLP_ACTIVE_ADMIT_DEFER;
+            d.suggested_work_permille = 0;
+        } else if (environment->thermal_status >= 3 ||
+                   ((environment->observed_mask & PLP_ACTIVE_ENV_POWER) &&
+                    environment->power_save)) {
+            d.disposition = PLP_ACTIVE_ADMIT_REDUCE;
+            d.suggested_work_permille = 500;
+        }
+    }
+    *out = d;
+    return PLF_OK;
+}
+
 extern "C" plf_status plp_active_sample_android(plp_active_sample* out) {
     if (!out || out->struct_size != sizeof(*out)) return PLF_INVALID_ARGUMENT;
 #ifdef __ANDROID__

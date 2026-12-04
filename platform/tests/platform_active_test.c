@@ -47,6 +47,61 @@ int main(void) {
     b.valid_mask=0;
     CHECK(plp_active_compute(&a,&b,&observed)==PLF_NOT_FOUND);
     CHECK(observed.observed_mask==PLP_ACTIVE_MEMORY); /* no clobber */
+    /* Public Android-style thermal severity, with freshness and workload class.
+     * Only our optional jobs may be deferred; core lifecycle always allowed. */
+    plp_active_environment environment={0};
+    environment.struct_size=sizeof(environment);
+    environment.observed_mask=PLP_ACTIVE_ENV_THERMAL|PLP_ACTIVE_ENV_MEMORY|PLP_ACTIVE_ENV_POWER;
+    environment.monotonic_ns=1000000000ULL;
+    environment.thermal_status=3;
+    plp_active_work_request work={0};
+    work.struct_size=sizeof(work);
+    work.now_ns=1100000000ULL;
+    work.max_age_ns=200000000ULL;
+    work.importance=PLP_ACTIVE_WORK_OPTIONAL;
+    plp_active_work_decision admission={0};
+    admission.struct_size=sizeof(admission);
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK);
+    CHECK(admission.disposition==PLP_ACTIVE_ADMIT_DEFER &&
+          admission.suggested_work_permille==0 &&
+          (admission.reason_flags&PLP_ACTIVE_ADMIT_REASON_THERMAL));
+    work.importance=PLP_ACTIVE_WORK_INTERACTIVE;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK &&
+          admission.disposition==PLP_ACTIVE_ADMIT_REDUCE &&
+          admission.suggested_work_permille==500);
+    work.importance=PLP_ACTIVE_WORK_CRITICAL;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK &&
+          admission.disposition==PLP_ACTIVE_ADMIT_REDUCE);
+    environment.thermal_status=0;
+    work.importance=PLP_ACTIVE_WORK_OPTIONAL;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK &&
+          admission.disposition==PLP_ACTIVE_ADMIT_RUN);
+    environment.memory_low=1;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK &&
+          admission.disposition==PLP_ACTIVE_ADMIT_DEFER);
+    environment.memory_low=0;
+    environment.power_save=1;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK &&
+          admission.disposition==PLP_ACTIVE_ADMIT_DEFER);
+    environment.power_save=0;
+    environment.thermal_status=2;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK &&
+          admission.disposition==PLP_ACTIVE_ADMIT_REDUCE);
+    environment.thermal_status=6;
+    work.importance=PLP_ACTIVE_WORK_INTERACTIVE;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_OK &&
+          admission.disposition==PLP_ACTIVE_ADMIT_DEFER);
+    environment.thermal_status=7;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_INVALID_ARGUMENT);
+    environment.thermal_status=0;
+    admission.disposition=99;
+    work.now_ns=environment.monotonic_ns+work.max_age_ns+1ULL;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_NOT_FOUND &&
+          admission.disposition==99);
+    work.now_ns=1100000000ULL;
+    environment.observed_mask=PLP_ACTIVE_ENV_POWER;
+    CHECK(plp_active_admit_work(&environment,&work,&admission)==PLF_NOT_FOUND &&
+          admission.disposition==99);
     puts("Platform Active Intelligence measurement provenance PASS");
     return 0;
 }

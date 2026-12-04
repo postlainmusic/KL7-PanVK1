@@ -2,3 +2,5 @@
 - `postlain_active_intelligence.h`: C99-compatible versioned sample, observation and projection contract separate from Platform ABI 1.0.
 - `postlain_active_intelligence.cpp`: zero-background-work deterministic process delta evaluation, Android public process CPU/procfs live RSS and optional procfs I/O samples, no guessed system pressure. No network or OS controls.
 - Callers own samples and workload timing; metrics describe entire process, not isolated runtime. Missing counters stay unknown.
+
+- v1.1: thermal-aware optional/interactive/critical workload admission via fresh Android severity + MemoryInfo.lowMemory and optional power-saver signal. Pure, fail-closed advisory function; actual caller must enforce at each work boundary.

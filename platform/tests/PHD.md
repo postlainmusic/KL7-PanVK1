@@ -11,3 +11,5 @@
 - Android Intelligence 1.1 C regression: memory threshold and lowMemory semantics, normalized multi-core process-CPU proxy, missing thresholds and malformed observation rejection, thermal safety veto. Real-world CPU contention is intentionally not inferred.
 
 - `platform_active_test.c`: C consumer regression for process CPU/IO/RSS delta ownership, invalid monotonic windows, missing fields and safe projection.
+
+- Active v1.1 regression: Android severe thermal, low-memory, power-saver, stale/missing observations, essential-work protection and optional-work deferral.

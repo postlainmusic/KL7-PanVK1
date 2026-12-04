@@ -10,7 +10,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 0 };
+enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 1 };
 enum { PLP_ACTIVE_CPU = 1u, PLP_ACTIVE_MEMORY = 2u, PLP_ACTIVE_IO = 4u,
        PLP_ACTIVE_LATENCY = 8u, PLP_ACTIVE_GPU = 16u };
 enum { PLP_ACTIVE_SOURCE_NONE = 0, PLP_ACTIVE_SOURCE_PROCESS = 1,
@@ -46,6 +46,50 @@ typedef struct plp_active_observation {
     uint64_t process_rss_after;
     uint64_t process_rss_delta_abs; /* process measurement only, not runtime cost */
 } plp_active_observation;
+
+/* Optional caller-owned thermal-aware workload admission. This only gates
+ * POSTLAIN-owned optional work. It never changes OS scheduling or external apps.
+ * Values follow Android PowerManager ordinal thermal status (0..6). The host
+ * supplies an explicit fresh observation and a workload importance class.
+ */
+enum { PLP_ACTIVE_WORK_CRITICAL = 1, PLP_ACTIVE_WORK_INTERACTIVE = 2,
+       PLP_ACTIVE_WORK_OPTIONAL = 3 };
+enum { PLP_ACTIVE_ADMIT_RUN = 1, PLP_ACTIVE_ADMIT_REDUCE = 2,
+       PLP_ACTIVE_ADMIT_DEFER = 3 };
+enum { PLP_ACTIVE_ADMIT_REASON_THERMAL = 1u,
+       PLP_ACTIVE_ADMIT_REASON_MEMORY = 2u,
+       PLP_ACTIVE_ADMIT_REASON_POWER = 4u,
+       PLP_ACTIVE_ADMIT_REASON_UNKNOWN = 8u };
+typedef struct plp_active_environment {
+    uint32_t struct_size;
+    uint32_t observed_mask; /* PLP_ACTIVE_ENV_* */
+    uint32_t thermal_status; /* Android ordinal 0..6 */
+    uint32_t memory_low; /* Android ActivityManager.MemoryInfo.lowMemory */
+    uint32_t power_save; /* Android PowerManager.isPowerSaveMode */
+    uint32_t reserved;
+    uint64_t monotonic_ns; /* caller-provided monotonic timestamp */
+} plp_active_environment;
+enum { PLP_ACTIVE_ENV_THERMAL = 1u, PLP_ACTIVE_ENV_MEMORY = 2u,
+       PLP_ACTIVE_ENV_POWER = 4u };
+typedef struct plp_active_work_request {
+    uint32_t struct_size;
+    uint32_t importance;
+    uint32_t reserved[2];
+    uint64_t now_ns; /* same monotonic clock as environment */
+    uint64_t max_age_ns; /* > 0; stale observations cannot authorize work */
+} plp_active_work_request;
+typedef struct plp_active_work_decision {
+    uint32_t struct_size;
+    uint32_t disposition;
+    uint32_t reason_flags;
+    uint32_t suggested_work_permille; /* 0..1000, advice only */
+} plp_active_work_decision;
+/* Returns PLF_NOT_FOUND on missing/stale thermal or memory observation without
+ * modifying output. Only critical workload can continue in severe conditions;
+ * optional work is deferred at Android thermal severity >= 3. */
+plf_status plp_active_admit_work(const plp_active_environment* environment,
+                                const plp_active_work_request* request,
+                                plp_active_work_decision* out);
 
 /* No global pressure inference. Missing counters remain absent in observed_mask.
  * On bad sizes/monotonicity, returns error without modifying *out. */
