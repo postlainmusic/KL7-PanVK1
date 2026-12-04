@@ -82,6 +82,7 @@ int main(){
           choice.disposition==PLU_DISPATCH_DEFER &&
           (choice.reason_flags&PLU_REASON_COOLDOWN));
     env=env_at(310,0);CHECK(plu_observe(s,&env)==PLF_OK);
+    CHECK(plu_epoch_reset(s,310)==PLF_OK);
     w=work_at(311);
     CHECK(plu_execute(s,&w,count_work,&d,&choice)==PLF_OK &&
           choice.disposition==PLU_DISPATCH_RUN);
