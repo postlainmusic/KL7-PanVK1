@@ -1,0 +1,108 @@
+#include "framework/interaction/abi/postlain_interaction.h"
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <new>
+#include <utility>
+
+struct pfi_input {
+  struct mapping {uint32_t src=0,dst=0,deadzone=0;};
+  std::atomic_flag gate=ATOMIC_FLAG_INIT;
+  pxc_runtime* composer=nullptr;
+  const pxc_api_v1* api=nullptr;
+  std::array<mapping,PFI_INPUT_MAX_MAPS> maps{};
+  uint32_t count=0,device=0;
+  uint64_t accepted=0,rejected=0,last=0;
+};
+namespace {
+template<typename F> plf_status with(pfi_input* s,F&& f) noexcept {
+  if(!s)return PLF_INVALID_ARGUMENT;
+  if(s->gate.test_and_set(std::memory_order_acquire))return PLF_INVALID_STATE;
+  plf_status r=PLF_INTERNAL_ERROR;
+  try{r=std::forward<F>(f)();}
+  catch(const std::bad_alloc&){r=PLF_OUT_OF_MEMORY;}
+  catch(...){r=PLF_INTERNAL_ERROR;}
+  s->gate.clear(std::memory_order_release);return r;
+}
+plf_status create(pxc_runtime* engine,pfi_input** out) noexcept {
+  if(!out)return PLF_INVALID_ARGUMENT;
+  *out=nullptr;
+  if(!engine)return PLF_INVALID_ARGUMENT;
+  const auto* api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
+  if(!api||api->struct_size<sizeof(pxc_api_v1))return PLF_INCOMPATIBLE_SERVICE;
+  auto* p=new(std::nothrow)pfi_input();
+  if(!p)return PLF_OUT_OF_MEMORY;
+  p->composer=engine;p->api=api;*out=p;return PLF_OK;
+}
+plf_status destroy(pfi_input** out) noexcept {
+  if(!out||!*out)return PLF_INVALID_ARGUMENT;
+  auto* s=*out;
+  if(s->gate.test_and_set(std::memory_order_acquire))return PLF_INVALID_STATE;
+  delete s;*out=nullptr;return PLF_OK;
+}
+plf_status remap(pfi_input* s,const pfi_input_profile* p) noexcept {
+  return with(s,[&]() -> plf_status {
+    if(!p||p->struct_size!=sizeof(*p)||!p->source_code||
+       p->deadzone_per_mille>950)return PLF_INVALID_ARGUMENT;
+    for(uint32_t i=0;i<s->count;++i)if(s->maps[i].src==p->source_code) {
+      if(!p->mapped_code) {
+        for(uint32_t j=i+1;j<s->count;++j)s->maps[j-1]=s->maps[j];
+        s->maps[--s->count]={};
+      }else{s->maps[i]={p->source_code,p->mapped_code,p->deadzone_per_mille};}
+      return PLF_OK;
+    }
+    if(!p->mapped_code)return PLF_NOT_FOUND;
+    if(s->count==PFI_INPUT_MAX_MAPS)return PLF_QUEUE_FULL;
+    s->maps[s->count++]={p->source_code,p->mapped_code,p->deadzone_per_mille};
+    return PLF_OK;
+  });
+}
+plf_status dispatch(pfi_input* s,const pfi_input_event* ev) noexcept {
+  return with(s,[&]() -> plf_status {
+    if(!ev||ev->struct_size!=sizeof(*ev)||
+       ev->device_kind<PFI_INPUT_TOUCH||ev->device_kind>PFI_INPUT_GAMEPAD||
+       ev->action<PXC_INPUT_DOWN||ev->action>PXC_INPUT_MOVE||
+       !std::isfinite(ev->x)||!std::isfinite(ev->y)||
+       ev->timestamp_ns<s->last) {++s->rejected;return PLF_INVALID_ARGUMENT;}
+    pxc_input translated{};
+    translated.struct_size=sizeof(translated);
+    translated.kind=ev->device_kind==PFI_INPUT_TOUCH||
+                    ev->device_kind==PFI_INPUT_MOUSE?
+                    PLE_EVENT_POINTER:ev->device_kind==PFI_INPUT_GAMEPAD?
+                    PLE_EVENT_GAMEPAD:PLE_EVENT_KEY;
+    translated.code=ev->code;
+    translated.action=ev->action;
+    translated.timestamp_ns=ev->timestamp_ns;
+    translated.x=ev->x;translated.y=ev->y;
+    translated.value=ev->value;
+    /* Key mappings are applied once; no duplication of Composition remap. */
+    for(uint32_t i=0;i<s->count;++i)if(s->maps[i].src==ev->code) {
+      const auto& map=s->maps[i];
+      translated.code=map.dst;
+      if(ev->device_kind==PFI_INPUT_GAMEPAD&&ev->action==PXC_INPUT_MOVE) {
+        const float dead=static_cast<float>(map.deadzone)/1000.f;
+        if(std::fabs(translated.x)<dead)translated.x=0.f;
+        if(std::fabs(translated.y)<dead)translated.y=0.f;
+      }
+      break;
+    }
+    const auto result=s->api->input(s->composer,&translated);
+    if(result==PLF_OK) {++s->accepted;s->last=ev->timestamp_ns;s->device=ev->device_kind;}
+    else ++s->rejected;
+    return result;
+  });
+}
+plf_status snapshot(pfi_input* s,pfi_input_snapshot* out) noexcept {
+  return with(s,[&]() -> plf_status {
+    if(!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+    *out={sizeof(*out),s->device,s->count,0,s->accepted,s->rejected,s->last};
+    return PLF_OK;
+  });
+}
+const pfi_input_api_v1 api{sizeof(pfi_input_api_v1),
+  PFI_INPUT_ABI_MAJOR,PFI_INPUT_ABI_MINOR,
+  create,destroy,remap,dispatch,snapshot};
+}
+extern "C" const pfi_input_api_v1* pfi_input_get_api(uint32_t major,uint32_t min_minor){
+  return major==PFI_INPUT_ABI_MAJOR&&min_minor<=PFI_INPUT_ABI_MINOR?&api:nullptr;
+}

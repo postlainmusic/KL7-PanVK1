@@ -79,27 +79,27 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 08.6 Deep-link and recovery | PENDING
 
 ### 09. Interaction
-- [ ] 09.1 Unified input actions | PENDING
+- [ ] 09.1 Unified input actions | IMPLEMENTED
 - [ ] 09.2 Touch/gamepad/keyboard/mouse parity | PENDING
-- [ ] 09.3 Automatic input mode | PENDING
-- [ ] 09.4 Remap/deadzone/profiles | PENDING
+- [ ] 09.3 Automatic input mode | IMPLEMENTED
+- [ ] 09.4 Remap/deadzone/profiles | IMPLEMENTED
 - [ ] 09.5 Gestures/debounce/repeat | PENDING
 - [ ] 09.6 Latency tracing | PENDING
 
 ### 10. Design
 - [ ] 10.1 Protected brand/visual DNA | PENDING
-- [ ] 10.2 Design tokens | PENDING
-- [ ] 10.3 Color/light/material contracts | PENDING
-- [ ] 10.4 Motion grammar | PENDING
+- [ ] 10.2 Design tokens | IMPLEMENTED
+- [ ] 10.3 Color/light/material contracts | IMPLEMENTED
+- [ ] 10.4 Motion grammar | IMPLEMENTED
 - [ ] 10.5 Design primitives | PENDING
 - [ ] 10.6 Original P preservation | PENDING
 
 ### 11. Sensory
-- [ ] 11.1 Unified sensory events | PENDING
-- [ ] 11.2 AV/haptic synchronization | PENDING
-- [ ] 11.3 Procedural sonic identity | PENDING
+- [ ] 11.1 Unified sensory events | IMPLEMENTED
+- [ ] 11.2 AV/haptic synchronization | IMPLEMENTED
+- [ ] 11.3 Procedural sonic identity | IMPLEMENTED
 - [ ] 11.4 Context-aware feedback | PENDING
-- [ ] 11.5 Reduced motion | PENDING
+- [ ] 11.5 Reduced motion | IMPLEMENTED
 - [ ] 11.6 Audio focus/interruption | PENDING
 
 ### 12. Accessibility
@@ -281,7 +281,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Source audit corrected 10 overly broad IMPLEMENTED labels: completeness of EE integration, full boot/readiness, lifecycle orchestration, real UI component repertoire, input/recovery and module capability policy require independent source beyond the initial thin wrappers.
 - Data ABI 1.0 source: host-owned transactional atomic-replace persistence with scoped namespace/version, bounded values, FNV corruption checks and rollback-on-read (no secret encryption). No actual native disk adapter/migration provider yet.
 - Localization ABI 1.0 source: bounded language registry, offline messages with en fallback, strict UTF-8 decoding, and declared RTL metadata. Unicode shaping, BiDi visual rendering, plurals and CLDR remain outstanding.
-- Group 1 strictly source-backed detailed items IMPLEMENTED: 31/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Interaction ABI/source: app-supplied multi-input normalization, remap/deadzone and explicit Composition input; no native device enumeration or latency trace.
+- Sensory ABI/source: Composition sonic/haptic scheduling, preferences and PCM forwarding; not guaranteed speaker/vibration without real OS adapter.
+- Design ABI/source: first-party style/scene visual, motion and preferences delegation into Composition. No protected P logo asset alteration or full design token system.
+- Group 1 source-backed items marked IMPLEMENTED: 41/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

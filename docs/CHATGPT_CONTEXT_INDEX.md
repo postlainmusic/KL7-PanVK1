@@ -58,3 +58,5 @@ Activity/session source 2026-12-05: C99 ABI on app-owned activity stack and Cont
 Source 2026-12-05 Module Framework frontend uses existing Module C contract and delegates Controller decisions. Group 1 source tasks IMPLEMENTED 34/111; Group 2 0/75; no build/test/CI.
 
 2026-12-05 Framework Data/Localization source added: scoped host-callback durability and bounded UTF-8 offline language registry; not qualified, not secure storage/complex shaping. 31/111 source-marked, Group 2 0/75.
+
+2026-12-05 Group 1 source: Interaction, Sensory and Design adapters wrap existing Composition, no new renderer/audio/input queues. Source-only, 41/111 marked IMPLEMENTED, Group 2 0/75, no build/test/CI.

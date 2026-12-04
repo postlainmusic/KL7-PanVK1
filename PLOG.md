@@ -83,3 +83,7 @@ Added bounded C99 Data/Localization Frameworks with independently compiled nativ
 
 ## 2026-12-05 | Read-only logic audit correction for Data header
 Adjusted truncated snapshot minimum-length guard to 29 bytes: 28-byte fixed header and one namespace-length byte. No build/test/CI performed per source-first directive; independently verifying binary format is still mandatory during Group 1+2 qualification.
+
+
+## 2026-12-05 | Interaction/Sensory/Design Framework source
+Added three standalone C++20 static targets and C99 ABI 1.0: event-driven touch/mouse/key/gamepad normalization with remap/deadzone; direct PCM/sonic/haptic forwarding; first-party style/visual/motion forwarding. Delegate all physical input, engine rendering, audio and focus to existing Composition. No full native hardware integration, physical output evidence, or protected asset modifications. Owner source-first gate: BUILD/TEST/CI/APK NOT RUN. Group 1 source marks 41/111.
