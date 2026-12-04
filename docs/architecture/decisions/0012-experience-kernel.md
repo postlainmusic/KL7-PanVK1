@@ -78,3 +78,12 @@ source-derived docs and dependency gates are mandatory before PASS.
 Device frame pacing, audio sync, scene render, VSync, p50/p95/p99 graphics
 metrics and release APK are future work; a host-soak timing is not device FPS.
 Physical device qualification remains separately labeled DEVICE NOT TESTED.
+
+## Verified qualification evidence (2026-12-05, Vietnam)
+
+- GCC Release full native suite: **43/43 CTest PASS**, including five EE tests.
+- Clang ASan/UBSan: **5/5 EE CTest PASS**, no sanitizer errors in the successful run.
+- Engineering-quality tooling: **19/19 unittest PASS**; dependency direction and repository ABI/CMake/PHD consistency reported **0 issues**.
+- Native stress: **100,000 frame/timeline/state/route cycles** verified with no observed C++ heap allocations in the instrumented hot loop. Host-only, not GPU/display FPS.
+- GitHub Actions: https://github.com/postlainmusic/postlain_launcher/actions/runs/47400597083
+- Physical device: **DEVICE NOT TESTED**. Rendered graphics: **NOT IMPLEMENTED** by this stage. APK: **NOT BUILT** for this stage. Existing permanent smart build pipeline remains distinct.
