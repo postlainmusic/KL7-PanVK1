@@ -14,12 +14,14 @@ enum { PLP_ANDROID_INTELLIGENCE_MAJOR=1, PLP_ANDROID_INTELLIGENCE_MINOR=0 };
 enum {
     PLP_ANDROID_OBS_BATTERY=1u, PLP_ANDROID_OBS_THERMAL=2u,
     PLP_ANDROID_OBS_MEMORY=4u, PLP_ANDROID_OBS_DISPLAY=8u,
-    PLP_ANDROID_OBS_NOTIFICATION_PERMISSION=16u, PLP_ANDROID_OBS_VULKAN=32u,\n    PLP_ANDROID_OBS_OVERLAY_PERMISSION=64u, PLP_ANDROID_OBS_USAGE_PERMISSION=128u
+    PLP_ANDROID_OBS_NOTIFICATION_PERMISSION=16u, PLP_ANDROID_OBS_VULKAN=32u,
+    PLP_ANDROID_OBS_OVERLAY_PERMISSION=64u, PLP_ANDROID_OBS_USAGE_PERMISSION=128u
 };
 enum {
     PLP_ANDROID_CAP_BATTERY=1u, PLP_ANDROID_CAP_THERMAL=2u,
     PLP_ANDROID_CAP_MEMORY=4u, PLP_ANDROID_CAP_DISPLAY=8u,
-    PLP_ANDROID_CAP_NOTIFY=16u, PLP_ANDROID_CAP_VULKAN=32u,\n    PLP_ANDROID_CAP_OVERLAY=64u, PLP_ANDROID_CAP_USAGE=128u
+    PLP_ANDROID_CAP_NOTIFY=16u, PLP_ANDROID_CAP_VULKAN=32u,
+    PLP_ANDROID_CAP_OVERLAY=64u, PLP_ANDROID_CAP_USAGE=128u
 };
 
 typedef struct plp_android_native_sample {
@@ -62,7 +64,9 @@ typedef struct plp_android_system_observation {
     uint32_t display_width_pixels;
     uint32_t display_height_pixels;
     uint32_t refresh_millihz;
-    uint32_t notification_permission; /* 0=denied, 1=granted if known */\n    uint32_t overlay_permission; /* Android Settings.canDrawOverlays */\n    uint32_t usage_permission; /* Android AppOpsManager usage access */
+    uint32_t notification_permission; /* 0=denied, 1=granted if known */
+    uint32_t overlay_permission; /* Android Settings.canDrawOverlays */
+    uint32_t usage_permission; /* Android AppOpsManager usage access */
 } plp_android_system_observation;
 
 /* Pure validation/translation. No allocations, system reads or background jobs.
