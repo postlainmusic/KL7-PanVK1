@@ -31,6 +31,6 @@ Use `python3 tools/automation/repository_intelligence.py --repo . --all --json`;
 - Foundation CTest registrations: 10
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19
-- Experience CTest registrations: 7
-- Total CTest registrations: 45
+- Experience CTest registrations: 8
+- Total CTest registrations: 46
 <!-- POSTLAIN-FACTS:END -->

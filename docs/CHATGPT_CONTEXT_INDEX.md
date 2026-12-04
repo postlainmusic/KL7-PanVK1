@@ -31,6 +31,6 @@ Protected archives: `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`
 - Foundation CTest registrations: 10
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19
-- Experience CTest registrations: 7
-- Total CTest registrations: 45
+- Experience CTest registrations: 8
+- Total CTest registrations: 46
 <!-- POSTLAIN-FACTS:END -->
