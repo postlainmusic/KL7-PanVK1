@@ -10,3 +10,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - v3 adaptive APK qualification: [CI #47294308698](https://github.com/postlainmusic/postlain_launcher/actions/runs/47294308698) 10/10 jobs PASS, artifact `POSTLAIN-KL7-Adaptive-v3-APK` ID 15821906715. Physical device v3 execution not tested.
 
 - v4 active diagnostic: opt-in bounded 2M-operation CPU workload, process sample before/after, RSS/optional procfs I/O deltas and explicit Controller feedback projection. No GPU utilization or process-isolation claim. Physical KL7 v4 test pending.
+
+- v4 Active source qualification [CI #47295906355](https://github.com/postlainmusic/postlain_launcher/actions/runs/47295906355): 10/10 PASS, 24/24 CTests twice, APK `POSTLAIN-KL7-Active-v4-APK` artifact ID 15821063639. Physical KL7 v4 test pending.
