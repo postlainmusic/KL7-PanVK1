@@ -17,6 +17,18 @@ void* operator new[](std::size_t n) {
   if (!p) throw std::bad_alloc();
   alloc_calls.fetch_add(1,std::memory_order_relaxed); return p;
 }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept {
+  void* p=std::malloc(n?n:1);
+  if (p) alloc_calls.fetch_add(1,std::memory_order_relaxed);
+  return p;
+}
+void* operator new[](std::size_t n, const std::nothrow_t&) noexcept {
+  void* p=std::malloc(n?n:1);
+  if (p) alloc_calls.fetch_add(1,std::memory_order_relaxed);
+  return p;
+}
+void operator delete(void* p, const std::nothrow_t&) noexcept { std::free(p); }
+void operator delete[](void* p, const std::nothrow_t&) noexcept { std::free(p); }
 void operator delete(void* p) noexcept { std::free(p); }
 void operator delete[](void* p) noexcept { std::free(p); }
 void operator delete(void* p,std::size_t) noexcept { std::free(p); }
