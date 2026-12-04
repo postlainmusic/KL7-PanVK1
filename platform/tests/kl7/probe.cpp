@@ -21,9 +21,11 @@ uint64_t elapsed_ns() {
     return static_cast<uint64_t>(t.tv_sec) * 1000000000ULL +
            static_cast<uint64_t>(t.tv_nsec);
 }
-bool capture_admission(JNIEnv* env, jobject activity, plp_active_environment* out) {
+bool capture_admission(JNIEnv* env, jobject activity, plp_active_environment* out,
+                       uint64_t* available_bytes=nullptr,
+                       uint64_t* threshold_bytes=nullptr) {
     if (!out || out->struct_size != sizeof(*out)) return false;
-    jlong fresh[5]{};
+    jlong fresh[7]{};
     bool valid=false;
     jclass klass=env->GetObjectClass(activity);
     if(klass) {
@@ -31,8 +33,8 @@ bool capture_admission(JNIEnv* env, jobject activity, plp_active_environment* ou
         if(method && !env->ExceptionCheck()) {
             auto values=static_cast<jlongArray>(env->CallObjectMethod(activity,method));
             if(!env->ExceptionCheck() && values) {
-                if(env->GetArrayLength(values)==5) {
-                    env->GetLongArrayRegion(values,0,5,fresh);
+                if(env->GetArrayLength(values)==7) {
+                    env->GetLongArrayRegion(values,0,7,fresh);
                     valid=!env->ExceptionCheck();
                 }
                 env->DeleteLocalRef(values);
@@ -51,6 +53,8 @@ bool capture_admission(JNIEnv* env, jobject activity, plp_active_environment* ou
     observed.power_save=static_cast<uint32_t>(fresh[3]);
     observed.monotonic_ns=static_cast<uint64_t>(fresh[4]);
     *out=observed;
+    if(available_bytes)*available_bytes=fresh[5]>0?static_cast<uint64_t>(fresh[5]):0;
+    if(threshold_bytes)*threshold_bytes=fresh[6]>0?static_cast<uint64_t>(fresh[6]):0;
     return true;
 }
 uint64_t thread_ns() {
@@ -777,6 +781,9 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     cfg.breaker_failure_threshold=2;
     cfg.breaker_cooldown_ns=500000000ULL;
     cfg.maximum_jobs_per_tick=4;
+    /* Based on owner's prior KL7 113-117ms GPU whole-callback
+     * observations. Diagnostic-only, NOT a game frame deadline. */
+    cfg.gpu_budget_ns=120000000ULL;
     cfg.battery_conserve_below_permille=200; /* explicit advisory policy, not measured savings */
     if(memory_threshold>0)
         cfg.minimum_available_memory_bytes=static_cast<uint64_t>(memory_threshold);
@@ -786,7 +793,9 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     if(create_coord==PLF_OK) {
         plp_active_environment sdk{};
         sdk.struct_size=sizeof(sdk);
-        const bool sdk_fresh=capture_admission(env,self,&sdk);
+        uint64_t fresh_available=0,fresh_threshold=0;
+        const bool sdk_fresh=capture_admission(
+            env,self,&sdk,&fresh_available,&fresh_threshold);
         plu_coord_signal signal{};
         signal.struct_size=sizeof(signal);
         if(sdk_fresh) {
@@ -802,9 +811,9 @@ Java_com_postlain_kl7probe_MainActivity_probe(
             signal.known_mask|=PLU_COORD_BATTERY_LEVEL;
             signal.battery_level_permille=static_cast<uint32_t>(battery_permille);
         }
-        if(memory_available>=0 && memory_threshold>0) {
+        if(sdk_fresh && fresh_threshold>0 && fresh_available>=fresh_threshold) {
             signal.known_mask|=PLU_COORD_AVAILABLE_MEMORY;
-            signal.available_memory_bytes=static_cast<uint64_t>(memory_available);
+            signal.available_memory_bytes=fresh_available;
         }
         plp_battery_electrical_sample battery_power{};
         battery_power.struct_size=sizeof(battery_power);
@@ -888,6 +897,47 @@ Java_com_postlain_kl7probe_MainActivity_probe(
               << ", raster " << state.render.checksum_valid
               << ", IO " << state.io.checksum_valid
               << " (real work routed via one coordinator)\n";
+        }
+        /* Same owner session and real Vulkan/I/O jobs across fresh Android
+         * thermal and RAM samples. Never infer GPU frame timing from this. */
+        if(tick==PLF_OK)for(uint32_t phase=2;phase<=3;++phase) {
+            plp_active_environment refreshed{};
+            refreshed.struct_size=sizeof(refreshed);
+            uint64_t available=0,threshold=0;
+            if(!capture_admission(env,self,&refreshed,&available,&threshold)) {
+                o << "Unified repeat tick " << phase
+                  << ": SDK observations unavailable, fail closed\n";
+                break;
+            }
+            signal.os.struct_size=sizeof(signal.os);
+            signal.os.observed_mask=refreshed.observed_mask;
+            signal.os.monotonic_ns=refreshed.monotonic_ns;
+            signal.os.thermal_status=refreshed.thermal_status;
+            signal.os.memory_low=refreshed.memory_low;
+            signal.os.power_save=refreshed.power_save;
+            signal.now_ns=refreshed.monotonic_ns;
+            signal.known_mask&=~PLU_COORD_AVAILABLE_MEMORY;
+            if(threshold>0 && available>=threshold) {
+                signal.known_mask|=PLU_COORD_AVAILABLE_MEMORY;
+                signal.available_memory_bytes=available;
+            }
+            plu_coord_result repeated[4]{};
+            for(auto& r:repeated)r.struct_size=sizeof(r);
+            const auto again=plu_coord_tick(unified,&signal,jobs,4,repeated,4);
+            o << "Unified real repeat tick " << phase << ": " << again
+              << ", thermal " << signal.os.thermal_status
+              << ", memory refreshed "
+              << ((signal.known_mask&PLU_COORD_AVAILABLE_MEMORY)?"YES":"UNKNOWN")
+              << "\n";
+            if(again!=PLF_OK)break;
+            const char* kind[4]={"CPU","GPU COMPUTE","GPU RASTER","IO"};
+            for(uint32_t index=0;index<4;++index)
+                o << "  " << kind[index] << ": disposition "
+                  << repeated[index].disposition
+                  << ", units " << repeated[index].authorized_units
+                  << ", reasons " << repeated[index].reason_flags
+                  << ", callback wall " << repeated[index].callback_wall_ns
+                  << " ns, faults " << repeated[index].consecutive_faults << "\n";
         }
         plu_coord_snapshot snapshot{};
         snapshot.struct_size=sizeof(snapshot);

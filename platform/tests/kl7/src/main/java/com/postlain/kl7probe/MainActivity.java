@@ -165,7 +165,7 @@ public final class MainActivity extends Activity {
 
     /** One-shot safety observation at actual optional work boundary. */
     private long[] collectAdmission() {
-        long[] v = new long[5]; // mask, thermal, lowMemory, powerSave, nanoTime
+        long[] v = new long[7]; // mask, thermal, lowMemory, saver, time, availableRAM, threshold
         v[4] = System.nanoTime();
         try {
             PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);
@@ -182,6 +182,10 @@ public final class MainActivity extends Activity {
                 am.getMemoryInfo(mi);
                 if(mi.totalMem>0 && mi.threshold>0 && mi.threshold<=mi.totalMem) {
                     v[2]=mi.lowMemory?1:0;v[0]|=2;
+                    if(mi.availMem>=0 && mi.availMem<=mi.totalMem) {
+                        v[5]=mi.availMem;
+                        v[6]=mi.threshold;
+                    }
                 }
             }
         } catch (RuntimeException ignored) { }
