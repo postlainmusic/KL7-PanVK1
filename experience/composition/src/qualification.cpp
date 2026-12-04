@@ -39,6 +39,11 @@ plf_status qualification(Runtime& r,pxc_qualification* out){
   report.energy_pressure=r.energy_pressure;
   report.action_queue_drops=r.action_drops;
   report.frames_throttled=r.frames_throttled;
+  report.gpu_scene_frames=r.gpu_scene_frames;
+  report.cpu_raster_frames=r.cpu_raster_frames;
+  report.reused_frames=r.reused_frames;
+  report.current_render_backend=r.render_backend;
+  report.requested_render_backend=r.render_mode;
   report.render_passes=r.render_pass_count;
   report.recovery_completed=r.recovery_completed;
   report.recovery_failed=r.recovery_failed;

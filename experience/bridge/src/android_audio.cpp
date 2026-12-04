@@ -15,7 +15,7 @@ struct plt_android_audio {
   std::unique_ptr<int16_t[]> pcm;
   uint32_t capacity=0, channels=0, sample_rate=0;
   std::atomic<uint64_t> head{0},tail{0},played{0},underruns{0};
-  std::atomic<bool> closing{false};
+  std::atomic<bool> closing{false},started{false};
 };
 namespace {
 aaudio_data_callback_result_t on_audio(AAudioStream*,void* user,void* out,int32_t frames) {
@@ -69,9 +69,8 @@ plf_status plt_android_audio_start(const plt_audio_config* cfg,plt_android_audio
      channels!=static_cast<int32_t>(cfg->channels)){
     AAudioStream_close(a->stream);delete a;return PLF_INCOMPATIBLE_SCHEMA;
   }
-  if(AAudioStream_requestStart(a->stream)!=AAUDIO_OK){
-    AAudioStream_close(a->stream);delete a;return PLF_INVALID_STATE;
-  }
+  /* Opening is not starting: start only when producer has prefilled the
+   * ring, preventing the OS callback consuming initial empty frames. */
   *out=a;return PLF_OK;
 }
 plf_status plt_android_audio_write(plt_android_audio* a,const int16_t* data,uint32_t frames) {
@@ -87,6 +86,14 @@ plf_status plt_android_audio_write(plt_android_audio* a,const int16_t* data,uint
                 a->channels*sizeof(int16_t));
   }
   a->tail.store(tail+frames,std::memory_order_release);
+  if(!a->started.load(std::memory_order_acquire)){
+    const uint32_t prime=std::min<uint32_t>(512u,a->capacity/8u);
+    if(tail+frames-head>=std::max(256u,prime)){
+      const auto started=AAudioStream_requestStart(a->stream);
+      if(started!=AAUDIO_OK)return PLF_INVALID_STATE;
+      a->started.store(true,std::memory_order_release);
+    }
+  }
   return PLF_OK;
 }
 void plt_android_audio_stop(plt_android_audio* a) {

@@ -17,6 +17,7 @@ struct plt_bridge {
   const ple_api_v1* ee=nullptr;
   uint32_t policy=0;
   uint64_t generation=0, presented=0, failed=0, recreates=0, inputs=0;
+  uint64_t finished_audio_queued=0,finished_audio_played=0,finished_audio_underruns=0;
 #if defined(__ANDROID__)
   ANativeWindow* window=nullptr;
   plt_android_gpu* gpu=nullptr;
@@ -160,6 +161,11 @@ plf_status audio_stop(plt_bridge* b) noexcept {
   return call(b,[&]()->plf_status {
 #if defined(__ANDROID__)
     if(!b->audio)return PLF_NOT_FOUND;
+    plt_snapshot last{};last.struct_size=sizeof(last);
+    plt_android_audio_observe(b->audio,&last);
+    b->finished_audio_queued+=last.audio_frames_queued;
+    b->finished_audio_played+=last.audio_frames_played;
+    b->finished_audio_underruns+=last.audio_underruns;
     plt_android_audio_stop(b->audio);b->audio=nullptr;return PLF_OK;
 #else
     return PLF_NOT_FOUND;
@@ -192,13 +198,25 @@ plf_status snapshot(plt_bridge* b,plt_snapshot* out) noexcept {
     result.present_policy=b->policy;result.surface_generation=b->generation;
     result.frames_presented=b->presented;result.frames_failed=b->failed;
     result.swapchain_rebuilds=b->recreates;result.input_events=b->inputs;
+    result.audio_frames_queued=b->finished_audio_queued;
+    result.audio_frames_played=b->finished_audio_played;
+    result.audio_underruns=b->finished_audio_underruns;
 #if defined(__ANDROID__)
     if(b->gpu){
       result.surface_attached=1;result.gpu_backend=PLT_GPU_VULKAN;
       plt_android_gpu_dimensions(b->gpu,&result.width,&result.height,&result.image_count);
       result.swapchain_rebuilds=plt_android_gpu_rebuild_count(b->gpu);
     }
-    if(b->audio)plt_android_audio_observe(b->audio,&result);
+    if(b->audio){
+      plt_snapshot active{};active.struct_size=sizeof(active);
+      plt_android_audio_observe(b->audio,&active);
+      result.audio_running=active.audio_running;
+      result.audio_sample_rate=active.audio_sample_rate;
+      result.audio_channels=active.audio_channels;
+      result.audio_frames_queued+=active.audio_frames_queued;
+      result.audio_frames_played+=active.audio_frames_played;
+      result.audio_underruns+=active.audio_underruns;
+    }
 #endif
     *out=result;return PLF_OK;
   });
