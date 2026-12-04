@@ -1,10 +1,177 @@
 package com.postlain.kl7probe;
+
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.AppOpsManager;
+import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Bundle;
-import android.widget.*;
-import android.content.*;
-public class MainActivity extends Activity {
- static { System.loadLibrary("kl7probe"); }
- static native String probe();
- public void onCreate(Bundle b){super.onCreate(b); LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(24,24,24,24);Button run=new Button(this);run.setText("Run native diagnostics");Button copy=new Button(this);copy.setText("Copy report");TextView t=new TextView(this);t.setTextIsSelectable(true);ScrollView scroll=new ScrollView(this);scroll.addView(t);l.addView(run);l.addView(copy);l.addView(scroll);setContentView(l);run.setOnClickListener(v->{run.setEnabled(false);t.setText("Running...");new Thread(()->{String result=android.os.Build.MODEL+"\n"+probe();runOnUiThread(()->{t.setText(result);run.setEnabled(true);});}).start();});copy.setOnClickListener(v->((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("POSTLAIN report",t.getText())));}
+import android.os.PowerManager;
+import android.os.Process;
+import android.provider.Settings;
+import android.util.DisplayMetrics;
+import android.view.Display;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/** Explicit foreground diagnostic only. No manifest permissions, network or background service. */
+public final class MainActivity extends Activity {
+    static { System.loadLibrary("kl7probe"); }
+
+    private static final int BATTERY=1, THERMAL=2, MEMORY=4, DISPLAY=8;
+    private static final int NOTIFICATIONS=16, OVERLAY=64, USAGE=128;
+
+    private static native String probe(int known, int batteryPermille, int thermalStatus,
+        long memoryAvailable, long memoryTotal, int displayWidth, int displayHeight,
+        int refreshMillihz, int notificationPermitted, int overlayPermitted, int usagePermitted);
+
+    static final class Observed {
+        int known, batteryPermille, thermalStatus, displayWidth, displayHeight, refreshMillihz;
+        int notifications, overlay, usage;
+        long memoryAvailable, memoryTotal, privateFreeBytes;
+        String os = "";
+        String diagnostics = "";
+    }
+
+    private Observed collect() {
+        Observed a = new Observed();
+        a.os = "Manufacturer: " + Build.MANUFACTURER + "\n"
+             + "Model: " + Build.MODEL + "\n"
+             + "Android API: " + Build.VERSION.SDK_INT + "\n"
+             + "Hardware string: " + Build.HARDWARE + "\n"
+             + "Supported ABIs: " + android.text.TextUtils.join(", ", Build.SUPPORTED_ABIS) + "\n";
+        if (Build.VERSION.SDK_INT >= 31)
+            a.os += "Reported SoC model: " + Build.SOC_MODEL + "\n";
+        try {
+            Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (battery != null) {
+                int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                if (level >= 0 && scale > 0 && level <= scale) {
+                    a.batteryPermille = (int)((1000L * level) / scale);
+                    a.known |= BATTERY;
+                }
+                int plugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
+                if (plugged >= 0) a.diagnostics += "Battery plugged flag: " + plugged + "\n";
+            }
+        } catch (RuntimeException e) { a.diagnostics += "Battery API: UNKNOWN\n"; }
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                PowerManager power = (PowerManager)getSystemService(POWER_SERVICE);
+                if (power != null) {
+                    int status = power.getCurrentThermalStatus();
+                    if (status >= 0 && status <= 6) {
+                        a.thermalStatus = status;
+                        a.known |= THERMAL;
+                    }
+                    a.diagnostics += "Power-save mode: " + power.isPowerSaveMode() + "\n";
+                }
+            }
+        } catch (RuntimeException e) { a.diagnostics += "Thermal API: UNKNOWN\n"; }
+        try {
+            ActivityManager manager = (ActivityManager)getSystemService(ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            if (manager != null) {
+                manager.getMemoryInfo(mi);
+                if (mi.totalMem > 0 && mi.availMem >= 0 && mi.availMem <= mi.totalMem) {
+                    a.memoryAvailable = mi.availMem;
+                    a.memoryTotal = mi.totalMem;
+                    a.known |= MEMORY;
+                }
+                a.diagnostics += "OS low-memory flag: " + mi.lowMemory + "\n";
+            }
+        } catch (RuntimeException e) { a.diagnostics += "Memory API: UNKNOWN\n"; }
+        try {
+            Display display = getWindowManager().getDefaultDisplay();
+            DisplayMetrics m = new DisplayMetrics();
+            display.getRealMetrics(m);
+            int mhz = Math.round(display.getRefreshRate() * 1000f);
+            if (m.widthPixels > 0 && m.heightPixels > 0 && mhz > 0) {
+                a.displayWidth = m.widthPixels;
+                a.displayHeight = m.heightPixels;
+                a.refreshMillihz = mhz;
+                a.known |= DISPLAY;
+                a.diagnostics += "Display density DPI: " + m.densityDpi + "\n";
+            }
+        } catch (RuntimeException e) { a.diagnostics += "Display API: UNKNOWN\n"; }
+        try {
+            NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) {
+                a.notifications = nm.areNotificationsEnabled() ? 1 : 0;
+                a.known |= NOTIFICATIONS;
+            }
+        } catch (RuntimeException e) { a.diagnostics += "Notifications: UNKNOWN\n"; }
+        try {
+            a.overlay = Settings.canDrawOverlays(this) ? 1 : 0;
+            a.known |= OVERLAY;
+        } catch (RuntimeException e) { a.diagnostics += "Overlay access: UNKNOWN\n"; }
+        try {
+            AppOpsManager ops = (AppOpsManager)getSystemService(APP_OPS_SERVICE);
+            if (ops != null) {
+                int mode = ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    Process.myUid(), getPackageName());
+                a.usage = mode == AppOpsManager.MODE_ALLOWED ? 1 : 0;
+                a.known |= USAGE;
+            }
+        } catch (RuntimeException e) { a.diagnostics += "Usage access: UNKNOWN\n"; }
+        try {
+            a.privateFreeBytes = getFilesDir().getUsableSpace();
+            a.diagnostics += "Free space for this app (bytes): " + a.privateFreeBytes + "\n";
+        } catch (RuntimeException e) { a.diagnostics += "App storage: UNKNOWN\n"; }
+        a.diagnostics += "No special permission requested or granted by this diagnostic.\n";
+        return a;
+    }
+
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(24, 24, 24, 24);
+        Button run = new Button(this);
+        run.setText("Run real device intelligence");
+        Button copy = new Button(this);
+        copy.setText("Copy full diagnostics");
+        TextView text = new TextView(this);
+        text.setTextIsSelectable(true);
+        text.setText("Tap Run to sample KL7 on demand. No network, root or private data access.");
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(text);
+        root.addView(run);
+        root.addView(copy);
+        root.addView(scroll);
+        setContentView(root);
+        run.setOnClickListener(v -> {
+            run.setEnabled(false);
+            text.setText("Collecting public Android observations and native benchmarks...");
+            new Thread(() -> {
+                String report;
+                try {
+                    Observed sample = collect();
+                    report = sample.os + sample.diagnostics + "\n"
+                        + probe(sample.known, sample.batteryPermille, sample.thermalStatus,
+                          sample.memoryAvailable, sample.memoryTotal,
+                          sample.displayWidth, sample.displayHeight, sample.refreshMillihz,
+                          sample.notifications, sample.overlay, sample.usage);
+                } catch (Throwable failure) {
+                    report = "DIAGNOSTIC FAILURE: " + failure.getClass().getSimpleName()
+                        + ": " + String.valueOf(failure.getMessage());
+                }
+                final String finalReport = report;
+                runOnUiThread(() -> { text.setText(finalReport); run.setEnabled(true); });
+            }, "PostlainOneShotProbe").start();
+        });
+        copy.setOnClickListener(v -> {
+            ClipboardManager clipboard =
+                (ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("POSTLAIN KL7 intelligence",
+                text.getText().toString()));
+        });
+    }
 }

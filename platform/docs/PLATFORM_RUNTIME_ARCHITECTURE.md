@@ -37,3 +37,13 @@ Temporary cache-first workflows may qualify source; remove their definitions aft
 
 ## Verified source milestone (2026-12-04)
 [CI run #47288547084](https://github.com/postlainmusic/postlain_launcher/actions/runs/47288547084) qualified implementation commit `88d09c1`: 9/9 jobs PASS including Linux GCC/Clang 22 CTests twice, Windows MSVC/macOS AppleClang native testing, ASan/UBSan, TSan, Android ARM64 NDK/iOS ARM64 static cross-build and offline governance. The existing Foundation uses C++20 atomic wait/notify and requires an iOS 14.0 or newer deployment target for this cross-build. No native-device runtime test was performed. Portable library v1 qualification is not the same as full Platform Runtime roadmap completion.
+
+## Android Intelligence v1, device-driven loop (2026-12-04)
+- Hardware / device / OS: Android native API level, CPU count, RAM and public Build metadata; no device profile hardcoding.
+- Graphics / driver: explicit public Vulkan physical device discovery returns advertised API version, GPU name/vendor/device and raw driver version. GPU load, GPU clock and GPU power remain UNKNOWN.
+- Resource: on-demand process CPU time, monotonic clock, peak RSS and system RAM. Memory occupancy and app CPU utilization are policy proxies, not measured global contention.
+- Thermal / power: Android thermal status ordinal (not Celsius), battery remaining-charge tier (not watts or drain rate), with safety veto at severe thermal status.
+- Permission: notification enabled, overlay and usage access independently observed via public Android APIs; unknown and denied remain distinct.
+- Performance: synthetic 50k Controller reconcile sample, p50/p95/p99 of 4096 calls including timing overhead. No performance improvement claimed without comparative measurements.
+- Adaptive feedback: caller-supplied thermal/memory/battery and two process CPU samples create conservative real-sample signal. Incomplete required samples return NOT_FOUND, never assumed safe.
+- Diagnostic application: separate debug package ID, on-demand execution, no root, network, retained background worker or global performance knobs. The previous KL7 v1 run does not certify this new v2 functionality. Physical v2 test pending.

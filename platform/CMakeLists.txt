@@ -1,10 +1,14 @@
 add_library(postlain_platform_runtime STATIC
   src/platform_runtime.cpp
-  adapters/android/postlain_android_adapter.cpp)
+  adapters/android/postlain_android_adapter.cpp
+  adapters/android/postlain_android_intelligence.cpp)
 add_library(postlain::platform ALIAS postlain_platform_runtime)
 target_compile_features(postlain_platform_runtime PUBLIC cxx_std_20)
 target_include_directories(postlain_platform_runtime PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>")
 target_link_libraries(postlain_platform_runtime PUBLIC postlain::controller)
+if(ANDROID)
+  target_link_libraries(postlain_platform_runtime PRIVATE vulkan)
+endif()
 if(MSVC)
   target_compile_options(postlain_platform_runtime PRIVATE /W4 /permissive-)
 else()
@@ -19,6 +23,10 @@ if(BUILD_TESTING)
   add_executable(postlain_platform_fault_test tests/platform_fault_test.cpp)
   target_link_libraries(postlain_platform_fault_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_fault_test COMMAND postlain_platform_fault_test)
+
+  add_executable(postlain_platform_intelligence_test tests/platform_intelligence_test.c)
+  target_link_libraries(postlain_platform_intelligence_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_intelligence_test COMMAND postlain_platform_intelligence_test)
 
   add_executable(postlain_platform_soak_test tests/platform_soak_test.cpp)
   target_link_libraries(postlain_platform_soak_test PRIVATE postlain::platform)

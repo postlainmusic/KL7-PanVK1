@@ -5,3 +5,5 @@
 - `PLATFORM_TESTS_RULES.md`: test criteria.
 
 - Extended GPU/energy observations are included in immutable event identity, not silently deduplicated by Controller's legacy four-pressure projection.
+
+- `platform_intelligence_test.c`: C ABI regression for Android observation validation, restricted/available/unknown capability mapping, CPU/RAM/thermal/energy policy proxies and fail-closed incomplete samples.
