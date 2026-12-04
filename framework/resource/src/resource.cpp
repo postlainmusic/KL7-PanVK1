@@ -348,10 +348,54 @@ plf_status job_release(pfr_async_job** out) noexcept {
     delete job;*out=nullptr;return PLF_OK;
 }
 } // namespace
+plf_status upload_texture(pfr_cache* cache,pxc_runtime* composer,
+    uint64_t key,uint64_t texture_id,uint32_t width,uint32_t height,uint32_t stride) noexcept {
+    if(!cache||!composer||!key||!texture_id||!width||!height||
+       width>4096||height>4096||stride<width*4u)return PLF_INVALID_ARGUMENT;
+    if(static_cast<uint64_t>(stride)>UINT64_MAX/height)return PLF_INVALID_ARGUMENT;
+    const auto* api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
+    if(!api||api->struct_size<sizeof(pxc_api_v1))return PLF_INCOMPATIBLE_SERVICE;
+    pfr_resource_view data{};data.struct_size=sizeof(data);
+    const auto acquired=acquire(cache,key,&data);
+    if(acquired!=PLF_OK)return acquired;
+    plf_status status=PLF_INVALID_ARGUMENT;
+    if(data.size_bytes>=static_cast<uint64_t>(stride)*height) {
+        const pxc_texture image{sizeof(pxc_texture),width,height,stride,
+                                texture_id,data.data};
+        status=api->texture_set(composer,&image);
+    }
+    const auto released=release(cache,data.lease);
+    return status!=PLF_OK?status:released;
+}
+plf_status upload_font(pfr_cache* cache,pxc_runtime* composer,
+    uint64_t key,const pxc_bitmap_font* metadata) noexcept {
+    if(!cache||!composer||!key||!metadata||
+       metadata->struct_size!=sizeof(*metadata)||metadata->reserved||
+       !metadata->glyph_count||!metadata->columns||!metadata->glyph_height||
+       !metadata->glyph_width)return PLF_INVALID_ARGUMENT;
+    const auto* api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
+    if(!api||api->struct_size<sizeof(pxc_api_v1))return PLF_INCOMPATIBLE_SERVICE;
+    const uint64_t rows=(static_cast<uint64_t>(metadata->glyph_count)+
+                         metadata->columns-1)/metadata->columns;
+    if(rows && metadata->stride_bytes>UINT64_MAX/rows/metadata->glyph_height)
+        return PLF_INVALID_ARGUMENT;
+    const uint64_t needed=rows*metadata->glyph_height*metadata->stride_bytes;
+    pfr_resource_view data{};data.struct_size=sizeof(data);
+    const auto acquired=acquire(cache,key,&data);
+    if(acquired!=PLF_OK)return acquired;
+    plf_status status=PLF_INVALID_ARGUMENT;
+    if(data.size_bytes>=needed) {
+        pxc_bitmap_font font=*metadata;
+        font.alpha8=data.data;
+        status=api->font_set(composer,&font);
+    }
+    const auto released=release(cache,data.lease);
+    return status!=PLF_OK?status:released;
+}
 const pfr_api_v1 api{
     sizeof(pfr_api_v1),PFR_ABI_MAJOR,PFR_ABI_MINOR,
     create_cache,destroy_cache,put,acquire,release,remove,trim,set_budget,stats,
-    load,load_async,poll,job_release
+    load,load_async,poll,job_release,upload_texture,upload_font
 };
 } // namespace
 extern "C" const pfr_api_v1* pfr_get_api(uint32_t major,uint32_t minor) {

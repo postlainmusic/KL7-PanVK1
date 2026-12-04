@@ -10,7 +10,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFD_ABI_MAJOR=1, PFD_ABI_MINOR=0,PFD_MAX_BLOB=1048576,
+enum { PFD_ABI_MAJOR=1, PFD_ABI_MINOR=1,PFD_MAX_BLOB=1048576,
        PFD_MAX_KEYS=128,PFD_MAX_KEY=64,PFD_MAX_VALUE=4096 };
 typedef struct pfd_store pfd_store;
 typedef struct pfd_io {
@@ -40,6 +40,9 @@ typedef struct pfd_snapshot {
     uint32_t dirty,reserved;
 } pfd_snapshot;
 typedef plf_status (*pfd_visit)(void*,const pfd_record*);
+typedef plf_status (*pfd_migration)(void* user,
+    uint32_t old_major,uint32_t old_minor,
+    uint8_t* inout,size_t* size,size_t capacity);
 typedef struct pfd_api_v1 {
     uint32_t struct_size,major,minor;
     plf_status (*create)(const pfd_config*,pfd_store**);
@@ -51,6 +54,11 @@ typedef struct pfd_api_v1 {
     plf_status (*commit)(pfd_store*);
     plf_status (*walk)(pfd_store*,pfd_visit,void*);
     plf_status (*snapshot)(pfd_store*,pfd_snapshot*);
+    /* ABI 1.1: host-supplied deterministic schema migration hook.
+     * Migration produces the target serialized snapshot in the caller buffer.
+     * Imported bytes are validated by the existing strict load routine.
+     * No automatic data loss or namespace privilege change. */
+    plf_status (*migrate)(pfd_store*,pfd_migration,void* user);
 } pfd_api_v1;
 const pfd_api_v1* pfd_get_api(uint32_t major,uint32_t min_minor);
 #ifdef __cplusplus

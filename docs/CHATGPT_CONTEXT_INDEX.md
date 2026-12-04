@@ -99,3 +99,5 @@ Design/Sensory ABI1.1 and Android AudioManager focus source committed; first-par
 Module Framework ABI1.1 source exposes actual version/kind and Controller-delegated essential/lazy activation, safe stop/unregister; Group1 97/111 marked, no build/test.
 
 Source audit 2026-12-05: Resource async running_jobs member declaration corrected. No native build/CI executed; 94/111 source tasks remain.
+
+Resource ABI1.2 Composition texture/font upload and Data ABI1.1 version migration path now in source, 100/111 Group1 IMPLEMENTED. No build/test/CI.

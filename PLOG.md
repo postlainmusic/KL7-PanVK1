@@ -135,3 +135,7 @@ Added precise module kind/version profiles, essential-only activation and explic
 
 ## 2026-12-05 | Source audit: Resource job lifetime member
 Added missing atomic running_jobs member used by Resource ABI1.1 async task lifecycle, preventing a clear undeclared-field compilation failure. No build/test executed under owner source-first sequencing. Data format reviewed for future full round-trip test.
+
+
+## 2026-12-05 | Resource Composition upload / Data migration
+Added bounded pinned Resource texture/bitmap font upload into Composition existing renderer, and owner-supplied Data version migration with checksum/namespace/schema validation before atomic host commit. No independent GPU cache/codec and no implicit schema data rewriting; production products must provide scoped I/O and actual schema transforms. Source only, Group1 tracker 100/111, tests deferred.

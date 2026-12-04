@@ -6,11 +6,12 @@
  * No background eviction, disk I/O, GPU allocation or OS memory probing.
  */
 #include "foundation/abi/postlain_foundation.h"
+#include "experience/composition/abi/postlain_composition.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFR_ABI_MAJOR=1, PFR_ABI_MINOR=1, PFR_MAX_RESOURCES=256,
+enum { PFR_ABI_MAJOR=1, PFR_ABI_MINOR=2, PFR_MAX_RESOURCES=256,
        PFR_MAX_LEASES=512 };
 typedef struct pfr_cache pfr_cache;
 typedef struct pfr_async_job pfr_async_job;
@@ -53,6 +54,13 @@ typedef struct pfr_api_v1 {
     plf_status (*load_async)(pfr_cache*,plf_context*,const pfr_provider*,pfr_async_job**);
     plf_status (*job_poll)(pfr_async_job*,plf_task_state*,plf_status*);
     plf_status (*job_release)(pfr_async_job**);
+    /* ABI 1.2: pixel/bitmap provider records supplied by app sources,
+     * copied into Composition-owned texture/font CPU/GPU backend. */
+    plf_status (*upload_texture)(pfr_cache*,pxc_runtime*,uint64_t key,
+                                 uint64_t texture_id,uint32_t width,
+                                 uint32_t height,uint32_t stride_bytes);
+    plf_status (*upload_font)(pfr_cache*,pxc_runtime*,uint64_t key,
+                              const pxc_bitmap_font* metadata);
 } pfr_api_v1;
 const pfr_api_v1* pfr_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

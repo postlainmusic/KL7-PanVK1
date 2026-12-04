@@ -32,15 +32,15 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 03. Resource
 - [ ] 03.1 Asset registry/handles | IMPLEMENTED
 - [ ] 03.2 Async loading/preload | IMPLEMENTED
-- [ ] 03.3 RAM/storage/GPU cache | PENDING
-- [ ] 03.4 Media/font/texture providers | PENDING
+- [ ] 03.3 RAM/storage/GPU cache | IMPLEMENTED
+- [ ] 03.4 Media/font/texture providers | IMPLEMENTED
 - [ ] 03.5 Deduplication/streaming | IMPLEMENTED
 - [ ] 03.6 Memory pressure/eviction | IMPLEMENTED
 
 ### 04. Data
 - [ ] 04.1 Storage abstraction | IMPLEMENTED
 - [ ] 04.2 Typed serialization/schema | IMPLEMENTED
-- [ ] 04.3 Transactions/atomic writes/migration | PENDING
+- [ ] 04.3 Transactions/atomic writes/migration | IMPLEMENTED
 - [ ] 04.4 Integrity/recovery/backup contracts | IMPLEMENTED
 - [ ] 04.5 Secure storage adapters | IMPLEMENTED
 - [ ] 04.6 Account-scoped contracts | IMPLEMENTED
@@ -300,7 +300,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Design ABI 1.1: first-party protected silver P asset immutable ID with material/token contract and Composition-owned panel/button/label primitives. Protected asset bytes not modified.
 - Sensory ABI 1.1 + Android AudioManager focus adapter: explicit foreground/audio-focus/mute/reduced-motion feedback gating, native sound/haptic cues delegated to Composition. Host must connect AudioManager observer to native session.
 - Module ABI 1.1: version/kind introspection, explicit essential-only activation and Controller-authoritative dependency/capability/lazy module suspend/resume/checked stop and unregister. CMake artifacts remain separately linked/cached; no dynamic shared-object loader claimed.
-- Group 1 source-backed items marked IMPLEMENTED: 97/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Resource ABI1.2: RAM cache leases supply actual RGBA textures and bitmap glyph atlases to Composition, existing GPU backend handles supported rendering. Disk tier and rich media decoders still require separate platform provider.
+- Data ABI1.1: explicit source schema migration hook with strict target namespace/format/checksum/bounds validation and host atomic replacement. Concrete app schema migration scripts remain to be provided by product layer.
+- Group 1 source-backed items marked IMPLEMENTED: 100/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

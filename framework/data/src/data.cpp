@@ -241,8 +241,60 @@ plf_status snapshot(pfd_store* s,pfd_snapshot* out) noexcept {
     return PLF_OK;
   });
 }
+plf_status migrate(pfd_store* s,pfd_migration fn,void* user) noexcept {
+  return with(s,[&]() -> plf_status {
+    if(!fn||s->dirty)return PLF_INVALID_ARGUMENT;
+    auto bytes=std::unique_ptr<uint8_t[]>(new(std::nothrow)uint8_t[PFD_MAX_BLOB]);
+    if(!bytes)return PLF_OUT_OF_MEMORY;
+    size_t received=0;
+    auto result=s->config.io.read(s->config.io.user,bytes.get(),PFD_MAX_BLOB,&received);
+    if(result!=PLF_OK)return result;
+    if(received<29||received>PFD_MAX_BLOB)return PLF_INCOMPATIBLE_SCHEMA;
+    const uint8_t* p=bytes.get(),*end=p+received;
+    uint32_t magic_read=0,old_major=0,old_minor=0;
+    if(!read32(p,end,magic_read)||!read32(p,end,old_major)||
+       !read32(p,end,old_minor)||magic_read!=magic)
+       return PLF_INCOMPATIBLE_SCHEMA;
+    if(old_major==s->config.schema_major &&
+       old_minor==s->config.schema_minor)return PLF_OK;
+    /* Hook must atomically rewrite the target versioned snapshot.
+     * No actual commit before a host-authorized validated destination. */
+    try{result=fn(user,old_major,old_minor,bytes.get(),&received,PFD_MAX_BLOB);}
+    catch(...){return PLF_INTERNAL_ERROR;}
+    if(result!=PLF_OK)return result;
+    if(received<29||received>PFD_MAX_BLOB)return PLF_INCOMPATIBLE_SCHEMA;
+    const uint8_t* cur=bytes.get(),*finish=bytes.get()+received;
+    uint32_t m=0,major=0,minor=0,count=0,crc=0;
+    uint64_t revision=0;
+    if(!read32(cur,finish,m)||!read32(cur,finish,major)||
+       !read32(cur,finish,minor)||!read64(cur,finish,revision)||
+       !read32(cur,finish,count)||!read32(cur,finish,crc)||
+       m!=magic||major!=s->config.schema_major||
+       minor!=s->config.schema_minor||!revision||
+       count>PFD_MAX_KEYS||cur>=finish)return PLF_INCOMPATIBLE_SCHEMA;
+    const uint8_t n=*cur++;
+    if(n!=s->config.namespace_id.size ||
+       static_cast<size_t>(finish-cur)<n ||
+       std::memcmp(cur,s->config.namespace_id.data,n)||
+       checksum(bytes.get()+28,received-28)!=crc)
+       return PLF_INCOMPATIBLE_SCHEMA;
+    cur+=n;
+    for(uint32_t i=0;i<count;++i) {
+      uint32_t key_len=0,value_len=0;
+      if(!read32(cur,finish,key_len)||!read32(cur,finish,value_len)||
+         key_len==0||key_len>PFD_MAX_KEY||value_len>PFD_MAX_VALUE||
+         static_cast<size_t>(finish-cur)<static_cast<size_t>(key_len)+value_len)
+         return PLF_INCOMPATIBLE_SCHEMA;
+      plf_string_view key{reinterpret_cast<const char*>(cur),key_len};
+      if(!name_ok(key,PFD_MAX_KEY))return PLF_INCOMPATIBLE_SCHEMA;
+      cur+=key_len+value_len;
+    }
+    if(cur!=finish)return PLF_INCOMPATIBLE_SCHEMA;
+    return s->config.io.atomic_replace(s->config.io.user,bytes.get(),received);
+  });
+}
 const pfd_api_v1 api{sizeof(pfd_api_v1),PFD_ABI_MAJOR,PFD_ABI_MINOR,
-                     create,destroy,load,put,erase,get,commit,walk,snapshot};
+                     create,destroy,load,put,erase,get,commit,walk,snapshot,migrate};
 }
 extern "C" const pfd_api_v1* pfd_get_api(uint32_t major,uint32_t minor) {
   return major==PFD_ABI_MAJOR&&minor<=PFD_ABI_MINOR?&api:nullptr;
