@@ -9,6 +9,8 @@ plf_status preferences_set(Runtime& r,const pxc_preferences* value){
      value->haptic_enabled>1)return PLF_INVALID_ARGUMENT;
   const bool was_reduced=r.prefs.reduce_motion!=0;
   r.prefs=*value;
+  if(!r.prefs.quality_lock && r.prefs.profile==PXC_PREFERENCE_FPS &&
+     r.quality>2u)r.quality=2u;
   if(r.prefs.reduce_motion && !was_reduced){
     bool changed=false;
     for(uint32_t i=0;i<r.max_motions;++i){
@@ -57,18 +59,39 @@ plf_status telemetry_feed(Runtime& r,const pxc_telemetry* sample){
   r.thermal_pressure=sample->thermal_pressure;
   r.energy_pressure=sample->energy_pressure;
   const uint64_t budget=1000000000ull/r.prefs.target_fps;
+  const uint64_t previous=r.previous_frame_ns;
+  r.previous_frame_ns=sample->frame_ns;
+  if(!r.smoothed_frame_ns)r.smoothed_frame_ns=sample->frame_ns;
+  else r.smoothed_frame_ns=(r.smoothed_frame_ns*7u+sample->frame_ns)/8u;
+  if(sample->gpu_valid){
+    if(!r.smoothed_gpu_ns)r.smoothed_gpu_ns=sample->gpu_ns;
+    else r.smoothed_gpu_ns=(r.smoothed_gpu_ns*7u+sample->gpu_ns)/8u;
+  }
+  const uint64_t rising=previous && sample->frame_ns>previous?
+     (sample->frame_ns-previous)/2u:0u;
+  const uint64_t prediction=r.smoothed_frame_ns+
+    std::min<uint64_t>(rising,budget*2u);
   if(sample->frame_ns>budget)++r.frames_over_budget;
   /* Hysteresis: bounded reaction to measured frame overruns and supplied
    * normalized thermal/energy signals. No proprietary OS/GPU controls. */
   const bool pressure=sample->frame_ns>budget+budget/10||
+    (r.sample_count>=4 && prediction>budget+budget/10)||
+    (sample->gpu_valid && r.smoothed_gpu_ns>budget*9/10)||
     sample->thermal_pressure>=730||
     sample->energy_pressure>=850||sample->power_save;
-  const bool stable=sample->frame_ns<budget*8/10 &&
+  const bool stable=r.smoothed_frame_ns<budget*8/10 &&
+    (!sample->gpu_valid || r.smoothed_gpu_ns<budget*7/10) &&
     sample->thermal_pressure<500&&sample->energy_pressure<650 &&
     !sample->power_save;
   if(!r.prefs.quality_lock){
-    if(pressure){++r.degrade_streak;r.recover_streak=0;}
-    else if(stable){++r.recover_streak;r.degrade_streak=0;}
+    if(pressure){
+      r.degrade_streak=std::min<uint32_t>(4u,r.degrade_streak+1u);
+      r.recover_streak=0;
+    }
+    else if(stable){
+      r.recover_streak=std::min<uint32_t>(90u,r.recover_streak+1u);
+      r.degrade_streak=0;
+    }
     else{r.degrade_streak=0;r.recover_streak=0;}
     uint32_t new_quality=r.quality;
     if(r.degrade_streak>=4 && r.quality>0){

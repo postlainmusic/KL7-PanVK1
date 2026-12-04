@@ -100,6 +100,7 @@ struct Runtime {
   pxc_visual_profile visual{sizeof(pxc_visual_profile),0x000000ffu,{0,0},0.f,1.f,1.f,0.f,0.f};
   uint32_t quality=3,thermal_pressure=0,energy_pressure=0;
   uint32_t degrade_streak=0,recover_streak=0;
+  uint64_t smoothed_frame_ns=0,previous_frame_ns=0,smoothed_gpu_ns=0;
   std::array<uint64_t,PXC_MAX_FRAME_SAMPLES> frame_samples{},gpu_samples{};
   uint32_t sample_count=0,sample_cursor=0,gpu_count=0;
   uint64_t frames_over_budget=0,now_ns=0,last_input_time=0,last_telemetry_time=0;

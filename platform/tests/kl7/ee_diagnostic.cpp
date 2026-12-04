@@ -738,6 +738,7 @@ Result adaptive(JNIEnv* env,jobject activity,Session& s){
   s.api->preferences_set(s.composition,&prefs);
   Metrics measured;
   uint32_t observations=0;
+  uint64_t last_gpu_sample_count=0;
   for(int i=0;i<16&&!cancel_requested.load();++i){
     const uint64_t begin=ns(),cpu=thread_cpu();
     if(!s.nodes.empty()){
@@ -757,6 +758,15 @@ Result adaptive(JNIEnv* env,jobject activity,Session& s){
     data.sampled_at_ns=ns();
     data.frame_ns=std::max<uint64_t>(1,wall);
     data.cpu_ns=cpu_ns;
+    if(s.bridge_attached && s.tech->minor>=3 && s.tech->gpu_timing){
+      plt_gpu_timing gpu{};gpu.struct_size=sizeof(gpu);
+      if(s.tech->gpu_timing(s.bridge,&gpu)==PLF_OK &&
+         gpu.samples>last_gpu_sample_count && gpu.last_ns){
+        data.gpu_valid=1;
+        data.gpu_ns=gpu.last_ns;
+      }
+      last_gpu_sample_count=gpu.samples;
+    }
     /* Android 0..6 thermal severity normalized to heuristic 0..996. */
     data.thermal_pressure=current.thermal()>=0?
       static_cast<uint32_t>(std::min<int64_t>(996,current.thermal()*166)):0;
