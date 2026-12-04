@@ -1,6 +1,6 @@
 # Platform Runtime map
 
-- `CMakeLists.txt`: independently compiled `postlain_platform_runtime` C++20 static library and four platform regression CTests.
+- `CMakeLists.txt`: independently compiled `postlain_platform_runtime` C++20 static library and 19 registered platform CTests covering host, ABI, adapters, integration, fault/soak and graphics/compute paths.
 - `PLATFORM_RULES.md`: runtime security and ownership boundaries.
 - `abi/`: stable C99 platform API, feature and event schema.
 - `src/`: Platform Host, Controller integration, explicit event routing, budget bridge, metrics counters.
@@ -10,7 +10,7 @@
 - `docs/`: architecture, limitations, qualification and future adapters.
 - No Android app, JNI app shell, privileged service, permanent workflow or background thread.
 
-- `active/`: portable, separately versioned on-demand workload observation and Android process sample implementation; no extra Runtime or background thread. Fifth platform regression CTest.
+- `active/`: portable, separately versioned on-demand workload observation and Android process sample implementation; no extra Runtime or background thread. Additional platform regression CTest.
 
 - Deep Resource v1.3: portable explicit allocation ledger and I/O rate in active/, Android Vulkan transfer/fence/timestamp on demand, without Foundation/Controller rewrites.
 
