@@ -75,18 +75,18 @@ int main(){
     CHECK(plu_execute(s,&w,count_work,&d,&choice)==PLF_OK &&
           choice.disposition==PLU_DISPATCH_DEFER &&
           (choice.reason_flags&PLU_REASON_THERMAL));
-    // Cooling alone doesn't immediately clear hysteresis until 310.
+    // Cooling alone does not clear a 200,000,000ns hysteresis until 200000110.
     env=env_at(120,0);CHECK(plu_observe(s,&env)==PLF_OK);
     w=work_at(121);
     CHECK(plu_decide(s,&w,&choice)==PLF_OK &&
           choice.disposition==PLU_DISPATCH_DEFER &&
           (choice.reason_flags&PLU_REASON_COOLDOWN));
-    env=env_at(310,0);CHECK(plu_observe(s,&env)==PLF_OK);
-    CHECK(plu_epoch_reset(s,310)==PLF_OK);
-    w=work_at(311);
+    env=env_at(200000111ULL,0);CHECK(plu_observe(s,&env)==PLF_OK);
+    CHECK(plu_epoch_reset(s,200000111ULL)==PLF_OK);
+    w=work_at(200000112ULL);
     CHECK(plu_execute(s,&w,count_work,&d,&choice)==PLF_OK &&
           choice.disposition==PLU_DISPATCH_RUN);
-    CHECK(plu_epoch_reset(s,312)==PLF_OK);
+    CHECK(plu_epoch_reset(s,200000113ULL)==PLF_OK);
     // Expiry and no re-use of an old observation.
     w=work_at(5000001000ULL);
     CHECK(plu_execute(s,&w,count_work,&d,&choice)==PLF_OK &&
