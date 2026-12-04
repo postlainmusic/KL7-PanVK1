@@ -1,5 +1,8 @@
 # POSTLAIN | Current repository context
 
+2026-12-05 owner scope expansion: Groups 1 and 2 POSTLAIN Framework source authorized; build/test/CI temporarily deferred until both are implemented. See `docs/framework/ARCHITECTURE.md` and `docs/framework/MASTER_PROGRESS.md`. Existing 6-core measured qualifications do not extend to new Framework. Historical product blueprint source revision `7b9d831871b740e8ac2c9b20d046837917df9ef4`; new directive supersedes old retired-scope language only for Framework components, not app shell/live services.
+
+
 Owner-approved scope: three Core infrastructure libraries plus separately compiled Experience Engine Architecture & Contracts, Experience Kernel, Adaptive Technology Bridge and owner-authorized source implementation for EE stages 04–12 (2026-12-05). Historical Launcher/product blueprints remain in Git history, not active instructions.
 
 ## Read first

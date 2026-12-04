@@ -1,1 +1,4 @@
-# Actions workflows map\n\n- `build_apk.yml`: automatic change-aware native build and tests; cache-first; optional manual-only KL7 diagnostic APK. There is no product Launcher shell or release APK.\n- `temp-unified-runtime-qualification.yml`: legacy task-scoped broad qualification workflow. Remove after its replacement has verifiably passed and the ongoing temp run is settled.\n
+# Actions workflows map
+
+- `build_apk.yml`: owner-approved cache-first selective native qualification and manual-only diagnostic APK build. Its automatic push trigger is TEMPORARILY disabled during Group 1 + Group 2 framework source implementation under the 2026-12-05 owner directive; manual workflow_dispatch is reserved for later qualification after source-complete gate.
+- No active temporary verification YAML exists in this directory as of the 2026-12-05 source audit. Do not claim CI PASS on newly added Framework source.

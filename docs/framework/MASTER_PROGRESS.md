@@ -1,0 +1,283 @@
+# POSTLAIN Framework | Master Progress Tracker
+
+Owner directive: 2026-12-05. Canonical status is source-backed; do not automatically equate architectural plans with implementations.
+
+## State machine and evidence
+`PENDING → IMPLEMENTING → IMPLEMENTED → VERIFIED → ACCEPTED`; `BLOCKED` is explicit with independent explanation. IMPLEMENTED means substantive source committed and reviewed, **not** compiled, run, approved or qualified. No VERIFIED/ACCEPTED until corresponding real proof is linked. Progress percent is supported accepted items / required items for acceptance, and independently reported implementation items / total.
+
+## Temporary source-first qualification policy
+Group 1 complete SOURCE before Group 2 complete SOURCE; do not run build, test, CI or APK during both source-writing phases. After both are implemented, BUILD → TEST → AUDIT → FIX → OPTIMIZE → VERIFY. Preserve mandatory external security/financial approvals, production release gates and OS/device honesty. Existing pre-directive qualification is historical and does not qualify newly authored code. No automatic push-run while phase gate is active; manual verified qualification restored only after both groups reach IMPLEMENTED. Do not claim a future background execution.
+
+## Evidence at initial registration
+Six existing libraries were previously qualified, but neither new Group 1 nor Group 2 framework integration has been qualified. Domain checklists below are not claimed done by the six existing libraries automatically. Historical blueprints: Git revision `7b9d831871b740e8ac2c9b20d046837917df9ef4`, `docs/MASTER_BLUEPRINT.md` and `docs/ECOSYSTEM_MASTER_BLUEPRINT.md`. Active owner-directed scope and 8 architecture decisions: `docs/framework/ARCHITECTURE.md`.
+
+## Group 1: 18 foundation domains
+
+### 01. Application
+- [ ] 01.1 Application Runtime và Context | PENDING
+- [ ] 01.2 Boot, readiness, shutdown và lifecycle | PENDING
+- [ ] 01.3 Multiple application contexts | PENDING
+- [ ] 01.4 Minimal initialization và dependency injection | PENDING
+- [ ] 01.5 Core Controller/EE integration | PENDING
+- [ ] 01.6 Resource ownership | PENDING
+
+### 02. Module
+- [ ] 02.1 Module manifest/registry | PENDING
+- [ ] 02.2 Dependency compatibility | PENDING
+- [ ] 02.3 Essential/optional execution | PENDING
+- [ ] 02.4 Lazy activation/standby/safe unload | PENDING
+- [ ] 02.5 Capability contracts | PENDING
+- [ ] 02.6 Independent version/build | PENDING
+
+### 03. Resource
+- [ ] 03.1 Asset registry/handles | PENDING
+- [ ] 03.2 Async loading/preload | PENDING
+- [ ] 03.3 RAM/storage/GPU cache | PENDING
+- [ ] 03.4 Media/font/texture providers | PENDING
+- [ ] 03.5 Deduplication/streaming | PENDING
+- [ ] 03.6 Memory pressure/eviction | PENDING
+
+### 04. Data
+- [ ] 04.1 Storage abstraction | PENDING
+- [ ] 04.2 Typed serialization/schema | PENDING
+- [ ] 04.3 Transactions/atomic writes/migration | PENDING
+- [ ] 04.4 Integrity/recovery/backup contracts | PENDING
+- [ ] 04.5 Secure storage adapters | PENDING
+- [ ] 04.6 Account-scoped contracts | PENDING
+
+### 05. State
+- [ ] 05.1 Typed state registry | PENDING
+- [ ] 05.2 Revisioned subscriptions | PENDING
+- [ ] 05.3 Snapshot/persistence | PENDING
+- [ ] 05.4 Deterministic transitions | PENDING
+- [ ] 05.5 Concurrent ownership | PENDING
+- [ ] 05.6 Batching/conflict handling | PENDING
+
+### 06. Activity & Session
+- [ ] 06.1 Activity registry/lifecycle | PENDING
+- [ ] 06.2 Session transitions | PENDING
+- [ ] 06.3 Foreground/background/standby | PENDING
+- [ ] 06.4 Preserve/restore | PENDING
+- [ ] 06.5 Controller budget integration | PENDING
+- [ ] 06.6 OS-constrained external sessions | PENDING
+
+### 07. UI
+- [ ] 07.1 Declarative components | PENDING
+- [ ] 07.2 Adaptive layout | PENDING
+- [ ] 07.3 Reconciliation/dirty regions | PENDING
+- [ ] 07.4 Reusable controls/lists/overlays | PENDING
+- [ ] 07.5 Virtualization/batching | PENDING
+- [ ] 07.6 Text/texture/material integration | PENDING
+- [ ] 07.7 Accessibility semantics | PENDING
+
+### 08. Navigation
+- [ ] 08.1 Routes/navigation graph | PENDING
+- [ ] 08.2 History/back stack | PENDING
+- [ ] 08.3 Spatial focus/edge-push | PENDING
+- [ ] 08.4 Focus restoration | PENDING
+- [ ] 08.5 Transitions/overlay routes | PENDING
+- [ ] 08.6 Deep-link and recovery | PENDING
+
+### 09. Interaction
+- [ ] 09.1 Unified input actions | PENDING
+- [ ] 09.2 Touch/gamepad/keyboard/mouse parity | PENDING
+- [ ] 09.3 Automatic input mode | PENDING
+- [ ] 09.4 Remap/deadzone/profiles | PENDING
+- [ ] 09.5 Gestures/debounce/repeat | PENDING
+- [ ] 09.6 Latency tracing | PENDING
+
+### 10. Design
+- [ ] 10.1 Protected brand/visual DNA | PENDING
+- [ ] 10.2 Design tokens | PENDING
+- [ ] 10.3 Color/light/material contracts | PENDING
+- [ ] 10.4 Motion grammar | PENDING
+- [ ] 10.5 Design primitives | PENDING
+- [ ] 10.6 Original P preservation | PENDING
+
+### 11. Sensory
+- [ ] 11.1 Unified sensory events | PENDING
+- [ ] 11.2 AV/haptic synchronization | PENDING
+- [ ] 11.3 Procedural sonic identity | PENDING
+- [ ] 11.4 Context-aware feedback | PENDING
+- [ ] 11.5 Reduced motion | PENDING
+- [ ] 11.6 Audio focus/interruption | PENDING
+
+### 12. Accessibility
+- [ ] 12.1 Semantic accessibility tree | PENDING
+- [ ] 12.2 Scale/contrast/reduced motion | PENDING
+- [ ] 12.3 Accessible focus | PENDING
+- [ ] 12.4 Alternate controls | PENDING
+- [ ] 12.5 Native assistive adapters | PENDING
+- [ ] 12.6 Accessibility regression gates | PENDING
+
+### 13. Localization
+- [ ] 13.1 Language registry/fallback | PENDING
+- [ ] 13.2 Offline language packs | PENDING
+- [ ] 13.3 Unicode shaping/font fallback | PENDING
+- [ ] 13.4 Locale/region/plurals | PENDING
+- [ ] 13.5 RTL/BiDi | PENDING
+- [ ] 13.6 Translation validation | PENDING
+
+### 14. Settings
+- [ ] 14.1 Typed settings schema | PENDING
+- [ ] 14.2 Global/device/activity profiles | PENDING
+- [ ] 14.3 Validation/dependencies | PENDING
+- [ ] 14.4 Automatic/Advanced/Expert metadata | PENDING
+- [ ] 14.5 Undo/rollback | PENDING
+- [ ] 14.6 Permission-aware changes | PENDING
+
+### 15. Adaptive
+- [ ] 15.1 Capability/hardware profiles | PENDING
+- [ ] 15.2 Workload plans | PENDING
+- [ ] 15.3 Controller budgets | PENDING
+- [ ] 15.4 Thermal/power/pressure adaptation | PENDING
+- [ ] 15.5 Adaptive quality/cache | PENDING
+- [ ] 15.6 Hysteresis | PENDING
+- [ ] 15.7 Measured workload evidence | PENDING
+
+### 16. Integration
+- [ ] 16.1 Platform-neutral contracts | PENDING
+- [ ] 16.2 Android native adapters/JNI | PENDING
+- [ ] 16.3 Permissions/storage/display | PENDING
+- [ ] 16.4 Authorized provider contracts | PENDING
+- [ ] 16.5 Timeout/cancel/unsupported | PENDING
+- [ ] 16.6 Native identity contracts | PENDING
+
+### 17. Reliability
+- [ ] 17.1 Structured errors | PENDING
+- [ ] 17.2 Fault containment/retry | PENDING
+- [ ] 17.3 Circuit breakers | PENDING
+- [ ] 17.4 Recovery/safe mode | PENDING
+- [ ] 17.5 Crash diagnostics/privacy | PENDING
+- [ ] 17.6 Fault injection | PENDING
+
+### 18. Developer
+- [ ] 18.1 Unified SDK/C ABI | PENDING
+- [ ] 18.2 API docs | PENDING
+- [ ] 18.3 Component authoring tools | PENDING
+- [ ] 18.4 Dependency/ABI validation | PENDING
+- [ ] 18.5 Selective build/cache | PENDING
+- [ ] 18.6 Perf instrumentation | PENDING
+- [ ] 18.7 Reference integration consumer | PENDING
+
+## Group 2: 15 ecosystem domains
+
+### 19. Identity
+- [ ] 19.1 POSTLAIN ID Google native sign-in | PENDING
+- [ ] 19.2 Immutable username enrollment | PENDING
+- [ ] 19.3 Session/revocation/device registry | PENDING
+- [ ] 19.4 Offline activation/guest transfer | PENDING
+- [ ] 19.5 Auditable recovery | PENDING
+
+### 20. Security & Entitlement
+- [ ] 20.1 Scoped signed entitlements | PENDING
+- [ ] 20.2 Safe secure storage and offline leases | PENDING
+- [ ] 20.3 Least privilege/threat model | PENDING
+- [ ] 20.4 Phone verification gate when legitimately available | PENDING
+- [ ] 20.5 Sensitive action authorization | PENDING
+
+### 21. Synchronization
+- [ ] 21.1 Consent-driven delta sync | PENDING
+- [ ] 21.2 Offline retry and conflicts | PENDING
+- [ ] 21.3 Scoped sync categories | PENDING
+- [ ] 21.4 Delete/export/restore semantics | PENDING
+- [ ] 21.5 Encryption and revision reconciliation | PENDING
+
+### 22. Content
+- [ ] 22.1 Authorized library index and metadata | PENDING
+- [ ] 22.2 Deduplication and content metadata | PENDING
+- [ ] 22.3 Privacy-safe storage/thumbnail handling | PENDING
+- [ ] 22.4 Format/provider capabilities | PENDING
+- [ ] 22.5 User-controlled catalog | PENDING
+
+### 23. Search
+- [ ] 23.1 Indexed local search | PENDING
+- [ ] 23.2 Cross-module search contract | PENDING
+- [ ] 23.3 Ranking and incremental updates | PENDING
+- [ ] 23.4 Privacy and query scopes | PENDING
+- [ ] 23.5 Accessible navigation | PENDING
+
+### 24. Theme
+- [ ] 24.1 POSTLAIN-only theme packages | PENDING
+- [ ] 24.2 Signature Collection contracts | PENDING
+- [ ] 24.3 Protected visual DNA | PENDING
+- [ ] 24.4 Signed first-party assets | PENDING
+- [ ] 24.5 Adaptive visual quality | PENDING
+
+### 25. Intelligence
+- [ ] 25.1 Rules-before-AI execution | PENDING
+- [ ] 25.2 Device context inference | PENDING
+- [ ] 25.3 Policy precedence | PENDING
+- [ ] 25.4 User explanations/override | PENDING
+- [ ] 25.5 Privacy/cost limits | PENDING
+
+### 26. Automation
+- [ ] 26.1 Event-triggered operations | PENDING
+- [ ] 26.2 Bounded retries/idempotency | PENDING
+- [ ] 26.3 Approval-gated actions | PENDING
+- [ ] 26.4 Audit trail | PENDING
+- [ ] 26.5 Failure circuit recovery | PENDING
+
+### 27. Continuity
+- [ ] 27.1 Device mesh capability negotiation | PENDING
+- [ ] 27.2 Scoped sessions and handoff | PENDING
+- [ ] 27.3 Remote control permissions | PENDING
+- [ ] 27.4 Resume feasibility | PENDING
+- [ ] 27.5 Offline degradation | PENDING
+
+### 28. Notification
+- [ ] 28.1 OS notification permission adapters | PENDING
+- [ ] 28.2 Local notification scheduling | PENDING
+- [ ] 28.3 Alert coalescing | PENDING
+- [ ] 28.4 Revocation and quiet controls | PENDING
+- [ ] 28.5 Action provenance | PENDING
+
+### 29. Communication
+- [ ] 29.1 Authorized service integrations | PENDING
+- [ ] 29.2 Friends/presence capabilities | PENDING
+- [ ] 29.3 Privacy controls | PENDING
+- [ ] 29.4 Audio/social consent | PENDING
+- [ ] 29.5 Unavailability fallback | PENDING
+
+### 30. Update
+- [ ] 30.1 Signed update manifests | PENDING
+- [ ] 30.2 Integrity/rollback plan | PENDING
+- [ ] 30.3 OS-consented install | PENDING
+- [ ] 30.4 Channel and retention policy | PENDING
+- [ ] 30.5 Release qualification | PENDING
+
+### 31. Extension
+- [ ] 31.1 Signed/approved extension contracts | PENDING
+- [ ] 31.2 Version compatibility | PENDING
+- [ ] 31.3 Capability scopes | PENDING
+- [ ] 31.4 Safe unload | PENDING
+- [ ] 31.5 Theme publishing exclusion | PENDING
+
+### 32. Commerce
+- [ ] 32.1 Catalog and entitlement integration | PENDING
+- [ ] 32.2 Sandbox-only payment adapter | PENDING
+- [ ] 32.3 Exact financial ledgers/reversal | PENDING
+- [ ] 32.4 Gift/reward/Lifetime policy | PENDING
+- [ ] 32.5 Provider/legal owner gates | PENDING
+
+### 33. Management
+- [ ] 33.1 Shared Management API contracts | PENDING
+- [ ] 33.2 Server-side roles/audit | PENDING
+- [ ] 33.3 Resource and incident insights | PENDING
+- [ ] 33.4 Human approval gates | PENDING
+- [ ] 33.5 Privacy/data retention | PENDING
+
+## Integration and acceptance
+- [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
+- [ ] Native compile/link across supported toolchains | PENDING
+- [ ] C99 public ABI / API compatibility and consumers | PENDING
+- [ ] Unit, integration, end-to-end and regression tests | PENDING
+- [ ] Concurrency, memory, lifecycle and fault/recovery validation | PENDING
+- [ ] Performance and resource budgets based on measured baselines | PENDING
+- [ ] Security, privacy and legal/provider owner gates | PENDING
+- [ ] Android physical-device qualification separately reported | PENDING
+- [ ] Documentation/source facts, PHD/PLOG and workflow restore verified | PENDING
+- [ ] Final acceptance evidence mapping every criterion | PENDING
+
+## Progress protocol
+Track independently Group 1 implemented, Group 2 implemented, integration, builds, tests, repairs, optimization and acceptance. Threshold updates every 10% **only from actual implementation or proof**, never from number of files or promises. Runtime tests are deferred, not waived. Any blocked third-party service retains BLOCKED and never becomes fake PASS.

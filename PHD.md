@@ -1,4 +1,4 @@
-# Repository map | Three Core layers + Experience Engine contracts
+# Repository map | Six infrastructure libraries + two owner-approved Framework groups
 
 - `CMakeLists.txt`: six independent native C++20 static targets, connected by one-way public C ABI dependencies.
 - `foundation/`: general-purpose portable runtime, bounded task scheduling, memory and service/event mechanisms; Foundation ABI currently 1.6.
@@ -8,7 +8,7 @@
 - `contracts/modules/`: versioned module descriptor and callbacks.
 - `sdk/cpp/`: header-only public Foundation SDK.
 - `tests/engineering_quality/`, `tools/automation/`: offline governance and regression tests.
-- `docs/`: global rules, ADRs and current context index.
+- `docs/`: global rules, ADRs, current context index and Group 1+2 framework source-first architecture/progress documents.
 - `PLOG.md`: dated engineering history, including retired work.
 - `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`, `VISION.md`: protected archives, not build dependencies.
 

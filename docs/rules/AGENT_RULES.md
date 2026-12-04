@@ -2,6 +2,10 @@
 
 These rules govern AI coding behavior for POSTLAIN. They are **not** product architecture rules. Work intelligently within the approved scope; do not turn guidelines into needless rituals.
 
+## 2026-12-05 | OWNER SOURCE-FIRST FRAMEWORK IMPLEMENTATION OVERRIDE
+
+The owner explicitly authorizes full Foundation Framework Group 1 (18 domains) followed by Ecosystem Framework Group 2 (15 domains). For these two source-implementation phases **DEFER** running builds, unit tests, integration tests, CTest, CI, APK packaging, device qualification and the normal mandatory execution loop's build/test steps until **both** groups have substantive source implementations. Read-only source audit, dependency analysis and documentation are permitted. This temporally supersedes earlier per-change test/run requirements, NOT correctness/security/privacy/permissions/production restrictions or truthful acceptance criteria. Do not restore an automatic push test trigger until the source phase is finished. Then resume comprehensive BUILD → TEST → AUDIT → FIX → OPTIMIZE → VERIFY, with no premature engineering completion claim. Progress categories are separate: PENDING, IMPLEMENTING, IMPLEMENTED, VERIFIED, ACCEPTED, BLOCKED, with evidence. No fake placeholders or symbolic checkmarks. Preserve previously approved permanent workflow for later qualification; manual dispatch remains allowed only after the implementation gate. Framework source approval does not authorize production identity/financial changes, paid services, product shells or live Cloudflare mutation. See `docs/framework/ARCHITECTURE.md` and `docs/framework/MASTER_PROGRESS.md`.
+
 ## 0. ABSOLUTE EXECUTION PROTOCOL (owner mandate, 2026-12-04)
 
 **Final acceptance is the owner-approved outcome, never an intermediate commit, CI PASS, benchmark, prototype, APK, or a progress report.** This section governs all coding and software-development tasks in this repository and refines the execution sections below without waiving security or explicitly owner-reserved permissions.

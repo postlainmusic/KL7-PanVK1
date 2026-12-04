@@ -1,8 +1,9 @@
 name: POSTLAIN Intelligent Build and Optional APK
 
 on:
-  push:
-    branches: [main]
+  # Owner-approved temporary source-first implementation gate, 2026-12-05.
+  # Push build/test is paused until Group 1 AND Group 2 source are implemented.
+  # Manual dispatch remains for later qualification, never implied to run now.
   workflow_dispatch:
     inputs:
       build_apk:
