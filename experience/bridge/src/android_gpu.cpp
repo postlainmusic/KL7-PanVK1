@@ -431,7 +431,8 @@ plf_status rebuild(plt_android_gpu* g) {
                  (graphics_supported?VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT:0u);
   cfg.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE;
   cfg.preTransform=caps.currentTransform;cfg.compositeAlpha=alpha;
-  cfg.presentMode=mode;cfg.clipped=VK_TRUE;cfg.oldSwapchain=VK_NULL_HANDLE; /* avoid retiring old swapchain before new build commits */
+  cfg.presentMode=mode;cfg.clipped=VK_TRUE;
+  cfg.oldSwapchain=g->swap; /* Vulkan-defined safe resize: retire old only after successful create */
   VkSwapchainKHR next=VK_NULL_HANDLE;
   const auto result=vkCreateSwapchainKHR(g->device,&cfg,nullptr,&next);
   if(result!=VK_SUCCESS)return PLF_INVALID_STATE;
@@ -777,9 +778,9 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   }
   const auto recorded=scene?record_scene(g,image,scene):draw(g,image,rgba,upload);
   if(recorded!=PLF_OK) {
-    /* Acquired semaphore cannot be reused; recover by rebuilding after
-     * device idle rather than silently keeping a signalled semaphore. */
-    g->recreate_pending=true;vkDeviceWaitIdle(g->device);return recorded;
+    /* Do not attempt another acquire on a signalled, unused binary semaphore.
+     * Caller detaches/reattaches on this unrecoverable WSI command failure. */
+    return PLF_INVALID_STATE;
   }
   if(vkResetFences(g->device,1,&slot.fence)!=VK_SUCCESS)return PLF_INVALID_STATE;
   const VkPipelineStageFlags stage=scene?VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT:
@@ -792,9 +793,8 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   submit.signalSemaphoreCount=1;submit.pSignalSemaphores=&g->render_finished[image];
   const auto queued=vkQueueSubmit(g->queue,1,&submit,slot.fence);
   if(queued!=VK_SUCCESS){
-    /* A failed submit leaves an unsignaled fence and an acquired image.
-     * Stop reusing this swapchain until the app explicitly reattaches. */
-    g->recreate_pending=true;
+    /* A failed submit leaves a nonsignaled fence and acquired image.
+     * The app must explicitly detach/reattach; do not claim recovery. */
     return PLF_INVALID_STATE;
   }
   g->image_inflight[image]=slot.fence;g->initialized[image]=1;
@@ -852,10 +852,11 @@ plf_status plt_android_gpu_present_scene(plt_android_gpu* g,
      (scene->instance_count && !scene->instances))return PLF_INVALID_ARGUMENT;
   for(uint32_t i=0;i<scene->instance_count;++i){
     const auto& item=scene->instances[i];
-    const float* fields=item.rect;
-    for(uint32_t j=0;j<20;++j){
-      if(!std::isfinite(fields[j]))return PLF_INVALID_ARGUMENT;
-    }
+    const float* arrays[5]={item.rect,item.clip,item.color_start,
+                            item.color_end,item.effects};
+    for(const float* values:arrays)
+      for(uint32_t j=0;j<4;++j)
+        if(!std::isfinite(values[j]))return PLF_INVALID_ARGUMENT;
     if(item.rect[2]<0 || item.rect[3]<0 ||
        item.effects[1]<0 || item.effects[1]>1.f)return PLF_INVALID_ARGUMENT;
   }
