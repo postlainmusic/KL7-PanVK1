@@ -1,0 +1,206 @@
+name: Foundation Core Qualification (temporary)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'foundation/**'
+      - 'controllers/**'
+      - 'contracts/**'
+      - 'sdk/**'
+      - 'tools/automation/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/foundation-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: foundation-qualification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  repository-intelligence:
+    name: Repository intelligence & dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Engineering quality unit tests
+        run: python3 -m unittest discover -s tests/engineering_quality -v
+      - name: Dependency isolation
+        run: python3 tools/automation/dependency_guard.py --repo . --json
+      - name: Repository intelligence and PHD inventory
+        run: |
+          python3 tools/automation/repository_intelligence.py --repo . --base 01715ef881a27c7ef69d6c34c8af8fb3e52d2dea --json
+          python3 tools/automation/repository_intelligence.py --repo . --all --json
+  linux:
+    name: Linux ${{ matrix.compiler }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: GCC
+            c_compiler: gcc
+            cxx_compiler: g++
+          - compiler: Clang
+            c_compiler: clang
+            cxx_compiler: clang++
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: CMake configure
+        run: cmake -S . -B out/qualification -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_C_COMPILER=${{ matrix.c_compiler }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx_compiler }}
+      - name: Build
+        run: cmake --build out/qualification --parallel 2
+      - name: Native CTest
+        run: ctest --test-dir out/qualification --output-on-failure --timeout 90
+      - name: Repeated native CTest for concurrency regressions
+        run: ctest --test-dir out/qualification --repeat until-fail:15 --output-on-failure --timeout 90
+      - name: No-op rebuild measurement (not a performance claim)
+        run: |
+          python3 - <<'PY'
+          import subprocess,time
+          a=time.perf_counter()
+          subprocess.run(["cmake","--build","out/qualification","--parallel","2"],check=True)
+          b=time.perf_counter()
+          print("NO_OP_REBUILD_SECONDS=%.6f" % (b-a))
+          PY
+  windows:
+    name: Windows MSVC native CTest
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S . -B out/qualification -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build out/qualification --config Debug --parallel 2
+      - name: Native CTest
+        run: ctest --test-dir out/qualification -C Debug --output-on-failure --timeout 90
+  macos:
+    name: macOS AppleClang native CTest
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S . -B out/qualification -G Xcode -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build out/qualification --config Debug --parallel 2
+      - name: Native CTest
+        run: ctest --test-dir out/qualification -C Debug --output-on-failure --timeout 90
+  android-ndk:
+    name: Android NDK arm64 cross-compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure arm64
+        run: |
+          set -eu
+          test -f "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
+          cmake -S . -B out/android-arm64 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+      - name: Cross-compile
+        run: cmake --build out/android-arm64 --parallel 2
+  sanitizers:
+    name: ${{ matrix.sanitizer }} instrumentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sanitizer: ASan-UBSan
+            flags: -fsanitize=address,undefined
+          - sanitizer: TSan
+            flags: -fsanitize=thread
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure
+        env:
+          SAN_FLAGS: ${{ matrix.flags }}
+        run: >
+          cmake -S . -B out/sanitizer -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+          "-DCMAKE_C_FLAGS=$SAN_FLAGS -fno-omit-frame-pointer"
+          "-DCMAKE_CXX_FLAGS=$SAN_FLAGS -fno-omit-frame-pointer"
+          "-DCMAKE_EXE_LINKER_FLAGS=$SAN_FLAGS"
+      - name: Build
+        run: cmake --build out/sanitizer --parallel 2
+      - name: Instrumented CTest
+        run: ctest --test-dir out/sanitizer --output-on-failure --timeout 90
+
+  ios-arm64:
+    name: iOS arm64 static cross-compile (no device)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify iPhoneOS SDK
+        run: xcrun --sdk iphoneos --show-sdk-path
+      - name: Configure arm64 iPhoneOS libraries
+        run: >
+          cmake -S . -B out/ios-arm64 -G Xcode
+          -DCMAKE_SYSTEM_NAME=iOS
+          -DCMAKE_OSX_SYSROOT=iphoneos
+          -DCMAKE_OSX_ARCHITECTURES=arm64
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+          -DBUILD_TESTING=OFF
+      - name: Cross-compile both native static targets
+        run: cmake --build out/ios-arm64 --config Release --parallel 2
+
+  differential-benchmark:
+    name: ABI 1.6 accepted vs tuned scheduler (measure, never gate speed)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build qualified ABI 1.6 and tuned scheduler
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/plf-before" 01715ef881a27c7ef69d6c34c8af8fb3e52d2dea
+          cmake -S "$RUNNER_TEMP/plf-before" -B "$RUNNER_TEMP/plf-before-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build "$RUNNER_TEMP/plf-before-build" --target postlain_foundation --parallel 2
+          cmake -S . -B "$RUNNER_TEMP/plf-after-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build "$RUNNER_TEMP/plf-after-build" --target postlain_foundation --parallel 2
+          g++ -std=c++20 -O2 -pthread -I. foundation/tests/benchmark.cpp "$RUNNER_TEMP/plf-before-build/foundation/libpostlain_foundation.a" -o "$RUNNER_TEMP/plf-before-bench"
+          g++ -std=c++20 -O2 -pthread -I. foundation/tests/benchmark.cpp "$RUNNER_TEMP/plf-after-build/foundation/libpostlain_foundation.a" -o "$RUNNER_TEMP/plf-after-bench"
+      - name: Collect comparative timings and memory observations
+        run: |
+          echo 'QUALIFIED_ABI16_BEFORE'
+          "$RUNNER_TEMP/plf-before-bench"
+          echo 'TUNED_ABI16_AFTER'
+          "$RUNNER_TEMP/plf-after-bench"
+
+  coverage-fuzz:
+    name: Clang coverage-guided ABI fuzz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and execute instrumented fuzzer
+        run: |
+          clang++ -std=c++20 -O1 -g -pthread -I. -fsanitize=fuzzer,address,undefined foundation/src/foundation.cpp foundation/tests/fuzz_abi.cpp -o /tmp/plf-fuzz
+          /tmp/plf-fuzz -runs=20000 -max_len=4096 -timeout=10
