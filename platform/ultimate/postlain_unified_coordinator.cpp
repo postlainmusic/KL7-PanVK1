@@ -277,7 +277,8 @@ extern "C" plf_status plu_coord_tick(plu_coordinator* c,
         const plf_status executed=plu_execute_buffered(c->core,&work,
                                          job.callback,job.user,&admission);
         out.status=static_cast<uint32_t>(executed);
-        out.disposition=admission.disposition?admission.disposition:PLU_DISPATCH_DEFER;
+        out.disposition=admission.disposition?admission.disposition:
+                        static_cast<uint32_t>(PLU_DISPATCH_DEFER);
         if(out.disposition==PLU_DISPATCH_RUN &&
            admission.admitted_units<job.units)
             out.disposition=PLU_DISPATCH_REDUCE;

@@ -104,34 +104,39 @@ static void integrated_policy() {
     CHECK(out[2].disposition==PLU_DISPATCH_DEFER);
     sig=signal_at(102,0,10000,200);
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_OK);
+    /* A cooling observation must not bypass the prior thermal hysteresis. */
+    CHECK(out[1].disposition==PLU_DISPATCH_DEFER &&
+          (out[1].reason_flags&PLU_COORD_REASON_THERMAL));
+    sig=signal_at(105,0,10000,200);
+    CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_OK);
     CHECK(out[1].disposition==PLU_DISPATCH_REDUCE &&
           out[1].authorized_units==10 &&
           (out[1].reason_flags&PLU_COORD_REASON_BATTERY));
-    sig=signal_at(103,0,500);
+    sig=signal_at(106,0,500);
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_OK);
     CHECK(out[1].disposition==PLU_DISPATCH_DEFER &&
           (out[1].reason_flags&PLU_COORD_REASON_MEMORY_HEADROOM));
     CHECK(out[0].disposition==PLU_DISPATCH_REDUCE);
-    sig=signal_at(104,0,10000,800,4500000);
+    sig=signal_at(107,0,10000,800,4500000);
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_OK);
     CHECK(out[1].disposition==PLU_DISPATCH_REDUCE &&
           (out[1].reason_flags&PLU_COORD_REASON_BATTERY));
-    sig=signal_at(105);
+    sig=signal_at(108);
     sig.known_mask&=~PLU_COORD_AVAILABLE_MEMORY;
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_OK);
     CHECK(out[1].disposition==PLU_DISPATCH_DEFER &&
           (out[1].reason_flags&PLU_COORD_REASON_INSUFFICIENT_DATA));
-    sig=signal_at(106);
+    sig=signal_at(109);
     sig.battery_level_permille=1001;
     out[0].id=444;
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_INVALID_ARGUMENT);
     CHECK(out[0].id==444); // no output clobber on invalid input
-    sig=signal_at(106);
+    sig=signal_at(109);
     jobs[1].id=jobs[0].id;
     CHECK(plu_coord_tick(coordinator,&sig,jobs,3,out,3)==PLF_INVALID_ARGUMENT);
     jobs[1].id=22;
     CHECK(plu_coord_snapshot_state(coordinator,&stats)==PLF_OK &&
-          stats.ticks==6);
+          stats.ticks==7);
     CHECK(plu_coord_destroy(&coordinator)==PLF_OK && !coordinator);
 }
 static void breaker_and_recovery() {
