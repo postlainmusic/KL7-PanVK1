@@ -1,7 +1,8 @@
 add_library(postlain_platform_runtime STATIC
   src/platform_runtime.cpp
   adapters/android/postlain_android_adapter.cpp
-  adapters/android/postlain_android_intelligence.cpp)
+  adapters/android/postlain_android_intelligence.cpp
+  active/postlain_active_intelligence.cpp)
 add_library(postlain::platform ALIAS postlain_platform_runtime)
 target_compile_features(postlain_platform_runtime PUBLIC cxx_std_20)
 target_include_directories(postlain_platform_runtime PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>")
@@ -27,6 +28,10 @@ if(BUILD_TESTING)
   add_executable(postlain_platform_intelligence_test tests/platform_intelligence_test.c)
   target_link_libraries(postlain_platform_intelligence_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_intelligence_test COMMAND postlain_platform_intelligence_test)
+
+  add_executable(postlain_platform_active_test tests/platform_active_test.c)
+  target_link_libraries(postlain_platform_active_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_active_test COMMAND postlain_platform_active_test)
 
   add_executable(postlain_platform_soak_test tests/platform_soak_test.cpp)
   target_link_libraries(postlain_platform_soak_test PRIVATE postlain::platform)

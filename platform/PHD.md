@@ -9,3 +9,5 @@
 - `tests/`: C ABI, permission revocation, mock adapter failure and event-driven soak.
 - `docs/`: architecture, limitations, qualification and future adapters.
 - No Android app, JNI app shell, privileged service, permanent workflow or background thread.
+
+- `active/`: portable, separately versioned on-demand workload observation and Android process sample implementation; no extra Runtime or background thread. Fifth platform regression CTest.

@@ -8,6 +8,7 @@
 #include <sstream>
 #include "platform/adapters/android/postlain_android_adapter.h"
 #include "platform/adapters/android/postlain_android_intelligence.h"
+#include "platform/active/postlain_active_intelligence.h"
 
 namespace {
 uint64_t elapsed_ns() {
@@ -52,7 +53,7 @@ Java_com_postlain_kl7probe_MainActivity_probe(
     }
     plp_device_info info{}; info.struct_size = sizeof(info);
     const auto device_status = api->device_info(host, &info);
-    o << "POSTLAIN Android Intelligence v1.1\n"
+    o << "POSTLAIN Active Intelligence v1.0\n"
       << "Platform ABI: " << api->major << "." << api->minor << "\n"
       << "Device probe: " << device_status << "\n"
       << "Android API: " << info.os_api_level << "\n"
@@ -243,6 +244,59 @@ Java_com_postlain_kl7probe_MainActivity_probe(
         o << "\n";
     } else {
         o << "Feedback UNKNOWN: missing SDK low-memory/thermal or CPU sample.\n";
+    }
+    /* Active sample is a real, bounded workload from this process. These
+     * counters remain process-wide even while a named workload is running. */
+    o << "\nACTIVE WORKLOAD INTELLIGENCE\n";
+    plp_active_sample work_before{}; work_before.struct_size=sizeof(work_before);
+    plp_active_sample work_after{}; work_after.struct_size=sizeof(work_after);
+    const auto sb=plp_active_sample_android(&work_before);
+    uint64_t checksum=1469598103934665603ULL;
+    const uint64_t workload_begin=elapsed_ns();
+    for(uint64_t i=0;i<2000000ULL;++i) {
+        checksum=(checksum^i)*1099511628211ULL;
+    }
+    const uint64_t workload_end=elapsed_ns();
+    const auto sa=plp_active_sample_android(&work_after);
+    work_before.valid_mask|=PLP_ACTIVE_LATENCY;
+    work_after.valid_mask|=PLP_ACTIVE_LATENCY;
+    work_before.operation_count=0;
+    work_after.operation_count=2000000ULL;
+    plp_active_observation active{};active.struct_size=sizeof(active);
+    const auto computed=(sb==PLF_OK && sa==PLF_OK) ?
+        plp_active_compute(&work_before,&work_after,&active):PLF_NOT_FOUND;
+    o << "Workload checksum: " << checksum << "\n"
+      << "Workload wall time: " << (workload_end-workload_begin)/1000000.0 << " ms\n"
+      << "Process sample before/after: " << sb << " / " << sa << "\n"
+      << "Active computation: " << computed << "\n";
+    if (computed==PLF_OK) {
+        o << "Observed mask: 0x" << std::hex << active.observed_mask << std::dec << "\n";
+        if(active.observed_mask & PLP_ACTIVE_CPU)
+            o << "Active process CPU share: " << active.process_cpu_permille
+              << "/1000 of " << work_before.cpu_logical_count
+              << " logical CPUs (process-wide)\n";
+        if(active.observed_mask & PLP_ACTIVE_MEMORY)
+            o << "Process RSS delta magnitude: " << active.process_rss_delta_abs
+              << " bytes (not Runtime-only)\n";
+        if(active.observed_mask & PLP_ACTIVE_IO)
+            o << "Process read/write delta: " << active.read_delta_bytes
+              << " / " << active.write_delta_bytes << " bytes\n";
+        o << "Completed workload operations: " << active.operations << "\n";
+        if (feedback_status==PLF_OK) {
+            plp_resource_signal active_signal{};active_signal.struct_size=sizeof(active_signal);
+            const auto mapped=plp_active_project_resource(&active,&real,&active_signal);
+            o << "Active CPU policy projection: " << mapped << "\n";
+            if(mapped==PLF_OK) {
+                active_signal.generation=2;
+                active_signal.now_tick=work_after.monotonic_ns / 1000000ULL;
+                plc_controller_adaptation adapted{};adapted.struct_size=sizeof(adapted);
+                const auto rc=api->reconcile(host,&active_signal,&adapted);
+                o << "Active Controller reconcile: " << rc << "\n";
+                if(rc==PLF_OK) o << "Active eligible: " << adapted.budget.eligible
+                                  << ", predicted: " << adapted.predicted_pressure
+                                  << ", worker limit: " << adapted.budget.worker_limit << "\n";
+            }
+        }
     }
     o << "GPU/IO pressure: UNKNOWN (no fabricated 0% measurement)\n";
     const auto shutdown=api->destroy_checked(&host,1000);

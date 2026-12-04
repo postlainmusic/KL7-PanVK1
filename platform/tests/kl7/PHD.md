@@ -8,3 +8,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - v3 adaptive fixture: displays MemoryInfo threshold/lowMemory and separates 50k synthetic reconcile CPU time from a dedicated short quiescent measurement before Controller feedback; includes eligibility reason flags. No hidden permission, background service or device-specific tuning.
 
 - v3 adaptive APK qualification: [CI #47294308698](https://github.com/postlainmusic/postlain_launcher/actions/runs/47294308698) 10/10 jobs PASS, artifact `POSTLAIN-KL7-Adaptive-v3-APK` ID 15821906715. Physical device v3 execution not tested.
+
+- v4 active diagnostic: opt-in bounded 2M-operation CPU workload, process sample before/after, RSS/optional procfs I/O deltas and explicit Controller feedback projection. No GPU utilization or process-isolation claim. Physical KL7 v4 test pending.

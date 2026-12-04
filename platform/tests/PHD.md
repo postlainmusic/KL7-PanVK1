@@ -9,3 +9,5 @@
 - `platform_intelligence_test.c`: C ABI regression for Android observation validation, restricted/available/unknown capability mapping, CPU/RAM/thermal/energy policy proxies and fail-closed incomplete samples.
 
 - Android Intelligence 1.1 C regression: memory threshold and lowMemory semantics, normalized multi-core process-CPU proxy, missing thresholds and malformed observation rejection, thermal safety veto. Real-world CPU contention is intentionally not inferred.
+
+- `platform_active_test.c`: C consumer regression for process CPU/IO/RSS delta ownership, invalid monotonic windows, missing fields and safe projection.
