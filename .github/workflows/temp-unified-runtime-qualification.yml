@@ -1,5 +1,14 @@
 name: Temporary POSTLAIN Unified Runtime Qualification
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'platform/**'
+      - 'foundation/**'
+      - 'controllers/**'
+      - 'CMakeLists.txt'
+      - 'tools/automation/**'
+      - '.github/workflows/temp-unified-runtime-qualification.yml'
   push:
     branches: [main]
     paths:

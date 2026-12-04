@@ -9,6 +9,9 @@ extern "C" {
  * Only work explicitly registered in the supplied job array is controlled.
  * A fault circuit breaker is logical containment, NOT process isolation. */
 enum { PLU_COORD_MAJOR=1, PLU_COORD_MINOR=0, PLU_COORD_MAX_JOBS=32 };
+/* MAX_JOBS is the per-tick active registry limit, not a lifetime limit.
+ * Idle identities may be evicted when a new ID needs capacity; retained IDs
+ * preserve their breaker and measured-cost history. */
 enum { PLU_COORD_BATTERY_LEVEL=1u, PLU_COORD_BATTERY_TERMINAL_POWER=2u,
        PLU_COORD_AVAILABLE_MEMORY=4u };
 enum { PLU_COORD_REASON_LANE=1u, PLU_COORD_REASON_ENERGY=2u,
