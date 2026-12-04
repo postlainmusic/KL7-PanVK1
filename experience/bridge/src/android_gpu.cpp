@@ -687,11 +687,11 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
                         const uint8_t* pixels,uint32_t width,uint32_t height,uint32_t stride,
                         const plt_scene_frame* scene) {
   if(!g || !g->swap)return PLF_INVALID_STATE;
-  if(scene && !g->scene_usable)return PLF_NOT_FOUND;
   if(g->recreate_pending) {
     const auto r=rebuild(g);
     if(r!=PLF_OK)return r;
   }
+  if(scene && !g->scene_usable)return PLF_NOT_FOUND;
   /* Establish upload buffer before image acquisition, otherwise a failed
    * staging allocation strands an acquired image/semaphore. */
   if(pixels){
@@ -744,6 +744,7 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   if(acquire==VK_ERROR_OUT_OF_DATE_KHR) {
     const auto status=rebuild(g);
     if(status!=PLF_OK)return status;
+    if(scene && !g->scene_usable)return PLF_NOT_FOUND;
     if(pixels){const auto staging=ensure_staging(g);if(staging!=PLF_OK)return staging;}
     acquire=vkAcquireNextImageKHR(g->device,g->swap,1000000000ULL,
                                  slot.acquired,VK_NULL_HANDLE,&image);
