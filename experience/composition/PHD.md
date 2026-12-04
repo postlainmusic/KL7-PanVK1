@@ -1,0 +1,15 @@
+# Composition Runtime, EE stages 04–12
+
+- `COMPOSITION_RULES.md`: local API ownership, resource, hardware and evidence boundaries.
+- `abi/`: public C99 Composition 1.0 function table, scene/material/motion/input/sonic/adaptive/qualification records.
+- `src/`: bounded C++20 implementation of scene, CPU composition, Android Vulkan image presentation integration, interaction, timeline animation, visual profiles, audio/haptics, adaptation, SDK components and evidence gates.
+- `sdk/`: header-only C++20 move-only Session and component helpers.
+- Built by `experience/CMakeLists.txt` as independent static target `postlain_composition_runtime` with no new product shell or APK.
+
+<!-- POSTLAIN-INVENTORY:START -->
+<!-- Generated file/directory names only; descriptions above are human-authored. -->
+- `COMPOSITION_RULES.md`
+- `abi/`
+- `sdk/`
+- `src/`
+<!-- POSTLAIN-INVENTORY:END -->
