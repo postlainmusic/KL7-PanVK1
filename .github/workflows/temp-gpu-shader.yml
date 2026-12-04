@@ -1,0 +1,41 @@
+name: Temporary GPU Shader Assembly
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/temp-gpu-shader.yml'
+  workflow_dispatch:
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compile and validate original Vulkan 1.0 compute shader
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v glslangValidator >/dev/null || ! command -v spirv-val >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq glslang-tools spirv-tools
+          fi
+          cat >/tmp/postlain.comp <<'SHADER'
+          #version 450
+          layout(local_size_x=64, local_size_y=1, local_size_z=1) in;
+          layout(set=0, binding=0, std430) buffer Output { uint data[]; } outputData;
+          void main() {
+              uint i = gl_GlobalInvocationID.x;
+              if(i < 256u) outputData.data[i] = i ^ 0xa5a5a5a5u;
+          }
+          SHADER
+          glslangValidator -V --target-env vulkan1.0 -S comp -o /tmp/postlain.spv /tmp/postlain.comp
+          spirv-val --target-env vulkan1.0 /tmp/postlain.spv
+          python3 - <<'PY'
+          import struct
+          blob=open('/tmp/postlain.spv','rb').read()
+          assert len(blob)%4==0
+          words=struct.unpack('<%dI'%(len(blob)//4),blob)
+          print('POSTLAIN_SHADER_WORD_COUNT=',len(words))
+          print('POSTLAIN_SHADER_WORDS_START')
+          for k in range(0,len(words),12):
+              print(','.join('0x%08xU'%v for v in words[k:k+12])+',')
+          print('POSTLAIN_SHADER_WORDS_END')
+          PY
