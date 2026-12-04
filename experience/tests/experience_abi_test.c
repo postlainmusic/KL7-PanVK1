@@ -5,8 +5,8 @@
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"FAIL %s:%d %s\n",__FILE__,__LINE__,#x); abort(); } } while(0)
 int main(void) {
   const ple_api_v1* api=ple_get_api(1,0);
-  CHECK(api && api->struct_size==sizeof(*api) && api->major==1 && api->minor==0);
-  CHECK(!ple_get_api(2,0) && !ple_get_api(1,1));
+  CHECK(api && api->struct_size==sizeof(*api) && api->major==1 && api->minor==1);
+  CHECK(!ple_get_api(2,0) && !ple_get_api(1,2));
   const plp_api_v1* platform=plp_get_api(1,0);
   CHECK(platform);
   plp_adapter_v1 adapter={0}; adapter.struct_size=sizeof(adapter);
