@@ -3,6 +3,7 @@
 #include <android/native_window.h>
 #include <vulkan/vulkan.h>
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <utility>
@@ -35,6 +36,11 @@ struct plt_android_gpu {
   uint32_t slot=0;
   uint64_t rebuild_count=0;
   bool recreate_pending=false;
+  VkPipelineCache pipeline_cache=VK_NULL_HANDLE;
+  struct Shader {uint64_t id=0;VkShaderModule module=VK_NULL_HANDLE;};
+  std::array<Shader,32> shaders{};
+  struct Staging {VkBuffer buffer=VK_NULL_HANDLE;VkDeviceMemory memory=VK_NULL_HANDLE;void* mapped=nullptr;uint64_t bytes=0;};
+  Staging staging[2]{};
 };
 namespace {
 bool extension(const std::vector<VkExtensionProperties>& ex,const char* name) {
@@ -51,11 +57,61 @@ void clear_swap(plt_android_gpu* g) {
   if(g->swap)vkDestroySwapchainKHR(g->device,g->swap,nullptr);
   g->swap=VK_NULL_HANDLE;g->extent={};
 }
+void clear_staging(plt_android_gpu* g) {
+  for(auto& s:g->staging){
+    if(s.mapped && s.memory)vkUnmapMemory(g->device,s.memory);
+    if(s.buffer)vkDestroyBuffer(g->device,s.buffer,nullptr);
+    if(s.memory)vkFreeMemory(g->device,s.memory,nullptr);
+    s={};
+  }
+}
+plf_status ensure_staging(plt_android_gpu* g) {
+  const uint64_t required=static_cast<uint64_t>(g->extent.width)*g->extent.height*4;
+  if(!required || required>512ull*1024*1024)return PLF_OUT_OF_MEMORY;
+  if(g->staging[0].bytes>=required && g->staging[1].bytes>=required)
+    return PLF_OK;
+  vkDeviceWaitIdle(g->device);
+  clear_staging(g);
+  VkPhysicalDeviceMemoryProperties memory{};
+  vkGetPhysicalDeviceMemoryProperties(g->physical,&memory);
+  for(auto& s:g->staging){
+    VkBufferCreateInfo ci{};ci.sType=VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    ci.size=required;ci.usage=VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    ci.sharingMode=VK_SHARING_MODE_EXCLUSIVE;
+    if(vkCreateBuffer(g->device,&ci,nullptr,&s.buffer)!=VK_SUCCESS)
+      return PLF_OUT_OF_MEMORY;
+    VkMemoryRequirements req{};
+    vkGetBufferMemoryRequirements(g->device,s.buffer,&req);
+    uint32_t type=UINT32_MAX;
+    for(uint32_t i=0;i<memory.memoryTypeCount;++i){
+      if((req.memoryTypeBits&(1u<<i)) &&
+         (memory.memoryTypes[i].propertyFlags&
+          (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT))==
+          (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)){
+        type=i;break;
+      }
+    }
+    if(type==UINT32_MAX)return PLF_NOT_FOUND;
+    VkMemoryAllocateInfo alloc{};alloc.sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    alloc.allocationSize=req.size;alloc.memoryTypeIndex=type;
+    if(vkAllocateMemory(g->device,&alloc,nullptr,&s.memory)!=VK_SUCCESS)
+      return PLF_OUT_OF_MEMORY;
+    if(vkBindBufferMemory(g->device,s.buffer,s.memory,0)!=VK_SUCCESS)
+      return PLF_INVALID_STATE;
+    if(vkMapMemory(g->device,s.memory,0,required,0,&s.mapped)!=VK_SUCCESS)
+      return PLF_INVALID_STATE;
+    s.bytes=required;
+  }
+  return PLF_OK;
+}
 void destroy_gpu(plt_android_gpu* g) {
   if(!g)return;
   if(g->device) {
     vkDeviceWaitIdle(g->device);
     clear_swap(g);
+    clear_staging(g);
+    for(auto& shader:g->shaders){if(shader.module)vkDestroyShaderModule(g->device,shader.module,nullptr);shader={};}
+    if(g->pipeline_cache)vkDestroyPipelineCache(g->device,g->pipeline_cache,nullptr);
     for(const auto& slot:g->slots) {
       if(slot.acquired)vkDestroySemaphore(g->device,slot.acquired,nullptr);
       if(slot.fence)vkDestroyFence(g->device,slot.fence,nullptr);
@@ -238,9 +294,12 @@ plf_status init(plt_android_gpu* g) {
        vkCreateFence(g->device,&fence,nullptr,&slot.fence)!=VK_SUCCESS)
       return PLF_OUT_OF_MEMORY;
   }
+  VkPipelineCacheCreateInfo pci{};pci.sType=VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
+  if(vkCreatePipelineCache(g->device,&pci,nullptr,&g->pipeline_cache)!=VK_SUCCESS)
+    return PLF_OUT_OF_MEMORY;
   return rebuild(g);
 }
-plf_status draw(plt_android_gpu* g,uint32_t image,const float rgba[4]) {
+plf_status draw(plt_android_gpu* g,uint32_t image,const float rgba[4],VkBuffer upload) {
   VkCommandBuffer cmd=g->commands[image];
   if(vkResetCommandBuffer(cmd,0)!=VK_SUCCESS)return PLF_INVALID_STATE;
   VkCommandBufferBeginInfo begin{};
@@ -259,10 +318,17 @@ plf_status draw(plt_android_gpu* g,uint32_t image,const float rgba[4]) {
   vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,
                        0,0,nullptr,0,nullptr,1,&to_transfer);
   VkClearColorValue color{};
-  for(int i=0;i<4;++i)color.float32[i]=rgba[i];
+  if(!upload)for(int i=0;i<4;++i)color.float32[i]=rgba[i];
   VkImageSubresourceRange range{};
   range.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;range.levelCount=1;range.layerCount=1;
-  vkCmdClearColorImage(cmd,g->images[image],VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,&color,1,&range);
+  if(upload){
+    VkBufferImageCopy region{};
+    region.imageSubresource.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
+    region.imageSubresource.layerCount=1;
+    region.imageExtent={g->extent.width,g->extent.height,1};
+    vkCmdCopyBufferToImage(cmd,upload,g->images[image],
+                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,1,&region);
+  }else vkCmdClearColorImage(cmd,g->images[image],VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,&color,1,&range);
   VkImageMemoryBarrier to_present=to_transfer;
   to_present.oldLayout=VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
   to_present.newLayout=VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
@@ -283,7 +349,9 @@ plf_status plt_android_gpu_create(void* window,plt_present_policy policy,plt_and
   if(status!=PLF_OK){destroy_gpu(gpu);return status;}
   *out=gpu;return PLF_OK;
 }
-plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
+namespace {
+plf_status present_impl(plt_android_gpu* g,const float rgba[4],
+                        const uint8_t* pixels,uint32_t width,uint32_t height,uint32_t stride) {
   if(!g || !g->swap)return PLF_INVALID_STATE;
   if(g->recreate_pending) {
     const auto r=rebuild(g);
@@ -308,7 +376,31 @@ plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
     if(vkWaitForFences(g->device,1,&g->image_inflight[image],VK_TRUE,1000000000ULL)!=VK_SUCCESS)
       return PLF_TIMEOUT;
   }
-  const auto recorded=draw(g,image,rgba);
+  VkBuffer upload=VK_NULL_HANDLE;
+  if(pixels){
+    if(g->format!=VK_FORMAT_R8G8B8A8_UNORM &&
+       g->format!=VK_FORMAT_R8G8B8A8_SRGB &&
+       g->format!=VK_FORMAT_B8G8R8A8_UNORM &&
+       g->format!=VK_FORMAT_B8G8R8A8_SRGB)return PLF_NOT_FOUND;
+    const auto alloc=ensure_staging(g);
+    if(alloc!=PLF_OK)return alloc;
+    auto* dst=static_cast<uint8_t*>(g->staging[g->slot].mapped);
+    const bool swizzle=g->format==VK_FORMAT_B8G8R8A8_UNORM ||
+                       g->format==VK_FORMAT_B8G8R8A8_SRGB;
+    for(uint32_t y=0;y<g->extent.height;++y){
+      const uint32_t sy=static_cast<uint32_t>((static_cast<uint64_t>(y)*height)/g->extent.height);
+      const auto* row=pixels+static_cast<size_t>(sy)*stride;
+      auto* out=dst+static_cast<size_t>(y)*g->extent.width*4;
+      for(uint32_t x=0;x<g->extent.width;++x){
+        const uint32_t sx=static_cast<uint32_t>((static_cast<uint64_t>(x)*width)/g->extent.width);
+        const auto* src=row+static_cast<size_t>(sx)*4;
+        auto* dp=out+static_cast<size_t>(x)*4;
+        dp[0]=src[swizzle?2:0];dp[1]=src[1];dp[2]=src[swizzle?0:2];dp[3]=src[3];
+      }
+    }
+    upload=g->staging[g->slot].buffer;
+  }
+  const auto recorded=draw(g,image,rgba,upload);
   if(recorded!=PLF_OK) {
     /* Acquired semaphore cannot be reused; recover by rebuilding after
      * device idle rather than silently keeping a signalled semaphore. */
@@ -337,6 +429,41 @@ plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
          PLF_OK:PLF_INVALID_STATE;
 }
 uint64_t plt_android_gpu_rebuild_count(plt_android_gpu* g){return g?g->rebuild_count:0;}
+}
+plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
+  return present_impl(g,rgba,nullptr,0,0,0);
+}
+plf_status plt_android_gpu_present_pixels(plt_android_gpu* g,
+  const uint8_t* pixels,uint32_t width,uint32_t height,uint32_t stride) {
+  if(!g || !pixels || !width || !height ||
+     static_cast<uint64_t>(width)*4u>stride)return PLF_INVALID_ARGUMENT;
+  const float black[4]={0,0,0,1};
+  return present_impl(g,black,pixels,width,height,stride);
+}
+plf_status plt_android_gpu_shader_store(plt_android_gpu* g,uint64_t id,
+                                         const uint32_t* data,uint32_t count) {
+  if(!g || !id || !data || count<5)return PLF_INVALID_ARGUMENT;
+  for(const auto& s:g->shaders)if(s.id==id)return PLF_ALREADY_EXISTS;
+  for(auto& s:g->shaders)if(!s.id){
+    VkShaderModuleCreateInfo ci{};ci.sType=VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    ci.codeSize=static_cast<size_t>(count)*sizeof(uint32_t);
+    ci.pCode=data;
+    VkShaderModule module=VK_NULL_HANDLE;
+    const auto result=vkCreateShaderModule(g->device,&ci,nullptr,&module);
+    if(result!=VK_SUCCESS)return PLF_INVALID_ARGUMENT;
+    s.id=id;s.module=module;return PLF_OK;
+  }
+  return PLF_QUEUE_FULL;
+}
+plf_status plt_android_gpu_shader_remove(plt_android_gpu* g,uint64_t id) {
+  if(!g || !id)return PLF_INVALID_ARGUMENT;
+  for(auto& s:g->shaders)if(s.id==id){
+    vkDeviceWaitIdle(g->device);
+    vkDestroyShaderModule(g->device,s.module,nullptr);
+    s={};return PLF_OK;
+  }
+  return PLF_NOT_FOUND;
+}
 void plt_android_gpu_dimensions(plt_android_gpu* g,uint32_t* w,uint32_t* h,uint32_t* count) {
   if(w)*w=g?g->extent.width:0;
   if(h)*h=g?g->extent.height:0;

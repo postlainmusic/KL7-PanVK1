@@ -11,7 +11,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLT_ABI_MAJOR=1, PLT_ABI_MINOR=0 };
+enum { PLT_ABI_MAJOR=1, PLT_ABI_MINOR=1 };
 typedef struct plt_bridge plt_bridge;
 typedef uint32_t plt_present_policy;
 enum { PLT_PRESENT_BALANCED=0, PLT_PRESENT_LOW_LATENCY=1, PLT_PRESENT_POWER_SAVING=2 };
@@ -27,6 +27,16 @@ typedef struct plt_color_frame {
   uint64_t now_ns;          /* monotonic host time */
   float rgba[4];            /* finite clamped color components [0,1] */
 } plt_color_frame;
+/* ABI 1.1: RGBA8 host pixels, row stride in bytes; pointer is borrowed only
+ * during the synchronous call. GPU copy uses persistent coherent staging.
+ * Width/height may differ from swapchain: nearest-neighbor upload scaling.
+ * No successful present is reported by a host without Android Vulkan WSI. */
+typedef struct plt_image_frame {
+  uint32_t struct_size, reserved;
+  uint64_t now_ns;
+  const uint8_t* pixels_rgba8;
+  uint32_t width, height, stride_bytes;
+} plt_image_frame;
 typedef struct plt_audio_config {
   uint32_t struct_size, sample_rate, channels, ring_frames;
   uint32_t reserved;
@@ -59,6 +69,12 @@ typedef struct plt_api_v1 {
    */
   plf_status (*input_dispatch)(plt_bridge*,const void* android_input_event);
   plf_status (*snapshot)(plt_bridge*,plt_snapshot*);
+  /* 1.1 suffix preserves the original table prefix. SPIR-V words must be
+   * validated by the GPU driver; cache owns the compiled VkShaderModule,
+   * persists across surface-independent frames, and is bounded to 32 IDs. */
+  plf_status (*present_image)(plt_bridge*,const plt_image_frame*);
+  plf_status (*shader_store)(plt_bridge*,uint64_t id,const uint32_t* spirv,uint32_t word_count);
+  plf_status (*shader_remove)(plt_bridge*,uint64_t id);
 } plt_api_v1;
 const plt_api_v1* plt_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

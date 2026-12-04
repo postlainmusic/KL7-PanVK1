@@ -6,9 +6,9 @@
 #define CHECK(x) do { if(!(x)){fprintf(stderr,"BRIDGE FAIL %s:%d: %s\n",__FILE__,__LINE__,#x);abort();} }while(0)
 int main(void){
   const plt_api_v1* api=plt_get_api(1,0);
-  CHECK(api && api->major==1 && api->minor==0 &&
+  CHECK(api && api->major==1 && api->minor==1 &&
         api->struct_size==sizeof(*api));
-  CHECK(!plt_get_api(2,0) && !plt_get_api(1,1));
+  CHECK(!plt_get_api(2,0) && !plt_get_api(1,2));
   const plp_api_v1* platform=plp_get_api(1,0);
   plp_adapter_v1 adapter={0};adapter.struct_size=sizeof(adapter);
   CHECK(plp_host_adapter_make(&adapter)==PLF_OK);

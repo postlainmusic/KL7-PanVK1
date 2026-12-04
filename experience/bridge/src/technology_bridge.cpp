@@ -202,9 +202,66 @@ plf_status snapshot(plt_bridge* b,plt_snapshot* out) noexcept {
     *out=result;return PLF_OK;
   });
 }
+plf_status present_image(plt_bridge* b,const plt_image_frame* frame) noexcept {
+  return call(b,[&]()->plf_status {
+    if(!frame || frame->struct_size!=sizeof(*frame) || frame->reserved ||
+       !frame->pixels_rgba8 || !frame->width || !frame->height ||
+       frame->width>8192 || frame->height>8192 ||
+       static_cast<uint64_t>(frame->width)*4u>frame->stride_bytes)
+      return PLF_INVALID_ARGUMENT;
+#if defined(__ANDROID__)
+    if(!b->gpu)return PLF_INVALID_STATE;
+    ple_frame_token token{};token.struct_size=sizeof(token);
+    auto status=b->ee->begin_frame(b->experience,frame->now_ns,&token);
+    if(status!=PLF_OK)return status;
+    status=plt_android_gpu_present_pixels(b->gpu,frame->pixels_rgba8,
+                       frame->width,frame->height,frame->stride_bytes);
+    if(status!=PLF_OK){
+      (void)b->ee->cancel_frame(b->experience,&token);
+      ++b->failed;return status;
+    }
+    struct timespec ts{};
+    uint64_t end_ns=frame->now_ns;
+    if(clock_gettime(CLOCK_MONOTONIC,&ts)==0 && ts.tv_sec>=0){
+      const uint64_t measured=static_cast<uint64_t>(ts.tv_sec)*1000000000ull+
+                              static_cast<uint64_t>(ts.tv_nsec);
+      if(measured>end_ns)end_ns=measured;
+    }
+    status=b->ee->end_frame(b->experience,&token,end_ns);
+    if(status!=PLF_OK){++b->failed;return status;}
+    ++b->presented;return PLF_OK;
+#else
+    return PLF_NOT_FOUND;
+#endif
+  });
+}
+plf_status shader_store(plt_bridge* b,uint64_t id,const uint32_t* words,uint32_t count) noexcept {
+  return call(b,[&]()->plf_status {
+    if(!id || !words || count<5 || count>262144 || words[0]!=0x07230203u)
+      return PLF_INVALID_ARGUMENT;
+#if defined(__ANDROID__)
+    if(!b->gpu)return PLF_INVALID_STATE;
+    return plt_android_gpu_shader_store(b->gpu,id,words,count);
+#else
+    return PLF_NOT_FOUND;
+#endif
+  });
+}
+plf_status shader_remove(plt_bridge* b,uint64_t id) noexcept {
+  return call(b,[&]()->plf_status {
+    if(!id)return PLF_INVALID_ARGUMENT;
+#if defined(__ANDROID__)
+    if(!b->gpu)return PLF_INVALID_STATE;
+    return plt_android_gpu_shader_remove(b->gpu,id);
+#else
+    return PLF_NOT_FOUND;
+#endif
+  });
+}
 const plt_api_v1 api{sizeof(plt_api_v1),PLT_ABI_MAJOR,PLT_ABI_MINOR,
   create,destroy_checked,attach_window,detach_window,present_clear,
-  audio_start,audio_write,audio_stop,input_dispatch,snapshot};
+  audio_start,audio_write,audio_stop,input_dispatch,snapshot,
+  present_image,shader_store,shader_remove};
 }
 extern "C" const plt_api_v1* plt_get_api(uint32_t major,uint32_t minor) {
   return major==PLT_ABI_MAJOR && minor<=PLT_ABI_MINOR?&api:nullptr;
