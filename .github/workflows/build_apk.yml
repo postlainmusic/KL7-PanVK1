@@ -74,7 +74,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: postlain-ccache-v1-${{ runner.os }}-gcc-release-${{ hashFiles('**/CMakeLists.txt', 'foundation/**/*.cpp', 'foundation/**/*.h', 'controllers/**/*.cpp', 'controllers/**/*.h', 'platform/**/*.cpp', 'platform/**/*.h', 'experience/**/*.cpp', 'experience/**/*.h', 'contracts/**/*.h', 'sdk/**/*.h') }}
+          key: postlain-ccache-v1-${{ runner.os }}-gcc-release-${{ hashFiles('**/CMakeLists.txt', 'foundation/**/*.cpp', 'foundation/**/*.h', 'controllers/**/*.cpp', 'controllers/**/*.h', 'platform/**/*.cpp', 'platform/**/*.h', 'experience/**/*.cpp', 'experience/**/*.h', 'experience/**/*.hpp', 'contracts/**/*.h', 'sdk/**/*.h') }}
           restore-keys: |
             postlain-ccache-v1-${{ runner.os }}-gcc-release-
 
@@ -95,7 +95,7 @@ jobs:
           cmake --build out/ci --parallel 4 --target "${targets[@]}"
 
       - name: Run selected component and downstream regression tests
-        if: steps.plan.outputs.native == 'true'
+        if: steps.plan.outputs.native == 'true' && steps.plan.outputs.test_regex != ''
         env:
           TEST_REGEX: ${{ steps.plan.outputs.test_regex }}
         run: |

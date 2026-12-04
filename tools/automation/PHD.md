@@ -1,6 +1,6 @@
 # Automation directory map
 
-- `ci_plan.py`: conservative git-diff and native target/CTest planner for the owner-approved selective build workflow.
+- `ci_plan.py`: conservative six-target Git diff and native target/CTest planner including technology bridge and composition selectivity for the owner-approved selective build workflow.
 - `dependency_guard.py`: offline conservative PAMA literal C/C++ include boundary and cycle check. Standard library only.
 - `repository_intelligence.py`: offline architecture, focused AI context, source-derived Core and EE library/ABI/CTest documentation consistency, naming and managed PHD drift guard. Read-only by default.
 - `AUTOMATION_RULES.md`: local component limits and validation.

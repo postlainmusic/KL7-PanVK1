@@ -15,7 +15,7 @@ Owns read-only repository architecture checks. The current dependency guard chec
 - Emit truthful warnings for unchecked areas. Do not run a build, CI, create a workflow, access the network or report fabricated coverage.
 
 ## Mandatory documentation consistency gate
-- For a complete POSTLAIN checkout, infer the three static Core targets plus the independently approved EE target and registered CTests from root/component CMake, and declared public ABI versions from headers.
+- For a complete POSTLAIN checkout, infer the three static Core targets plus the independently approved Experience Kernel, Technology Bridge and Composition runtime targets and registered CTests from root/component CMake, and declared public ABI versions from headers.
 - The index and root PHD contain explicitly marked, source-derived fact blocks. Missing or stale blocks fail the read-only check. An explicit `--sync-docs` updates only these blocks and existing managed inventories.
 - Standalone small fixtures skip source-fact checks when the full expected project files are absent; a complete checkout with unreadable versions or missing expected libraries fails.
 - Read-only mode must never mutate any files. The gate proves metadata alignment, not build success, ABI binary layout, device qualification or a comprehensive CMake graph.

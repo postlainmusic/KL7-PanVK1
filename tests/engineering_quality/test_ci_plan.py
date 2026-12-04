@@ -11,10 +11,17 @@ spec.loader.exec_module(ci)
 
 class CIPlanTests(unittest.TestCase):
     def test_component_dependency_closure(self):
-        self.assertEqual(ci.plan_files(["experience/src/experience.cpp"])["components"], ["experience"])
-        self.assertEqual(ci.plan_files(["platform/src/platform_runtime.cpp"])["components"], ["platform", "experience"])
-        self.assertEqual(ci.plan_files(["controllers/master/src/controller.cpp"])["components"], ["controllers", "platform", "experience"])
+        self.assertEqual(ci.plan_files(["experience/src/experience.cpp"])["components"], ["experience", "technology_bridge", "composition"])
+        self.assertEqual(ci.plan_files(["platform/src/platform_runtime.cpp"])["components"], ["platform", "experience", "technology_bridge", "composition"])
+        self.assertEqual(ci.plan_files(["controllers/master/src/controller.cpp"])["components"], ["controllers", "platform", "experience", "technology_bridge", "composition"])
         self.assertEqual(ci.plan_files(["foundation/src/foundation.cpp"])["components"], list(ci.COMPONENTS))
+
+    def test_ee_layered_selective_rebuild(self):
+        self.assertEqual(ci.plan_files(["experience/composition/src/renderer.cpp"])["components"], ["composition"])
+        self.assertEqual(ci.plan_files(["experience/bridge/src/android_gpu.cpp"])["components"], ["technology_bridge", "composition"])
+        names, tests = ci.test_targets(Path(__file__).resolve().parents[2], ["composition"])
+        self.assertEqual(names, [])
+        self.assertEqual(tests, [])
 
     def test_docs_do_not_rebuild_native(self):
         self.assertFalse(ci.plan_files(["docs/PHD.md", "README.md"])["native"])

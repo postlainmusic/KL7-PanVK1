@@ -6,12 +6,14 @@ import re
 import subprocess
 from pathlib import Path
 
-COMPONENTS = ("foundation", "controllers", "platform", "experience")
+COMPONENTS = ("foundation", "controllers", "platform", "experience", "technology_bridge", "composition")
 TARGETS = {
     "foundation": "postlain_foundation",
     "controllers": "postlain_controller",
     "platform": "postlain_platform_runtime",
     "experience": "postlain_experience",
+    "technology_bridge": "postlain_technology_bridge",
+    "composition": "postlain_composition_runtime",
 }
 # A changed dependency requires verification of its consumers.
 DEPENDENTS = {
@@ -19,6 +21,8 @@ DEPENDENTS = {
     "controllers": COMPONENTS[1:],
     "platform": COMPONENTS[2:],
     "experience": COMPONENTS[3:],
+    "technology_bridge": COMPONENTS[4:],
+    "composition": COMPONENTS[5:],
 }
 SHARED = ("contracts/", "sdk/")
 QUALITY = ("docs/", "tools/", "tests/engineering_quality/", ".github/", "PHD.md", "PLOG.md", "README.md", "VISION.md")
@@ -45,9 +49,18 @@ def plan_files(paths, force_all=False):
         elif path.startswith("platform/"):
             changed.update(DEPENDENTS["platform"])
             why.append(path + " -> platform and experience")
+        elif path == "experience/CMakeLists.txt":
+            changed.update(DEPENDENTS["experience"])
+            why.append(path + " -> EE and consumers")
+        elif path.startswith("experience/composition/"):
+            changed.update(DEPENDENTS["composition"])
+            why.append(path + " -> composition only")
+        elif path.startswith("experience/bridge/"):
+            changed.update(DEPENDENTS["technology_bridge"])
+            why.append(path + " -> technology bridge and composition")
         elif path.startswith("experience/"):
-            changed.add("experience")
-            why.append(path + " -> experience")
+            changed.update(DEPENDENTS["experience"])
+            why.append(path + " -> Experience Kernel and EE consumers")
         elif path.startswith(QUALITY) or path.startswith(IGNORED) or path in (".gitignore", ".editorconfig", ".clang-format"):
             continue
         else:
@@ -62,12 +75,24 @@ def test_targets(repo, components):
     result = []
     tests = []
     for component in components:
-        cmake = (repo / component / "CMakeLists.txt").read_text(encoding="utf-8")
+        folder = "experience" if component in ("technology_bridge", "composition") else component
+        cmake = (repo / folder / "CMakeLists.txt").read_text(encoding="utf-8")
+        selected = []
         for match in re.finditer(r"add_test\s*\(\s*NAME\s+([\w.-]+)\s+COMMAND\s+([\w.-]+)", cmake):
-            tests.append(match.group(1))
-            result.append(match.group(2))
-        if not any(x.startswith("postlain_") for x in result):
+            name, executable = match.group(1), match.group(2)
+            if folder == "experience":
+                if component == "experience" and not name.startswith("postlain_experience_"):
+                    continue
+                if component == "technology_bridge" and not name.startswith("postlain_technology_bridge_"):
+                    continue
+                if component == "composition":
+                    continue  # Owner requested source-only EE 04-12, no new CTests.
+            selected.append((name, executable))
+        if not selected and component != "composition":
             raise ValueError("No registered tests found for " + component)
+        for name, executable in selected:
+            tests.append(name)
+            result.append(executable)
     return list(dict.fromkeys(result)), tests
 
 
