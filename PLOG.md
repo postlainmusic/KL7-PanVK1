@@ -91,3 +91,7 @@ Added three standalone C++20 static targets and C99 ABI 1.0: event-driven touch/
 
 ## 2026-12-05 | Adaptive, Accessibility, Integration Framework source
 Added native C99 ABI/C++20 Framework sources: Controller-approved resource and EE telemetry coordinator; Composition semantic and user-accessibility preferences adapter; capability-gated app-owned service callback gateway. No native screen-reader/JNI/Google login, automatic sampling, OS-privileged resource tuning or verified performance claimed. Build/test/CI/APK intentionally not run; Group 1 source tracker 51/111.
+
+
+## 2026-12-05 | UI Framework ABI 1.1 native layout and scene integration
+Extended UI C ABI append-only with bounded declarative row/column/grid layout, optional root-level virtualization, Composition-owned font/texture/material/style and accessibility semantics. No second renderer or GPU authority. Source only; no native build, quality run, ABI verification or Android qualification. Source tracker 58/111 pending full integration.

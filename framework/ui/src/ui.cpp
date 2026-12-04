@@ -1,6 +1,7 @@
 #include "framework/ui/abi/postlain_ui.h"
 #include <array>
 #include <atomic>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -214,9 +215,137 @@ plf_status snapshot(pfu_session* u,pfu_snapshot* out) noexcept {
         return PLF_OK;
     });
 }
+plf_status material(pfu_session* u,const pfu_material* m) noexcept {
+    return guarded(u,[&]() -> plf_status {
+        if(!m||m->struct_size!=sizeof(*m)||m->reserved||!m->key||
+           m->style_id>PXC_MAX_STYLES||!std::isfinite(m->opacity)||
+           m->opacity<0.f||m->opacity>1.f||
+           !std::isfinite(m->corner_radius)||m->corner_radius<0.f)return PLF_INVALID_ARGUMENT;
+        const int index=locate(u,m->key);
+        if(index<0)return PLF_NOT_FOUND;
+        pxc_node node{};node.struct_size=sizeof(node);
+        auto s=u->api->node_get(u->engine,u->items[static_cast<size_t>(index)].node,&node);
+        if(s!=PLF_OK)return s;
+        node.rgba=m->rgba;node.style_id=m->style_id;
+        node.texture_id=m->texture_id;
+        node.opacity=m->opacity;node.corner_radius=m->corner_radius;
+        return u->api->node_upsert(u->engine,&node);
+    });
+}
+plf_status style(pfu_session* u,const pxc_style* style) noexcept {
+    return guarded(u,[&](){return u->api->style_set(u->engine,style);});
+}
+plf_status visual(pfu_session* u,const pxc_visual_profile* p) noexcept {
+    return guarded(u,[&](){return u->api->visual_profile_set(u->engine,p);});
+}
+plf_status texture(pfu_session* u,const pxc_texture* t) noexcept {
+    return guarded(u,[&](){return u->api->texture_set(u->engine,t);});
+}
+plf_status font(pfu_session* u,const pxc_bitmap_font* f) noexcept {
+    return guarded(u,[&](){return u->api->font_set(u->engine,f);});
+}
+plf_status accessibility(pfu_session* u,uint64_t key,pxc_accessibility* out) noexcept {
+    return guarded(u,[&]() -> plf_status {
+        if(!key||!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+        const int index=locate(u,key);
+        if(index<0)return PLF_NOT_FOUND;
+        return u->api->accessibility_get(u->engine,
+                u->items[static_cast<size_t>(index)].node,out);
+    });
+}
+plf_status reconcile_layout(pfu_session* u,const pfu_layout_config* config,
+                            const pfu_layout_node* nodes,uint32_t count) noexcept {
+    if(!u)return PLF_INVALID_ARGUMENT;
+    if(!config||config->struct_size!=sizeof(*config)||
+       !std::isfinite(config->width)||!std::isfinite(config->height)||
+       !std::isfinite(config->scale)||!std::isfinite(config->padding)||
+       config->width<=0||config->height<=0||config->scale<0.5f||
+       config->scale>4.f||config->padding<0||config->rtl>1||
+       count>u->capacity||(count&&!nodes))return PLF_INVALID_ARGUMENT;
+    /* Pure bounded stack layout before calling the original Composition
+     * reconciliation path. RTL reverses horizontal arrangement, not text. */
+    std::array<pfu_element,PFU_MAX_COMPONENTS> out{};
+    std::array<bool,PFU_MAX_COMPONENTS> visible{};
+    for(uint32_t i=0;i<count;++i){
+        const auto& n=nodes[i];
+        if(n.struct_size!=sizeof(n)||n.reserved||n.mode>3||
+           !std::isfinite(n.gap)||!std::isfinite(n.inset)||
+           n.gap<0||n.inset<0||(n.mode==3&&(n.columns<1||n.columns>32))||
+           !valid(n.element))return PLF_INVALID_ARGUMENT;
+        out[i]=n.element;
+        if(!n.element.parent_key) {
+            out[i].x=config->padding+n.element.x*config->scale;
+            out[i].y=config->padding+n.element.y*config->scale;
+            out[i].width=std::min(n.element.width*config->scale,
+                                 config->width-2*config->padding);
+            out[i].height=std::min(n.element.height*config->scale,
+                                  config->height-2*config->padding);
+            if(out[i].width<=0||out[i].height<=0)return PLF_INVALID_ARGUMENT;
+        }
+        visible[i]=true;
+    }
+    /* Per-parent layout. Each child has explicit width/height, allowing
+     * relative parent-local placement and bounded visible root-list window. */
+    for(uint32_t parent=0;parent<count;++parent){
+        const auto& spec=nodes[parent];
+        if(!spec.mode)continue;
+        uint32_t child_count=0;
+        for(uint32_t i=0;i<count;++i)
+            if(nodes[i].element.parent_key==spec.element.key)++child_count;
+        if(!child_count)continue;
+        uint32_t ordinal=0;
+        for(uint32_t i=0;i<count;++i){
+            if(nodes[i].element.parent_key!=spec.element.key)continue;
+            const float gap=spec.gap*config->scale;
+            const float inset=spec.inset*config->scale;
+            const uint32_t cols=spec.mode==3?spec.columns:spec.mode==2?child_count:1;
+            const uint32_t rows=(child_count+cols-1)/cols;
+            const uint32_t col=ordinal%cols,row=ordinal/cols;
+            const float available_w=out[parent].width-2*inset-gap*(cols-1);
+            const float available_h=out[parent].height-2*inset-gap*(rows-1);
+            if(available_w<=0||available_h<=0)return PLF_INVALID_ARGUMENT;
+            const float cell_w=available_w/cols,cell_h=available_h/rows;
+            out[i].width=cell_w;out[i].height=cell_h;
+            out[i].x=inset+(config->rtl?(cols-1-col):col)*(cell_w+gap);
+            out[i].y=inset+row*(cell_h+gap);
+            ++ordinal;
+        }
+    }
+    /* Optional virtualized root children: invisible entries are not registered
+     * in Composition. Parent must remain visible for each kept child. */
+    uint32_t selected=0;
+    const bool slice=config->item_limit>0;
+    for(uint32_t i=0;i<count;++i){
+        if(!nodes[i].element.parent_key)continue;
+        bool is_root_child=false;
+        for(uint32_t j=0;j<count;++j)
+            if(nodes[j].element.key==nodes[i].element.parent_key &&
+               !nodes[j].element.parent_key){is_root_child=true;break;}
+        if(!is_root_child)continue;
+        const bool keep=!slice||(selected>=config->start_index &&
+                                 selected-config->start_index<config->item_limit);
+        visible[i]=keep;++selected;
+    }
+    /* Topologically remove descendants of virtualized items. */
+    for(uint32_t pass=0;pass<count;++pass){
+        bool changed=false;
+        for(uint32_t i=0;i<count;++i)if(visible[i]&&nodes[i].element.parent_key){
+            for(uint32_t j=0;j<count;++j)
+                if(nodes[j].element.key==nodes[i].element.parent_key&&!visible[j]){
+                    visible[i]=false;changed=true;break;
+                }
+        }
+        if(!changed)break;
+    }
+    std::array<pfu_element,PFU_MAX_COMPONENTS> compact{};
+    uint32_t kept=0;
+    for(uint32_t i=0;i<count;++i)if(visible[i])compact[kept++]=out[i];
+    return reconcile(u,compact.data(),kept);
+}
 const pfu_api_v1 table{
     sizeof(pfu_api_v1),PFU_ABI_MAJOR,PFU_ABI_MINOR,
-    create,destroy,reconcile,node_for_key,snapshot
+    create,destroy,reconcile,node_for_key,snapshot,
+    reconcile_layout,material,style,visual,texture,font,accessibility
 };
 } // namespace
 extern "C" const pfu_api_v1* pfu_get_api(uint32_t major,uint32_t minor) {

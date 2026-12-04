@@ -62,13 +62,13 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 06.6 OS-constrained external sessions | PENDING
 
 ### 07. UI
-- [ ] 07.1 Declarative components | PENDING
-- [ ] 07.2 Adaptive layout | PENDING
-- [ ] 07.3 Reconciliation/dirty regions | PENDING
-- [ ] 07.4 Reusable controls/lists/overlays | PENDING
-- [ ] 07.5 Virtualization/batching | PENDING
-- [ ] 07.6 Text/texture/material integration | PENDING
-- [ ] 07.7 Accessibility semantics | PENDING
+- [ ] 07.1 Declarative components | IMPLEMENTED
+- [ ] 07.2 Adaptive layout | IMPLEMENTED
+- [ ] 07.3 Reconciliation/dirty regions | IMPLEMENTED
+- [ ] 07.4 Reusable controls/lists/overlays | IMPLEMENTED
+- [ ] 07.5 Virtualization/batching | IMPLEMENTED
+- [ ] 07.6 Text/texture/material integration | IMPLEMENTED
+- [ ] 07.7 Accessibility semantics | IMPLEMENTED
 
 ### 08. Navigation
 - [ ] 08.1 Routes/navigation graph | IMPLEMENTED
@@ -287,7 +287,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Adaptive source: caller-supplied observations with authoritative Controller budget application, optional Resource cache trim and Composition telemetry. No automatic sampling.
 - Accessibility source: Composition semantic/focus adapter and high-contrast/reduced-motion preferences, not OS assistive service.
 - Integration source: capability-assessed native callback gateway with explicit host ownership and no arbitrary provider access.
-- Group 1 source-backed items marked IMPLEMENTED: 51/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- UI ABI 1.1 source: row/column/grid/absolute layout precomposition, root visible-item window, retained key reconciliation, materials/textures/bitmap fonts/styles, semantic export, all forwarded to existing Composition. Layout is not a full Flexbox/Unicode shaper; stage still unbuilt and risks found only after integrated tests.
+- Group 1 source-backed items marked IMPLEMENTED: 58/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
