@@ -22,3 +22,5 @@
 
 - `platform_ultimate_soak_test.cpp`: 100,000 deterministic session observations and workload-admission iterations across thermal, memory, power, epoch and cooldown transitions, with callback and ledger invariants. Finite synthetic host soak, **not** long Android-device endurance.
 - `platform_ultimate_c_test.c`: authentic C99 consumer of Ultimate's separately versioned C ABI.
+
+- Ultimate memory regressions exercise 256/512-byte actual owned allocations, unknown-pointer/double-free rejection, non-reentrant lifecycle and destruction refusal with live heap blocks. 100k-event soak uses 1024-byte actual tracked allocations, not simulated byte reports.

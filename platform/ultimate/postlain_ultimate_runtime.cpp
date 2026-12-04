@@ -4,13 +4,23 @@
 #include <cstdint>
 #include <limits>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <new>
 
+struct plu_owned_node {
+    plu_owned_node* next;
+    uint64_t bytes;
+    alignas(std::max_align_t) unsigned char data[1];
+};
 struct plu_session {
     plu_config config{};
     plu_environment environment{};
     plu_snapshot stats{};
     uint64_t last_now_ns=0;
     uint64_t epoch_used=0;
+    uint64_t manual_memory_bytes=0;
+    plu_owned_node* allocations=nullptr;
     uint64_t unsafe_until_ns=0;
     bool have_env=false;
     bool recovery_latched=false;
@@ -130,7 +140,7 @@ extern "C" plf_status plu_destroy(plu_session** owner) {
     if(!owner || !*owner)return PLF_INVALID_ARGUMENT;
     auto* s=*owner; Lock guard(s);
     if(!guard.acquired || s->in_callback)return PLF_INVALID_STATE;
-    if(s->stats.live_memory_bytes)return PLF_INVALID_STATE;
+    if(s->stats.live_memory_bytes || s->allocations)return PLF_INVALID_STATE;
     guard.acquired=false;
     s->gate.clear(std::memory_order_release);
     delete s;*owner=nullptr;
@@ -219,6 +229,7 @@ extern "C" plf_status plu_memory(plu_session* s,uint64_t bytes,uint32_t allocati
     plp_owned_memory tracked{};tracked.struct_size=sizeof(tracked);
     tracked.live_bytes=s->stats.live_memory_bytes;
     tracked.peak_bytes=s->stats.peak_memory_bytes;
+    if(!allocating && bytes>s->manual_memory_bytes)return PLF_INVALID_STATE;
     if(allocating && s->config.maximum_memory_bytes &&
        (bytes>s->config.maximum_memory_bytes ||
         s->stats.live_memory_bytes>s->config.maximum_memory_bytes-bytes))
@@ -227,8 +238,45 @@ extern "C" plf_status plu_memory(plu_session* s,uint64_t bytes,uint32_t allocati
     if(result==PLF_OK){
         s->stats.live_memory_bytes=tracked.live_bytes;
         s->stats.peak_memory_bytes=tracked.peak_bytes;
+        if(allocating)s->manual_memory_bytes+=bytes;
+        else s->manual_memory_bytes-=bytes;
     }
     return result;
+}
+extern "C" plf_status plu_alloc(plu_session* s,uint64_t bytes,void** out) {
+    if(!s || !out || *out || !bytes)return PLF_INVALID_ARGUMENT;
+    Lock lock(s);if(!lock.acquired || s->in_callback)return PLF_INVALID_STATE;
+    constexpr size_t prefix=offsetof(plu_owned_node,data);
+    if(bytes>static_cast<uint64_t>(SIZE_MAX-prefix) ||
+       s->stats.live_memory_bytes>UINT64_MAX-bytes)
+        return PLF_OUT_OF_MEMORY;
+    if(s->config.maximum_memory_bytes &&
+       (bytes>s->config.maximum_memory_bytes ||
+        s->stats.live_memory_bytes>s->config.maximum_memory_bytes-bytes))
+        return PLF_INVALID_STATE;
+    void* raw=::operator new(prefix+static_cast<size_t>(bytes),std::nothrow);
+    if(!raw)return PLF_OUT_OF_MEMORY;
+    auto* node=new(raw) plu_owned_node{};
+    node->bytes=bytes;
+    node->next=s->allocations;
+    s->allocations=node;
+    s->stats.live_memory_bytes+=bytes;
+    s->stats.peak_memory_bytes=std::max(s->stats.peak_memory_bytes,s->stats.live_memory_bytes);
+    *out=static_cast<void*>(node->data);
+    return PLF_OK;
+}
+extern "C" plf_status plu_free(plu_session* s,void* pointer) {
+    if(!s || !pointer)return PLF_INVALID_ARGUMENT;
+    Lock lock(s);if(!lock.acquired || s->in_callback)return PLF_INVALID_STATE;
+    auto** slot=&s->allocations;
+    while(*slot && static_cast<void*>((*slot)->data)!=pointer)slot=&(*slot)->next;
+    if(!*slot)return PLF_NOT_FOUND;
+    auto* node=*slot;
+    *slot=node->next;
+    s->stats.live_memory_bytes-=node->bytes;
+    node->~plu_owned_node();
+    ::operator delete(node);
+    return PLF_OK;
 }
 extern "C" plf_status plu_epoch_reset(plu_session* s,uint64_t now) {
     if(!s)return PLF_INVALID_ARGUMENT;

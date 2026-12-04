@@ -584,15 +584,15 @@ Java_com_postlain_kl7probe_MainActivity_probe(
           << ", checksum " << ultimate_checksum << "\n";
         if(ultimate_status==PLF_OK &&
            ultimate_admission.disposition!=PLU_DISPATCH_DEFER) {
-            std::unique_ptr<uint8_t[]> block(new(std::nothrow) uint8_t[2048]);
-            if(block) {
-                const auto alloc=plu_memory(ultimate,2048,1);
-                for(size_t i=0;i<2048;++i)block[i]=static_cast<uint8_t>(i);
-                const auto free_status=alloc==PLF_OK?
-                    plu_memory(ultimate,2048,0):alloc;
-                o << "Ultimate owned memory ledger: " << alloc << " / "
-                  << free_status << " (2KiB explicitly owned fixture allocation)\n";
-            } else o << "Ultimate memory allocation: OUT OF MEMORY\n";
+            void* block=nullptr;
+            const auto alloc=plu_alloc(ultimate,2048,&block);
+            if(alloc==PLF_OK) {
+                for(size_t i=0;i<2048;++i)
+                    static_cast<uint8_t*>(block)[i]=static_cast<uint8_t>(i);
+                const auto free_status=plu_free(ultimate,block);
+                o << "Ultimate real owned allocation: " << alloc << " / "
+                  << free_status << " (2048-byte tracked heap payload)\n";
+            } else o << "Ultimate real allocation: " << alloc << "\n";
         }
         plu_snapshot ultimate_state{};ultimate_state.struct_size=sizeof(ultimate_state);
         const auto stats_status=plu_snapshot_state(ultimate,&ultimate_state);

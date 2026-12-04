@@ -8,7 +8,7 @@ extern "C" {
  * No polling, background threads, OS scheduler control or hidden telemetry.
  * Only explicitly measured/owned work can be budgeted and attributed.
  */
-enum { PLU_MAJOR=1, PLU_MINOR=0 };
+enum { PLU_MAJOR=1, PLU_MINOR=1 };
 enum { PLU_WORK_CPU=1, PLU_WORK_GPU=2, PLU_WORK_IO=3, PLU_WORK_MAINTENANCE=4 };
 enum { PLU_DISPATCH_RUN=1, PLU_DISPATCH_REDUCE=2, PLU_DISPATCH_DEFER=3 };
 enum { PLU_EVENT_OBSERVATION=1, PLU_EVENT_FOREGROUND=2, PLU_EVENT_BACKGROUND=3,
@@ -85,6 +85,11 @@ plf_status plu_decide(plu_session* s, const plu_work* req, plu_decision* out);
 plf_status plu_execute(plu_session* s, const plu_work* req,
                        plu_work_callback callback, void* user, plu_decision* out);
 plf_status plu_memory(plu_session* s, uint64_t bytes, uint32_t allocating);
+/* Exact caller-owned heap payloads. Returns untouched *out on failure; only
+ * memory allocated through plu_alloc may be released by plu_free. Payload
+ * accounted, allocator metadata and external process RSS not attributed. */
+plf_status plu_alloc(plu_session* s, uint64_t bytes, void** out);
+plf_status plu_free(plu_session* s, void* pointer);
 plf_status plu_epoch_reset(plu_session* s, uint64_t now_ns);
 plf_status plu_snapshot_state(plu_session* s, plu_snapshot* out);
 #ifdef __cplusplus

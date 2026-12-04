@@ -58,6 +58,15 @@ int main(){
     w=work_at(106,10);w.owned_memory_bytes=5000;
     CHECK(plu_decide(s,&w,&choice)==PLF_OK && choice.disposition==PLU_DISPATCH_DEFER);
     CHECK(plu_memory(s,4096,0)==PLF_OK);
+    void* actual=nullptr;
+    CHECK(plu_alloc(s,256,&actual)==PLF_OK && actual);
+    CHECK(plu_memory(s,256,0)==PLF_INVALID_STATE); /* Cannot fake freeing an actual allocation. */
+    CHECK(plu_free(s,actual)==PLF_OK);
+    CHECK(plu_free(s,actual)==PLF_NOT_FOUND);
+    actual=nullptr;
+    CHECK(plu_alloc(s,512,&actual)==PLF_OK);
+    CHECK(plu_destroy(&s)==PLF_INVALID_STATE); /* Never leak caller-owned allocations on destroy. */
+    CHECK(plu_free(s,actual)==PLF_OK);
     w.owned_memory_bytes=5000;
     CHECK(plu_decide(s,&w,&choice)==PLF_OK && choice.disposition==PLU_DISPATCH_RUN);
     d.fail=1;

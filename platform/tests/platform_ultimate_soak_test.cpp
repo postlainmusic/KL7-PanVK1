@@ -57,8 +57,11 @@ int main(){
             VERIFY(snapshot.rejected_events==0);
         }
         if(i%127==0){
-            VERIFY(plu_memory(session,1024,1)==PLF_OK);
-            VERIFY(plu_memory(session,1024,0)==PLF_OK);
+            void* payload=nullptr;
+            VERIFY(plu_alloc(session,1024,&payload)==PLF_OK && payload);
+            static_cast<unsigned char*>(payload)[0]=static_cast<unsigned char>(i);
+            static_cast<unsigned char*>(payload)[1023]=static_cast<unsigned char>(i>>8);
+            VERIFY(plu_free(session,payload)==PLF_OK);
         }
     }
     plu_snapshot end{};end.struct_size=sizeof(end);

@@ -21,6 +21,10 @@ int main(void){
     unsigned executed=0;
     VERIFY(plu_execute(runtime,&req,&callback,&executed,&dec)==PLF_OK);
     VERIFY(executed==10 && dec.admitted_units==10 && dec.disposition==PLU_DISPATCH_RUN);
+    void* heap=NULL;
+    VERIFY(plu_alloc(runtime,128,&heap)==PLF_OK && heap!=NULL);
+    VERIFY(plu_free(runtime,heap)==PLF_OK);
+    VERIFY(plu_free(runtime,heap)==PLF_NOT_FOUND);
     plu_snapshot snap={0};snap.struct_size=sizeof(snap);
     VERIFY(plu_snapshot_state(runtime,&snap)==PLF_OK);
     VERIFY(snap.work_completed_units==10 && snap.accepted_events==1);
