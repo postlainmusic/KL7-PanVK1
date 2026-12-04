@@ -126,11 +126,30 @@ void draw_text(Runtime& r,const Node& n){
   float x=n.world.x,y=n.world.y;
   const float scale=clamp(n.desc.scale,0.25f,8.f);
   const uint32_t row_width=font.stride_bytes;
-  for(const char* ch=n.text;*ch;++ch){
-    const uint8_t c=static_cast<uint8_t>(*ch);
+  /* Decode UTF-8 codepoints rather than rendering each multibyte byte
+   * as an unrelated glyph. A supplied bitmap atlas owns coverage; missing
+   * glyphs fall back to '?' when available, without making a shaping claim. */
+  const auto* ch=reinterpret_cast<const uint8_t*>(n.text);
+  while(*ch){
+    uint32_t c=*ch++;
+    if(c>=0xc2u && c<=0xf4u){
+      const unsigned need=c<0xe0u?1u:c<0xf0u?2u:3u;
+      uint32_t cp=c&(need==1?0x1fu:need==2?0x0fu:0x07u);
+      bool valid=true;
+      for(unsigned k=0;k<need;++k){
+        if(!*ch || (*ch&0xc0u)!=0x80u){valid=false;break;}
+        cp=(cp<<6)|(*ch++&0x3fu);
+      }
+      if(!valid || cp>0x10ffffu || (cp>=0xd800u&&cp<=0xdffu) ||
+         (need==2 && cp<0x800u) || (need==3 && cp<0x10000u))
+        c='?';
+      else c=cp;
+    }else if(c>=0x80u)c='?';
     if(c=='\n'){x=n.world.x;y+=font.glyph_height*scale;continue;}
     if(c<font.first_codepoint||c>=font.first_codepoint+font.glyph_count){
-      x+=font.glyph_width*scale;continue;
+      if('?' >=font.first_codepoint &&
+         '?' <font.first_codepoint+font.glyph_count)c='?';
+      else {x+=font.glyph_width*scale;continue;}
     }
     const uint32_t index=c-font.first_codepoint;
     const uint32_t atlas_x=(index%font.columns)*font.glyph_width;

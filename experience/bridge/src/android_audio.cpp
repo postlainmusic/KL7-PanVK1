@@ -26,9 +26,15 @@ aaudio_data_callback_result_t on_audio(AAudioStream*,void* user,void* out,int32_
   const uint64_t head=a->head.load(std::memory_order_relaxed);
   const uint64_t tail=a->tail.load(std::memory_order_acquire);
   const uint32_t available=static_cast<uint32_t>(std::min<uint64_t>(tail-head,n));
-  for(uint32_t i=0;i<available;i++) {
-    const auto index=((head+i)%a->capacity)*a->channels;
-    std::memcpy(dst+i*a->channels,a->pcm.get()+index,a->channels*sizeof(int16_t));
+  /* Two contiguous copies instead of one memcpy per audio frame; no
+   * allocation, mutex, JNI or expensive division inside the callback. */
+  if(available) {
+    const uint32_t index=static_cast<uint32_t>(head%a->capacity);
+    const uint32_t first=std::min(available,a->capacity-index);
+    std::memcpy(dst,a->pcm.get()+static_cast<size_t>(index)*a->channels,
+                static_cast<size_t>(first)*a->channels*sizeof(int16_t));
+    if(first<available)std::memcpy(dst+static_cast<size_t>(first)*a->channels,
+      a->pcm.get(),static_cast<size_t>(available-first)*a->channels*sizeof(int16_t));
   }
   if(available<n) {
     std::memset(dst+available*a->channels,0,(n-available)*a->channels*sizeof(int16_t));
@@ -80,15 +86,19 @@ plf_status plt_android_audio_write(plt_android_audio* a,const int16_t* data,uint
   const uint64_t tail=a->tail.load(std::memory_order_relaxed);
   const uint64_t head=a->head.load(std::memory_order_acquire);
   if(tail-head>a->capacity || frames>a->capacity-(tail-head))return PLF_QUEUE_FULL;
-  for(uint32_t i=0;i<frames;++i){
-    const size_t index=static_cast<size_t>((tail+i)%a->capacity)*a->channels;
-    std::memcpy(a->pcm.get()+index,data+static_cast<size_t>(i)*a->channels,
-                a->channels*sizeof(int16_t));
-  }
+  const uint32_t index=static_cast<uint32_t>(tail%a->capacity);
+  const uint32_t first=std::min(frames,a->capacity-index);
+  std::memcpy(a->pcm.get()+static_cast<size_t>(index)*a->channels,
+              data,static_cast<size_t>(first)*a->channels*sizeof(int16_t));
+  if(first<frames)std::memcpy(a->pcm.get(),
+    data+static_cast<size_t>(first)*a->channels,
+    static_cast<size_t>(frames-first)*a->channels*sizeof(int16_t));
   a->tail.store(tail+frames,std::memory_order_release);
   if(!a->started.load(std::memory_order_acquire)){
-    const uint32_t prime=std::min<uint32_t>(512u,a->capacity/8u);
-    if(tail+frames-head>=std::max(256u,prime)){
+    /* Prime ~half the owned ring so the first callback has scheduling
+     * headroom; the producer must maintain a high watermark thereafter. */
+    const uint32_t prime=std::max<uint32_t>(256u,a->capacity/2u);
+    if(tail+frames-head>=prime){
       const auto started=AAudioStream_requestStart(a->stream);
       if(started!=AAUDIO_OK)return PLF_INVALID_STATE;
       a->started.store(true,std::memory_order_release);

@@ -151,6 +151,8 @@ plf_status qualification_evaluate(Runtime& r,
         data.energy_pressure<=req->max_energy_pressure);
   check(PXC_GATE_RECOVERY,r.recovery_completed>0||r.recovery_failed>0,
         r.recovery_completed>0 && r.recovery_failed==0);
+  /* All output streams are accounted for, including those already
+   * stopped. A single genuine callback underflow fails the audio gate. */
   check(PXC_GATE_AUDIO,(data.evidence_mask&PXC_EVIDENCE_AUDIO_OUTPUT)!=0,
         data.audio_underruns==0);
   check(PXC_GATE_ABI,true,

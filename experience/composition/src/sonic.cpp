@@ -94,9 +94,25 @@ plf_status sonic_submit(Runtime& r,uint32_t frames,uint64_t at){
   if(!state.audio_running)return PLF_INVALID_STATE;
   if(state.audio_channels!=2 || state.audio_sample_rate!=r.sample_rate)
     return PLF_INCOMPATIBLE_SERVICE;
-  const auto mixed=sonic_mix(r,r.audio_scratch.get(),frames,at);
+  /* A monotonic PCM sample cursor is essential: caller wake-up jitter must
+   * never turn into oscillator jumps or cue scheduling drift. The caller's
+   * timestamp anchors the first chunk of a stream; future chunks advance
+   * by exactly frame count / sample rate, independent of scheduling. */
+  if(state.audio_frames_queued<r.audio_observed_queued || !r.audio_clock_ns){
+    r.audio_clock_ns=at;
+    r.audio_clock_frames=0;
+  }
+  const uint64_t offset=(r.audio_clock_frames*1000000000ull)/r.sample_rate;
+  if(r.audio_clock_ns>UINT64_MAX-offset)return PLF_INVALID_ARGUMENT;
+  const uint64_t start=r.audio_clock_ns+offset;
+  const auto mixed=sonic_mix(r,r.audio_scratch.get(),frames,start);
   if(mixed!=PLF_OK)return mixed;
-  return r.tech->audio_write(r.bridge,r.audio_scratch.get(),frames);
+  const auto written=r.tech->audio_write(r.bridge,r.audio_scratch.get(),frames);
+  if(written==PLF_OK){
+    r.audio_clock_frames+=frames;
+    r.audio_observed_queued=state.audio_frames_queued+frames;
+  }
+  return written;
 }
 plf_status haptic_schedule(Runtime& r,const pxc_haptic_cue* cue){
   if(!cue||cue->struct_size!=sizeof(*cue) ||

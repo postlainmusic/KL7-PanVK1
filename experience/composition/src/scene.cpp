@@ -30,7 +30,8 @@ plf_status upsert(Runtime& r,pxc_node* desc){
   pxc_node value=*desc;
   value.id=handle(index,slot->generation);
   slot->desc=value;slot->live=true;
-  if(slot->desc.kind!=PXC_NODE_TEXT)slot->text[0]='\0';
+  if(slot->desc.kind!=PXC_NODE_TEXT &&
+     slot->desc.kind!=PXC_NODE_BUTTON)slot->text[0]='\0';
   *desc=value;
   ++r.scene_revision;r.frame.composed=false;
   return PLF_OK;

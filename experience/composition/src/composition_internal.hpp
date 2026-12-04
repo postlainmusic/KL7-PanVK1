@@ -96,6 +96,7 @@ struct Runtime {
   uint64_t recovery_start_ns=0,recovery_faults_before=0,recovery_surface_before=0;
   uint64_t recovery_completed=0,recovery_failed=0,last_recovery_ns=0;
   uint64_t inputs=0,audio_mixed=0,haptics_emitted=0;
+  uint64_t audio_clock_ns=0,audio_clock_frames=0,audio_observed_queued=0;
   pxc_preferences prefs{};
   pxc_visual_profile visual{sizeof(pxc_visual_profile),0x000000ffu,{0,0},0.f,1.f,1.f,0.f,0.f};
   uint32_t quality=3,thermal_pressure=0,energy_pressure=0;
