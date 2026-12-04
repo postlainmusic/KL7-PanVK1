@@ -57,3 +57,4 @@ plf_status prepare_gpu_scene(Runtime& r,uint32_t count){
   r.gpu_instance_count=count;
   return PLF_OK;
 }
+} // namespace composition
