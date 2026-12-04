@@ -3,3 +3,5 @@
 - `platform_fault_test.cpp`: invalid adapter, callback reentrancy, exception containment, conflicting generation and malformed schema; assertions run in Release.
 - `platform_soak_test.cpp`: 50,000 deterministic event-driven reconcile operations, bounded policy and zero Controller/Foundation worker activity without submitted tasks; not a 24-hour device soak.
 - `PLATFORM_TESTS_RULES.md`: test criteria.
+
+- Extended GPU/energy observations are included in immutable event identity, not silently deduplicated by Controller's legacy four-pressure projection.

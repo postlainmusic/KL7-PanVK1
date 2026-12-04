@@ -20,6 +20,8 @@ struct plp_host {
     uint64_t rejected_events = 0;
     uint64_t resource_observations = 0;
     uint64_t adapter_errors = 0;
+    plp_resource_signal last_resource_signal{};
+    bool has_resource_signal = false;
 };
 
 namespace {
@@ -33,6 +35,37 @@ plf_status guarded(plp_host* h, F&& call) noexcept {
     catch (...) { status = PLF_INTERNAL_ERROR; }
     h->gate.clear(std::memory_order_release);
     return status;
+}
+
+/* Never compare C ABI structs with memcmp: padding is not part of the
+ * identity. All semantically meaningful fields, including extended resource
+ * signals, are immutable within an observation generation. */
+bool same_signal(const plp_resource_signal& a, const plp_resource_signal& b) noexcept {
+    return a.foreground == b.foreground &&
+           a.latency_sensitive == b.latency_sensitive &&
+           a.keep_background == b.keep_background &&
+           a.generation == b.generation && a.now_tick == b.now_tick &&
+           a.required_capabilities == b.required_capabilities &&
+           a.cpu_pressure == b.cpu_pressure &&
+           a.memory_pressure == b.memory_pressure &&
+           a.thermal_pressure == b.thermal_pressure &&
+           a.queue_pressure == b.queue_pressure &&
+           a.gpu_pressure == b.gpu_pressure &&
+           a.io_pressure == b.io_pressure &&
+           a.energy_pressure == b.energy_pressure &&
+           a.latency_pressure == b.latency_pressure &&
+           a.max_workers == b.max_workers && a.max_pending == b.max_pending &&
+           a.feedback_alpha == b.feedback_alpha &&
+           a.enable_below == b.enable_below &&
+           a.disable_above == b.disable_above &&
+           a.cooldown_ticks == b.cooldown_ticks &&
+           a.policy.struct_size == b.policy.struct_size &&
+           a.policy.safety_allowed == b.policy.safety_allowed &&
+           a.policy.has_user_choice == b.policy.has_user_choice &&
+           a.policy.user_enabled == b.policy.user_enabled &&
+           a.policy.has_adaptive_choice == b.policy.has_adaptive_choice &&
+           a.policy.adaptive_enabled == b.policy.adaptive_enabled &&
+           a.policy.default_enabled == b.policy.default_enabled;
 }
 
 bool valid_signal(const plp_resource_signal* s) noexcept {
@@ -213,6 +246,14 @@ plf_status reconcile(plp_host* h, const plp_resource_signal* s,
     return guarded(h, [&]() -> plf_status {
         if (!valid_signal(s) || !out || out->struct_size != sizeof(*out))
             return PLF_INVALID_ARGUMENT;
+        if (h->has_resource_signal) {
+            const auto& prev = h->last_resource_signal;
+            if (s->generation < prev.generation || s->now_tick < prev.now_tick ||
+                (s->generation == prev.generation && !same_signal(*s, prev))) {
+                ++h->rejected_events;
+                return PLF_INVALID_STATE;
+            }
+        }
         plc_controller_observation o{};
         o.struct_size = sizeof(o);
         o.foreground = s->foreground;
@@ -235,8 +276,12 @@ plf_status reconcile(plp_host* h, const plp_resource_signal* s,
         /* GPU/IO/energy/latency signals remain available via evaluate_extended.
          * Do not silently remap them into fabricated CPU/thermal readings. */
         const auto status = h->controller_api->reconcile(h->controller, &o, out);
-        if (status == PLF_OK) { ++h->resource_observations; ++h->accepted_events; }
-        else ++h->rejected_events;
+        if (status == PLF_OK) {
+            h->last_resource_signal = *s;
+            h->has_resource_signal = true;
+            ++h->resource_observations;
+            ++h->accepted_events;
+        } else ++h->rejected_events;
         return status;
     });
 }

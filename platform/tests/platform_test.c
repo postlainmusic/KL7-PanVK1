@@ -64,6 +64,12 @@ int main(void) {
     plc_controller_adaptation decision = {0}; decision.struct_size=sizeof(decision);
     CHECK(api->reconcile(host, &signal, &decision) == PLF_OK && decision.budget.eligible);
     CHECK(api->reconcile(host, &signal, &decision) == PLF_OK && !decision.applied);
+    signal.gpu_pressure=700;
+    CHECK(api->reconcile(host, &signal, &decision) == PLF_INVALID_STATE);
+    signal.gpu_pressure=0;
+    signal.energy_pressure=700;
+    CHECK(api->reconcile(host, &signal, &decision) == PLF_INVALID_STATE);
+    signal.energy_pressure=0;
     signal.cpu_pressure=500;
     CHECK(api->reconcile(host, &signal, &decision) == PLF_INVALID_STATE);
     signal.cpu_pressure=0;
