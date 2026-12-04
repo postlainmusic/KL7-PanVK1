@@ -54,3 +54,5 @@ UI Framework first source: keyed UI tree reconciliation wraps existing Compositi
 Application Framework ABI 1.1 and Reliability source added 2026-12-05, directly reusing existing Platform capability/Controller recovery decisions; build/test/CI still deferred. Group 1 checklist source IMPLEMENTED 24/111; Group 2 0/75.
 
 Activity/session source 2026-12-05: C99 ABI on app-owned activity stack and Controller-mediated module transitions. Group 1 source tasks 29/111, Group 2 0/75; no build/test/CI.
+
+Source 2026-12-05 Module Framework frontend uses existing Module C contract and delegates Controller decisions. Group 1 source tasks IMPLEMENTED 34/111; Group 2 0/75; no build/test/CI.

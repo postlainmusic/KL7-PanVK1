@@ -67,3 +67,7 @@ Reused Controller's `plc_lifecycle_recovery` rather than duplicating a policy en
 
 ## 2026-12-05 | Activity/session source implementation
 Added bounded native Activity & Session Framework C99 ABI 1.0 and C++20 target. Maintains app-owned activity stack/foreground/paused states, Controller-delegated module callbacks via Application, and in-memory checkpoint/restore. No external app manager, persistent save or cross-device session claim. Source only, BUILD/TEST/CI/APK NOT RUN per owner directive.
+
+
+## 2026-12-05 | Module Framework source
+Added app-scoped Module Framework manifest and registration front-end with C99 ABI 1.0 and independent C++20 library, delegating Controller's actual dependency/version/capability/lifecycle authority through Application. No duplicate module graph, optional package signing or dynamic loading claim. Source-only; BUILD/TEST/CI/APK NOT RUN.

@@ -1,0 +1,3 @@
+# Module Framework local rules
+
+Never implement a second dependency planner, module scheduler, policy or service registry. The Controller already owns copied descriptor/dependency metadata, permission-aware activation, dependency planning and synchronous unload. This frontend owns only manifest-kind registrations and truthful app-scoped labels; not a shared-library loader, signed package verifier, process sandbox, OS-service installer or publisher. App and callback userdata must outlive registration, and all modules must be unregistered before this wrapper is destroyed. Source only; no build/tests until both groups are substantive.

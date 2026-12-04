@@ -22,11 +22,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 01.6 Resource ownership | IMPLEMENTED
 
 ### 02. Module
-- [ ] 02.1 Module manifest/registry | PENDING
-- [ ] 02.2 Dependency compatibility | PENDING
-- [ ] 02.3 Essential/optional execution | PENDING
-- [ ] 02.4 Lazy activation/standby/safe unload | PENDING
-- [ ] 02.5 Capability contracts | PENDING
+- [ ] 02.1 Module manifest/registry | IMPLEMENTED
+- [ ] 02.2 Dependency compatibility | IMPLEMENTED
+- [ ] 02.3 Essential/optional execution | IMPLEMENTED
+- [ ] 02.4 Lazy activation/standby/safe unload | IMPLEMENTED
+- [ ] 02.5 Capability contracts | IMPLEMENTED
 - [ ] 02.6 Independent version/build | PENDING
 
 ### 03. Resource
@@ -277,7 +277,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Application ABI 1.1 append-only direct access to existing Platform device observations, capability assessments, extended budgets, budget application and Controller-authorized module recovery. No claim of full hardware adaptation.
 - Reliability source: `framework/reliability/abi/postlain_reliability.h`, `framework/reliability/src/reliability.cpp`. Caller-triggered failure registry and Controller-owned pure retry/backoff decisions. Not process crash isolation or automatic scheduling.
 - Activity & Session source: `framework/activity/abi/postlain_activity.h`, `framework/activity/src/activity.cpp`. Bounded activity registry/stack, explicit Controller module transitions, foreground/pause and owner-held checkpoint/restore of navigation intent. No persisted cross-device or external app sessions.
-- Group 1 source-only detailed items IMPLEMENTED: 29/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Module Framework source: `framework/module/abi/postlain_module_framework.h`, `framework/module/src/module.cpp`. App-scoped registrant and manifest-kind metadata, delegates actual dependency graph, module versions/capabilities and lifecycle exclusively to Controller. Dynamic package verification/loading not implemented.
+- Group 1 source-only detailed items IMPLEMENTED: 34/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
