@@ -11,7 +11,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLT_ABI_MAJOR=1, PLT_ABI_MINOR=2 };
+enum { PLT_ABI_MAJOR=1, PLT_ABI_MINOR=3 };
 typedef struct plt_bridge plt_bridge;
 typedef uint32_t plt_present_policy;
 enum { PLT_PRESENT_BALANCED=0, PLT_PRESENT_LOW_LATENCY=1, PLT_PRESENT_POWER_SAVING=2 };
@@ -51,6 +51,12 @@ typedef struct plt_scene_frame {
   uint32_t width, height, instance_count, background_rgba;
   const plt_scene_instance* instances; /* count <= 512 */
 } plt_scene_frame;
+/* ABI 1.3: actual driver timestamps, not CPU fence duration.
+ * Count==0 and supported==0 explicitly mean NOT MEASURED. */
+typedef struct plt_gpu_timing {
+  uint32_t struct_size, supported, valid_bits, reserved;
+  uint64_t last_ns, p95_ns, samples;
+} plt_gpu_timing;
 typedef struct plt_audio_config {
   uint32_t struct_size, sample_rate, channels, ring_frames;
   uint32_t reserved;
@@ -93,6 +99,7 @@ typedef struct plt_api_v1 {
    * shader pipeline creation failed or host is not Android. */
   plf_status (*scene_supported)(plt_bridge*,uint32_t* supported);
   plf_status (*present_scene)(plt_bridge*,const plt_scene_frame*);
+  plf_status (*gpu_timing)(plt_bridge*,plt_gpu_timing*);
 } plt_api_v1;
 const plt_api_v1* plt_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus

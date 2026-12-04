@@ -68,6 +68,13 @@ plf_status qualification(Runtime& r,pxc_qualification* out){
     report.gpu_backend=bridge.gpu_backend;
     report.swapchain_rebuilds=bridge.swapchain_rebuilds;
     report.audio_underruns=bridge.audio_underruns;
+    if(r.tech->minor>=3 && r.tech->gpu_timing){
+      plt_gpu_timing timing{};timing.struct_size=sizeof(timing);
+      if(r.tech->gpu_timing(r.bridge,&timing)==PLF_OK && timing.samples){
+        report.gpu_p95_ns=timing.p95_ns;
+        report.evidence_mask|=PXC_EVIDENCE_GPU_SAMPLE;
+      }
+    }
     if(bridge.audio_frames_played)
       report.evidence_mask|=PXC_EVIDENCE_AUDIO_OUTPUT;
 #if defined(__ANDROID__)

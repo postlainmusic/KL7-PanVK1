@@ -62,6 +62,13 @@ struct plt_android_gpu {
   std::vector<VkFramebuffer> scene_framebuffers;
   bool scene_usable=false;
   uint64_t scene_frames=0;
+  VkQueryPool timestamp_pool=VK_NULL_HANDLE;
+  uint32_t timestamp_bits=0;
+  float timestamp_period=0.f;
+  bool timestamp_pending[2]{};
+  std::array<uint64_t,256> gpu_durations{};
+  uint32_t gpu_sample_count=0,gpu_sample_cursor=0;
+  uint64_t last_gpu_ns=0;
 };
 namespace {
 bool extension(const std::vector<VkExtensionProperties>& ex,const char* name) {
@@ -354,6 +361,7 @@ void destroy_gpu(plt_android_gpu* g) {
     clear_swap(g);
     clear_staging(g);
     clear_scene_allocations(g);
+    if(g->timestamp_pool)vkDestroyQueryPool(g->device,g->timestamp_pool,nullptr);
     for(auto& shader:g->shaders){if(shader.module)vkDestroyShaderModule(g->device,shader.module,nullptr);shader={};}
     if(g->pipeline_cache)vkDestroyPipelineCache(g->device,g->pipeline_cache,nullptr);
     for(const auto& slot:g->slots) {
@@ -549,6 +557,23 @@ plf_status init(plt_android_gpu* g) {
   VkPipelineCacheCreateInfo pci{};pci.sType=VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
   if(vkCreatePipelineCache(g->device,&pci,nullptr,&g->pipeline_cache)!=VK_SUCCESS)
     return PLF_OUT_OF_MEMORY;
+  VkPhysicalDeviceProperties props{};
+  vkGetPhysicalDeviceProperties(g->physical,&props);
+  g->timestamp_period=props.limits.timestampPeriod;
+  uint32_t families=0;
+  vkGetPhysicalDeviceQueueFamilyProperties(g->physical,&families,nullptr);
+  std::vector<VkQueueFamilyProperties> queue_props(families);
+  vkGetPhysicalDeviceQueueFamilyProperties(g->physical,&families,queue_props.data());
+  if(g->queue_family<queue_props.size() &&
+     queue_props[g->queue_family].timestampValidBits>0 &&
+     g->timestamp_period>0.f){
+    VkQueryPoolCreateInfo query{};
+    query.sType=VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+    query.queryType=VK_QUERY_TYPE_TIMESTAMP;
+    query.queryCount=4;
+    if(vkCreateQueryPool(g->device,&query,nullptr,&g->timestamp_pool)==VK_SUCCESS)
+      g->timestamp_bits=queue_props[g->queue_family].timestampValidBits;
+  }
   if(!setup_scene_allocations(g)) {
     clear_scene_allocations(g);
     /* Pixel upload remains available even on restricted Vulkan drivers. */
@@ -604,6 +629,12 @@ plf_status record_scene(plt_android_gpu* g,uint32_t image,
   begin.sType=VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
   begin.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
   if(vkBeginCommandBuffer(cmd,&begin)!=VK_SUCCESS)return PLF_INVALID_STATE;
+  if(g->timestamp_pool){
+    const uint32_t offset=2*g->slot;
+    vkCmdResetQueryPool(cmd,g->timestamp_pool,offset,2);
+    vkCmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                        g->timestamp_pool,offset);
+  }
   const uint32_t rgba=scene->background_rgba;
   VkClearValue clear{};
   clear.color.float32[0]=static_cast<float>((rgba>>24)&255u)/255.f;
@@ -634,6 +665,9 @@ plf_status record_scene(plt_android_gpu* g,uint32_t image,
                      0,sizeof(size),size);
   if(scene->instance_count)vkCmdDraw(cmd,6,scene->instance_count,0,0);
   vkCmdEndRenderPass(cmd);
+  if(g->timestamp_pool)
+    vkCmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+                        g->timestamp_pool,2*g->slot+1);
   return vkEndCommandBuffer(cmd)==VK_SUCCESS?PLF_OK:PLF_INVALID_STATE;
 }
 }
@@ -670,6 +704,25 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   auto& slot=g->slots[g->slot];
   if(vkWaitForFences(g->device,1,&slot.fence,VK_TRUE,1000000000ULL)!=VK_SUCCESS)
     return PLF_TIMEOUT;
+  if(g->timestamp_pool && g->timestamp_pending[g->slot]){
+    const uint32_t offset=2*g->slot;
+    uint64_t ticks[2]{};
+    const auto query=vkGetQueryPoolResults(g->device,g->timestamp_pool,
+      offset,2,sizeof(ticks),ticks,sizeof(uint64_t),VK_QUERY_RESULT_64_BIT);
+    if(query==VK_SUCCESS){
+      const uint32_t bits=g->timestamp_bits;
+      const uint64_t mask=bits>=64?UINT64_MAX:((1ull<<bits)-1ull);
+      const uint64_t delta=(ticks[1]-ticks[0])&mask;
+      const double elapsed=static_cast<double>(delta)*g->timestamp_period;
+      if(elapsed>0 && elapsed<1e10){
+        g->last_gpu_ns=static_cast<uint64_t>(elapsed);
+        g->gpu_durations[g->gpu_sample_cursor]=g->last_gpu_ns;
+        g->gpu_sample_cursor=(g->gpu_sample_cursor+1)%g->gpu_durations.size();
+        if(g->gpu_sample_count<g->gpu_durations.size())++g->gpu_sample_count;
+      }
+    }
+    g->timestamp_pending[g->slot]=false;
+  }
   if(scene){
     if(!g->scene_buffer[g->slot].mapped)return PLF_NOT_FOUND;
     auto* dst=static_cast<plt_scene_instance*>(g->scene_buffer[g->slot].mapped);
@@ -745,6 +798,7 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
     return PLF_INVALID_STATE;
   }
   g->image_inflight[image]=slot.fence;g->initialized[image]=1;
+  g->timestamp_pending[g->slot]=scene && g->timestamp_pool;
   VkPresentInfoKHR info{};
   info.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
   info.waitSemaphoreCount=1;info.pWaitSemaphores=&g->render_finished[image];
@@ -767,6 +821,22 @@ plf_status plt_android_gpu_present_pixels(plt_android_gpu* g,
      static_cast<uint64_t>(width)*4u>stride)return PLF_INVALID_ARGUMENT;
   const float black[4]={0,0,0,1};
   return present_impl(g,black,pixels,width,height,stride,nullptr);
+}
+plf_status plt_android_gpu_timing(plt_android_gpu* g,plt_gpu_timing* out){
+  if(!g || !out || out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+  plt_gpu_timing result{};
+  result.struct_size=sizeof(result);
+  result.supported=g->timestamp_pool?1u:0u;
+  result.valid_bits=g->timestamp_bits;
+  result.last_ns=g->last_gpu_ns;
+  result.samples=g->gpu_sample_count;
+  if(g->gpu_sample_count){
+    auto values=g->gpu_durations;
+    std::sort(values.begin(),values.begin()+g->gpu_sample_count);
+    const size_t rank=(static_cast<size_t>(95)*g->gpu_sample_count+99)/100;
+    result.p95_ns=values[std::min<size_t>(g->gpu_sample_count-1,rank-1)];
+  }
+  *out=result;return PLF_OK;
 }
 plf_status plt_android_gpu_scene_supported(plt_android_gpu* g,uint32_t* supported){
   if(!g || !supported)return PLF_INVALID_ARGUMENT;

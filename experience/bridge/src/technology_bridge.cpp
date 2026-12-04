@@ -324,10 +324,20 @@ plf_status present_scene(plt_bridge* b,const plt_scene_frame* frame) noexcept {
 #endif
   });
 }
+plf_status gpu_timing(plt_bridge* b,plt_gpu_timing* out) noexcept {
+  return call(b,[&]()->plf_status {
+    if(!out || out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+    plt_gpu_timing result{};result.struct_size=sizeof(result);
+#if defined(__ANDROID__)
+    if(b->gpu)return plt_android_gpu_timing(b->gpu,out);
+#endif
+    *out=result;return PLF_OK;
+  });
+}
 const plt_api_v1 api{sizeof(plt_api_v1),PLT_ABI_MAJOR,PLT_ABI_MINOR,
   create,destroy_checked,attach_window,detach_window,present_clear,
   audio_start,audio_write,audio_stop,input_dispatch,snapshot,
-  present_image,shader_store,shader_remove,scene_supported,present_scene};
+  present_image,shader_store,shader_remove,scene_supported,present_scene,gpu_timing};
 }
 extern "C" const plt_api_v1* plt_get_api(uint32_t major,uint32_t minor) {
   return major==PLT_ABI_MAJOR && minor<=PLT_ABI_MINOR?&api:nullptr;
