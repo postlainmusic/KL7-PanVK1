@@ -3,6 +3,9 @@ on:
   push:
     paths:
       - '.github/workflows/temp-ee-diagnostic-apk.yml'
+      - 'platform/tests/kl7/ee_diagnostic.cpp'
+      - 'platform/tests/kl7/src/main/java/com/postlain/kl7probe/EEDiagnosticActivity.java'
+      - 'platform/tests/kl7/CMakeLists.txt'
   workflow_dispatch:
 permissions:
   contents: read
