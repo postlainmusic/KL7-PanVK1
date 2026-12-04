@@ -103,10 +103,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 11.6 Audio focus/interruption | PENDING
 
 ### 12. Accessibility
-- [ ] 12.1 Semantic accessibility tree | PENDING
+- [ ] 12.1 Semantic accessibility tree | IMPLEMENTED
 - [ ] 12.2 Scale/contrast/reduced motion | PENDING
-- [ ] 12.3 Accessible focus | PENDING
-- [ ] 12.4 Alternate controls | PENDING
+- [ ] 12.3 Accessible focus | IMPLEMENTED
+- [ ] 12.4 Alternate controls | IMPLEMENTED
 - [ ] 12.5 Native assistive adapters | PENDING
 - [ ] 12.6 Accessibility regression gates | PENDING
 
@@ -128,19 +128,19 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 15. Adaptive
 - [ ] 15.1 Capability/hardware profiles | PENDING
-- [ ] 15.2 Workload plans | PENDING
+- [ ] 15.2 Workload plans | IMPLEMENTED
 - [ ] 15.3 Controller budgets | IMPLEMENTED
-- [ ] 15.4 Thermal/power/pressure adaptation | PENDING
-- [ ] 15.5 Adaptive quality/cache | PENDING
-- [ ] 15.6 Hysteresis | PENDING
+- [ ] 15.4 Thermal/power/pressure adaptation | IMPLEMENTED
+- [ ] 15.5 Adaptive quality/cache | IMPLEMENTED
+- [ ] 15.6 Hysteresis | IMPLEMENTED
 - [ ] 15.7 Measured workload evidence | PENDING
 
 ### 16. Integration
-- [ ] 16.1 Platform-neutral contracts | PENDING
+- [ ] 16.1 Platform-neutral contracts | IMPLEMENTED
 - [ ] 16.2 Android native adapters/JNI | PENDING
 - [ ] 16.3 Permissions/storage/display | PENDING
-- [ ] 16.4 Authorized provider contracts | PENDING
-- [ ] 16.5 Timeout/cancel/unsupported | PENDING
+- [ ] 16.4 Authorized provider contracts | IMPLEMENTED
+- [ ] 16.5 Timeout/cancel/unsupported | IMPLEMENTED
 - [ ] 16.6 Native identity contracts | PENDING
 
 ### 17. Reliability
@@ -284,7 +284,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Interaction ABI/source: app-supplied multi-input normalization, remap/deadzone and explicit Composition input; no native device enumeration or latency trace.
 - Sensory ABI/source: Composition sonic/haptic scheduling, preferences and PCM forwarding; not guaranteed speaker/vibration without real OS adapter.
 - Design ABI/source: first-party style/scene visual, motion and preferences delegation into Composition. No protected P logo asset alteration or full design token system.
-- Group 1 source-backed items marked IMPLEMENTED: 41/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Adaptive source: caller-supplied observations with authoritative Controller budget application, optional Resource cache trim and Composition telemetry. No automatic sampling.
+- Accessibility source: Composition semantic/focus adapter and high-contrast/reduced-motion preferences, not OS assistive service.
+- Integration source: capability-assessed native callback gateway with explicit host ownership and no arbitrary provider access.
+- Group 1 source-backed items marked IMPLEMENTED: 51/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

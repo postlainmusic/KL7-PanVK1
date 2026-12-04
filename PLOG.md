@@ -87,3 +87,7 @@ Adjusted truncated snapshot minimum-length guard to 29 bytes: 28-byte fixed head
 
 ## 2026-12-05 | Interaction/Sensory/Design Framework source
 Added three standalone C++20 static targets and C99 ABI 1.0: event-driven touch/mouse/key/gamepad normalization with remap/deadzone; direct PCM/sonic/haptic forwarding; first-party style/visual/motion forwarding. Delegate all physical input, engine rendering, audio and focus to existing Composition. No full native hardware integration, physical output evidence, or protected asset modifications. Owner source-first gate: BUILD/TEST/CI/APK NOT RUN. Group 1 source marks 41/111.
+
+
+## 2026-12-05 | Adaptive, Accessibility, Integration Framework source
+Added native C99 ABI/C++20 Framework sources: Controller-approved resource and EE telemetry coordinator; Composition semantic and user-accessibility preferences adapter; capability-gated app-owned service callback gateway. No native screen-reader/JNI/Google login, automatic sampling, OS-privileged resource tuning or verified performance claimed. Build/test/CI/APK intentionally not run; Group 1 source tracker 51/111.

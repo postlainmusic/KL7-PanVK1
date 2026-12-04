@@ -60,3 +60,5 @@ Source 2026-12-05 Module Framework frontend uses existing Module C contract and 
 2026-12-05 Framework Data/Localization source added: scoped host-callback durability and bounded UTF-8 offline language registry; not qualified, not secure storage/complex shaping. 31/111 source-marked, Group 2 0/75.
 
 2026-12-05 Group 1 source: Interaction, Sensory and Design adapters wrap existing Composition, no new renderer/audio/input queues. Source-only, 41/111 marked IMPLEMENTED, Group 2 0/75, no build/test/CI.
+
+2026-12-05 Adaptive/Accessibility/Integration native source committed, 17 independent Framework targets; 51/111 Group 1 source-marked, Group 2 0/75, no build/test/CI.
