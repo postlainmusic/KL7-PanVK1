@@ -414,6 +414,12 @@ Result render_frames(Session& s,int stage,uint32_t count,uint32_t target,
                      uint32_t nodes,bool include_gpu) {
   Result t(stage,names[stage]);
   if(!s.scene(nodes)){t.fail("Cannot allocate bounded scene graph");return t;}
+  /* Opt into REAL Vulkan instanced graphics on supported device formats.
+   * If the bridge rejects any required feature, CPU raster is reported
+   * separately and never described as native GPU scene rendering. */
+  const auto selected=s.api->render_mode_set(s.composition,PXC_RENDER_GPU_AUTO);
+  if(selected!=PLF_OK){t.fail("Composition GPU mode unavailable in ABI");return t;}
+  t.metric("gpu_mode_request_status",selected);
   pxc_preferences preferences{};
   preferences.struct_size=sizeof(preferences);
   preferences.target_fps=target;
@@ -427,6 +433,15 @@ Result render_frames(Session& s,int stage,uint32_t count,uint32_t target,
   for(uint32_t i=0;i<count&&!cancel_requested.load();++i){
     const uint64_t one=ns(),cpu=thread_cpu();
     uint64_t render_ns=0,present_ns=0;
+    /* Explicit moving scene forces a real active frame workload, instead
+     * of exploiting retained static-frame cache to inflate measured FPS. */
+    if(!s.nodes.empty()){
+      pxc_node moving{};moving.struct_size=sizeof(moving);
+      const auto read=s.api->node_get(s.composition,s.nodes[0],&moving);
+      if(read!=PLF_OK){++failed;break;}
+      moving.x=8.f+static_cast<float>((i%21u)*3u);
+      if(s.api->node_upsert(s.composition,&moving)!=PLF_OK){++failed;break;}
+    }
     const auto rc=s.step(&render_ns,&present_ns,include_gpu);
     const uint64_t total=ns()-one;
     render_time.add(render_ns);
@@ -449,6 +464,14 @@ Result render_frames(Session& s,int stage,uint32_t count,uint32_t target,
   t.metric("real_vulkan_presents",actual_present);
   t.metric("pacing_throttled",throttled);
   t.metric("failed_frames",failed);
+  pxc_qualification observed{};observed.struct_size=sizeof(observed);
+  if(s.api->qualification(s.composition,&observed)==PLF_OK){
+    t.metric("gpu_instanced_scene_frames",observed.gpu_scene_frames);
+    t.metric("cpu_software_raster_frames",observed.cpu_raster_frames);
+    t.metric("reused_cached_frames",observed.reused_frames);
+    t.metric("actual_gpu_timestamp_p95_ns",observed.gpu_p95_ns);
+    t.metric("native_scene_backend",observed.current_render_backend);
+  }
   t.metric("elapsed_wall_ns",finished-started);
   t.metricf("measured_loop_fps",finished>started?
     render_time.times.size()*1e9/static_cast<double>(finished-started):0.0);
@@ -458,13 +481,20 @@ Result render_frames(Session& s,int stage,uint32_t count,uint32_t target,
   t.from("worker_thread_cpu",thread_time);
   t.from("vulkan_acquire_submit_present_wall",present_time);
   if(failed)t.fail("Composition or Vulkan present returned an error");
-  else if(include_gpu&&!s.bridge_attached)
-    t.unavailable("No Vulkan surface; CPU scene benchmark was measured only");
+  else if(include_gpu && (!s.bridge_attached ||
+          observed.gpu_scene_frames==0))
+    t.unavailable("Vulkan instanced draw not proven. Measured CPU fallback separately.");
+  else if(include_gpu && finished>started &&
+          render_time.times.size()*1e9/static_cast<double>(finished-started)<
+            target*0.95)
+    t.fail("Peak frame pacing target missed on real active scene workload");
   if(cancel_requested.load())t.status="CANCELLED";
   return t;
 }
 Result scene(Session& s){
   Result t(5,names[5]);
+  /* Stage 05 remains explicit CPU scaling baseline for v10 comparison. */
+  s.api->render_mode_set(s.composition,PXC_RENDER_CPU);
   for(uint32_t count:{32u,128u,256u,500u}){
     if(cancel_requested.load()){t.status="CANCELLED";break;}
     const uint64_t started=ns();
@@ -541,6 +571,7 @@ Result interaction(Session& s){
 }
 Result motion(Session& s){
   Result t(7,names[7]);
+  s.api->render_mode_set(s.composition,PXC_RENDER_GPU_AUTO);
   if(!s.scene(48)){t.fail("Motion nodes creation");return t;}
   const uint64_t at=ns();
   uint32_t started=0;
@@ -664,6 +695,8 @@ Result sonic(JNIEnv* env,jobject activity,Session& s){
   t.metric("haptic_schedule_status",scheduled);
   t.metric("haptic_callback_status",emitted);
   t.metric("aaudio_stop_status",closed);
+  if(before.audio_underruns>0)
+    t.fail("Real AAudio callback underruns observed; audio timing has not passed");
   t.info("audio_origin","Android AAudio actual output callbacks; no microphone recording");
   t.info("haptic_origin","App invokes Android Vibrator API if supported; physical motor activation unverified");
   if(sound!=PLF_OK||closed!=PLF_OK)t.fail("Sonic output setup/mix/teardown failed");
@@ -711,6 +744,8 @@ Result adaptive(JNIEnv* env,jobject activity,Session& s){
   t.from("adaptive_real_frame",measured);
   t.info("thermal_provenance","Android PowerManager 0..6 SEVERITY, not degrees Celsius");
   t.info("energy_provenance","Only saver-mode heuristic; electrical energy not measured");
+  if(q.frames_over_budget==observations && observations>=8)
+    t.fail("Every adaptive frame exceeded frame budget, target NOT met");
   if(cancel_requested.load())t.status="CANCELLED";
   return t;
 }
@@ -765,10 +800,10 @@ Result qualification(JNIEnv* env,jobject activity,Session& s){
   requirement.requested_gates=PXC_GATE_FRAME|PXC_GATE_MEMORY|
     PXC_GATE_GPU|PXC_GATE_PRESENT|PXC_GATE_AUDIO|PXC_GATE_ABI;
   requirement.min_frame_samples=8;
-  requirement.max_frame_p95_ns=100000000ull;
-  requirement.max_frame_p99_ns=200000000ull;
+  requirement.max_frame_p95_ns=16666666ull; /* real 60 FPS budget */
+  requirement.max_frame_p99_ns=20000000ull;
   requirement.max_cpu_owned_bytes=20ull*1024*1024;
-  requirement.max_gpu_p95_ns=100000000ull;
+  requirement.max_gpu_p95_ns=8000000ull;
   pxc_qualification_verdict verdict{};verdict.struct_size=sizeof(verdict);
   const auto result=s.api->qualification_evaluate(s.composition,
                                                    &requirement,&verdict);
@@ -776,6 +811,9 @@ Result qualification(JNIEnv* env,jobject activity,Session& s){
   t.metric("measured_passed_gates",verdict.passed_gates);
   t.metric("measured_failed_gates",verdict.failed_gates);
   t.metric("unmeasured_gates",verdict.unmeasured_gates);
+  if(verdict.failed_gates)t.fail("Integrated qualification thresholds failed");
+  else if(verdict.unmeasured_gates)
+    t.unavailable("Some mandatory GPU/audio/frame evidence is genuinely unmeasured");
   t.info("qualification_limitation","Thresholds are diagnostic guidance only. No GPU timestamps unless driver path reports them; device power watts not inferred.");
   const Device start_sample=sample(env,activity);
   t.metric("kernel_fault_injection_safe",1);
@@ -846,7 +884,7 @@ Result do_stage(int stage,JNIEnv* env,jobject activity,Session& session){
     case 1:return architecture(session);
     case 2:return kernel(session);
     case 3:return bridge(session);
-    case 4:return render_frames(session,4,48,60,64,true);
+    case 4:return render_frames(session,4,180,60,64,true);
     case 5:return scene(session);
     case 6:return interaction(session);
     case 7:return motion(session);
