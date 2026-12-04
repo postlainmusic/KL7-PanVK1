@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 
 OWNED_ROOTS = ('foundation', 'contracts', 'sdk', 'controllers', 'services',
                'experience', 'modules', 'products', 'platforms', 'integrations',
-               'tools', 'tests', 'platform')
+               'tools', 'tests', 'platform', 'framework')
 PUBLIC_ABIS = {
     'foundation/abi/postlain_foundation.h': ('PLF_ABI_MAJOR', 'PLF_ABI_MINOR'),
     'controllers/master/postlain_controller.h': ('PLC_ABI_MAJOR', 'PLC_ABI_MINOR'),
@@ -27,6 +27,23 @@ PUBLIC_ABIS = {
     'experience/abi/postlain_experience.h': ('PLE_ABI_MAJOR', 'PLE_ABI_MINOR'),
     'experience/bridge/abi/postlain_technology_bridge.h': ('PLT_ABI_MAJOR', 'PLT_ABI_MINOR'),
     'experience/composition/abi/postlain_composition.h': ('PXC_ABI_MAJOR', 'PXC_ABI_MINOR'),
+    'framework/application/abi/postlain_application.h': ('PFA_ABI_MAJOR', 'PFA_ABI_MINOR'),
+    'framework/information/abi/postlain_information.h': ('PFI_ABI_MAJOR', 'PFI_ABI_MINOR'),
+    'framework/resource/abi/postlain_resource.h': ('PFR_ABI_MAJOR', 'PFR_ABI_MINOR'),
+    'framework/settings/abi/postlain_settings.h': ('PFS_ABI_MAJOR', 'PFS_ABI_MINOR'),
+    'framework/navigation/abi/postlain_navigation.h': ('PFN_ABI_MAJOR', 'PFN_ABI_MINOR'),
+    'framework/ui/abi/postlain_ui.h': ('PFU_ABI_MAJOR', 'PFU_ABI_MINOR'),
+    'framework/reliability/abi/postlain_reliability.h': ('PFX_ABI_MAJOR', 'PFX_ABI_MINOR'),
+    'framework/activity/abi/postlain_activity.h': ('PFT_ABI_MAJOR', 'PFT_ABI_MINOR'),
+    'framework/module/abi/postlain_module_framework.h': ('PFM_ABI_MAJOR', 'PFM_ABI_MINOR'),
+    'framework/data/abi/postlain_data.h': ('PFD_ABI_MAJOR', 'PFD_ABI_MINOR'),
+    'framework/localization/abi/postlain_localization.h': ('PFL_ABI_MAJOR', 'PFL_ABI_MINOR'),
+    'framework/interaction/abi/postlain_interaction.h': ('PFI_INPUT_ABI_MAJOR', 'PFI_INPUT_ABI_MINOR'),
+    'framework/sensory/abi/postlain_sensory.h': ('PFSN_ABI_MAJOR', 'PFSN_ABI_MINOR'),
+    'framework/design/abi/postlain_design.h': ('PFDG_ABI_MAJOR', 'PFDG_ABI_MINOR'),
+    'framework/adaptive/abi/postlain_adaptive.h': ('PFAW_ABI_MAJOR', 'PFAW_ABI_MINOR'),
+    'framework/accessibility/abi/postlain_accessibility.h': ('PFA11Y_ABI_MAJOR', 'PFA11Y_ABI_MINOR'),
+    'framework/integration/abi/postlain_integration.h': ('PFIX_ABI_MAJOR', 'PFIX_ABI_MINOR'),
 }
 SOURCE_SUFFIX = {'.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.ixx', '.m', '.mm'}
 START = '<!-- POSTLAIN-INVENTORY:START -->'
@@ -52,6 +69,23 @@ ABI_LABELS = {
     'experience/abi/postlain_experience.h': 'Experience',
     'experience/bridge/abi/postlain_technology_bridge.h': 'Technology Bridge',
     'experience/composition/abi/postlain_composition.h': 'Composition',
+    'framework/application/abi/postlain_application.h': 'Application',
+    'framework/information/abi/postlain_information.h': 'Information',
+    'framework/resource/abi/postlain_resource.h': 'Resource',
+    'framework/settings/abi/postlain_settings.h': 'Settings',
+    'framework/navigation/abi/postlain_navigation.h': 'Navigation',
+    'framework/ui/abi/postlain_ui.h': 'UI',
+    'framework/reliability/abi/postlain_reliability.h': 'Reliability',
+    'framework/activity/abi/postlain_activity.h': 'Activity',
+    'framework/module/abi/postlain_module_framework.h': 'Module Framework',
+    'framework/data/abi/postlain_data.h': 'Data',
+    'framework/localization/abi/postlain_localization.h': 'Localization',
+    'framework/interaction/abi/postlain_interaction.h': 'Interaction',
+    'framework/sensory/abi/postlain_sensory.h': 'Sensory',
+    'framework/design/abi/postlain_design.h': 'Design',
+    'framework/adaptive/abi/postlain_adaptive.h': 'Adaptive',
+    'framework/accessibility/abi/postlain_accessibility.h': 'Accessibility',
+    'framework/integration/abi/postlain_integration.h': 'Integration',
 }
 
 
@@ -86,6 +120,18 @@ def actual_repository_facts(root: Path) -> dict | None:
                     raise ValueError('Expected independent EE target missing: ' + target_name)
                 targets[subkey] = target_name
         test_counts[name] = len(re.findall(r'\badd_test\s*\(', cmake))
+    # Framework source exists on main but is not considered qualified.
+    # Include every actual native target in facts and ABI governance.
+    framework_cmake = root / 'framework' / 'CMakeLists.txt'
+    if framework_cmake.is_file():
+        if not re.search(r'\badd_subdirectory\s*\(\s*framework\s*\)', project):
+            raise ValueError('Root CMake does not include framework')
+        source = framework_cmake.read_text(encoding='utf-8')
+        named = re.findall(r'\badd_library\s*\(\s*(postlain_framework_[A-Za-z0-9_]+)\s+STATIC\b', source)
+        if not named:
+            raise ValueError('Framework directory exists without native target definitions')
+        for name in named:
+            targets[name] = name
     for path, names in PUBLIC_ABIS.items():
         version = abi_version((root / path).read_text(encoding='utf-8'), names)
         if version is None:

@@ -9,7 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 
 SOURCE_EXT = {'.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.ixx', '.m', '.mm', '.kt', '.java', '.swift'}
-ROOTS = ('foundation', 'contracts', 'sdk', 'controllers', 'services', 'experience', 'modules', 'products', 'platforms', 'integrations', 'platform')
+ROOTS = ('foundation', 'contracts', 'sdk', 'controllers', 'services', 'experience', 'modules', 'products', 'platforms', 'integrations', 'platform', 'framework')
 ALLOW = {
     'foundation': {'foundation'},
     'contracts': {'foundation', 'contracts'},
@@ -22,6 +22,7 @@ ALLOW = {
     'integrations': {'foundation', 'contracts', 'sdk', 'services', 'integrations'},
     'platforms': set(ROOTS),
     'platform': {'foundation', 'contracts', 'sdk', 'controllers', 'platform'},
+    'framework': {'foundation', 'contracts', 'sdk', 'controllers', 'platform', 'experience', 'framework'},
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<\"]([^>\"]+)[>\"]', re.MULTILINE)
 

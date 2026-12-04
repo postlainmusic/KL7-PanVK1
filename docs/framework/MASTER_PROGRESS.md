@@ -152,11 +152,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 17.6 Fault injection | PENDING
 
 ### 18. Developer
-- [ ] 18.1 Unified SDK/C ABI | PENDING
-- [ ] 18.2 API docs | PENDING
+- [ ] 18.1 Unified SDK/C ABI | IMPLEMENTED
+- [ ] 18.2 API docs | IMPLEMENTED
 - [ ] 18.3 Component authoring tools | PENDING
-- [ ] 18.4 Dependency/ABI validation | PENDING
-- [ ] 18.5 Selective build/cache | PENDING
+- [ ] 18.4 Dependency/ABI validation | IMPLEMENTED
+- [ ] 18.5 Selective build/cache | IMPLEMENTED
 - [ ] 18.6 Perf instrumentation | PENDING
 - [ ] 18.7 Reference integration consumer | PENDING
 
@@ -290,7 +290,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - UI ABI 1.1 source: row/column/grid/absolute layout precomposition, root visible-item window, retained key reconciliation, materials/textures/bitmap fonts/styles, semantic export, all forwarded to existing Composition. Layout is not a full Flexbox/Unicode shaper; stage still unbuilt and risks found only after integrated tests.
 - Information ABI 1.1 source: deterministic typed/revisioned binary snapshot export/import, checksum/schema and transactional import; caller retains authority for real durable storage.
 - Settings ABI 1.1: capability-restricted write requires actual Platform assessment; undo token checked against exact revision with bounded ring; preview validates non-mutating candidate. Automatic/Advanced/Expert UI labels still require product UI adaptation.
-- Group 1 source-backed items marked IMPLEMENTED: 62/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Developer source guard now includes Framework public C99 ABI declarations, directory ownership and dependency detection. CI planner future manual qualification fails closed if any Framework library lacks tests and expands impacted consumer targets. This source is NOT run as part of owner-deferred test/CI.
+- Group 1 source-backed items marked IMPLEMENTED: 66/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

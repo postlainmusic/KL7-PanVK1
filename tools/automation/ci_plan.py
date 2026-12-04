@@ -6,7 +6,10 @@ import re
 import subprocess
 from pathlib import Path
 
-COMPONENTS = ("foundation", "controllers", "platform", "experience", "technology_bridge", "composition")
+CORE_COMPONENTS = ("foundation", "controllers", "platform", "experience", "technology_bridge", "composition")
+FRAMEWORK_NAMES = ("application", "information", "resource", "settings", "navigation", "ui", "reliability", "activity", "module", "data", "localization", "interaction", "sensory", "design", "adaptive", "accessibility", "integration")
+FRAMEWORK_COMPONENTS = tuple("fw_" + x for x in FRAMEWORK_NAMES)
+COMPONENTS = CORE_COMPONENTS + FRAMEWORK_COMPONENTS
 TARGETS = {
     "foundation": "postlain_foundation",
     "controllers": "postlain_controller",
@@ -14,15 +17,37 @@ TARGETS = {
     "experience": "postlain_experience",
     "technology_bridge": "postlain_technology_bridge",
     "composition": "postlain_composition_runtime",
+    **{"fw_" + x: "postlain_framework_" + x for x in FRAMEWORK_NAMES},
 }
-# A changed dependency requires verification of its consumers.
+# Conservative reverse dependency closure. Source path changes may touch all
+# downstream consumers. Framework components never force rebuilding Core.
 DEPENDENTS = {
     "foundation": COMPONENTS,
     "controllers": COMPONENTS[1:],
     "platform": COMPONENTS[2:],
     "experience": COMPONENTS[3:],
     "technology_bridge": COMPONENTS[4:],
-    "composition": COMPONENTS[5:],
+    "composition": ("composition",) + tuple("fw_" + x for x in
+        ("ui", "interaction", "sensory", "design", "accessibility", "adaptive")),
+}
+FW_DEPENDS_ON = {
+    "application": ("platform",),
+    "information": (),
+    "resource": (),
+    "settings": ("information", "application"),
+    "navigation": (),
+    "ui": ("composition",),
+    "reliability": ("controllers",),
+    "activity": ("application",),
+    "module": ("application",),
+    "data": (),
+    "localization": (),
+    "interaction": ("composition",),
+    "sensory": ("composition",),
+    "design": ("composition",),
+    "adaptive": ("application", "resource", "composition"),
+    "accessibility": ("composition",),
+    "integration": ("application",),
 }
 SHARED = ("contracts/", "sdk/")
 QUALITY = ("docs/", "tools/", "tests/engineering_quality/", ".github/", "PHD.md", "PLOG.md", "README.md", "VISION.md")
@@ -40,6 +65,17 @@ def plan_files(paths, force_all=False):
         if path in (".github/workflows/build_apk.yml", "tools/automation/ci_plan.py") or path == "CMakeLists.txt" or path.startswith(SHARED):
             changed.update(COMPONENTS)
             why.append(path + " -> all")
+        elif path == "framework/CMakeLists.txt":
+            changed.update(FRAMEWORK_COMPONENTS)
+            why.append(path + " -> all framework targets")
+        elif path.startswith("framework/"):
+            group = path.split("/", 2)[1]
+            if group in FW_DEPENDS_ON:
+                changed.add("fw_" + group)
+                why.append(path + " -> framework " + group)
+            else:
+                changed.update(FRAMEWORK_COMPONENTS)
+                why.append(path + " -> conservative framework qualification")
         elif path.startswith("foundation/"):
             changed.update(DEPENDENTS["foundation"])
             why.append(path + " -> foundation and consumers")
@@ -67,6 +103,13 @@ def plan_files(paths, force_all=False):
             # Unknown source paths fail closed, rather than skipping code by accident.
             changed.update(COMPONENTS)
             why.append(path + " -> conservative full qualification")
+    # Expand actual Framework dependency graph from leaf changes to users.
+    previous = -1
+    while previous != len(changed):
+        previous = len(changed)
+        for consumer, dependencies in FW_DEPENDS_ON.items():
+            if any(dep in changed or "fw_" + dep in changed for dep in dependencies):
+                changed.add("fw_" + consumer)
     components = [component for component in COMPONENTS if component in changed]
     return {"components": components, "native": bool(components), "reason": why}
 
@@ -75,11 +118,15 @@ def test_targets(repo, components):
     result = []
     tests = []
     for component in components:
-        folder = "experience" if component in ("technology_bridge", "composition") else component
+        folder = "experience" if component in ("technology_bridge", "composition") else (
+            "framework" if component.startswith("fw_") else component)
         cmake = (repo / folder / "CMakeLists.txt").read_text(encoding="utf-8")
         selected = []
         for match in re.finditer(r"add_test\s*\(\s*NAME\s+([\w.-]+)\s+COMMAND\s+([\w.-]+)", cmake):
             name, executable = match.group(1), match.group(2)
+            if folder == "framework" and not name.startswith(
+                    "postlain_framework_" + component[3:] + "_"):
+                continue
             if folder == "experience":
                 if component == "experience" and not name.startswith("postlain_experience_"):
                     continue
@@ -89,7 +136,8 @@ def test_targets(repo, components):
                     continue
             selected.append((name, executable))
         if not selected:
-            raise ValueError("No registered tests found for " + component)
+            raise ValueError("No registered tests found for " + component +
+                             "; qualification must FAIL CLOSED, not silently skip the new library.")
         for name, executable in selected:
             tests.append(name)
             result.append(executable)

@@ -23,7 +23,7 @@ Protected archives: `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`
 
 <!-- POSTLAIN-FACTS:START -->
 <!-- Generated from CMake and public ABI headers; not CI results. -->
-- Active native libraries: `postlain_foundation`, `postlain_controller`, `postlain_platform_runtime`, `postlain_experience`, `postlain_technology_bridge`, `postlain_composition_runtime`
+- Active native libraries: `postlain_foundation`, `postlain_controller`, `postlain_platform_runtime`, `postlain_experience`, `postlain_technology_bridge`, `postlain_composition_runtime`, `postlain_framework_application`, `postlain_framework_information`, `postlain_framework_resource`, `postlain_framework_settings`, `postlain_framework_navigation`, `postlain_framework_ui`, `postlain_framework_reliability`, `postlain_framework_activity`, `postlain_framework_module`, `postlain_framework_data`, `postlain_framework_localization`, `postlain_framework_interaction`, `postlain_framework_sensory`, `postlain_framework_design`, `postlain_framework_adaptive`, `postlain_framework_accessibility`, `postlain_framework_integration`
 - Foundation ABI: 1.6
 - Controller ABI: 1.6
 - Module contract ABI: 1.1
@@ -31,6 +31,23 @@ Protected archives: `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`
 - Experience ABI: 1.1
 - Technology Bridge ABI: 1.3
 - Composition ABI: 1.1
+- Application ABI: 1.1
+- Information ABI: 1.1
+- Resource ABI: 1.0
+- Settings ABI: 1.1
+- Navigation ABI: 1.0
+- UI ABI: 1.1
+- Reliability ABI: 1.0
+- Activity ABI: 1.0
+- Module Framework ABI: 1.0
+- Data ABI: 1.0
+- Localization ABI: 1.0
+- Interaction ABI: 1.0
+- Sensory ABI: 1.0
+- Design ABI: 1.0
+- Adaptive ABI: 1.0
+- Accessibility ABI: 1.0
+- Integration ABI: 1.0
 - Foundation CTest registrations: 10
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19

@@ -99,3 +99,7 @@ Extended UI C ABI append-only with bounded declarative row/column/grid layout, o
 
 ## 2026-12-05 | State snapshots and protected Settings ABI 1.1 source
 Added Information versioned binary state snapshots with checksum/type/revision validation and all-or-nothing import; no implicit I/O/encryption. Added Settings capability-verified write via actual Platform app API, bounded undo CAS and preview, disabling old unguarded privileged writes. Updated settings link dependencies, PHD and tracker. Build/test/CI deferred, not qualified; Group 1 source marks 62/111.
+
+
+## 2026-12-05 | Framework developer integration source
+Extended offline governance to recognize framework/ include boundaries, track all 17 real Framework C ABI versions and libraries from CMake, and added their changes/dependents to the future selective CI planner. Missing Framework CTests fail closed when full qualification is requested after Groups 1+2 source are complete, instead of falsely skipping code. Machine-derived fact blocks updated without running the Python tool, build or tests. 66/111 source items currently marked; no ABI build/test proof.
