@@ -122,28 +122,32 @@ plf_status input(Runtime& r,const pxc_input* value){
   if(value->kind==PLE_EVENT_POINTER){
     const uint64_t target=hit(r,value->x,value->y);
     if(value->action==PXC_INPUT_DOWN && target){
+      if(r.action_count+2>r.actions.size())return PLF_QUEUE_FULL;
       const auto focused=select(r,target,value->timestamp_ns);
       if(focused!=PLF_OK)return focused;
       return action(r,PXC_ACTION_POINTER,target,key,value->x,value->y,
                     value->timestamp_ns);
     }
+    if(value->action==PXC_INPUT_MOVE && target && target!=r.focus)
+      return select(r,target,value->timestamp_ns);
     if(value->action==PXC_INPUT_UP && target)
       return action(r,PXC_ACTION_ACTIVATE,target,key,value->x,value->y,
                     value->timestamp_ns);
     return PLF_OK;
   }
-  if(value->action!=PXC_INPUT_DOWN)return PLF_OK;
   uint32_t direction=0;
-  if(key==21||key==96+1000)direction=PXC_FOCUS_LEFT;
+  if(value->kind==PLE_EVENT_GAMEPAD && value->action==PXC_INPUT_MOVE){
+    if(value->x<-0.55f)direction=PXC_FOCUS_LEFT;
+    else if(value->x>0.55f)direction=PXC_FOCUS_RIGHT;
+    else if(value->y<-0.55f)direction=PXC_FOCUS_UP;
+    else if(value->y>0.55f)direction=PXC_FOCUS_DOWN;
+    if(!direction)return PLF_OK;
+  }
+  if(value->action!=PXC_INPUT_DOWN && !direction)return PLF_OK;
+  if(key==21)direction=PXC_FOCUS_LEFT;
   else if(key==22)direction=PXC_FOCUS_RIGHT;
   else if(key==19)direction=PXC_FOCUS_UP;
   else if(key==20)direction=PXC_FOCUS_DOWN;
-  else if(value->kind==PLE_EVENT_GAMEPAD && value->action==PXC_INPUT_MOVE){
-    if(value->x<-0.55f)direction=PXC_FOCUS_LEFT;
-    if(value->x>0.55f)direction=PXC_FOCUS_RIGHT;
-    if(value->y<-0.55f)direction=PXC_FOCUS_UP;
-    if(value->y>0.55f)direction=PXC_FOCUS_DOWN;
-  }
   if(direction){
     uint64_t result=0;
     const auto moved=focus_move(r,direction,&result);
@@ -175,7 +179,7 @@ plf_status input_drain(Runtime& r,uint32_t maximum,uint32_t* out){
       in.x=static_cast<float>(x)/1000.f;
       in.y=static_cast<float>(y)/1000.f;
       const uint32_t event_action=in.code&255u;
-      in.action=event_action==1?PXC_INPUT_UP:
+      in.action=(event_action==1||event_action==6)?PXC_INPUT_UP:
                 event_action==2?PXC_INPUT_MOVE:PXC_INPUT_DOWN;
     }else if(in.kind==PLE_EVENT_GAMEPAD && in.code==2){
       const uint64_t packed=static_cast<uint64_t>(routed.event.value);

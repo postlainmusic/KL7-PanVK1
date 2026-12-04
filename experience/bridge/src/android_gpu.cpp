@@ -357,6 +357,16 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
     const auto r=rebuild(g);
     if(r!=PLF_OK)return r;
   }
+  /* Establish upload buffer before image acquisition, otherwise a failed
+   * staging allocation strands an acquired image/semaphore. */
+  if(pixels){
+    if(g->format!=VK_FORMAT_R8G8B8A8_UNORM &&
+       g->format!=VK_FORMAT_R8G8B8A8_SRGB &&
+       g->format!=VK_FORMAT_B8G8R8A8_UNORM &&
+       g->format!=VK_FORMAT_B8G8R8A8_SRGB)return PLF_NOT_FOUND;
+    const auto staging=ensure_staging(g);
+    if(staging!=PLF_OK)return staging;
+  }
   auto& slot=g->slots[g->slot];
   if(vkWaitForFences(g->device,1,&slot.fence,VK_TRUE,1000000000ULL)!=VK_SUCCESS)
     return PLF_TIMEOUT;
@@ -366,6 +376,7 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   if(acquire==VK_ERROR_OUT_OF_DATE_KHR) {
     const auto status=rebuild(g);
     if(status!=PLF_OK)return status;
+    if(pixels){const auto staging=ensure_staging(g);if(staging!=PLF_OK)return staging;}
     acquire=vkAcquireNextImageKHR(g->device,g->swap,1000000000ULL,
                                  slot.acquired,VK_NULL_HANDLE,&image);
   }
@@ -378,12 +389,6 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   }
   VkBuffer upload=VK_NULL_HANDLE;
   if(pixels){
-    if(g->format!=VK_FORMAT_R8G8B8A8_UNORM &&
-       g->format!=VK_FORMAT_R8G8B8A8_SRGB &&
-       g->format!=VK_FORMAT_B8G8R8A8_UNORM &&
-       g->format!=VK_FORMAT_B8G8R8A8_SRGB)return PLF_NOT_FOUND;
-    const auto alloc=ensure_staging(g);
-    if(alloc!=PLF_OK)return alloc;
     auto* dst=static_cast<uint8_t*>(g->staging[g->slot].mapped);
     const bool swizzle=g->format==VK_FORMAT_B8G8R8A8_UNORM ||
                        g->format==VK_FORMAT_B8G8R8A8_SRGB;

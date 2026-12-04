@@ -132,7 +132,10 @@ inline bool valid_node(const pxc_node& n){
     n.kind>=PXC_NODE_LAYER && n.kind<=PXC_NODE_BUTTON &&
     (n.flags&~31u)==0 && finite(n.x)&&finite(n.y)&&finite(n.width)&&
     finite(n.height)&&finite(n.z)&&finite(n.opacity)&&finite(n.corner_radius)&&
-    finite(n.scale)&&n.width>=0&&n.height>=0&&n.opacity>=0&&n.opacity<=1&&
+    finite(n.scale)&&n.width>=0&&n.width<=8192&&
+    n.height>=0&&n.height<=8192&&std::fabs(n.x)<=16384&&
+    std::fabs(n.y)<=16384&&std::fabs(n.z)<=100000&&
+    n.opacity>=0&&n.opacity<=1&&
     n.scale>=0.05f&&n.scale<=16.f&&n.corner_radius>=0&&
     n.accessible_name[95]=='\0';
 }
