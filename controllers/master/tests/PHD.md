@@ -7,3 +7,5 @@
 - Covers failed selective stop and shutdown retries, live capability revocation, optional dependency retention, ABI 1.0 descriptor layout, ABI 1.2 suspension/resumption and externally triggered module recovery.
 
 - A failed capability-revocation stop retains accurate capability snapshots, rejects stale activation and recovers by replaying the unchanged capability mask.
+
+- Covers ABI 1.3 observation input/readback, permission and unknown-bit revocation, stale/conflicting generation rejection, retry on the same generation, reverse-index invalidation on registration and pending-cleanup rejection for selective stop.

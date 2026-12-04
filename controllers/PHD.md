@@ -12,3 +12,5 @@
 - Master ABI 1.2 adds explicit dependency-aware suspend/resume, caller-event recovery, in-place revocation and strict stop/shutdown retry ownership; no new worker or background daemon.
 
 - 16th CTest is a bounded 10,000-cycle lifecycle and 100,000-event Controller soak smoke.
+
+- ABI 1.3 adds externally sourced capability observation with strict effective-bit computation and lazy cached required reverse dependencies. Controller still performs no platform probing or background work.

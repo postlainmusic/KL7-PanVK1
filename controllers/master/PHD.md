@@ -6,3 +6,5 @@
 - `MASTER_RULES.md`: ownership, callback and safety boundaries.
 
 - ABI 1.2 adds event-triggered `suspend_one`, `resume_one` and policy-gated `recover_one`. Selective stop preserves failed callbacks for retry; capability revocation safely stops required dependents before publishing the effective bitmask.
+
+- ABI 1.3 integrates generation-tagged host capability snapshots (known/hardware/OS/permissions/runtime) and on-demand observation readback; new permissions never invented. Required reverse dependency graph is now lazily cached and invalidated on registration.

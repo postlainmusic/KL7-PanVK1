@@ -45,6 +45,11 @@ struct plc_controller {
     std::vector<Registered> modules;
     std::unordered_map<std::string, size_t, StringHash, std::equal_to<>> by_id;
     std::vector<size_t> active_order;
+    /* Lazy registry-generation-stable reverse required dependency index. */
+    std::vector<std::vector<size_t>> required_dependents;
+    bool dependents_cached = false;
+    plc_capability_snapshot last_capability_snapshot{};
+    bool has_capability_snapshot = false;
     postlain::lifecycle::Plan cached_plan{PLF_INVALID_STATE, {}};
     bool cached = false;
     bool callback_active = false;
@@ -106,6 +111,27 @@ bool has_pending_cleanup(const plc_controller* c) noexcept {
     for (const auto& module : c->modules)
         if (module.pending_cleanup) return true;
     return false;
+}
+plf_status ensure_required_dependents(plc_controller* c) noexcept {
+    if (c->dependents_cached) return PLF_OK;
+    try {
+        std::vector<std::vector<size_t>> next(c->metadata.size());
+        for (size_t i = 0; i < c->metadata.size(); ++i) {
+            for (const auto& dep : c->metadata[i].dependencies) {
+                if (dep.optional) continue;
+                const auto found = c->by_id.find(std::string_view(dep.module_id));
+                if (found == c->by_id.end()) continue;
+                const auto& target = c->metadata[found->second];
+                if (target.version.major == dep.minimum.major &&
+                    target.version.minor >= dep.minimum.minor)
+                    next[found->second].push_back(i);
+            }
+        }
+        c->required_dependents.swap(next);
+        c->dependents_cached = true;
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
 }
 plf_status stop_all_impl(plc_controller* c, bool bounded, uint32_t timeout_ms) noexcept {
     if (!c) return PLF_INVALID_ARGUMENT;
@@ -243,6 +269,8 @@ plf_status register_module(plc_controller* c, const plm_module_descriptor* input
         }
         c->total_dependencies += input->dependency_count;
         c->cached = false;
+        c->dependents_cached = false;
+        c->required_dependents.clear();
         ++c->generation;
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
@@ -325,23 +353,15 @@ plf_status activate_one(plc_controller* c, plf_string_view module_id) noexcept {
 }
 plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
     if (!c || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
-    if (c->callback_active) return PLF_INVALID_STATE;
+    if (c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_STATE;
     try {
         const auto it = c->by_id.find(view(module_id));
         if (it == c->by_id.end()) return PLF_NOT_FOUND;
         if (c->modules[it->second].state != PLM_ACTIVE &&
             c->modules[it->second].state != PLM_SUSPENDED) return PLF_OK;
-        std::vector<std::vector<size_t>> dependents(c->metadata.size());
-        for (size_t i = 0; i < c->metadata.size(); ++i) {
-            for (const auto& dep : c->metadata[i].dependencies) {
-                const auto found = c->by_id.find(std::string_view(dep.module_id));
-                if (found == c->by_id.end()) continue;
-                const auto& target = c->metadata[found->second];
-                if (!dep.optional && target.version.major == dep.minimum.major &&
-                    target.version.minor >= dep.minimum.minor)
-                    dependents[found->second].push_back(i);
-            }
-        }
+        const auto dependency_status = ensure_required_dependents(c);
+        if (dependency_status != PLF_OK) return dependency_status;
+        const auto& dependents = c->required_dependents;
         std::vector<uint8_t> affected(c->metadata.size(), 0);
         std::vector<size_t> pending{it->second};
         affected[it->second] = 1;
@@ -383,6 +403,7 @@ plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
     if (!c) return PLF_INVALID_ARGUMENT;
     if (c->callback_active || has_pending_cleanup(c))
         return PLF_INVALID_STATE;
+    c->has_capability_snapshot = false; /* Raw legacy mask has no observed provenance. */
     if (c->capabilities != capabilities) {
         /* Publish observed effective capabilities FIRST, even if module stop
          * fails: queries and new activation must fail closed. The caller may
@@ -407,6 +428,39 @@ plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
             if (status != PLF_OK) return status;
         }
     }
+    return PLF_OK;
+}
+plf_status ingest_capabilities(plc_controller* c,
+                                const plc_capability_snapshot* observed) noexcept {
+    if (!c || !observed || observed->struct_size != sizeof(plc_capability_snapshot) ||
+        observed->reserved) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_STATE;
+    if (c->has_capability_snapshot) {
+        const auto& prior = c->last_capability_snapshot;
+        if (observed->generation < prior.generation) return PLF_INVALID_STATE;
+        if (observed->generation == prior.generation &&
+            (observed->known != prior.known || observed->hardware != prior.hardware ||
+             observed->os_supported != prior.os_supported ||
+             observed->permitted != prior.permitted ||
+             observed->runtime_available != prior.runtime_available))
+            return PLF_INVALID_STATE; /* Same generation cannot redefine observation. */
+    }
+    const uint64_t effective = observed->known & observed->hardware &
+                               observed->os_supported & observed->permitted &
+                               observed->runtime_available;
+    const auto status = set_capabilities(c, effective);
+    /* Remember the actual input even after partial stop failure so replaying the
+     * identical generation can finish containment without stale permissions. */
+    c->last_capability_snapshot = *observed;
+    c->has_capability_snapshot = true;
+    return status;
+}
+plf_status get_capability_snapshot(plc_controller* c,
+                                   plc_capability_snapshot* out) noexcept {
+    if (!c || !out || out->struct_size != sizeof(plc_capability_snapshot))
+        return PLF_INVALID_ARGUMENT;
+    if (!c->has_capability_snapshot) return PLF_NOT_FOUND;
+    *out = c->last_capability_snapshot;
     return PLF_OK;
 }
 plf_status apply_budget(plc_controller* c, const plc_resource_budget_decision* b) noexcept {
@@ -538,13 +592,9 @@ plf_status suspend_one(plc_controller* c, plf_string_view module_id) noexcept {
         if (c->modules[root].state != PLM_ACTIVE) return PLF_INVALID_STATE;
         /* REQUIRED reverse dependency closure. An optional consumer can keep
          * running if the optional provider is suspended or revoked. */
-        std::vector<std::vector<size_t>> dependents(c->modules.size());
-        for (size_t i = 0; i < c->metadata.size(); ++i)
-            for (const auto& dep : c->metadata[i].dependencies) {
-                if (dep.optional) continue;
-                const auto found = c->by_id.find(std::string_view(dep.module_id));
-                if (found != c->by_id.end()) dependents[found->second].push_back(i);
-            }
+        const auto dependency_status = ensure_required_dependents(c);
+        if (dependency_status != PLF_OK) return dependency_status;
+        const auto& dependents = c->required_dependents;
         std::vector<uint8_t> affected(c->modules.size(), 0);
         std::vector<size_t> pending{root};
         affected[root] = 1;
@@ -647,7 +697,8 @@ size_t registered_count(plc_controller* c) noexcept { return c ? c->modules.size
 const plc_api_v1 API{static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, PLC_ABI_MINOR,
     create, destroy, register_module, activate_all, stop_all, get_state, registered_count,
     activate_one, stop_one, set_capabilities, apply_budget, snapshot, stop_all_for, destroy_checked,
-    reconcile, suspend_one, resume_one, recover_one};
+    reconcile, suspend_one, resume_one, recover_one,
+    ingest_capabilities, get_capability_snapshot};
 } // namespace
 extern "C" const plc_api_v1* plc_get_api(uint32_t major, uint32_t minimum_minor) {
     return major == PLC_ABI_MAJOR && minimum_minor <= PLC_ABI_MINOR ? &API : nullptr;

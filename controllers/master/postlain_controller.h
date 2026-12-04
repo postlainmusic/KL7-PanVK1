@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 2 };
+enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 3 };
 typedef struct plc_controller plc_controller;
 
 /* On-demand snapshot; no background metrics collector. */
@@ -83,6 +83,13 @@ typedef struct plc_api_v1 {
     plf_status (*resume_one)(plc_controller* controller, plf_string_view module_id);
     plf_status (*recover_one)(plc_controller* controller, plf_string_view module_id,
                               const plc_recovery_request* request, plc_recovery_decision* decision);
+    /* ABI 1.3: externally observed, generation-tagged effective capabilities.
+     * Unknown hardware/OS/permission/runtime bits are never assumed available.
+     * The caller owns probes and notifications; Master adds no polling. */
+    plf_status (*ingest_capabilities)(plc_controller* controller,
+                                      const plc_capability_snapshot* observed);
+    plf_status (*get_capability_snapshot)(plc_controller* controller,
+                                          plc_capability_snapshot* out);
 } plc_api_v1;
 
 const plc_api_v1* plc_get_api(uint32_t requested_major, uint32_t minimum_minor);

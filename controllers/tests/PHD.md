@@ -12,3 +12,5 @@
 - `controller_soak_test.cpp`: 10,000 real Controller dependency lifecycle cycles (activate/suspend/resume/stop) plus 100,000 externally triggered policy reconciliations, with zero dedicated Controller worker assumptions. Bounded CI smoke, not a 24-hour endurance certification.
 
 - Optional `controller_benchmark.cpp` additionally measures on-demand snapshots, cached/uncached event reconciliation and hash registry lookup. Nine batch medians are not per-operation p99 or production-device claims.
+
+- `autonomy_test.c` additionally verifies Controller API 1.3 negotiation while preserving old API entrypoint compatibility.

@@ -8,3 +8,6 @@
 - Suspension/resumption is synchronous and dependency-ordered; recovery evaluates caller-supplied backoff/safety gates and never starts a timer.
 
 - Effective capability masks are published fail-closed before attempting revocation shutdown, including when a callback fails. Replaying the same mask retries incomplete stop; idempotent activation/resumption checks the current dependency-capability plan rather than trusting stale ACTIVE state.
+
+- `ingest_capabilities` accepts monotonic externally observed generations and an effective AND mask; repeated identical observations retry incomplete stops. Legacy raw masks clear detailed observation provenance. Required reverse dependents are indexed on first use instead of rebuilt for every selective stop/suspend.
+- `stop_one` refuses a no-op success while pending shutdown cleanup exists; `stop_all` remains the owner of deferred cleanup retry.

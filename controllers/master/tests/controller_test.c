@@ -50,7 +50,8 @@ static plm_module_descriptor descriptor(const char* name,fixture* f,const plm_de
 int main(void) {
     const plc_api_v1* a=plc_get_api(1,0);
     CHECK(a && a->struct_size==sizeof *a && a->major==1);
-    CHECK(!plc_get_api(2,0) && plc_get_api(1,1) && plc_get_api(1,2) && !plc_get_api(1,3));
+    CHECK(!plc_get_api(2,0) && plc_get_api(1,1) && plc_get_api(1,2) &&
+          plc_get_api(1,3) && !plc_get_api(1,4));
     plc_controller* ctrl=0;CHECK(a->create(0,&ctrl)==PLF_OK && ctrl);
     fixture base={0}; fixture app={0};base.tag='B';app.tag='A';
     plm_dependency req={0};req.module_id=s("core");req.minimum.major=1;req.minimum.minor=1;
@@ -161,6 +162,7 @@ int main(void) {
     CHECK(a->register_module(ctrl,&d)==PLF_OK);
     CHECK(a->activate_all(ctrl)==PLF_OK);
     CHECK(a->stop_one(ctrl,s("selective"))==PLF_TIMEOUT);
+    CHECK(a->stop_one(ctrl,s("selective"))==PLF_INVALID_STATE); /* Pending cleanup must not report success. */
     CHECK(a->get_state(ctrl,s("selective"),&state)==PLF_OK && state==PLM_FAILED);
     CHECK(a->destroy_checked(&ctrl,1000)==PLF_OK && !ctrl);
     CHECK(strcmp(selective_cleanup.trace,"istdd")==0);
@@ -252,6 +254,70 @@ int main(void) {
     CHECK(a->recover_one(ctrl,s("recover"),&rr,&rd)==PLF_OK && rd.action==PLC_RECOVERY_RETRY);
     CHECK(a->get_state(ctrl,s("recover"),&state)==PLF_OK && state==PLM_ACTIVE);
     CHECK(a->stop_all(ctrl)==PLF_OK);
+    a->destroy(ctrl);
+    // Versioned host observation: unknown/permission revocations fail closed,
+    // stale generations and same-generation payload mutations are rejected.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture observed_fixture={0};
+    d=descriptor("observed",&observed_fixture,0,0);
+    d.required_capabilities=2;
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    plc_capability_snapshot cs={0}; cs.struct_size=sizeof(cs);
+    cs.generation=10; cs.known=2; cs.hardware=2; cs.os_supported=2;
+    cs.permitted=2; cs.runtime_available=2;
+    plc_capability_snapshot returned={0}; returned.struct_size=sizeof(returned);
+    CHECK(a->get_capability_snapshot(ctrl,&returned)==PLF_NOT_FOUND);
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_OK);
+    CHECK(a->get_capability_snapshot(ctrl,&returned)==PLF_OK &&
+          returned.generation==10 && returned.permitted==2);
+    CHECK(a->activate_one(ctrl,s("observed"))==PLF_OK);
+    cs.generation=11; cs.permitted=0;
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_OK);
+    CHECK(a->get_state(ctrl,s("observed"),&state)==PLF_OK && state==PLM_REGISTERED);
+    CHECK(a->snapshot(ctrl,&live)==PLF_OK && live.capabilities==0);
+    cs.generation=10;
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_INVALID_STATE);
+    cs.generation=11; cs.permitted=2;
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_INVALID_STATE);
+    cs.generation=12;
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_OK);
+    CHECK(a->activate_one(ctrl,s("observed"))==PLF_OK);
+    cs.generation=13; cs.known=0;
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_OK);
+    CHECK(a->snapshot(ctrl,&live)==PLF_OK && live.capabilities==0);
+    CHECK(a->set_capabilities(ctrl,2)==PLF_OK);
+    CHECK(a->get_capability_snapshot(ctrl,&returned)==PLF_NOT_FOUND);
+    CHECK(a->activate_one(ctrl,s("observed"))==PLF_OK);
+    a->destroy(ctrl);
+    // A lazy reverse dependency graph must rebuild after a new registration.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture cached_provider={0},cached_dependent={0};
+    plm_dependency cached_dependency={s("cached_provider"),{1,0},0};
+    plm_module_descriptor cached_base=descriptor("cached_provider",&cached_provider,0,0);
+    plm_module_descriptor cached_child=descriptor("cached_child",&cached_dependent,&cached_dependency,1);
+    CHECK(a->register_module(ctrl,&cached_base)==PLF_OK);
+    CHECK(a->activate_one(ctrl,s("cached_provider"))==PLF_OK);
+    CHECK(a->stop_one(ctrl,s("cached_provider"))==PLF_OK); // seeds lazy graph
+    CHECK(a->register_module(ctrl,&cached_child)==PLF_OK);
+    CHECK(a->activate_one(ctrl,s("cached_child"))==PLF_OK);
+    CHECK(a->stop_one(ctrl,s("cached_provider"))==PLF_OK);
+    CHECK(strcmp(cached_provider.trace,"istdistd")==0);
+    CHECK(strcmp(cached_dependent.trace,"istd")==0);
+    a->destroy(ctrl);
+    // A retried identical observation generation must also retry a failed stop.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture snapshot_stop={0};
+    d=descriptor("snapshot_stop",&snapshot_stop,0,0);
+    d.required_capabilities=2; d.stop=flaky_stop; stop_failures=1;
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    cs.generation=20; cs.known=2; cs.permitted=2;
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_OK);
+    CHECK(a->activate_one(ctrl,s("snapshot_stop"))==PLF_OK);
+    cs.generation=21; cs.permitted=0;
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_TIMEOUT);
+    CHECK(a->snapshot(ctrl,&live)==PLF_OK && live.capabilities==0);
+    CHECK(a->ingest_capabilities(ctrl,&cs)==PLF_OK);
+    CHECK(a->get_state(ctrl,s("snapshot_stop"),&state)==PLF_OK && state==PLM_REGISTERED);
     a->destroy(ctrl);
     puts("controller contracts / lifecycle tests passed");
     return 0;
