@@ -140,7 +140,7 @@ void draw_text(Runtime& r,const Node& n){
         if(!*ch || (*ch&0xc0u)!=0x80u){valid=false;break;}
         cp=(cp<<6)|(*ch++&0x3fu);
       }
-      if(!valid || cp>0x10ffffu || (cp>=0xd800u&&cp<=0xdffu) ||
+      if(!valid || cp>0x10ffffu || ((cp>>11)==0x1bu) ||
          (need==2 && cp<0x800u) || (need==3 && cp<0x10000u))
         c='?';
       else c=cp;
