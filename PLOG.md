@@ -195,3 +195,7 @@ Added source-only consent/network-bound encrypted delta eligibility, explicit ac
 
 ## 2026-12-05 04:45 | Provider format and accessible search source
 Added bounded content-provider format/consent/thumbnail capability records and accessible labelled local search results. No native OS file scanner or thumbnail decoder. Group2 source-mapped 65/75; build/test/CI not run.
+
+
+## 2026-12-05 04:45 | Approval and retry decision source
+Added signed-provider-gated source admission of action approval with on-demand retry decisions and audit evidence. No local role elevation, hidden worker or background network. 68/75 Group2 source-mapped, not built/tested.

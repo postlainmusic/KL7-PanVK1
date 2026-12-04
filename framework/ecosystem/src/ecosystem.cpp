@@ -332,10 +332,48 @@ plf_status snapshot(pfe_ecosystem* e,pfe_snapshot* out) noexcept {
   return PLF_OK;
  });
 }
+plf_status approve_verified(pfe_ecosystem* e,const pfe_action_gate* grant) noexcept {
+ return guarded(e,[&]() -> plf_status {
+  if(!grant||grant->struct_size!=sizeof(*grant)||
+     !grant->action_id||grant->authorized!=1||
+     grant->provider_verified!=1||!grant->approved_scopes||
+     !grant->now_ns||grant->now_ns>=grant->expires_ns)
+    return PLF_INVALID_ARGUMENT;
+  auto* task=job_find(e,grant->action_id);
+  if(!task||task->state.state!=PFE_JOB_WAIT_APPROVAL)return PLF_NOT_FOUND;
+  if((task->request.required_scopes&grant->approved_scopes)!=
+       task->request.required_scopes)return PLF_INVALID_STATE;
+  /* Source remains non-authoritative unless host truly supplies a signed,
+   * server-verified grant. No client-trusted role escalation. */
+  if(e->scopes!=PFE_SCOPE_PRIVATE &&
+     (e->scopes&task->request.required_scopes)!=task->request.required_scopes)
+    return PLF_INVALID_STATE;
+  task->authorized=true;
+  task->state.state=PFE_JOB_PENDING;
+  task->state.revision=++e->revision;
+  audit(e,task->request.domain,task->request.operation,1,
+    task->request.action_id,grant->now_ns,PLF_OK);
+  return PLF_OK;
+ });
+}
+plf_status retry_decision(pfe_ecosystem* e,uint64_t id,uint64_t now,
+                          pfe_job* out) noexcept {
+ return guarded(e,[&]() -> plf_status {
+  if(!id||!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+  const auto* task=job_find(e,id);
+  if(!task)return PLF_NOT_FOUND;
+  *out=task->state;
+  if(task->state.state==PFE_JOB_FAILED||
+     task->state.state==PFE_JOB_CANCELLED)return PLF_INVALID_STATE;
+  if(task->state.state==PFE_JOB_WAIT_APPROVAL)return PLF_INVALID_STATE;
+  return now>=task->state.next_eligible_ns?PLF_OK:PLF_TIMEOUT;
+ });
+}
 const pfe_api_v1 table{
  sizeof(pfe_api_v1),PFE_ABI_MAJOR,PFE_ABI_MINOR,
  create,destroy,consent,network,scopes,put,erase,get,enumerate,
- enqueue,approve,execute_one,cancel,job,read_audit,snapshot
+ enqueue,approve,execute_one,cancel,job,read_audit,snapshot,
+ approve_verified,retry_decision
 };
 }
 extern "C" const pfe_api_v1* pfe_get_api(uint32_t a,uint32_t b){

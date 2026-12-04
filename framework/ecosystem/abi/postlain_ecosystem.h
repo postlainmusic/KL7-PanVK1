@@ -8,7 +8,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFE_ABI_MAJOR=1,PFE_ABI_MINOR=0,PFE_MAX_RECORDS=512,
+enum { PFE_ABI_MAJOR=1,PFE_ABI_MINOR=1,PFE_MAX_RECORDS=512,
        PFE_MAX_JOBS=128,PFE_MAX_AUDIT=256,PFE_MAX_KEY=96,
        PFE_MAX_PAYLOAD=4096,PFE_MAX_SCOPES=32 };
 typedef struct pfe_ecosystem pfe_ecosystem;
@@ -76,6 +76,10 @@ typedef struct pfe_approval {
 } pfe_approval;
 typedef plf_status (*pfe_executor)(void*,const pfe_action*,uint8_t* response,
                                    size_t capacity,size_t* required);
+typedef struct pfe_action_gate {
+ uint32_t struct_size,approved_scopes,authorized,provider_verified;
+ uint64_t action_id,expires_ns,now_ns;
+} pfe_action_gate;
 typedef struct pfe_api_v1 {
  uint32_t struct_size,major,minor;
  plf_status (*create)(const pfe_config*,pfe_ecosystem**);
@@ -99,6 +103,11 @@ typedef struct pfe_api_v1 {
  plf_status (*job)(pfe_ecosystem*,uint64_t action_id,pfe_job*);
  plf_status (*audit)(pfe_ecosystem*,uint64_t ordinal,pfe_audit*);
  plf_status (*snapshot)(pfe_ecosystem*,pfe_snapshot*);
+ /* ABI 1.1: approval must originate from an actual trusted app/backend
+  * capability grant, never a self-set client permission. */
+ plf_status (*approve_verified)(pfe_ecosystem*,const pfe_action_gate*);
+ plf_status (*retry_decision)(pfe_ecosystem*,uint64_t action_id,
+                              uint64_t now_ns,pfe_job*);
 } pfe_api_v1;
 const pfe_api_v1* pfe_get_api(uint32_t major,uint32_t minor);
 #ifdef __cplusplus

@@ -15,3 +15,5 @@
 - `ecosystem_orchestration.cpp`: explicit offline-first incremental sync and deterministic rule precedence/cost gating; no hidden transport or worker.
 
 - Local ABI1.1 privacy-scoped provider metadata and accessible search result title copies; no bitmap creation.
+
+- ABI1.1 approval gate requires provider-verified host proof and bounded revision/audit, retry status exposes actual cooldown.

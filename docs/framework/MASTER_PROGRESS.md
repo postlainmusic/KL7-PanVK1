@@ -214,9 +214,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 26. Automation
 - [ ] 26.1 Event-triggered operations | IMPLEMENTED
 - [ ] 26.2 Bounded retries/idempotency | IMPLEMENTED
-- [ ] 26.3 Approval-gated actions | PENDING
-- [ ] 26.4 Audit trail | PENDING
-- [ ] 26.5 Failure circuit recovery | PENDING
+- [ ] 26.3 Approval-gated actions | IMPLEMENTED
+- [ ] 26.4 Audit trail | IMPLEMENTED
+- [ ] 26.5 Failure circuit recovery | IMPLEMENTED
 
 ### 27. Continuity
 - [ ] 27.1 Device mesh capability negotiation | IMPLEMENTED
@@ -268,6 +268,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.5 Privacy/data retention | IMPLEMENTED
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Ecosystem ABI1.1 verified-host approval gate, audit and retry decision supplement existing engine, 3 source claims added. Cumulative 68/75, NOT VERIFIED, real signed owner grants absent.
+
 - Local ABI1.1 provider metadata and accessible labels: 3 source mappings; cumulative source-marked 65/75, no actual thumbnail generation or OS screen-reader output.
 
 - Orchestration ABI1.0 bounded locally queued encrypted-scope deltas and rules-first cost/capability-aware decisions, no external transport or model. Six source mapping lines, total 62/75.

@@ -19,3 +19,5 @@
 - `abi/postlain_ecosystem_orchestration.h`, `src/ecosystem_orchestration.cpp`: approval-aware synchronization and rules-first inference without network/AI provider calls.
 
 - Local ABI1.1 adds provider format/thumbnail consent capability declarations and accessible search labels. Actual thumbnail I/O is host-authorized.
+
+- Ecosystem ABI1.1 adds explicit verified-host action authorization and retry/circuit status. No self-issued server grants.

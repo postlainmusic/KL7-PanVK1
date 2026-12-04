@@ -15,3 +15,5 @@
 - `postlain_ecosystem_orchestration.h`: bounded encrypted consent-only delta queue and rules-before-AI, cost-aware policy decisions.
 
 - Local ABI1.1 append-only provider format/thumbnail/consent capability and accessible search labels.
+
+- Ecosystem ABI1.1 verified-host approval and retry status readback; server authority must be established outside client.
