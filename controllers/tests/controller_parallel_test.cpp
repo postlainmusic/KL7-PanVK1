@@ -15,6 +15,7 @@ struct Scenario {
 struct Node {
     Scenario* scene;
     bool fail=false, requires_prerequisite=false, establishes_prerequisite=false;
+    int shutdown_failures=0;
 };
 plf_string_view sv(const char* s) { return {s,std::strlen(s)}; }
 plf_status start(void* v, plf_context* foundation) {
@@ -42,7 +43,12 @@ plf_status stop(void* v, plf_context* foundation) {
 }
 plf_status shutdown(void* v, plf_context* foundation) {
     CHECK(foundation);
-    static_cast<Node*>(v)->scene->shutdowns.fetch_add(1,std::memory_order_relaxed);
+    auto* n=static_cast<Node*>(v);
+    n->scene->shutdowns.fetch_add(1,std::memory_order_relaxed);
+    if (n->shutdown_failures>0) {
+        --n->shutdown_failures;
+        return PLF_INTERNAL_ERROR;
+    }
     return PLF_OK;
 }
 plm_module_descriptor descriptor(const char* id,Node* n,const plm_dependency* dependency=nullptr) {
@@ -121,6 +127,27 @@ int main() {
         CHECK(api->stop_all_for(c,5000)==PLF_OK);
         CHECK(scene.stops.load()==2 && scene.shutdowns.load()==3);
         CHECK(api->destroy_checked(&c,5000)==PLF_OK && c==nullptr);
+    }
+    {
+        // Callback start fails and its first cleanup attempt ALSO fails.
+        // Controller must retain both the failed userdata and already-started
+        // siblings, then checked destruction must safely retry cleanup.
+        plc_controller* c=nullptr;
+        CHECK(api->create(0,&c)==PLF_OK);
+        Scenario scene{};
+        Node good{&scene}, bad{&scene,true,false,false,1};
+        auto first=descriptor("good",&good);
+        auto second=descriptor("bad",&bad);
+        CHECK(api->register_module(c,&first)==PLF_OK);
+        CHECK(api->register_module(c,&second)==PLF_OK);
+        auto budget=four_worker_budget();
+        CHECK(api->apply_budget(c,&budget)==PLF_OK);
+        CHECK(api->activate_all_parallel(c,4)==PLF_INTERNAL_ERROR);
+        CHECK(state(api,c,"bad")==PLM_FAILED);
+        CHECK(state(api,c,"good")==PLM_ACTIVE);
+        CHECK(scene.stops.load()==0 && scene.shutdowns.load()==1);
+        CHECK(api->destroy_checked(&c,5000)==PLF_OK && c==nullptr);
+        CHECK(scene.stops.load()==1 && scene.shutdowns.load()==3);
     }
     std::puts("parallel activation dependency ordering, overlap and rollback passed");
 }

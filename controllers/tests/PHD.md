@@ -26,3 +26,5 @@
 - `controller_benchmark.cpp`: additionally records 50,000 individual samples each for policy, indexed lookup, on-demand snapshot and fresh reconciliation, reporting sampled p50/p99/max with explicit clock overhead. Opt-in benchmark only.
 
 - `controller_parallel_test.cpp`: tests genuine independent callback overlap on Foundation workers, required dependency ordering, idempotence and rollback preserving a previously active module after a sibling start failure.
+
+- Parallel rollback fault case now forces the first failed-start shutdown to fail; checked destruction must retry it while keeping a successful sibling alive until safe teardown.

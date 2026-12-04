@@ -263,3 +263,7 @@ Extended the existing opt-in Controller benchmark to report per-call sampled p50
 
 ## 2026-12-04 | Controller ABI 1.5 opt-in independent parallel activation (qualification pending)
 Controller Master adds an append-only C API for caller-authorized parallel startup of independent modules, explicitly bounded by Foundation's already-applied worker and queue budgets, using tracked Foundation task callbacks rather than new Controller workers. Keeps sequential legacy activation. Atomic callback accounting permits correctly tracked simultaneous callbacks; state transitions/rollback occur after tracked jobs quiesce. New native regression covers callback overlap, dependency ordering and preserving previously active modules after failure. CI/cross-build/sanitizers needed for this exact source; device NOT TESTED. This does not claim full platform adapters or exhaustive stress proof.
+
+
+## 2026-12-04 | Parallel cleanup double-fault regression (qualification pending)
+Extended opt-in parallel activation test with failed startup followed by failed first shutdown. Requires checked teardown to retain the handle and retry partial initialization cleanup before stopping successful siblings, without double-stop or freeing borrowed userdata. CI required for this exact source; device NOT TESTED.
