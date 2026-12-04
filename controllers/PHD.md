@@ -18,3 +18,5 @@
 - ABI 1.4 selective time-bounded shutdown and deterministic fault injection regression. No timer or worker added to production.
 
 - No-lock, no-worker public operation admission rejects concurrent access without requiring a dedicated Controller mutex; callback and handle lifetimes remain owner-managed.
+
+- ABI 1.5 opt-in independent callback activation dispatches through Foundation's existing worker budget; no additional permanent Controller threads.

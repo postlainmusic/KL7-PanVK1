@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 4 };
+enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 5 };
 typedef struct plc_controller plc_controller;
 
 /* On-demand snapshot; no background metrics collector. */
@@ -94,6 +94,12 @@ typedef struct plc_api_v1 {
      * waits, never arbitrary module callbacks. A timeout retains ownership. */
     plf_status (*stop_one_for)(plc_controller* controller,
                                plf_string_view module_id, uint32_t timeout_ms);
+    /* ABI 1.5: explicit opt-in concurrent independent module activation.
+     * Uses only currently approved Foundation workers/queue budget. Caller
+     * guarantees callback thread safety across independent modules. Default
+     * activate_all and all legacy consumers remain sequential. */
+    plf_status (*activate_all_parallel)(plc_controller* controller,
+                                        uint32_t max_parallelism);
 } plc_api_v1;
 
 const plc_api_v1* plc_get_api(uint32_t requested_major, uint32_t minimum_minor);

@@ -59,7 +59,7 @@ struct plc_controller {
     bool has_capability_snapshot = false;
     postlain::lifecycle::Plan cached_plan{PLF_INVALID_STATE, {}};
     bool cached = false;
-    bool callback_active = false;
+    std::atomic<uint32_t> callback_active{0};
     bool has_observation = false;
     bool adaptive_enabled = true;
     bool has_applied_budget = false;
@@ -75,12 +75,11 @@ struct plc_controller {
 namespace {
 plf_status invoke(plc_controller* c, plm_callback callback, void* user) noexcept {
     if (!callback) return PLF_OK;
-    const bool old = c->callback_active;
-    c->callback_active = true;
+    c->callback_active.fetch_add(1, std::memory_order_relaxed);
     plf_status status = PLF_OK;
     try { status = callback(user, c->foundation); }
     catch (...) { status = PLF_INTERNAL_ERROR; }
-    c->callback_active = old;
+    c->callback_active.fetch_sub(1, std::memory_order_relaxed);
     return status;
 }
 plf_status create(uint64_t capabilities, plc_controller** out) noexcept {
@@ -336,6 +335,160 @@ plf_status run_plan(plc_controller* c, const postlain::lifecycle::Plan& plan) no
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
+struct ParallelJob {
+    plc_controller* controller;
+    size_t module_index;
+    plf_status result = PLF_INVALID_STATE;
+};
+/* Foundation's existing task system, not an independent Controller worker.
+ * This function only touches the selected job and atomically counts callbacks;
+ * Master owns all state transitions after task_wait has joined the job. */
+plf_status run_parallel_job(void* opaque) noexcept {
+    auto* job = static_cast<ParallelJob*>(opaque);
+    auto& module = job->controller->modules[job->module_index];
+    auto status = invoke(job->controller, module.initialize, module.user);
+    if (status == PLF_OK)
+        status = invoke(job->controller, module.start, module.user);
+    job->result = status;
+    return status;
+}
+plf_status rollback_parallel(plc_controller* c, size_t start_count) noexcept {
+    auto status = wait_idle(c, false, 0);
+    if (status != PLF_OK) return status;
+    while (c->active_order.size() > start_count) {
+        const size_t index = c->active_order.back();
+        auto& m = c->modules[index];
+        if (!m.stop_completed) {
+            status = invoke(c, m.stop, m.user);
+            if (status != PLF_OK) return status;
+            m.stop_completed = true;
+        }
+        status = wait_idle(c, false, 0);
+        if (status != PLF_OK) return status;
+        status = invoke(c, m.shutdown, m.user);
+        if (status != PLF_OK) {
+            m.state = PLM_FAILED;
+            m.pending_cleanup = true;
+            return status;
+        }
+        m.state = PLM_REGISTERED;
+        m.stop_completed = false;
+        c->active_order.pop_back();
+    }
+    return PLF_OK;
+}
+plf_status run_plan_parallel(plc_controller* c, const postlain::lifecycle::Plan& plan,
+                             uint32_t maximum) noexcept {
+    if (plan.status != PLF_OK) return plan.status;
+    const size_t start_count = c->active_order.size();
+    try {
+        for (size_t index : plan.order)
+            if (c->modules[index].state == PLM_SUSPENDED) return PLF_INVALID_STATE;
+        std::vector<uint8_t> included(c->modules.size(), 0);
+        std::vector<uint32_t> levels(c->modules.size(), 0);
+        for (size_t index : plan.order) included[index] = 1;
+        uint32_t highest = 0;
+        for (size_t index : plan.order) {
+            for (const auto& dep : c->metadata[index].dependencies) {
+                const auto found = c->by_id.find(std::string_view(dep.module_id));
+                if (found == c->by_id.end() || !included[found->second]) continue;
+                levels[index] = std::max(levels[index], levels[found->second] + 1U);
+            }
+            highest = std::max(highest, levels[index]);
+        }
+        std::vector<std::vector<size_t>> stages(static_cast<size_t>(highest) + 1);
+        for (size_t index : plan.order)
+            if (c->modules[index].state != PLM_ACTIVE)
+                stages[levels[index]].push_back(index);
+        c->active_order.reserve(c->active_order.size() + plan.order.size());
+        const size_t cap = static_cast<size_t>(maximum);
+        std::vector<ParallelJob> jobs;
+        jobs.reserve(cap);
+        std::vector<uint64_t> ids;
+        ids.reserve(cap);
+        for (const auto& stage : stages) {
+            for (size_t offset = 0; offset < stage.size(); offset += cap) {
+                jobs.clear();
+                ids.clear();
+                const size_t finish = std::min(stage.size(), offset + cap);
+                for (size_t i = offset; i < finish; ++i)
+                    jobs.push_back({c, stage[i], PLF_INVALID_STATE});
+                plf_status first_error = PLF_OK;
+                for (size_t i = 0; i < jobs.size(); ++i) {
+                    uint64_t id = 0;
+                    const auto status = c->foundation_api->task_submit_ex(
+                        c->foundation, run_parallel_job, &jobs[i], &id);
+                    if (status != PLF_OK) { first_error = status; break; }
+                    ids.push_back(id);
+                }
+                bool uncertain_task_completion = false;
+                for (size_t i = 0; i < ids.size(); ++i) {
+                    plf_status result = PLF_INVALID_STATE;
+                    const auto waited = c->foundation_api->task_wait(c->foundation,
+                                                                     ids[i], &result);
+                    if (first_error == PLF_OK && waited != PLF_OK) first_error = waited;
+                    if (waited != PLF_OK) uncertain_task_completion = true;
+                    if (waited == PLF_OK) jobs[i].result = result;
+                    const auto released = c->foundation_api->task_release(c->foundation, ids[i]);
+                    if (first_error == PLF_OK && released != PLF_OK) first_error = released;
+                    if (released != PLF_OK) uncertain_task_completion = true;
+                    if (first_error == PLF_OK && result != PLF_OK) first_error = result;
+                }
+                if (uncertain_task_completion) {
+                    /* Do not touch a job's stack storage or module state until
+                     * all workers definitely quiesce on an unexpected tracking
+                     * error. Retain ownership if quiescence itself fails. */
+                    if (wait_idle(c, false, 0) != PLF_OK) return first_error;
+                    for (uint64_t id : ids) (void)c->foundation_api->task_release(c->foundation, id);
+                }
+                /* Every submitted worker has returned before Master mutates its
+                 * module state, including the rollback path. */
+                for (size_t i = 0; i < ids.size(); ++i) {
+                    auto& m = c->modules[jobs[i].module_index];
+                    if (jobs[i].result == PLF_OK) {
+                        m.state = PLM_ACTIVE;
+                        c->active_order.push_back(jobs[i].module_index);
+                    } else {
+                        m.state = PLM_FAILED;
+                        m.pending_cleanup = true;
+                    }
+                }
+                if (first_error == PLF_OK) continue;
+                const auto idle = wait_idle(c, false, 0);
+                if (idle != PLF_OK) return first_error; // Retain userdata and failed ownership.
+                /* Failed callbacks may own partially initialized resources. */
+                for (size_t i = ids.size(); i > 0; --i) {
+                    auto& m = c->modules[jobs[i - 1].module_index];
+                    if (!m.pending_cleanup) continue;
+                    if (invoke(c, m.shutdown, m.user) != PLF_OK)
+                        return first_error;
+                    m.pending_cleanup = false;
+                }
+                (void)rollback_parallel(c, start_count);
+                return first_error;
+            }
+        }
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status activate_all_parallel(plc_controller* c, uint32_t requested_workers) noexcept {
+    if (!c || !requested_workers || requested_workers > PLF_MAX_WORKERS)
+        return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_STATE;
+    try {
+        if (!c->cached) {
+            c->cached_plan = postlain::lifecycle::resolve(c->metadata, c->capabilities);
+            c->cached = true;
+        }
+        const uint32_t ceiling = std::min({requested_workers, c->last_worker_limit,
+                                           c->last_max_pending});
+        if (ceiling <= 1) return run_plan(c, c->cached_plan);
+        return run_plan_parallel(c, c->cached_plan, ceiling);
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+
 plf_status activate_all(plc_controller* c) noexcept {
     if (!c) return PLF_INVALID_ARGUMENT;
     if (c->callback_active || has_pending_cleanup(c))
@@ -800,12 +953,16 @@ plf_status get_capability_snapshot_entry(plc_controller* c, plc_capability_snaps
 plf_status stop_one_for_entry(plc_controller* c, plf_string_view id, uint32_t timeout) noexcept {
     return guarded_call(c, stop_one_for, id, timeout);
 }
+plf_status activate_all_parallel_entry(plc_controller* c, uint32_t requested_workers) noexcept {
+    return guarded_call(c, activate_all_parallel, requested_workers);
+}
 const plc_api_v1 API{static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, PLC_ABI_MINOR,
     create, destroy, register_module_entry, activate_all_entry, stop_all_entry, get_state_entry,
     registered_count, activate_one_entry, stop_one_entry, set_capabilities_entry,
     apply_budget_entry, snapshot_entry, stop_all_for_entry, destroy_checked_entry,
     reconcile_entry, suspend_one_entry, resume_one_entry, recover_one_entry,
-    ingest_capabilities_entry, get_capability_snapshot_entry, stop_one_for_entry};
+    ingest_capabilities_entry, get_capability_snapshot_entry, stop_one_for_entry,
+    activate_all_parallel_entry};
 } // namespace
 extern "C" const plc_api_v1* plc_get_api(uint32_t major, uint32_t minimum_minor) {
     return major == PLC_ABI_MAJOR && minimum_minor <= PLC_ABI_MINOR ? &API : nullptr;

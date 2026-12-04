@@ -15,3 +15,5 @@
 - `stop_one_impl` shares teardown logic for old synchronous stop and ABI 1.4 timed stop, preserving borrowed resources after timeout.
 
 - An atomic_flag arbitrates entry into C API operations without spinning, waiting or holding a mutex across callbacks; internal composed calls do not reacquire it. Legacy destroy and checked destroy preserve their pointer lifetime contracts. The registered module count has an atomic snapshot.
+
+- `run_plan_parallel` groups modules by topological dependency depth, submits independent level jobs to the existing Foundation task pool, and waits for tracked results before committing states or rolling back newly activated modules. Callback count is atomic; public operation admission remains nonblocking.

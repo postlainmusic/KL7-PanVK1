@@ -12,3 +12,5 @@
 - ABI 1.4: optional `stop_one_for` reuses selective dependency-safe cleanup with an explicit Foundation idle deadline.
 
 - Public operations now use a no-wait atomic admission gate for safe single-mutator coordination. Concurrent queries return INVALID_STATE, while count is atomically readable. Caller owns handle lifetime.
+
+- ABI 1.5 introduces explicit `activate_all_parallel(max_parallelism)` for independent callback-safe modules, using currently approved Foundation worker and pending-task budgets; legacy activation remains serial.

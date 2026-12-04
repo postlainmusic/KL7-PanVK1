@@ -21,7 +21,7 @@ static plm_module_descriptor module(const char* id, fixture* f, const plm_depend
 int main(void) {
     const plc_api_v1* api = plc_get_api(1, 1);
     CHECK(api && api->minor >= 1 && api->struct_size == sizeof(*api));
-    CHECK(plc_get_api(1, 2) && plc_get_api(1, 3) && plc_get_api(1, 4) && !plc_get_api(1, 5));
+    CHECK(plc_get_api(1, 2) && plc_get_api(1, 3) && plc_get_api(1, 4) && plc_get_api(1, 5) && !plc_get_api(1, 6));
     plc_feedback_request feedback = {sizeof(feedback), 200, 1000, 500};
     plc_feedback_decision observation = {0}; observation.struct_size = sizeof(observation);
     CHECK(plc_policy_feedback(&feedback, &observation) == PLF_OK);

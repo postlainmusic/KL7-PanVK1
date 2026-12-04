@@ -9,3 +9,5 @@ Own portable control-plane decisions, lifecycle and static module orchestration.
 - Controller actions must be triggered by consumers or events. No hidden timers, periodic polling, telemetry or network.
 - Preserve existing ABI 1.0 prefix and version checks. Device support is never inferred from bitmask without a truthful platform adapter.
 - Run CTest, dependency guard, sanitizers and relevant cross-toolchain qualification when available. Missing tests are recorded as NOT RUN.
+
+- Opt-in independent activation may use existing Foundation task workers only within the already-approved runtime budget; default activation remains deterministic and serial. The caller must guarantee parallel-safe callbacks and userdata for this API.

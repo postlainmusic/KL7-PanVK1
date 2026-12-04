@@ -259,3 +259,7 @@ Implemented a per-instance atomic admission gate for Controller public calls: ra
 
 ## 2026-12-04 | Controller p99 instrumentation (qualification pending)
 Extended the existing opt-in Controller benchmark to report per-call sampled p50/p99/max (50,000 samples per category), alongside nine-batch amortized estimates. Clock overhead and runner scheduling affect the results. No production ABI change, no workflow promoted to permanent. DEVICE NOT TESTED.
+
+
+## 2026-12-04 | Controller ABI 1.5 opt-in independent parallel activation (qualification pending)
+Controller Master adds an append-only C API for caller-authorized parallel startup of independent modules, explicitly bounded by Foundation's already-applied worker and queue budgets, using tracked Foundation task callbacks rather than new Controller workers. Keeps sequential legacy activation. Atomic callback accounting permits correctly tracked simultaneous callbacks; state transitions/rollback occur after tracked jobs quiesce. New native regression covers callback overlap, dependency ordering and preserving previously active modules after failure. CI/cross-build/sanitizers needed for this exact source; device NOT TESTED. This does not claim full platform adapters or exhaustive stress proof.

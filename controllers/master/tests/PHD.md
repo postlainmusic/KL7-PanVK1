@@ -11,3 +11,5 @@
 - Covers ABI 1.3 observation input/readback, permission and unknown-bit revocation, stale/conflicting generation rejection, retry on the same generation, reverse-index invalidation on registration and pending-cleanup rejection for selective stop.
 
 - ABI minor negotiation checks now accept the supported 1.4 function table and reject 1.5. Older ABI 1.0–1.3 paths stay exercised.
+
+- C ABI version negotiation now exercises minor 1.5 while ensuring 1.6 is rejected.
