@@ -96,6 +96,7 @@ add_library(postlain_composition_runtime STATIC
   composition/src/runtime.cpp
   composition/src/scene.cpp
   composition/src/renderer.cpp
+  composition/src/gpu_scene.cpp
   composition/src/interaction.cpp
   composition/src/motion.cpp
   composition/src/visual.cpp

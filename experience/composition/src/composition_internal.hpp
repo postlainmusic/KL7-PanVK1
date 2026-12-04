@@ -53,6 +53,8 @@ struct FrameData {
   uint64_t serial=0,scene_revision=0;
   uint32_t items=0,batches=0;
   bool composed=false;
+  uint64_t cached_revision=UINT64_MAX;
+  uint32_t cached_quality=UINT32_MAX, cached_backend=UINT32_MAX;
 };
 struct Runtime {
   std::atomic_flag gate=ATOMIC_FLAG_INIT;
@@ -86,6 +88,10 @@ struct Runtime {
   uint64_t frames_drawn=0,frames_submitted=0,frames_failed=0;
   uint64_t last_present_ns=0,frames_throttled=0;
   uint32_t render_pass_count=0,motion_cursor=0;
+  uint32_t render_mode=PXC_RENDER_CPU,render_backend=PXC_RENDER_CPU;
+  uint32_t gpu_instance_count=0;
+  std::array<plt_scene_instance,PXC_MAX_NODES> gpu_instances{};
+  uint64_t gpu_scene_frames=0,cpu_raster_frames=0,reused_frames=0;
   bool recovery_active=false;
   uint64_t recovery_start_ns=0,recovery_faults_before=0,recovery_surface_before=0;
   uint64_t recovery_completed=0,recovery_failed=0,last_recovery_ns=0;
@@ -157,6 +163,7 @@ plf_status font_set(Runtime&,const pxc_bitmap_font*);
 plf_status text_set(Runtime&,uint64_t,const char*,size_t);
 plf_status layout(Runtime&);
 plf_status render(Runtime&,pxc_frame*);
+plf_status prepare_gpu_scene(Runtime&,uint32_t item_count);
 plf_status present(Runtime&,uint64_t);
 plf_status focus_set(Runtime&,uint64_t);
 plf_status focus_move(Runtime&,uint32_t,uint64_t*);
@@ -173,6 +180,7 @@ plf_status sonic_submit(Runtime&,uint32_t,uint64_t);
 plf_status haptic_schedule(Runtime&,const pxc_haptic_cue*);
 plf_status haptic_flush(Runtime&,uint64_t,pxc_haptic_output,void*);
 plf_status preferences_set(Runtime&,const pxc_preferences*);
+plf_status render_mode_set(Runtime&,uint32_t);
 plf_status telemetry_feed(Runtime&,const pxc_telemetry*);
 plf_status component_create(Runtime&,const pxc_component*,uint64_t*);
 plf_status accessibility_get(Runtime&,uint64_t,pxc_accessibility*);

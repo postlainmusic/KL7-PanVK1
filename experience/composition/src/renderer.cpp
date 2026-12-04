@@ -195,6 +195,43 @@ plf_status render(Runtime& r,pxc_frame* out){
       r.order[j]=i;++count;
     }
   }
+  const uint64_t previous_revision=r.frame.cached_revision;
+  const uint32_t previous_quality=r.frame.cached_quality;
+  const uint32_t previous_backend=r.frame.cached_backend;
+  if(previous_revision==r.scene_revision && previous_quality==r.quality &&
+     previous_backend==r.render_backend && r.frame.serial){
+    ++r.frame.serial;++r.reused_frames;
+    r.frame.composed=true;
+    pxc_frame frame{};
+    frame.struct_size=sizeof(frame);frame.width=r.width;frame.height=r.height;
+    frame.stride_bytes=r.width*4;
+    frame.rgba8=r.render_backend==PXC_RENDER_CPU?r.pixels.get():nullptr;
+    frame.frame_serial=r.frame.serial;frame.scene_revision=r.scene_revision;
+    frame.draw_items=r.frame.items;frame.batches=r.frame.batches;
+    frame.quality_level=r.quality;*out=frame;
+    ++r.frames_drawn;return PLF_OK;
+  }
+  if(r.render_mode!=PXC_RENDER_CPU){
+    const auto gpu=prepare_gpu_scene(r,count);
+    if(gpu==PLF_OK){
+      r.render_backend=PXC_RENDER_GPU_AUTO;
+      r.frame.cached_revision=r.scene_revision;
+      r.frame.cached_quality=r.quality;
+      r.frame.cached_backend=r.render_backend;
+      r.frame.items=count;r.frame.batches=count?1u:0u;
+      r.frame.scene_revision=r.scene_revision;r.frame.composed=true;
+      ++r.frame.serial;++r.frames_drawn;++r.gpu_scene_frames;
+      pxc_frame frame{};
+      frame.struct_size=sizeof(frame);frame.width=r.width;frame.height=r.height;
+      frame.stride_bytes=r.width*4;
+      frame.rgba8=nullptr;frame.frame_serial=r.frame.serial;
+      frame.scene_revision=r.scene_revision;frame.draw_items=count;
+      frame.batches=r.frame.batches;frame.quality_level=r.quality;
+      *out=frame;return PLF_OK;
+    }
+    if(r.render_mode==PXC_RENDER_GPU_REQUIRED)return gpu;
+  }
+  r.render_backend=PXC_RENDER_CPU;
   /* Bounded framegraph: deterministic resource dependencies for the actual
    * CPU-backed scene buffer, with the final transfer/present owned by Vulkan.
    * Passes execute once and in an explicitly compiled dependency order. */
@@ -232,7 +269,12 @@ plf_status render(Runtime& r,pxc_frame* out){
       draw_text(r,node);
   }
   for(uint32_t i=0;i<count;++i)draw_focus(r,r.nodes[r.order[i]]);
-  ++r.frame.serial;r.frame.scene_revision=r.scene_revision;
+  ++r.frame.serial;
+  r.frame.cached_revision=r.scene_revision;
+  r.frame.cached_quality=r.quality;
+  r.frame.cached_backend=r.render_backend;
+  ++r.cpu_raster_frames;
+  r.frame.scene_revision=r.scene_revision;
   r.frame.items=count;r.frame.batches=batches;r.frame.composed=true;
   ++r.frames_drawn;
   pxc_frame result{};
@@ -260,11 +302,27 @@ plf_status present(Runtime& r,uint64_t now){
   auto status=r.tech->snapshot(r.bridge,&snapshot);
   if(status!=PLF_OK)return status;
   if(!snapshot.surface_attached)return PLF_INVALID_STATE;
-  plt_image_frame image{};
-  image.struct_size=sizeof(image);image.now_ns=now;
-  image.pixels_rgba8=r.pixels.get();
-  image.width=r.width;image.height=r.height;image.stride_bytes=r.width*4;
-  status=r.tech->present_image(r.bridge,&image);
+  if(r.render_backend==PXC_RENDER_GPU_AUTO){
+    plt_scene_frame frame{};
+    frame.struct_size=sizeof(frame);frame.now_ns=now;
+    frame.width=r.width;frame.height=r.height;
+    frame.background_rgba=r.visual.background_rgba;
+    frame.instance_count=r.gpu_instance_count;
+    frame.instances=r.gpu_instances.data();
+    status=r.tech->present_scene(r.bridge,&frame);
+    if(status==PLF_NOT_FOUND){
+      /* Driver rejected an unsupported GPU scene; next render will
+       * deterministically use the complete software path in AUTO mode. */
+      if(r.render_mode==PXC_RENDER_GPU_AUTO)r.render_mode=PXC_RENDER_CPU;
+      r.frame.cached_revision=UINT64_MAX;
+    }
+  }else{
+    plt_image_frame image{};
+    image.struct_size=sizeof(image);image.now_ns=now;
+    image.pixels_rgba8=r.pixels.get();
+    image.width=r.width;image.height=r.height;image.stride_bytes=r.width*4;
+    status=r.tech->present_image(r.bridge,&image);
+  }
   if(status==PLF_OK){++r.frames_submitted;r.last_present_ns=now;r.frame.composed=false;}
   else ++r.frames_failed;
   return status;

@@ -12,7 +12,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PXC_ABI_MAJOR=1, PXC_ABI_MINOR=0, PXC_MAX_NODES=512,
+enum { PXC_ABI_MAJOR=1, PXC_ABI_MINOR=1, PXC_MAX_NODES=512,
        PXC_MAX_STYLES=64, PXC_MAX_TEXTURES=32, PXC_MAX_MOTIONS=128,
        PXC_MAX_VOICES=32, PXC_MAX_HAPTICS=32, PXC_MAX_FRAME_SAMPLES=256 };
 typedef struct pxc_runtime pxc_runtime;
@@ -27,6 +27,11 @@ enum { PXC_INPUT_DOWN=1, PXC_INPUT_UP=2, PXC_INPUT_MOVE=3 };
 enum { PXC_ACTION_FOCUS=1, PXC_ACTION_ACTIVATE=2, PXC_ACTION_BACK=3,
        PXC_ACTION_POINTER=4 };
 enum { PXC_FOCUS_LEFT=1, PXC_FOCUS_RIGHT=2, PXC_FOCUS_UP=3, PXC_FOCUS_DOWN=4 };
+/* Opt-in GPU scene path. CPU remains default for ABI 1.0 clients, whose
+ * pxc_frame.rgba8 always contains pixel data. GPU mode returns NULL pixels
+ * for renderable instanced scenes and supplies the real WSI scene on present. */
+enum { PXC_RENDER_CPU=0, PXC_RENDER_GPU_AUTO=1,
+       PXC_RENDER_GPU_REQUIRED=2 };
 enum { PXC_WAVE_SINE=1, PXC_WAVE_TRIANGLE=2, PXC_WAVE_NOISE=3 };
 enum { PXC_COMPONENT_BUTTON=1, PXC_COMPONENT_CARD=2, PXC_COMPONENT_LABEL=3 };
 enum { PXC_PREFERENCE_BALANCED=0, PXC_PREFERENCE_FPS=1, PXC_PREFERENCE_QUALITY=2 };
@@ -152,6 +157,8 @@ typedef struct pxc_qualification {
   uint64_t audio_underruns, action_queue_drops;
   uint32_t energy_pressure, gpu_backend, experience_abi_minor, bridge_abi_minor;
   uint64_t recovery_completed, recovery_failed, last_recovery_ns;
+  uint64_t gpu_scene_frames, cpu_raster_frames, reused_frames;
+  uint32_t current_render_backend, requested_render_backend;
 } pxc_qualification;
 typedef struct pxc_api_v1 {
   uint32_t struct_size, major, minor;
@@ -195,6 +202,11 @@ typedef struct pxc_api_v1 {
   plf_status (*recovery_checkpoint)(pxc_runtime*,uint32_t begin,uint64_t now_ns);
   plf_status (*qualification_evaluate)(pxc_runtime*,
     const pxc_qualification_requirements*,pxc_qualification_verdict*);
+  /* 1.1 opt-in: GPU scene is valid only for fully supported node/material
+   * combinations. AUTO falls back to the CPU software compositor.
+   * REQUIRED returns NOT_FOUND when full scene GPU fidelity is unavailable.
+   * Changing mode invalidates cached render output but not scene identity. */
+  plf_status (*render_mode_set)(pxc_runtime*,uint32_t mode);
 } pxc_api_v1;
 const pxc_api_v1* pxc_get_api(uint32_t major,uint32_t minimum_minor);
 #ifdef __cplusplus
