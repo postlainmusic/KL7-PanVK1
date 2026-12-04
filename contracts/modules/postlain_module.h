@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-enum { PLM_CONTRACT_MAJOR = 1, PLM_CONTRACT_MINOR = 0 };
+enum { PLM_CONTRACT_MAJOR = 1, PLM_CONTRACT_MINOR = 1 };
 
 typedef struct plm_version {
     uint32_t major;
@@ -39,13 +39,19 @@ typedef struct plm_module_descriptor {
     plm_callback stop;
     plm_callback shutdown;
     void* user;
+    /* Optional ABI 1.1 suffix; old descriptors ending at user stay accepted.
+     * Suspend preserves initialized resources; resume re-enters ACTIVE without
+     * calling initialize/start. Stop/shutdown remain valid when suspended. */
+    plm_callback suspend;
+    plm_callback resume;
 } plm_module_descriptor;
 
 typedef uint32_t plm_module_state;
 enum {
     PLM_REGISTERED = 0,
     PLM_ACTIVE = 1,
-    PLM_FAILED = 2
+    PLM_FAILED = 2,
+    PLM_SUSPENDED = 3
 };
 
 #ifdef __cplusplus

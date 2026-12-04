@@ -36,6 +36,8 @@ Plan resolve_impl(const std::vector<Module>& modules, uint64_t capabilities,
                     if (dep.optional) continue;
                     return {PLF_INVALID_STATE, {}};
                 }
+                if (dep.optional && (target.required_capabilities & capabilities) !=
+                                    target.required_capabilities) continue;
                 edges[i].push_back(match->second);
                 if (!included[match->second]) {
                     included[match->second] = 1;
@@ -63,6 +65,8 @@ Plan resolve_impl(const std::vector<Module>& modules, uint64_t capabilities,
                 if (dep.optional) continue;
                 return {PLF_INVALID_STATE, {}};
             }
+            if (dep.optional && (target.required_capabilities & capabilities) !=
+                                target.required_capabilities) continue;
             edges[i].push_back(match->second);
         }
     }

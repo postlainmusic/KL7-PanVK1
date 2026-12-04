@@ -4,3 +4,5 @@
 - `src/controller.cpp`: runtime Controller ownership, Foundation context configured for lazy workers, registry/metadata index, cached plan, rollback with deferred cleanup on failure, selective stop, adaptive reconciliation.
 - `tests/controller_test.c`: C ABI and legacy lifecycle integration regression.
 - `MASTER_RULES.md`: ownership, callback and safety boundaries.
+
+- ABI 1.2 adds event-triggered `suspend_one`, `resume_one` and policy-gated `recover_one`. Selective stop preserves failed callbacks for retry; capability revocation safely stops required dependents before publishing the effective bitmask.

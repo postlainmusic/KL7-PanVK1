@@ -7,3 +7,5 @@ This component owns only the C-compatible metadata, callbacks, and dependency in
 - Module `initialize`, `start`, `stop`, `shutdown` callbacks are synchronous. A failed initialization or start can trigger best-effort shutdown even for partial initialization.
 - Module authors must retain callback/user lifetime throughout registration, activation, stop, rollback and destruction.
 - This contract is not a dynamic loader, package signer, sandbox or user-visible module.
+
+- ABI 1.1 only appends callback pointers; accept legacy 1.0 prefix sizes safely. Suspend keeps initialized resources; resume does not reinitialize. A suspended module can still receive stop/shutdown during final cleanup.

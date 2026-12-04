@@ -1,5 +1,6 @@
 #include "controllers/master/postlain_controller.h"
 #include <stdio.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #define CHECK(x) do {if (!(x)) {fprintf(stderr,"FAIL %s:%d: %s\n",__FILE__,__LINE__,#x);abort();}}while(0)
@@ -23,6 +24,18 @@ static plf_status start(void* u,plf_context* core) {fixture* f=u;CHECK(core);mar
 static plf_status stop(void* u,plf_context* core) {fixture* f=u;CHECK(core);mark(f,'t');return PLF_OK;}
 static plf_status shutdown(void* u,plf_context* core) {fixture* f=u;CHECK(core);mark(f,'d');return PLF_OK;}
 static int cleanup_failures;
+static int stop_failures;
+static plf_status flaky_stop(void* u,plf_context* core) {
+    fixture* f=u;CHECK(core);mark(f,'t');
+    if (stop_failures > 0) { --stop_failures; return PLF_TIMEOUT; }
+    return PLF_OK;
+}
+static plf_status suspend_cb(void* u,plf_context* core) {
+    fixture* f=u;CHECK(core);mark(f,'p');return PLF_OK;
+}
+static plf_status resume_cb(void* u,plf_context* core) {
+    fixture* f=u;CHECK(core);mark(f,'r');return PLF_OK;
+}
 static plf_status flaky_shutdown(void* u,plf_context* core) {
     fixture* f=u;CHECK(core);mark(f,'d');
     if (cleanup_failures > 0) { --cleanup_failures; return PLF_TIMEOUT; }
@@ -37,7 +50,7 @@ static plm_module_descriptor descriptor(const char* name,fixture* f,const plm_de
 int main(void) {
     const plc_api_v1* a=plc_get_api(1,0);
     CHECK(a && a->struct_size==sizeof *a && a->major==1);
-    CHECK(!plc_get_api(2,0) && plc_get_api(1,1) && !plc_get_api(1,2));
+    CHECK(!plc_get_api(2,0) && plc_get_api(1,1) && plc_get_api(1,2) && !plc_get_api(1,3));
     plc_controller* ctrl=0;CHECK(a->create(0,&ctrl)==PLF_OK && ctrl);
     fixture base={0}; fixture app={0};base.tag='B';app.tag='A';
     plm_dependency req={0};req.module_id=s("core");req.minimum.major=1;req.minimum.minor=1;
@@ -52,7 +65,7 @@ int main(void) {
     CHECK(strcmp(global_order,"BiBsAiAs")==0);
     plm_module_state state=0;CHECK(a->get_state(ctrl,s("app"),&state)==PLF_OK && state==PLM_ACTIVE);
     CHECK(a->register_module(ctrl,&core_desc)==PLF_INVALID_STATE);
-    CHECK(a->activate_all(ctrl)==PLF_INVALID_STATE);
+    CHECK(a->activate_all(ctrl)==PLF_OK); /* Already-active modules are idempotent. */
     CHECK(a->stop_all(ctrl)==PLF_OK);
     CHECK(strcmp(base.trace,"istd")==0 && strcmp(app.trace,"istd")==0);
     CHECK(strcmp(global_order,"BiBsAiAsAtAdBtBd")==0);
@@ -129,6 +142,95 @@ int main(void) {
     CHECK(a->stop_all(ctrl)==PLF_TIMEOUT);
     CHECK(a->stop_all(ctrl)==PLF_OK);
     CHECK(strcmp(active.trace,"istdd")==0);
+    a->destroy(ctrl);
+    // Failed stop may not initiate shutdown. Retry must stop before releasing resources.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture stop_retry={0}; d=descriptor("retry_stop",&stop_retry,0,0);
+    d.stop=flaky_stop; stop_failures=1;
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_OK);
+    CHECK(a->stop_one(ctrl,s("retry_stop"))==PLF_TIMEOUT);
+    CHECK(a->get_state(ctrl,s("retry_stop"),&state)==PLF_OK && state==PLM_ACTIVE);
+    CHECK(strcmp(stop_retry.trace,"ist")==0);
+    CHECK(a->stop_all(ctrl)==PLF_OK && strcmp(stop_retry.trace,"isttd")==0);
+    a->destroy(ctrl);
+    // Failed shutdown after stop_one retains ownership; checked cleanup retries safely.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture selective_cleanup={0}; d=descriptor("selective",&selective_cleanup,0,0);
+    d.shutdown=flaky_shutdown; cleanup_failures=1;
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_OK);
+    CHECK(a->stop_one(ctrl,s("selective"))==PLF_TIMEOUT);
+    CHECK(a->get_state(ctrl,s("selective"),&state)==PLF_OK && state==PLM_FAILED);
+    CHECK(a->destroy_checked(&ctrl,1000)==PLF_OK && !ctrl);
+    CHECK(strcmp(selective_cleanup.trace,"istdd")==0);
+    // Live revocation stops required dependents but not unrelated/optional consumers.
+    CHECK(a->create(2,&ctrl)==PLF_OK);
+    fixture provider={0}, mandatory={0}, opt_consumer={0};
+    plm_dependency hard={s("provider"),{1,0},0};
+    plm_dependency soft={s("provider"),{1,0},1};
+    plm_module_descriptor provide=descriptor("provider",&provider,0,0);
+    provide.required_capabilities=2;
+    plm_module_descriptor must=descriptor("must",&mandatory,&hard,1);
+    plm_module_descriptor can=descriptor("can",&opt_consumer,&soft,1);
+    CHECK(a->register_module(ctrl,&provide)==PLF_OK);
+    CHECK(a->register_module(ctrl,&must)==PLF_OK);
+    CHECK(a->register_module(ctrl,&can)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_OK);
+    CHECK(a->set_capabilities(ctrl,0)==PLF_OK);
+    CHECK(a->get_state(ctrl,s("must"),&state)==PLF_OK && state==PLM_REGISTERED);
+    CHECK(a->get_state(ctrl,s("provider"),&state)==PLF_OK && state==PLM_REGISTERED);
+    CHECK(a->get_state(ctrl,s("can"),&state)==PLF_OK && state==PLM_ACTIVE);
+    CHECK(a->snapshot(ctrl,&(plc_controller_snapshot){.struct_size=sizeof(plc_controller_snapshot)})==PLF_OK);
+    CHECK(a->set_capabilities(ctrl,2)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_OK);
+    CHECK(provider.size==6 && mandatory.size==6 && opt_consumer.size==2);
+    CHECK(a->stop_all(ctrl)==PLF_OK);
+    a->destroy(ctrl);
+    // ABI 1.1 module callbacks suspend dependents first and resume prerequisites first.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture suspended_base={0}, suspended_app={0};
+    plm_dependency suspend_dep={s("sbase"),{1,0},0};
+    plm_module_descriptor sb=descriptor("sbase",&suspended_base,0,0);
+    plm_module_descriptor sa=descriptor("sapp",&suspended_app,&suspend_dep,1);
+    sb.contract_minor=1; sa.contract_minor=1;
+    sb.suspend=suspend_cb; sb.resume=resume_cb;
+    sa.suspend=suspend_cb; sa.resume=resume_cb;
+    CHECK(a->register_module(ctrl,&sa)==PLF_OK);
+    CHECK(a->register_module(ctrl,&sb)==PLF_OK);
+    CHECK(a->activate_one(ctrl,s("sapp"))==PLF_OK);
+    CHECK(a->suspend_one(ctrl,s("sbase"))==PLF_OK);
+    CHECK(a->get_state(ctrl,s("sapp"),&state)==PLF_OK && state==PLM_SUSPENDED);
+    CHECK(a->get_state(ctrl,s("sbase"),&state)==PLF_OK && state==PLM_SUSPENDED);
+    CHECK(a->activate_one(ctrl,s("sapp"))==PLF_INVALID_STATE);
+    CHECK(a->resume_one(ctrl,s("sapp"))==PLF_OK);
+    CHECK(strcmp(suspended_base.trace,"ispr")==0);
+    CHECK(strcmp(suspended_app.trace,"ispr")==0);
+    CHECK(a->stop_all(ctrl)==PLF_OK);
+    a->destroy(ctrl);
+    // An old-layout v1.0 descriptor has no suspend callbacks and stays safe.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture legacy={0}; d=descriptor("legacy",&legacy,0,0);
+    d.struct_size=(uint32_t)offsetof(plm_module_descriptor,suspend);
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_OK);
+    CHECK(a->suspend_one(ctrl,s("legacy"))==PLF_INVALID_STATE);
+    CHECK(a->get_state(ctrl,s("legacy"),&state)==PLF_OK && state==PLM_ACTIVE);
+    a->destroy(ctrl);
+    // Recovery requires a caller event, bounded backoff, and a cleaned failed module.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture recovery_fixture={0}; recovery_fixture.fail_start=1;
+    d=descriptor("recover",&recovery_fixture,0,0);
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_INTERNAL_ERROR);
+    plc_recovery_request rr={0}; rr.struct_size=sizeof(rr);
+    rr.max_attempts=3;rr.attempt=1;rr.safety_allowed=1;rr.dependencies_ready=1;
+    rr.base_backoff_ticks=10;rr.max_backoff_ticks=100;rr.last_failure_tick=50;rr.now_tick=60;
+    plc_recovery_decision rd={0}; rd.struct_size=sizeof(rd);
+    recovery_fixture.fail_start=0;
+    CHECK(a->recover_one(ctrl,s("recover"),&rr,&rd)==PLF_OK && rd.action==PLC_RECOVERY_RETRY);
+    CHECK(a->get_state(ctrl,s("recover"),&state)==PLF_OK && state==PLM_ACTIVE);
+    CHECK(a->stop_all(ctrl)==PLF_OK);
     a->destroy(ctrl);
     puts("controller contracts / lifecycle tests passed");
     return 0;

@@ -6,3 +6,5 @@
 - `controller_qualification.cpp`: 100,000 reproducible input/model invariant cases.
 - `controller_benchmark.cpp`: standalone, opt-in nine-batch timing of pure decisions and registry lookup, no automatic speedup claims.
 - `controller_test.c` is located in `master/tests/`; all tests are native, not device execution.
+
+- `autonomy_test.c` validates ABI 1.2 negotiation, in-place capability update and conservative Foundation budget application when policy disables workload.

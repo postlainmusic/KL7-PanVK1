@@ -3,12 +3,13 @@
 
 #include "contracts/modules/postlain_module.h"
 #include "controllers/resource/postlain_resource.h"
+#include "controllers/lifecycle/postlain_recovery.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 1 };
+enum { PLC_ABI_MAJOR = 1, PLC_ABI_MINOR = 2 };
 typedef struct plc_controller plc_controller;
 
 /* On-demand snapshot; no background metrics collector. */
@@ -76,6 +77,12 @@ typedef struct plc_api_v1 {
     plf_status (*destroy_checked)(plc_controller** controller, uint32_t timeout_ms);
     plf_status (*reconcile)(plc_controller* controller, const plc_controller_observation* observation,
                             plc_controller_adaptation* decision);
+    /* ABI 1.2 append-only: callbacks are optional ABI 1.1 module descriptor
+     * suffix; recover is event-triggered with caller-owned retry clock/state. */
+    plf_status (*suspend_one)(plc_controller* controller, plf_string_view module_id);
+    plf_status (*resume_one)(plc_controller* controller, plf_string_view module_id);
+    plf_status (*recover_one)(plc_controller* controller, plf_string_view module_id,
+                              const plc_recovery_request* request, plc_recovery_decision* decision);
 } plc_api_v1;
 
 const plc_api_v1* plc_get_api(uint32_t requested_major, uint32_t minimum_minor);

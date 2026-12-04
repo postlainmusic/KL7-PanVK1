@@ -21,7 +21,7 @@ static plm_module_descriptor module(const char* id, fixture* f, const plm_depend
 int main(void) {
     const plc_api_v1* api = plc_get_api(1, 1);
     CHECK(api && api->minor >= 1 && api->struct_size == sizeof(*api));
-    CHECK(!plc_get_api(1, 2));
+    CHECK(plc_get_api(1, 2) && !plc_get_api(1, 3));
     plc_feedback_request feedback = {sizeof(feedback), 200, 1000, 500};
     plc_feedback_decision observation = {0}; observation.struct_size = sizeof(observation);
     CHECK(plc_policy_feedback(&feedback, &observation) == PLF_OK);
@@ -92,7 +92,7 @@ int main(void) {
     CHECK(api->activate_one(c, sv("app")) == PLF_OK);
     CHECK(foundation.starts == 1 && app.starts == 1);
     CHECK(api->snapshot(c, &snapshot) == PLF_OK && snapshot.active_modules == 2);
-    CHECK(api->set_capabilities(c, 3) == PLF_INVALID_STATE);
+    CHECK(api->set_capabilities(c, 3) == PLF_OK);
     CHECK(api->stop_one(c, sv("base")) == PLF_OK);
     CHECK(foundation.stops == 1 && app.stops == 1);
     CHECK(api->set_capabilities(c, 3) == PLF_OK);
@@ -121,7 +121,7 @@ int main(void) {
     observation_in.now_tick = 200;
     observation_in.cpu_pressure = 1000;
     CHECK(api->reconcile(c, &observation_in, &adaptation) == PLF_OK &&
-           !adaptation.budget.eligible && !adaptation.applied);
+           !adaptation.budget.eligible && adaptation.applied); /* fallback shrinks stale budget */
     observation_in.generation = 3;
     observation_in.now_tick = 300;
     observation_in.cpu_pressure = 0;

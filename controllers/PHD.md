@@ -8,3 +8,5 @@
 - `resource/`: pure eligibility/priority/budget planner; no OS privileges or scheduling.
 - `tests/`: compiled C/C++ specialist, adaptation, graph depth and integration regression tests.
 - No product shell, driver, process sandbox, automatic probe, dedicated Controller worker or background telemetry.
+
+- Master ABI 1.2 adds explicit dependency-aware suspend/resume, caller-event recovery, in-place revocation and strict stop/shutdown retry ownership; no new worker or background daemon.

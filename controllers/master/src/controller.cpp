@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstring>
 #include <memory>
 #include <new>
@@ -25,9 +26,12 @@ struct Registered {
     plm_callback start = nullptr;
     plm_callback stop = nullptr;
     plm_callback shutdown = nullptr;
+    plm_callback suspend = nullptr;
+    plm_callback resume = nullptr;
     void* user = nullptr;
     plm_module_state state = PLM_REGISTERED;
     bool pending_cleanup = false;
+    bool stop_completed = false; /* successful stop must never be invoked twice on cleanup retry */
 };
 } // namespace
 
@@ -118,7 +122,6 @@ plf_status stop_all_impl(plc_controller* c, bool bounded, uint32_t timeout_ms) n
     };
     plf_status status = wait();
     if (status != PLF_OK) return status;
-    plf_status result = PLF_OK;
     /* Failed initialization may own resources even if never entered active_order.
      * Quiesce and dispose of these before stopping their prerequisites. */
     for (size_t index = 0; index < c->modules.size(); ++index) {
@@ -127,21 +130,23 @@ plf_status stop_all_impl(plc_controller* c, bool bounded, uint32_t timeout_ms) n
         status = invoke(c, failed.shutdown, failed.user);
         if (status != PLF_OK) return status; // Retain handle, retry cleanup later.
         failed.pending_cleanup = false;
+        failed.stop_completed = false;
         /* A failed active-module shutdown already invoked stop; never stop it
          * a second time after a successful retry of shutdown. */
         const auto it = std::find(c->active_order.begin(), c->active_order.end(), index);
-        if (it != c->active_order.end()) {
-            failed.state = PLM_REGISTERED;
-            c->active_order.erase(it);
-        }
+        if (it != c->active_order.end()) c->active_order.erase(it);
+        failed.state = PLM_REGISTERED;
     }
     while (!c->active_order.empty()) {
         const size_t index = c->active_order.back();
         auto& m = c->modules[index];
-        status = invoke(c, m.stop, m.user);
-        if (result == PLF_OK && status != PLF_OK) result = status;
+        if (!m.stop_completed) {
+            status = invoke(c, m.stop, m.user);
+            if (status != PLF_OK) return status; /* Never shutdown a module whose stop failed. */
+            m.stop_completed = true;
+        }
         status = wait();
-        if (status != PLF_OK) return status;
+        if (status != PLF_OK) return status; /* Stop succeeded; retry only the wait. */
         status = invoke(c, m.shutdown, m.user);
         if (status != PLF_OK) {
             m.pending_cleanup = true;
@@ -149,9 +154,10 @@ plf_status stop_all_impl(plc_controller* c, bool bounded, uint32_t timeout_ms) n
             return status;
         }
         m.state = PLM_REGISTERED;
+        m.stop_completed = false;
         c->active_order.pop_back();
     }
-    return result;
+    return PLF_OK;
 }
 plf_status stop_all(plc_controller* c) noexcept { return stop_all_impl(c, false, 0); }
 plf_status stop_all_for(plc_controller* c, uint32_t timeout_ms) noexcept {
@@ -186,7 +192,10 @@ plf_status destroy_checked(plc_controller** handle, uint32_t timeout_ms) noexcep
     return status;
 }
 plf_status register_module(plc_controller* c, const plm_module_descriptor* input) noexcept {
-    if (!c || !input || input->struct_size != sizeof(plm_module_descriptor) ||
+    if (!c || !input ||
+        (input->struct_size != sizeof(plm_module_descriptor) &&
+         !(input->struct_size == offsetof(plm_module_descriptor, suspend) &&
+           input->contract_minor == 0)) ||
         input->contract_major != PLM_CONTRACT_MAJOR || input->contract_minor > PLM_CONTRACT_MINOR ||
         !valid(input->module_id) || !input->module_id.size || input->module_id.size > 256 ||
         (input->dependency_count && !input->dependencies) || input->dependency_count > 1024)
@@ -215,6 +224,10 @@ plf_status register_module(plc_controller* c, const plm_module_descriptor* input
         module.start = input->start;
         module.stop = input->stop;
         module.shutdown = input->shutdown;
+        if (input->struct_size == sizeof(plm_module_descriptor)) {
+            module.suspend = input->suspend;
+            module.resume = input->resume;
+        }
         module.user = input->user;
         c->modules.push_back(module);
         try {
@@ -240,6 +253,8 @@ plf_status run_plan(plc_controller* c, const postlain::lifecycle::Plan& plan) no
     if (plan.status != PLF_OK) return plan.status;
     const size_t start_count = c->active_order.size();
     try {
+        for (size_t index : plan.order)
+            if (c->modules[index].state == PLM_SUSPENDED) return PLF_INVALID_STATE;
         c->active_order.reserve(c->active_order.size() + plan.order.size());
         for (size_t index : plan.order) {
             auto& m = c->modules[index];
@@ -256,7 +271,10 @@ plf_status run_plan(plc_controller* c, const postlain::lifecycle::Plan& plan) no
                 while (c->active_order.size() > start_count) {
                     const size_t rollback = c->active_order.back();
                     auto& previous = c->modules[rollback];
-                    (void)invoke(c, previous.stop, previous.user);
+                    if (!previous.stop_completed) {
+                        if (invoke(c, previous.stop, previous.user) != PLF_OK) return status;
+                        previous.stop_completed = true;
+                    }
                     if (wait_idle(c, false, 0) != PLF_OK) return status;
                     if (invoke(c, previous.shutdown, previous.user) != PLF_OK) {
                         previous.pending_cleanup = true;
@@ -264,6 +282,7 @@ plf_status run_plan(plc_controller* c, const postlain::lifecycle::Plan& plan) no
                         return status;
                     }
                     previous.state = PLM_REGISTERED;
+                    previous.stop_completed = false;
                     c->active_order.pop_back();
                 }
                 return status;
@@ -277,7 +296,7 @@ plf_status run_plan(plc_controller* c, const postlain::lifecycle::Plan& plan) no
 }
 plf_status activate_all(plc_controller* c) noexcept {
     if (!c) return PLF_INVALID_ARGUMENT;
-    if (c->callback_active || !c->active_order.empty() || has_pending_cleanup(c))
+    if (c->callback_active || has_pending_cleanup(c))
         return PLF_INVALID_STATE;
     try {
         if (!c->cached) {
@@ -306,14 +325,15 @@ plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
     try {
         const auto it = c->by_id.find(view(module_id));
         if (it == c->by_id.end()) return PLF_NOT_FOUND;
-        if (c->modules[it->second].state != PLM_ACTIVE) return PLF_OK;
+        if (c->modules[it->second].state != PLM_ACTIVE &&
+            c->modules[it->second].state != PLM_SUSPENDED) return PLF_OK;
         std::vector<std::vector<size_t>> dependents(c->metadata.size());
         for (size_t i = 0; i < c->metadata.size(); ++i) {
             for (const auto& dep : c->metadata[i].dependencies) {
                 const auto found = c->by_id.find(std::string_view(dep.module_id));
                 if (found == c->by_id.end()) continue;
                 const auto& target = c->metadata[found->second];
-                if (target.version.major == dep.minimum.major &&
+                if (!dep.optional && target.version.major == dep.minimum.major &&
                     target.version.minor >= dep.minimum.minor)
                     dependents[found->second].push_back(i);
             }
@@ -330,29 +350,49 @@ plf_status stop_one(plc_controller* c, plf_string_view module_id) noexcept {
         }
         plf_status status = wait_idle(c, false, 0);
         if (status != PLF_OK) return status;
-        plf_status result = PLF_OK;
         for (size_t i = c->active_order.size(); i > 0; --i) {
             const size_t index = c->active_order[i - 1];
             if (!affected[index]) continue;
             auto& m = c->modules[index];
-            status = invoke(c, m.stop, m.user);
-            if (result == PLF_OK && status != PLF_OK) result = status;
+            if (!m.stop_completed) {
+                status = invoke(c, m.stop, m.user);
+                if (status != PLF_OK) return status;
+                m.stop_completed = true;
+            }
             status = wait_idle(c, false, 0);
             if (status != PLF_OK) return status;
             status = invoke(c, m.shutdown, m.user);
-            if (result == PLF_OK && status != PLF_OK) result = status;
+            if (status != PLF_OK) {
+                m.pending_cleanup = true;
+                m.state = PLM_FAILED;
+                return status;
+            }
             m.state = PLM_REGISTERED;
+            m.stop_completed = false;
             c->active_order.erase(c->active_order.begin() + static_cast<std::ptrdiff_t>(i - 1));
         }
-        return result;
+        return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
 }
 plf_status set_capabilities(plc_controller* c, uint64_t capabilities) noexcept {
     if (!c) return PLF_INVALID_ARGUMENT;
-    if (c->callback_active || !c->active_order.empty() || has_pending_cleanup(c))
+    if (c->callback_active || has_pending_cleanup(c))
         return PLF_INVALID_STATE;
     if (c->capabilities != capabilities) {
+        /* Caller-supplied effective capability revocations are handled in place:
+         * stop affected modules and their REQUIRED dependents before publishing
+         * the new mask. Optional dependents remain usable. */
+        for (size_t i = c->modules.size(); i > 0; --i) {
+            if (c->modules[i - 1].state != PLM_ACTIVE &&
+                c->modules[i - 1].state != PLM_SUSPENDED) continue;
+            if ((c->metadata[i - 1].required_capabilities & capabilities) ==
+                 c->metadata[i - 1].required_capabilities) continue;
+            const auto& id = c->metadata[i - 1].module_id;
+            const plf_string_view sv{id.data(), id.size()};
+            const auto status = stop_one(c, sv);
+            if (status != PLF_OK) return status;
+        }
         c->capabilities = capabilities;
         ++c->generation;
         c->cached = false;
@@ -368,7 +408,14 @@ plf_status apply_budget(plc_controller* c, const plc_resource_budget_decision* b
         b->priority > 3 || c->callback_active) return PLF_INVALID_ARGUMENT;
     const plf_runtime_policy policy{sizeof(plf_runtime_policy), b->worker_limit,
                                     750, 750, b->max_pending, PLF_MAX_TRACKED_TASKS, 0, 0};
-    return c->foundation_api->runtime_policy_apply(c->foundation, &policy);
+    const auto status = c->foundation_api->runtime_policy_apply(c->foundation, &policy);
+    if (status == PLF_OK) {
+        c->last_worker_limit = b->worker_limit;
+        c->last_max_pending = b->max_pending;
+        c->has_applied_budget = true;
+        c->has_observation = false; /* Direct override invalidates stale cached decisions. */
+    }
+    return status;
 }
 plf_status reconcile(plc_controller* c, const plc_controller_observation* o,
                      plc_controller_adaptation* out) noexcept {
@@ -447,15 +494,20 @@ plf_status reconcile(plc_controller* c, const plc_controller_observation* o,
     const auto planned = plc_resource_budget_evaluate(&request, &budget);
     if (planned != PLF_OK) return planned;
     uint32_t applied = 0;
-    if (budget.eligible &&
-        (!c->has_applied_budget || c->last_worker_limit != budget.worker_limit ||
-         c->last_max_pending != budget.max_pending)) {
-        const auto status = apply_budget(c, &budget);
+    /* A revoked capability or safety-policy denial must never leave a stale
+     * high-concurrency budget active. Restrict only Controller-owned work. */
+    plc_resource_budget_decision effective = budget;
+    if (!budget.eligible) {
+        effective.eligible = PLC_RESOURCE_ELIGIBLE;
+        effective.worker_limit = 1;
+        effective.max_pending = 1;
+        effective.priority = 0;
+    }
+    if (!c->has_applied_budget || c->last_worker_limit != effective.worker_limit ||
+        c->last_max_pending != effective.max_pending) {
+        const auto status = apply_budget(c, &effective);
         if (status != PLF_OK) return status;
         applied = 1;
-        c->has_applied_budget = true;
-        c->last_worker_limit = budget.worker_limit;
-        c->last_max_pending = budget.max_pending;
     }
     c->has_observation = true;
     c->last_observation_generation = o->generation;
@@ -467,14 +519,109 @@ plf_status reconcile(plc_controller* c, const plc_controller_observation* o,
     *out = c->last_adaptation;
     return PLF_OK;
 }
+plf_status suspend_one(plc_controller* c, plf_string_view module_id) noexcept {
+    if (!c || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_STATE;
+    try {
+        const auto it = c->by_id.find(view(module_id));
+        if (it == c->by_id.end()) return PLF_NOT_FOUND;
+        const size_t root = it->second;
+        if (c->modules[root].state == PLM_SUSPENDED) return PLF_OK;
+        if (c->modules[root].state != PLM_ACTIVE) return PLF_INVALID_STATE;
+        /* REQUIRED reverse dependency closure. An optional consumer can keep
+         * running if the optional provider is suspended or revoked. */
+        std::vector<std::vector<size_t>> dependents(c->modules.size());
+        for (size_t i = 0; i < c->metadata.size(); ++i)
+            for (const auto& dep : c->metadata[i].dependencies) {
+                if (dep.optional) continue;
+                const auto found = c->by_id.find(std::string_view(dep.module_id));
+                if (found != c->by_id.end()) dependents[found->second].push_back(i);
+            }
+        std::vector<uint8_t> affected(c->modules.size(), 0);
+        std::vector<size_t> pending{root};
+        affected[root] = 1;
+        while (!pending.empty()) {
+            const size_t current = pending.back(); pending.pop_back();
+            for (size_t child : dependents[current])
+                if (!affected[child]) { affected[child] = 1; pending.push_back(child); }
+        }
+        /* Validate all callbacks before mutating a single module state. */
+        for (size_t index : c->active_order)
+            if (affected[index] && c->modules[index].state == PLM_ACTIVE &&
+                !c->modules[index].suspend) return PLF_INVALID_STATE;
+        auto status = wait_idle(c, false, 0);
+        if (status != PLF_OK) return status;
+        for (auto it_order = c->active_order.rbegin(); it_order != c->active_order.rend(); ++it_order) {
+            const size_t index = *it_order;
+            auto& m = c->modules[index];
+            if (!affected[index] || m.state != PLM_ACTIVE) continue;
+            status = invoke(c, m.suspend, m.user);
+            if (status != PLF_OK) return status;
+            m.state = PLM_SUSPENDED;
+            status = wait_idle(c, false, 0);
+            if (status != PLF_OK) return status;
+        }
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status resume_one(plc_controller* c, plf_string_view module_id) noexcept {
+    if (!c || !valid(module_id) || !module_id.size) return PLF_INVALID_ARGUMENT;
+    if (c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_STATE;
+    try {
+        const auto it = c->by_id.find(view(module_id));
+        if (it == c->by_id.end()) return PLF_NOT_FOUND;
+        if (c->modules[it->second].state == PLM_ACTIVE) return PLF_OK;
+        if (c->modules[it->second].state != PLM_SUSPENDED) return PLF_INVALID_STATE;
+        const auto plan = postlain::lifecycle::resolve_selected(c->metadata, c->capabilities, it->second);
+        if (plan.status != PLF_OK) return plan.status;
+        /* Dependencies must already be active or suspended. No implicit cold
+         * activation or partial reinitialize is disguised as a resume. */
+        for (size_t index : plan.order) {
+            const auto& m = c->modules[index];
+            if (m.state != PLM_ACTIVE && m.state != PLM_SUSPENDED)
+                return PLF_INVALID_STATE;
+            if (m.state == PLM_SUSPENDED && !m.resume) return PLF_INVALID_STATE;
+        }
+        for (size_t index : plan.order) {
+            auto& m = c->modules[index];
+            if (m.state != PLM_SUSPENDED) continue;
+            const auto status = invoke(c, m.resume, m.user);
+            if (status != PLF_OK) return status; /* Remaining modules stay suspended. */
+            m.state = PLM_ACTIVE;
+        }
+        return PLF_OK;
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
+plf_status recover_one(plc_controller* c, plf_string_view module_id,
+                       const plc_recovery_request* request, plc_recovery_decision* decision) noexcept {
+    if (!c || !request || !decision || !valid(module_id) || !module_id.size ||
+        c->callback_active || has_pending_cleanup(c)) return PLF_INVALID_ARGUMENT;
+    const auto it = c->by_id.find(view(module_id));
+    if (it == c->by_id.end()) return PLF_NOT_FOUND;
+    if (c->modules[it->second].state != PLM_FAILED) return PLF_INVALID_STATE;
+    try {
+        const auto plan = postlain::lifecycle::resolve_selected(c->metadata, c->capabilities, it->second);
+        plc_recovery_request effective = *request;
+        effective.dependencies_ready = (plan.status == PLF_OK && request->dependencies_ready) ? 1U : 0U;
+        const auto status = plc_lifecycle_recovery(&effective, decision);
+        if (status != PLF_OK || decision->action != PLC_RECOVERY_RETRY) return status;
+        return activate_one(c, module_id);
+    } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
+    catch (...) { return PLF_INTERNAL_ERROR; }
+}
 plf_status snapshot(plc_controller* c, plc_controller_snapshot* out) noexcept {
     if (!c || !out || out->struct_size != sizeof(*out)) return PLF_INVALID_ARGUMENT;
     plf_lifecycle_snapshot foundation{};
     foundation.struct_size = sizeof(foundation);
     const auto status = c->foundation_api->runtime_lifecycle(c->foundation, &foundation);
     if (status != PLF_OK) return status;
+    uint32_t active = 0;
+    for (size_t index : c->active_order)
+        if (c->modules[index].state == PLM_ACTIVE) ++active;
     *out = {sizeof(*out), static_cast<uint32_t>(c->modules.size()),
-            static_cast<uint32_t>(c->active_order.size()),
+            active,
             static_cast<uint32_t>(foundation.live_workers), c->capabilities,
             c->generation, foundation.state, 0};
     return PLF_OK;
@@ -490,7 +637,7 @@ size_t registered_count(plc_controller* c) noexcept { return c ? c->modules.size
 const plc_api_v1 API{static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, PLC_ABI_MINOR,
     create, destroy, register_module, activate_all, stop_all, get_state, registered_count,
     activate_one, stop_one, set_capabilities, apply_budget, snapshot, stop_all_for, destroy_checked,
-    reconcile};
+    reconcile, suspend_one, resume_one, recover_one};
 } // namespace
 extern "C" const plc_api_v1* plc_get_api(uint32_t major, uint32_t minimum_minor) {
     return major == PLC_ABI_MAJOR && minimum_minor <= PLC_ABI_MINOR ? &API : nullptr;
