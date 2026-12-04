@@ -21,3 +21,5 @@
 - `developer/`: real ABI1.0 UI builder/metrics/accessibility qualification instrumentation, C++ facade and callable multi-Framework reference consumer. Source only, no test proof.
 - `ecosystem/`: Group 2 shared native bounded record/action/consent/audit engine, with domain-specific features and explicit external-gate status.
 - Higher Group 1 and Group 2 domains are tracked as PENDING in `docs/framework/MASTER_PROGRESS.md` until implemented and subsequently verified.
+
+- Ecosystem source tracks 71/75 Group2 entries, 4 BLOCKED by real external backend/approval and release gates, no compile/CI evidence. The status is not a completed Framework.

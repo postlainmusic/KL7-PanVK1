@@ -163,17 +163,17 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ## Group 2: 15 ecosystem domains
 
 ### 19. Identity
-- [ ] 19.1 POSTLAIN ID Google native sign-in | PENDING
+- [ ] 19.1 POSTLAIN ID Google native sign-in | BLOCKED
 - [ ] 19.2 Immutable username enrollment | IMPLEMENTED
 - [ ] 19.3 Session/revocation/device registry | IMPLEMENTED
 - [ ] 19.4 Offline activation/guest transfer | IMPLEMENTED
 - [ ] 19.5 Auditable recovery | IMPLEMENTED
 
 ### 20. Security & Entitlement
-- [ ] 20.1 Scoped signed entitlements | PENDING
+- [ ] 20.1 Scoped signed entitlements | BLOCKED
 - [ ] 20.2 Safe secure storage and offline leases | IMPLEMENTED
 - [ ] 20.3 Least privilege/threat model | IMPLEMENTED
-- [ ] 20.4 Phone verification gate when legitimately available | PENDING
+- [ ] 20.4 Phone verification gate when legitimately available | BLOCKED
 - [ ] 20.5 Sensitive action authorization | IMPLEMENTED
 
 ### 21. Synchronization
@@ -244,7 +244,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 30.2 Integrity/rollback plan | IMPLEMENTED
 - [ ] 30.3 OS-consented install | IMPLEMENTED
 - [ ] 30.4 Channel and retention policy | IMPLEMENTED
-- [ ] 30.5 Release qualification | PENDING
+- [ ] 30.5 Release qualification | BLOCKED
 
 ### 31. Extension
 - [ ] 31.1 Signed/approved extension contracts | IMPLEMENTED
@@ -325,6 +325,16 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Developer ABI1.0 implements fixed-size live-host-sampled runtime metrics, full-tree UI builder and a11y qualification criteria with unmeasured results preserved. Header-only C++20 authoring SDK and callable multi-framework integration consumer are included. Tests remain unexecuted.
 - Group 1 source-backed items marked IMPLEMENTED: 111/111 (SOURCE-LEVEL CLAIM ONLY; entirely unbuilt/unverified). Group 2: 0/75. This is **not** Engineering Complete, Accepted or proof of correctly working integration. Source completeness and all previous labels require final automated audit after Group 2.
 - WARNING: Accessibility regression gate is implemented as a criteria evaluator but has **not run**; it may have defects and cannot claim accessibility PASS. No native Android build or product app qualification has happened. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+
+## 2026-12-05 Group 2 source scope and blocking evidence
+
+- Group 2: **71/75 source-mapped IMPLEMENTED, 4/75 BLOCKED, 0 VERIFIED, 0 ACCEPTED**. 71 is an uncompiled provisional source mapping, not a functioning ecosystem acceptance result. Some source mappings rely on injected host providers and must be independently reassessed during actual integrated compilation and runtime tests. Group 1 tracker 111/111 similarly remains source-mapped only.
+- Blocker 19.1: Native Credential Manager source exists, but there is no connected Android app host/OAuth client attestation or verified Google-ID-token-to-POSTLAIN-backend exchange. Existing website OAuth PASS is not mobile app PASS. Needs approved Android client package/SHA-1, backend issuer/audience/nonce/revocation verification and real end-to-end evidence.
+- Blocker 20.1: The native signed-claim interface exists, but a provider with actual pinned signature verification and trusted server issuance of user-scoped entitlements is not implemented/qualified. Client cannot self-issue paid capabilities.
+- Blocker 20.4: No legally approved and configured phone-verification provider/endpoint, budget or consent flow. Do not send SMS, charge money, or mark verified without provider evidence.
+- Blocker 30.5: Owner requires no build/test/CI until both Groups are source-complete; Groups still have external-source blockers and no compilation, ABI, integration, security, release signing or release matrix evidence. No production Launcher APK exists.
+- No hosted production service configuration or secrets were read/mutated, and no payment provider was called. No test/compile/CI/APK happened for the new Framework. Temporary source-first gate remains in effect; no unilateral CI trigger restoration or manufacturing of PASS results.
+- Source files: `framework/ecosystem/{abi,src}` with seven specialized domain libraries using one shared bounded C99 event/store authority, plus `framework/ecosystem/android/` Java public SDK integration. Pending bugs may remain until BUILD/TEST/AUDIT; no performance claim is justified.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
