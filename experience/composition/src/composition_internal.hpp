@@ -91,7 +91,8 @@ struct Runtime {
   uint32_t degrade_streak=0,recover_streak=0;
   std::array<uint64_t,PXC_MAX_FRAME_SAMPLES> frame_samples{},gpu_samples{};
   uint32_t sample_count=0,sample_cursor=0,gpu_count=0;
-  uint64_t frames_over_budget=0,now_ns=0,last_input_time=0;
+  uint64_t frames_over_budget=0,now_ns=0,last_input_time=0,last_telemetry_time=0;
+  std::array<uint64_t,PXC_MAX_FRAME_SAMPLES> cpu_samples{};
 };
 inline bool finite(float f){return std::isfinite(f);}
 inline float clamp(float v,float lo,float hi){return std::clamp(v,lo,hi);}

@@ -6,8 +6,8 @@ plf_status component_create(Runtime& r,const pxc_component* c,uint64_t* out){
      (c->flags&~31u) || c->style_id>PXC_MAX_STYLES ||
      !finite(c->x)||!finite(c->y)||!finite(c->width)||!finite(c->height)||
      c->width<=0||c->height<=0)return PLF_INVALID_ARGUMENT;
-  const size_t length=c->label_utf8?
-     std::strnlen(c->label_utf8,96):0;
+  size_t length=0;
+  if(c->label_utf8)while(length<96 && c->label_utf8[length])++length;
   if(length>95)return PLF_INVALID_ARGUMENT;
   pxc_node node{};
   node.struct_size=sizeof(node);node.parent=c->parent;

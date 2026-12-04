@@ -131,6 +131,9 @@ typedef struct pxc_qualification {
   uint64_t cpu_bytes_owned, memory_budget_bytes, input_events_processed;
   uint64_t audio_frames_mixed, haptics_emitted, scene_revision, pending_notes;
   uint32_t surface_attached, audio_running, thermal_pressure, reserved;
+  uint64_t cpu_p95_ns, experience_faults, swapchain_rebuilds;
+  uint64_t audio_underruns, action_queue_drops;
+  uint32_t energy_pressure, gpu_backend, experience_abi_minor, bridge_abi_minor;
 } pxc_qualification;
 typedef struct pxc_api_v1 {
   uint32_t struct_size, major, minor;

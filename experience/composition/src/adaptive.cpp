@@ -45,12 +45,13 @@ plf_status telemetry_feed(Runtime& r,const pxc_telemetry* sample){
      sample->frame_ns==0 || sample->frame_ns>60000000000ull ||
      (sample->gpu_valid && (!sample->gpu_ns ||
         sample->gpu_ns>60000000000ull)))return PLF_INVALID_ARGUMENT;
-  if(sample->sampled_at_ns<r.last_input_time)return PLF_INVALID_ARGUMENT;
-  if(r.sample_count>0 && sample->sampled_at_ns<r.now_ns)return PLF_INVALID_ARGUMENT;
+  if(sample->sampled_at_ns<r.last_telemetry_time)return PLF_INVALID_ARGUMENT;
+  r.last_telemetry_time=sample->sampled_at_ns;
   const uint32_t i=r.sample_cursor;
   r.frame_samples[i]=sample->frame_ns;
+  r.cpu_samples[i]=sample->cpu_ns;
   r.gpu_samples[i]=sample->gpu_valid?sample->gpu_ns:0;
-  if(sample->gpu_valid)++r.gpu_count;
+  if(sample->gpu_valid && r.gpu_count<PXC_MAX_FRAME_SAMPLES)++r.gpu_count;
   r.sample_cursor=(i+1)%PXC_MAX_FRAME_SAMPLES;
   if(r.sample_count<PXC_MAX_FRAME_SAMPLES)++r.sample_count;
   r.thermal_pressure=sample->thermal_pressure;
