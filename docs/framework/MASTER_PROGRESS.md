@@ -73,10 +73,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 08. Navigation
 - [ ] 08.1 Routes/navigation graph | IMPLEMENTED
 - [ ] 08.2 History/back stack | IMPLEMENTED
-- [ ] 08.3 Spatial focus/edge-push | PENDING
+- [ ] 08.3 Spatial focus/edge-push | IMPLEMENTED
 - [ ] 08.4 Focus restoration | IMPLEMENTED
-- [ ] 08.5 Transitions/overlay routes | PENDING
-- [ ] 08.6 Deep-link and recovery | PENDING
+- [ ] 08.5 Transitions/overlay routes | IMPLEMENTED
+- [ ] 08.6 Deep-link and recovery | IMPLEMENTED
 
 ### 09. Interaction
 - [ ] 09.1 Unified input actions | IMPLEMENTED
@@ -292,7 +292,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Settings ABI 1.1: capability-restricted write requires actual Platform assessment; undo token checked against exact revision with bounded ring; preview validates non-mutating candidate. Automatic/Advanced/Expert UI labels still require product UI adaptation.
 - Developer source guard now includes Framework public C99 ABI declarations, directory ownership and dependency detection. CI planner future manual qualification fails closed if any Framework library lacks tests and expands impacted consumer targets. This source is NOT run as part of owner-deferred test/CI.
 - Resource ABI 1.1 source: caller-approved exact-chunk read, Foundation worker task submission/poll/release, byte-identical shared buffer and pin-aware eviction. GPU/disk caching and media decoder provider remain pending.
-- Group 1 source-backed items marked IMPLEMENTED: 68/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Navigation ABI 1.1: deterministic bounded checksum checkpoints with registered-route validation, true edge-push scroll, Composition focus navigation and optional real motion-backed route transitions. Native external OS deep-link capture remains a separate platform adapter.
+- Group 1 source-backed items marked IMPLEMENTED: 71/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

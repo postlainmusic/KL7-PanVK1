@@ -107,3 +107,7 @@ Extended offline governance to recognize framework/ include boundaries, track al
 
 ## 2026-12-05 | Resource async/chunk provider and RAM dedup source
 Resource ABI 1.1 adds caller-owned provider range reads, existing Foundation task-backed async loading with explicit handle lifecycle, and payload sharing only after actual byte equality (not unsafe hash identity). Cache pins/destroy rules stay strict. No private worker or unapproved filesystem. No build/test/CI/APK; source tracker Group 1 68/111.
+
+
+## 2026-12-05 | Navigation ABI 1.1 source
+Extended route navigation with versioned checksummed checkpoint import/export, route id and history validation, edge-push scroll rather than center-lock, delegated Composition spatial focus and optional motion transitions. Link dependency is native Composition, not duplicated focus engine. No actual OS deep-link capture or Android test; build/test/CI deferred. Group 1 source tracker 71/111.

@@ -85,3 +85,5 @@ UI ABI 1.1 declared/implemented native layout, optional root-list virtualization
 2026-12-05 Information/Settings append-only ABI 1.1: deterministic typed state snapshot import/export, settings guarded writes, revision-checked undo and preview. Source-only 62/111, Group 2 0/75.
 
 Resource ABI 1.1 added caller-approved chunk streaming, Foundation task async loading and byte-identical shared buffers. No new thread. Source 68/111 marked, no build/test.
+
+2026-12-05 Navigation ABI 1.1 source: route state export/import, viewport edge-push and existing Composition focus/motion. CMake links Navigation -> Composition. Source-only 71/111.
