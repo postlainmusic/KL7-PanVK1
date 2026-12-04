@@ -19,3 +19,5 @@
 - One-shot Android cache I/O probe is opt-in under `active/`, with no stored files, service, external app storage access or battery-wasting repeated writes.
 
 - Runtime orchestration ABI 1.2 adds measured callback timing and bounded managed scratch, while Android adapter adds an explicitly registered lifecycle/thermal/memory push bridge and public battery electrical estimate. Platform ABI 1.0, Foundation and Controller remain unchanged.
+
+- GPU compute now has a separate Vulkan 1.0 shader dispatch path, actual storage-buffer checksum, optional time query and source-validated SPIR-V. This is NOT graphics rendering, GPU utilization/frequency or power control. Platform ABI 1.0 remains frozen.

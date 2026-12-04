@@ -158,6 +158,16 @@ int main(void) {
     CHECK(plp_io_probe_android("/tmp",&cache_probe)==PLF_NOT_FOUND);
 #endif
     CHECK(cache_probe.checksum_valid==0);
+    plp_gpu_compute_probe compute={0};
+    compute.struct_size=sizeof(compute);
+    compute.bytes_verified=77;
+    CHECK(plp_gpu_compute_android(3,&compute)==PLF_INVALID_ARGUMENT);
+    CHECK(compute.bytes_verified==77);
+#ifndef __ANDROID__
+    CHECK(plp_gpu_compute_android(PLP_GPU_COMPUTE_QUERY_ONLY,&compute)==PLF_NOT_FOUND);
+    CHECK(compute.bytes_verified==77);
+#endif
+
     puts("Platform Active Intelligence measurement provenance PASS");
     return 0;
 }

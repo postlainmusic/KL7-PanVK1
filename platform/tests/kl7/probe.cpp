@@ -523,6 +523,50 @@ Java_com_postlain_kl7probe_MainActivity_probe(
           << "GPU timestamp: " << (gpu_transfer.gpu_time_source==PLP_GPU_TIME_TIMESTAMP ?
               "AVAILABLE" : "UNKNOWN")
           << ", elapsed " << gpu_transfer.gpu_elapsed_ns << " ns\n";
+    o << "\nVULKAN COMPUTE SHADER VERIFICATION\n";
+    plp_gpu_compute_probe compute_query{};
+    compute_query.struct_size=sizeof(compute_query);
+    const auto compute_query_status=plp_gpu_compute_android(
+        PLP_GPU_COMPUTE_QUERY_ONLY,&compute_query);
+    o << "Compute device capability: " << compute_query_status;
+    if(compute_query_status==PLF_OK)
+        o << ", compute queue " << compute_query.compute_supported
+          << ", timestamp " << compute_query.timestamp_supported;
+    o << "\n";
+    /* Re-sample public SDK thermal/memory state directly at the compute
+     * boundary, not a cached result from the earlier CPU benchmark. */
+    plp_active_environment compute_env{};
+    compute_env.struct_size=sizeof(compute_env);
+    const bool fresh_compute=capture_admission(env,self,&compute_env);
+    plp_active_work_request compute_request{};
+    compute_request.struct_size=sizeof(compute_request);
+    compute_request.importance=PLP_ACTIVE_WORK_OPTIONAL;
+    compute_request.now_ns=elapsed_ns();
+    compute_request.max_age_ns=500000000ULL;
+    plp_active_work_decision compute_decision{};
+    compute_decision.struct_size=sizeof(compute_decision);
+    const auto compute_gate=fresh_compute?
+        plp_active_admit_work(&compute_env,&compute_request,&compute_decision):
+        PLF_NOT_FOUND;
+    const bool compute_allowed=compute_gate==PLF_OK &&
+        compute_decision.disposition==PLP_ACTIVE_ADMIT_RUN &&
+        compute_query_status==PLF_OK && compute_query.compute_supported;
+    plp_gpu_compute_probe compute_output{};
+    compute_output.struct_size=sizeof(compute_output);
+    const auto compute_result=compute_allowed?
+        plp_gpu_compute_android(PLP_GPU_COMPUTE_RUN,&compute_output):PLF_NOT_FOUND;
+    o << "Compute fresh SDK gate: " << compute_gate
+      << ", policy " << compute_decision.disposition
+      << ", execution allowed " << (compute_allowed?1:0) << "\n"
+      << "Real GPU shader dispatch: " << compute_result << "\n";
+    if(compute_result==PLF_OK)
+        o << "Compute shader verified: " << compute_output.checksum_valid
+          << ", 32-bit outputs " << compute_output.invocations_verified
+          << ", bytes " << compute_output.bytes_verified
+          << ", fence wall " << compute_output.fence_wall_ns
+          << " ns, GPU timer source " << compute_output.gpu_time_source
+          << ", GPU elapsed " << compute_output.gpu_elapsed_ns
+          << " ns (compute dispatch only, not frame latency)\n";
     plp_owned_memory owned{};owned.struct_size=sizeof(owned);
     const auto account_start=plp_owned_memory_change(&owned,4096,1);
     const auto account_end=account_start==PLF_OK ?

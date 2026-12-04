@@ -10,7 +10,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 4 };
+enum { PLP_ACTIVE_MAJOR = 1, PLP_ACTIVE_MINOR = 5 };
 enum { PLP_ACTIVE_CPU = 1u, PLP_ACTIVE_MEMORY = 2u, PLP_ACTIVE_IO = 4u,
        PLP_ACTIVE_LATENCY = 8u, PLP_ACTIVE_GPU = 16u };
 enum { PLP_ACTIVE_SOURCE_NONE = 0, PLP_ACTIVE_SOURCE_PROCESS = 1,
@@ -143,6 +143,28 @@ typedef struct plp_gpu_probe {
  * PLF_NOT_FOUND. Safe to omit transfer for thermal-admission denial.
  * Output remains unchanged on failure. */
 plf_status plp_gpu_probe_android(uint32_t mode, plp_gpu_probe* out);
+/* Real, bounded Vulkan 1.0 storage-buffer compute-shader diagnostic.
+ * QUERY_ONLY reports Vulkan compute-queue support; RUN dispatches a validated
+ * original 256-invocation shader (not a transfer masquerading as compute).
+ * No retained GPU device or polling, no claimed graphics FPS/utilization/watts.
+ * Out remains unchanged on error; timestamps are optional and require reset. */
+enum { PLP_GPU_COMPUTE_QUERY_ONLY=0, PLP_GPU_COMPUTE_RUN=1 };
+typedef struct plp_gpu_compute_probe {
+    uint32_t struct_size;
+    uint32_t device_seen;
+    uint32_t compute_supported;
+    uint32_t executed;
+    uint32_t checksum_valid;
+    uint32_t timestamp_supported;
+    uint32_t gpu_time_source;
+    uint32_t timestamp_valid_bits;
+    uint64_t bytes_verified;
+    uint64_t invocations_verified;
+    uint64_t fence_wall_ns;
+    uint64_t gpu_elapsed_ns;
+} plp_gpu_compute_probe;
+plf_status plp_gpu_compute_android(uint32_t mode, plp_gpu_compute_probe* out);
+
 
 /* Portable, caller-owned resource bookkeeping. Scope is explicitly owned
  * POSTLAIN allocations only, never process-wide RSS or libc unknown memory.

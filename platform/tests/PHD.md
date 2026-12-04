@@ -29,3 +29,6 @@
 
 - `platform_ultimate_buffered_test.cpp`: real 1-byte allocation boundary, managed 256-byte scratch, reentrant allocation denial, exception/failure cleanup, quota/metrics/deferred state.
 - `platform_android_energy_test.c`: C99 public Android SDK current/voltage input provenance, sign, overflow, unsupported-data and no-clobber validation; does not measure real KL7 watts.
+
+- `platform_compute_spirv_test.cpp`: host checks embedded SPIR-V magic/version/word stream, compute entry point, shader capability and local size. Formal spirv-val validation run is recorded under `active/shaders/`; only Android-device execution can verify the Mali compute pipeline and checksum.
+- Active C regression now checks invalid compute mode and conservative non-Android NOT_FOUND without modifying output.

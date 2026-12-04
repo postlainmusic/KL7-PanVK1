@@ -23,7 +23,7 @@ and energy integration in the current source has NOT been device-qualified.
 | --- | --- | --- |
 | Foundation / Controller | Existing stable C ABI; no changes in Ultimate work | No new production throughput qualification |
 | CPU Intelligence | One-shot process and calling-thread counters (Android); measured callback admission | Not whole-device CPU busy %, scheduling controls or thread ownership discovery |
-| GPU Intelligence | Vulkan physical GPU discovery; actual KL7 v7 physical transfer 4 KiB, timestamp and fence PASS | Shader compute/render not implemented. Previous timestamp had missing query reset and memory barriers, so the reported 5230 ns is NOT reliable until the corrected source is tested on-device |
+| GPU Intelligence | Vulkan physical GPU discovery; actual KL7 v7 physical transfer 4 KiB, timestamp and fence PASS | Vulkan 1.0 compute shader source now implemented with validated embedded SPIR-V (256 uint32 outputs, real VkComputePipeline/VkCmdDispatch and checksum), but KL7 compute DEVICE NOT TESTED. Graphics raster/render still not implemented. Old v8 transfer timestamp 5230 ns remains untrusted until corrected code runs on-device |
 | Memory Intelligence | Allocator-backed `plu_alloc/plu_free` heap tracking with budget, pointer validation and leak-safe destroy, CI PASS | Counts explicit owned heap payload only, not overhead, whole Runtime/JVM or foreign allocations |
 | I/O Intelligence | Public Android bounded 64 KiB app-private cache read/write/verify/unlink compiled into APK | KL7 v8 real 64KiB write/read integrity confirmed by owner's report; page-cache time is not flash bandwidth, fsync or saturation |
 | Thermal | Caller-driven fresh observation gate, severity tiers, cooldown/hysteresis, critical/optional distinctions | No persistent OS thermal event subscription or automatic OS throttling |
@@ -56,3 +56,9 @@ and energy integration in the current source has NOT been device-qualified.
 - Add caller-supplied public Android BatteryManager current and voltage conversion with overflow/unsupported guards; this is net battery terminal electrical power, not per-module energy.
 - Add true C and C++ regression tests for buffer ownership, callback faults, metrics and public battery provenance.
 - New Android source, CI artifacts and physical KL7 event/energy results are not yet qualified at the time this section was drafted; update evidence after an actual CI run.
+
+## Vulkan shader compute qualification in progress
+- [Shader assembly + spirv-val run #47312626935](https://github.com/postlainmusic/postlain_launcher/actions/runs/47312626935): original GLSL Vulkan 1.0 compute shader compiled and SPIR-V validated, 240 words, without runtime shader compiler dependency.
+- `plp_gpu_compute_android` provides capability-only query or real shader pipeline dispatch under explicit caller request. Its shader writes 256 checked words to a 1024-byte storage buffer; fence and timestamp are optional read-only metrics. Under no circumstances is a transfer command described as compute.
+- KL7 diagnostic refreshes thermal/memory admission immediately before compute. Driver execution, checksum, and timestamp are **DEVICE NOT TESTED** until a fresh KL7 report.
+- This does NOT complete raster graphics rendering, live GPU utilization, GPU clock controls, energy attribution, cross-platform graphics adapters or long-term device endurance.
