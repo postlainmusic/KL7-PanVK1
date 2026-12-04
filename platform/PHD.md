@@ -30,3 +30,5 @@
 - Ultimate failure accounting now consumes admitted epoch budget on callback failure and protects against repeated unlimited in-epoch retries. Failure totals remain separately reported.
 
 - `ultimate/postlain_unified_coordinator.h/.cpp`: independently versioned integrated, caller-driven CPU/GPU/IO orchestration with thermal/energy/memory decisions, per-lane budget and fairness, measured callback feedback, and logical fault circuit recovery; builds inside existing `postlain_platform_runtime` static library without a fourth core. No authority to tune foreign apps, privileged clocks, or GPU frequencies.
+
+- Host opt-in process boundary provides supervised trusted executable execution for Windows/Linux/macOS with explicit per-call timeout and coordinator fault recovery; Android/iOS app sandbox prevents unrestricted child exec, and callback crashes within a single process are not isolated. Security sandboxing of untrusted code is NOT implemented.

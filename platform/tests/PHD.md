@@ -43,3 +43,5 @@
 
 - `platform_unified_coordinator_test.cpp`: end-to-end 20,000 caller-driven tick regression across CPU/GPU/IO mock work callbacks, real owned scratch allocations, thermal gating, actual battery level and OS available-memory advisories, per-lane budget, stable-ID fairness, deferred operation, error/exception circuit breaker and recovery. The GPU callback in this portable test is a **test workload**, not an assertion that a GPU device executed the shader; the KL7 JNI fixture uses Vulkan for that.
 - `platform_unified_coordinator_c_test.c`: pure C99 consumer tests coordinator creation, a real scratch-backed CPU callback, snapshot and ownership teardown.
+
+- `platform_process_isolation_test.cpp`: native host executable child launched without shell; verifies exit 0, exit 7, intentional process abort surviving in supervising process, bounded child timeout and next successful launch. Same executable is then run via the Unified Coordinator callback, verifies two faults trigger a cooldown and next owner tick after cooldown restarts cleanly. OS targets without process spawn return NOT_FOUND; no claim of isolated native function pointers.
