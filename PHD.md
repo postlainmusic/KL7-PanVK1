@@ -4,7 +4,7 @@
 - `foundation/`: general-purpose portable runtime, bounded task scheduling, memory and service/event mechanisms; Foundation ABI currently 1.6.
 - `controllers/`: Master, Lifecycle, Capability, Policy, Resource, recovery and module orchestration; Controller ABI currently 1.6.
 - `platform/`: host/OS observations and explicit, policy-bounded Controller integration, platform ABI currently 1.0; Android/host adapters and on-demand GPU test paths are not privileged controls.
-- `experience/`: new independent C++20 Experience Engine, public C99 ABI 1.0 and bounded lifecycle/frame/input contracts; no renderer or product shell yet.
+- `experience/`: new independent C++20 Experience Engine, public C99 ABI 1.1 and bounded Experience Kernel (shared timeline, state, event routing and frame lifecycle); no renderer or product shell yet.
 - `contracts/modules/`: versioned module descriptor and callbacks.
 - `sdk/cpp/`: header-only public Foundation SDK.
 - `tests/engineering_quality/`, `tools/automation/`: offline governance and regression tests.
@@ -25,10 +25,10 @@ Use `python3 tools/automation/repository_intelligence.py --repo . --all --json`;
 - Controller ABI: 1.6
 - Module contract ABI: 1.1
 - Platform ABI: 1.0
-- Experience ABI: 1.0
+- Experience ABI: 1.1
 - Foundation CTest registrations: 10
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19
-- Experience CTest registrations: 2
-- Total CTest registrations: 40
+- Experience CTest registrations: 5
+- Total CTest registrations: 43
 <!-- POSTLAIN-FACTS:END -->

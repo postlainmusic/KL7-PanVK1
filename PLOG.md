@@ -1,1 +1,3 @@
 # GitHub automation map\n\n- `workflows/`: owner-approved permanent intelligent build/test YAML and any task-scoped temporary qualification workflows. Only explicit manual requests create diagnostic APKs.\n
+## 2026-12-05 01:42 | Experience Kernel ABI 1.1
+Implemented append-only Experience Kernel shared timeline, frame cancellation, revisioned state storage, priority-based event routing and session lifecycle. Added real C99 integration/capacity tests and 100000-cycle C++ soak; synchronized ABI facts, docs, and component rules. CI evidence to be recorded from completed verification run; no device test or APK claimed.

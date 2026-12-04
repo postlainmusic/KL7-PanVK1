@@ -1,15 +1,15 @@
 # POSTLAIN | Current repository context
 
-Owner-approved scope: three Core infrastructure libraries plus separately compiled Experience Architecture & Contracts target (2026-12-05). Historical Launcher/product blueprints remain in Git history, not active instructions.
+Owner-approved scope: three Core infrastructure libraries plus separately compiled Experience Engine Architecture & Contracts and Experience Kernel target (2026-12-05). Historical Launcher/product blueprints remain in Git history, not active instructions.
 
 ## Read first
 1. `docs/rules/AGENT_RULES.md` and `docs/rules/PROJECT_RULES.md`.
 2. Root `PHD.md`, then local `PHD.md` and `*_RULES.md` for the changed component.
 3. Actual root/component `CMakeLists.txt`, the public C ABI/contract headers and relevant implementation before editing.
-4. `platform/PHD.md`, `foundation/PHD.md`, `controllers/PHD.md`, `experience/PHD.md`, and ADR 0011 for current maps.
+4. `platform/PHD.md`, `foundation/PHD.md`, `controllers/PHD.md`, `experience/PHD.md`, and ADRs 0011–0012 for current maps.
 
 ## Source-of-truth and verification
-Foundation schedules; Controller decides; Platform Runtime bridges host/OS observations; EE owns bounded experience state and borrows Platform. Dependencies flow EE -> Platform -> Controller -> Foundation via public interfaces. The module descriptor and header-only C++ SDK support these targets; they are not additional runtime cores.
+Foundation schedules; Controller decides; Platform Runtime bridges host/OS observations; EE owns a bounded Experience Kernel with shared host-monotonic timeline, revisioned state, deterministic routed input and lifecycle, borrowing Platform. Dependencies flow EE -> Platform -> Controller -> Foundation via public interfaces. The module descriptor and header-only C++ SDK support these targets; they are not additional runtime cores.
 
 The native targets and *registered* CTest counts below are derived from CMake, not observed test PASS results. Platform tests may be host, mock, cross-compile, or hardware-dependent; consult actual run evidence. Android adapter is first; do not claim unverified platforms, device behavior, GPU control, or CI execution.
 
@@ -25,10 +25,10 @@ Protected archives: `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`
 - Controller ABI: 1.6
 - Module contract ABI: 1.1
 - Platform ABI: 1.0
-- Experience ABI: 1.0
+- Experience ABI: 1.1
 - Foundation CTest registrations: 10
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19
-- Experience CTest registrations: 2
-- Total CTest registrations: 40
+- Experience CTest registrations: 5
+- Total CTest registrations: 43
 <!-- POSTLAIN-FACTS:END -->

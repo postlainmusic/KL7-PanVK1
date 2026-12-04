@@ -1,10 +1,10 @@
 # Experience Engine map
 
-- CMakeLists.txt: independently compiled postlain_experience C++20 static target and two CTest consumers.
+- CMakeLists.txt: independently compiled postlain_experience C++20 static target and five CTest consumers.
 - EXPERIENCE_RULES.md: local scope, ownership, threading and ABI restrictions.
 - abi/: versioned public C99 Experience ABI 1.0 with opaque handles.
 - src/: actual bounded owner-thread lifecycle, frame tokens, surface generations and event ring.
-- tests/: C consumer, negative lifecycle tests and C++ no-heap stress test.
+- tests/: C consumer, negative lifecycle/capacity tests and C++ no-heap kernel soak.
 - Documentation: docs/architecture/decisions/0011-experience-architecture-contracts.md.
 No renderer, audio engine, scene graph or product APK is claimed by this milestone.
 

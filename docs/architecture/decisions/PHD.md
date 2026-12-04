@@ -14,3 +14,5 @@
 - `0010-platform-runtime-architecture.md`: new standalone Platform Runtime ABI, Controller/OS boundaries, Android-first adapter and explicit roadmap exclusions.
 
 - `0011-experience-architecture-contracts.md`: EE Architecture & Contracts acceptance and boundary decisions.
+
+- `0012-experience-kernel.md`: shared timeline, frame cancellation, deterministic state and routing, lifecycle invalidations and tests.
