@@ -340,7 +340,7 @@ Result kernel(Session& s) {
   t.metric("state_put_status",rc);
   if(rc==PLF_OK){
     entry.struct_size=sizeof(entry);entry.key=1001;
-    rc=s.ee->state_get(s.engine,&entry);
+    rc=s.ee->state_get(s.engine,1001,&entry);
     t.metric("state_get_status",rc);
     t.metric("state_read_value",static_cast<uint64_t>(entry.value));
   }
