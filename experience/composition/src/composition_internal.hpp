@@ -84,6 +84,8 @@ struct Runtime {
   pxc_bitmap_font font_info{};
   FrameData frame{};
   uint64_t frames_drawn=0,frames_submitted=0,frames_failed=0;
+  uint64_t last_present_ns=0,frames_throttled=0;
+  uint32_t render_pass_count=0,motion_cursor=0;
   uint64_t inputs=0,audio_mixed=0,haptics_emitted=0;
   pxc_preferences prefs{};
   pxc_visual_profile visual{sizeof(pxc_visual_profile),0x000000ffu,{0,0},0.f,1.f,1.f,0.f,0.f};

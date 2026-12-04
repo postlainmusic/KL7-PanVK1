@@ -128,6 +128,8 @@ typedef struct pxc_qualification {
   uint32_t frame_samples, node_count, active_voices, active_motions;
   uint64_t frame_p50_ns, frame_p95_ns, frame_p99_ns, gpu_p95_ns;
   uint64_t frames_drawn, frames_submitted, frames_failed, frames_over_budget;
+  uint64_t frames_throttled;
+  uint32_t render_passes, reserved3;
   uint64_t cpu_bytes_owned, memory_budget_bytes, input_events_processed;
   uint64_t audio_frames_mixed, haptics_emitted, scene_revision, pending_notes;
   uint32_t surface_attached, audio_running, thermal_pressure, reserved;

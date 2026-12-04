@@ -74,9 +74,17 @@ plf_status tick(Runtime& r,uint64_t now){
   if(status!=PLF_OK)return status;
   if(engine.state!=PLE_ACTIVE)return PLF_OK; /* suspend freezes animation */
   bool dirty=false;
+  /* Focused animations take precedence under pressure. Other slots are
+   * serviced round-robin, so low quality does not starve old animations. */
+  const uint32_t allowance=r.quality==0?16u:
+    r.quality==1?32u:r.quality==2?64u:r.max_motions;
+  uint32_t updated=0;
   for(uint32_t i=0;i<r.max_motions;++i){
-    auto& m=r.motions[i];
+    const uint32_t index=(r.motion_cursor+i)%r.max_motions;
+    auto& m=r.motions[index];
+    if(updated>=allowance && m.config.node!=r.focus)continue;
     if(!m.live || now<m.config.start_ns)continue;
+    ++updated;
     auto* node=lookup(r,m.config.node);
     if(!node){m.live=false;continue;}
     float* out=property(*node,m.config.property);
@@ -126,6 +134,7 @@ plf_status tick(Runtime& r,uint64_t now){
     if(!finite(value)){value=m.config.destination;m.live=false;}
     if(*out!=value){*out=value;dirty=true;}
   }
+  r.motion_cursor=(r.motion_cursor+std::min<uint32_t>(allowance,r.max_motions))%r.max_motions;
   if(dirty){++r.scene_revision;r.frame.composed=false;}
   return PLF_OK;
 }

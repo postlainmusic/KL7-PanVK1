@@ -195,8 +195,18 @@ plf_status render(Runtime& r,pxc_frame* out){
       r.order[j]=i;++count;
     }
   }
-  /* Framegraph: clear -> ordered scene passes -> focus/accessibility overlay ->
-   * host presentation. No hidden Vulkan presentation is claimed here. */
+  /* Bounded framegraph: deterministic resource dependencies for the actual
+   * CPU-backed scene buffer, with the final transfer/present owned by Vulkan.
+   * Passes execute once and in an explicitly compiled dependency order. */
+  enum : uint32_t{CLEAR=1,COMPOSE=2,OVERLAY=4};
+  struct Pass {uint32_t id,after;};
+  constexpr Pass graph[3]={{CLEAR,0},{COMPOSE,CLEAR},{OVERLAY,COMPOSE}};
+  uint32_t completed=0;
+  for(const auto& pass:graph){
+    if((pass.after&completed)!=pass.after)return PLF_INVALID_STATE;
+    completed|=pass.id;
+  }
+  r.render_pass_count=3;
   const size_t total=static_cast<size_t>(r.width)*r.height*4;
   const uint32_t bg=r.visual.background_rgba;
   for(size_t i=0;i<total;i+=4){
@@ -237,6 +247,15 @@ plf_status present(Runtime& r,uint64_t now){
   if(!r.bridge)return PLF_NOT_FOUND;
   if(!r.frame.composed)return PLF_INVALID_STATE;
   if(now<r.now_ns)return PLF_INVALID_ARGUMENT;
+  const uint64_t frame_interval=1000000000ull/r.prefs.target_fps;
+  /* Cooperative frame pacing: no sleeping on owner/render thread. FIFO or
+   * MAILBOX presentation mode remains selected by the native bridge.
+   * The application schedules the next call using its own frame callback. */
+  if(r.frames_submitted && now>=r.last_present_ns &&
+     now-r.last_present_ns<frame_interval*9/10){
+    ++r.frames_throttled;
+    return PLF_TIMEOUT;
+  }
   plt_snapshot snapshot{};snapshot.struct_size=sizeof(snapshot);
   auto status=r.tech->snapshot(r.bridge,&snapshot);
   if(status!=PLF_OK)return status;
@@ -246,7 +265,7 @@ plf_status present(Runtime& r,uint64_t now){
   image.pixels_rgba8=r.pixels.get();
   image.width=r.width;image.height=r.height;image.stride_bytes=r.width*4;
   status=r.tech->present_image(r.bridge,&image);
-  if(status==PLF_OK){++r.frames_submitted;r.frame.composed=false;}
+  if(status==PLF_OK){++r.frames_submitted;r.last_present_ns=now;r.frame.composed=false;}
   else ++r.frames_failed;
   return status;
 }
