@@ -101,6 +101,18 @@ jobs:
         run: |
           ctest --test-dir out/ci --output-on-failure --no-tests=error -R "$TEST_REGEX"
 
+      - name: Report compiler cache efficiency
+        if: steps.plan.outputs.native == 'true'
+        shell: bash
+        run: |
+          ccache --show-stats | tee "$RUNNER_TEMP/ccache-stats.txt"
+          {
+            echo '### Compiler cache'
+            echo '\`\`\`text'
+            cat "$RUNNER_TEMP/ccache-stats.txt"
+            echo '\`\`\`'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Explain no-op native build
         if: steps.plan.outputs.native != 'true'
         run: echo 'Native component sources unchanged; governance checked, compilation and component CTests skipped.' >> "$GITHUB_STEP_SUMMARY"
