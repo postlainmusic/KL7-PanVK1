@@ -75,14 +75,14 @@ def actual_repository_facts(root: Path) -> dict | None:
 
 def render_repository_facts(facts: dict) -> str:
     lines = [DOC_FACT_START, '<!-- Generated from CMake and public ABI headers; not CI results. -->',
-             '- Active native libraries: ' + ', '.join('\\x60' + x + '\\x60' for x in facts['targets'].values()).replace('\\x60', chr(96))]
+             '- Active native libraries: ' + ', '.join(chr(96) + x + chr(96) for x in facts['targets'].values())]
     for label, version in facts['abis'].items():
         lines.append('- ' + label + ' ABI: ' + version)
     for layer, count in facts['test_counts'].items():
         lines.append('- ' + layer.title() + ' CTest registrations: ' + str(count))
     lines.append('- Total CTest registrations: ' + str(sum(facts['test_counts'].values())))
     lines.append(DOC_FACT_END)
-    return '\\n'.join(lines)
+    return '\n'.join(lines)
 
 
 def check_repository_facts(root: Path, *, sync: bool) -> tuple[list[dict], list[str], list[str]]:
@@ -109,7 +109,7 @@ def check_repository_facts(root: Path, *, sync: bool) -> tuple[list[dict], list[
             continue
         if DOC_FACT_START not in body:
             if sync:
-                path.write_text(body.rstrip() + '\\n\\n' + desired + '\\n', encoding='utf-8')
+                path.write_text(body.rstrip() + '\n\n' + desired + '\n', encoding='utf-8')
                 written.append(relative)
             else:
                 issues.append({'kind': 'repository_facts_missing', 'path': relative,
