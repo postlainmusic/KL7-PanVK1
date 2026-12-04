@@ -18,6 +18,9 @@ struct pfi_input {
   uint64_t observed=0;
   float touch_x=0,touch_y=0;
   bool touch_down=false;
+  uint64_t touch_started=0,last_repeat=0;
+  pfi_gesture gesture{};
+  bool gesture_pending=false;
 };
 namespace {
 template<typename F> plf_status with(pfi_input* s,F&& f) noexcept {
@@ -92,7 +95,25 @@ plf_status dispatch(pfi_input* s,const pfi_input_event* ev) noexcept {
       break;
     }
     const auto result=s->api->input(s->composer,&translated);
-    if(result==PLF_OK) {++s->accepted;s->last=ev->timestamp_ns;s->device=ev->device_kind;}
+    if(result==PLF_OK) {
+      ++s->accepted;s->last=ev->timestamp_ns;s->device=ev->device_kind;
+      if(ev->device_kind==PFI_INPUT_TOUCH||ev->device_kind==PFI_INPUT_MOUSE){
+        if(ev->action==PXC_INPUT_DOWN){
+          s->touch_down=true;s->touch_x=ev->x;s->touch_y=ev->y;
+          s->touch_started=ev->timestamp_ns;
+        }else if(ev->action==PXC_INPUT_UP&&s->touch_down){
+          const float dx=ev->x-s->touch_x,dy=ev->y-s->touch_y;
+          const float dist=std::sqrt(dx*dx+dy*dy);
+          const uint32_t kind=dist>=s->policy.gesture_min_distance_px?
+             PFI_GESTURE_SWIPE:
+             ev->timestamp_ns-s->touch_started>=500000000ull?
+             PFI_GESTURE_LONG_PRESS:PFI_GESTURE_TAP;
+          s->gesture={sizeof(pfi_gesture),kind,s->touch_x,s->touch_y,
+                      ev->x,ev->y,s->touch_started,ev->timestamp_ns};
+          s->gesture_pending=true;s->touch_down=false;
+        }
+      }
+    }
     else ++s->rejected;
     return result;
   });
@@ -140,9 +161,27 @@ plf_status latency(pfi_input* s,pfi_input_latency* out) noexcept {
     return PLF_OK;
   });
 }
+plf_status gesture_poll(pfi_input* s,pfi_gesture* out) noexcept {
+  return with(s,[&]() -> plf_status {
+    if(!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+    if(!s->gesture_pending)return PLF_NOT_FOUND;
+    *out=s->gesture;s->gesture_pending=false;
+    return PLF_OK;
+  });
+}
+plf_status repeat(pfi_input* s,const pfi_input_event* ev,uint64_t now) noexcept {
+  if(!s||!ev||ev->struct_size!=sizeof(*ev)||now<ev->timestamp_ns||
+     ev->action!=PXC_INPUT_DOWN)return PLF_INVALID_ARGUMENT;
+  if(s->last_repeat && now>=s->last_repeat &&
+     now-s->last_repeat<s->policy.repeat_ns)return PLF_OK;
+  const auto result=dispatch_at(s,ev,now);
+  if(result==PLF_OK)s->last_repeat=now;
+  return result;
+}
 const pfi_input_api_v1 api{sizeof(pfi_input_api_v1),
   PFI_INPUT_ABI_MAJOR,PFI_INPUT_ABI_MINOR,
-  create,destroy,remap,dispatch,snapshot,set_policy,dispatch_at,latency};
+  create,destroy,remap,dispatch,snapshot,set_policy,dispatch_at,latency,
+  gesture_poll,repeat};
 }
 extern "C" const pfi_input_api_v1* pfi_input_get_api(uint32_t major,uint32_t min_minor){
   return major==PFI_INPUT_ABI_MAJOR&&min_minor<=PFI_INPUT_ABI_MINOR?&api:nullptr;

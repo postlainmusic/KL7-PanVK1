@@ -4,7 +4,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFA11Y_ABI_MAJOR=1,PFA11Y_ABI_MINOR=0 };
+enum { PFA11Y_ABI_MAJOR=1,PFA11Y_ABI_MINOR=1 };
 typedef struct pfa11y_session pfa11y_session;
 typedef struct pfa11y_policy {
  uint32_t struct_size,text_scale_per_mille,high_contrast,reduce_motion;

@@ -8,7 +8,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { PFI_INPUT_ABI_MAJOR=1,PFI_INPUT_ABI_MINOR=1,
+enum { PFI_INPUT_ABI_MAJOR=1,PFI_INPUT_ABI_MINOR=2,
        PFI_INPUT_MAX_MAPS=96 };
 typedef struct pfi_input pfi_input;
 enum { PFI_INPUT_TOUCH=1,PFI_INPUT_MOUSE=2,PFI_INPUT_KEYBOARD=3,
@@ -27,6 +27,12 @@ typedef struct pfi_input_policy {
     uint64_t debounce_ns,repeat_ns;
     uint32_t reserved[2];
 } pfi_input_policy;
+typedef struct pfi_gesture {
+  uint32_t struct_size,kind;
+  float start_x,start_y,end_x,end_y;
+  uint64_t began_ns,ended_ns;
+} pfi_gesture;
+enum { PFI_GESTURE_TAP=1,PFI_GESTURE_SWIPE=2,PFI_GESTURE_LONG_PRESS=3 };
 typedef struct pfi_input_latency {
     uint32_t struct_size,observed_events,reserved[2];
     uint64_t last_input_ns,last_dispatch_ns,last_latency_ns,max_latency_ns;
@@ -46,6 +52,8 @@ typedef struct pfi_input_api_v1 {
   plf_status (*policy)(pfi_input*,const pfi_input_policy*);
   plf_status (*dispatch_at)(pfi_input*,const pfi_input_event*,uint64_t now_ns);
   plf_status (*latency)(pfi_input*,pfi_input_latency*);
+  plf_status (*gesture_poll)(pfi_input*,pfi_gesture*);
+  plf_status (*repeat)(pfi_input*,const pfi_input_event*,uint64_t monotonic_ns);
 } pfi_input_api_v1;
 const pfi_input_api_v1* pfi_input_get_api(uint32_t major,uint32_t min_minor);
 #ifdef __cplusplus

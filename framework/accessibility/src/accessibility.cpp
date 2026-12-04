@@ -1,5 +1,6 @@
 #include "framework/accessibility/abi/postlain_accessibility.h"
 #include <atomic>
+#include <cmath>
 #include <new>
 struct pfa11y_session {
  std::atomic_flag gate=ATOMIC_FLAG_INIT;
@@ -44,8 +45,30 @@ plf_status policy(pfa11y_session* s,const pfa11y_policy* p) noexcept {
   return r;
  });
 }
+plf_status scale_text_node(pfa11y_session* s,uint64_t id,
+                            float original_width,float original_height) noexcept {
+  return guarded(s,[&]() -> plf_status {
+    if(!id||!std::isfinite(original_width)||!std::isfinite(original_height)||
+       original_width<=0||original_height<=0)return PLF_INVALID_ARGUMENT;
+    pxc_node node{};node.struct_size=sizeof(node);
+    auto status=s->api->node_get(s->engine,id,&node);
+    if(status!=PLF_OK)return status;
+    if(node.kind!=PXC_NODE_TEXT && node.kind!=PXC_NODE_BUTTON)
+      return PLF_INVALID_ARGUMENT;
+    const float scale=static_cast<float>(s->text_scale)/1000.f;
+    node.width=original_width*scale;node.height=original_height*scale;
+    return s->api->node_upsert(s->engine,&node);
+  });
+}
+plf_status policy_get(pfa11y_session* s,pfa11y_policy* out) noexcept {
+  return guarded(s,[&]() -> plf_status {
+    if(!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+    *out={sizeof(*out),s->text_scale,s->preferences.high_contrast,
+          s->preferences.reduce_motion};return PLF_OK;
+  });
+}
 const pfa11y_api_v1 api{sizeof(pfa11y_api_v1),PFA11Y_ABI_MAJOR,PFA11Y_ABI_MINOR,
- create,destroy,semantic,focus,policy};
+ create,destroy,semantic,focus,policy,scale_text_node,policy_get};
 }
 extern "C" const pfa11y_api_v1* pfa11y_get_api(uint32_t a,uint32_t b){
  return a==PFA11Y_ABI_MAJOR&&b<=PFA11Y_ABI_MINOR?&api:nullptr;

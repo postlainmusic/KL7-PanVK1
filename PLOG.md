@@ -139,3 +139,7 @@ Added missing atomic running_jobs member used by Resource ABI1.1 async task life
 
 ## 2026-12-05 | Resource Composition upload / Data migration
 Added bounded pinned Resource texture/bitmap font upload into Composition existing renderer, and owner-supplied Data version migration with checksum/namespace/schema validation before atomic host commit. No independent GPU cache/codec and no implicit schema data rewriting; production products must provide scoped I/O and actual schema transforms. Source only, Group1 tracker 100/111, tests deferred.
+
+
+## 2026-12-05 | Gesture/Accessibility/Adaptive ABI source
+Added explicit pointer gestures and caller-triggered repeat, Composition node scaling and accessibility policy reads, real Platform hardware/capability profile and observed Controller budget metrics. No polling/second renderer or fake device measurements. Source-only, tests deferred; 104/111 Group1 marked.

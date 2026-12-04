@@ -83,7 +83,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 09.2 Touch/gamepad/keyboard/mouse parity | IMPLEMENTED
 - [ ] 09.3 Automatic input mode | IMPLEMENTED
 - [ ] 09.4 Remap/deadzone/profiles | IMPLEMENTED
-- [ ] 09.5 Gestures/debounce/repeat | PENDING
+- [ ] 09.5 Gestures/debounce/repeat | IMPLEMENTED
 - [ ] 09.6 Latency tracing | IMPLEMENTED
 
 ### 10. Design
@@ -104,7 +104,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 12. Accessibility
 - [ ] 12.1 Semantic accessibility tree | IMPLEMENTED
-- [ ] 12.2 Scale/contrast/reduced motion | PENDING
+- [ ] 12.2 Scale/contrast/reduced motion | IMPLEMENTED
 - [ ] 12.3 Accessible focus | IMPLEMENTED
 - [ ] 12.4 Alternate controls | IMPLEMENTED
 - [ ] 12.5 Native assistive adapters | IMPLEMENTED
@@ -127,13 +127,13 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 14.6 Permission-aware changes | IMPLEMENTED
 
 ### 15. Adaptive
-- [ ] 15.1 Capability/hardware profiles | PENDING
+- [ ] 15.1 Capability/hardware profiles | IMPLEMENTED
 - [ ] 15.2 Workload plans | IMPLEMENTED
 - [ ] 15.3 Controller budgets | IMPLEMENTED
 - [ ] 15.4 Thermal/power/pressure adaptation | IMPLEMENTED
 - [ ] 15.5 Adaptive quality/cache | IMPLEMENTED
 - [ ] 15.6 Hysteresis | IMPLEMENTED
-- [ ] 15.7 Measured workload evidence | PENDING
+- [ ] 15.7 Measured workload evidence | IMPLEMENTED
 
 ### 16. Integration
 - [ ] 16.1 Platform-neutral contracts | IMPLEMENTED
@@ -302,7 +302,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Module ABI 1.1: version/kind introspection, explicit essential-only activation and Controller-authoritative dependency/capability/lazy module suspend/resume/checked stop and unregister. CMake artifacts remain separately linked/cached; no dynamic shared-object loader claimed.
 - Resource ABI1.2: RAM cache leases supply actual RGBA textures and bitmap glyph atlases to Composition, existing GPU backend handles supported rendering. Disk tier and rich media decoders still require separate platform provider.
 - Data ABI1.1: explicit source schema migration hook with strict target namespace/format/checksum/bounds validation and host atomic replacement. Concrete app schema migration scripts remain to be provided by product layer.
-- Group 1 source-backed items marked IMPLEMENTED: 100/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Interaction ABI1.2: pointer tap/swipe/long-press classification, host-repeat throttling, dispatch latency only (not touch-to-photon).
+- Accessibility ABI1.1: actual Composition node size scaling and visual preferences, not OS glyph shaping.
+- Adaptive ABI1.1: actual Platform device/feature profiles and measured Controller workload observations, unsupported signals remain unknown.
+- Group 1 source-backed items marked IMPLEMENTED: 104/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

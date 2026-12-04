@@ -4,3 +4,5 @@
 - `src/accessibility.cpp`: implementation; no qualification evidence yet.
 
 - Android virtual accessibility provider source under `framework/integration/android/` is host-view-attached; it does not create a privileged AccessibilityService or native node synchronization without host.
+
+- ABI 1.1 scales actual Composition node geometry based on explicit original bounds, and returns high contrast/reduced motion/text scale. Font glyph shape is host responsibility.

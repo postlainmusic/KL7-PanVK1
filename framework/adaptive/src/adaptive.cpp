@@ -9,7 +9,8 @@ struct pfaw_coordinator {
  const pfa_api_v1* app=nullptr;
  const pfr_api_v1* resource=nullptr;
  const pxc_api_v1* experience=nullptr;
- uint64_t last_generation=0;
+ uint64_t last_generation=0,observations=0,cache_bytes_after=0;
+ plc_resource_budget_decision last_budget{};
 };
 namespace {
 plf_status create(pfa_application* app,pfr_cache* cache,pxc_runtime* composer,pfaw_coordinator** out) noexcept {
@@ -63,13 +64,35 @@ plf_status evaluate(pfaw_coordinator* c,const pfaw_observation* o,pfaw_verdict* 
      if(s!=PLF_OK)return s;
    }
    c->last_generation=o->platform.generation;
+   ++c->observations;c->cache_bytes_after=after;c->last_budget=budget;
    *out={sizeof(*out),1,budget,before,after,o->has_experience,0};
    return PLF_OK;
   }();
  } catch(...) {result=PLF_INTERNAL_ERROR;}
  c->gate.clear(std::memory_order_release);return result;
 }
-const pfaw_api_v1 api{sizeof(pfaw_api_v1),PFAW_ABI_MAJOR,PFAW_ABI_MINOR,create,destroy,evaluate};
+plf_status device_profile(pfaw_coordinator* c,uint64_t required,
+                                pfaw_device_profile* out) noexcept {
+  if(!c||!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+  if(c->gate.test_and_set(std::memory_order_acquire))return PLF_INVALID_STATE;
+  pfaw_device_profile profile{};
+  profile.struct_size=sizeof(profile);
+  profile.actual.struct_size=sizeof(profile.actual);
+  profile.feature.struct_size=sizeof(profile.feature);
+  auto status=c->app->device_info(c->application,&profile.actual);
+  if(status==PLF_OK)
+    status=c->app->assess(c->application,required,&profile.feature);
+  if(status==PLF_OK){profile.generation=c->last_generation;*out=profile;}
+  c->gate.clear(std::memory_order_release);return status;
+}
+plf_status metrics(pfaw_coordinator* c,pfaw_metrics* out) noexcept {
+  if(!c||!out||out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+  if(c->gate.test_and_set(std::memory_order_acquire))return PLF_INVALID_STATE;
+  *out={sizeof(*out),0,c->observations,c->last_generation,
+        c->cache_bytes_after,c->last_budget};
+  c->gate.clear(std::memory_order_release);return PLF_OK;
+}
+const pfaw_api_v1 api{sizeof(pfaw_api_v1),PFAW_ABI_MAJOR,PFAW_ABI_MINOR,create,destroy,evaluate,device_profile,metrics};
 }
 extern "C" const pfaw_api_v1* pfaw_get_api(uint32_t a,uint32_t b){
  return a==PFAW_ABI_MAJOR&&b<=PFAW_ABI_MINOR?&api:nullptr;

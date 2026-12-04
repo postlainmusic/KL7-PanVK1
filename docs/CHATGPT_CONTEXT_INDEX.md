@@ -101,3 +101,5 @@ Module Framework ABI1.1 source exposes actual version/kind and Controller-delega
 Source audit 2026-12-05: Resource async running_jobs member declaration corrected. No native build/CI executed; 94/111 source tasks remain.
 
 Resource ABI1.2 Composition texture/font upload and Data ABI1.1 version migration path now in source, 100/111 Group1 IMPLEMENTED. No build/test/CI.
+
+Interaction ABI1.2 gestures/host repeat, Accessibility ABI1.1 node scaling/policy, Adaptive ABI1.1 device profiles & observation metrics. Source 104/111, no build/CI.
