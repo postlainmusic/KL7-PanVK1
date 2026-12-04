@@ -62,7 +62,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 06.6 OS-constrained external sessions | PENDING
 
 ### 07. UI
-- [ ] 07.1 Declarative components | PENDING
+- [ ] 07.1 Declarative components | IMPLEMENTED
 - [ ] 07.2 Adaptive layout | PENDING
 - [ ] 07.3 Reconciliation/dirty regions | PENDING
 - [ ] 07.4 Reusable controls/lists/overlays | PENDING
@@ -273,7 +273,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Resource 1.0 source: `framework/resource/abi/postlain_resource.h`, `framework/resource/src/resource.cpp`. Caller-owned budgeted RAM asset cache with pinned leases, deterministic eviction and explicit pressure trim. No disk/GPU residency or streaming claims.
 - Settings 1.0 source: `framework/settings/abi/postlain_settings.h`, `framework/settings/src/settings.cpp`. Scoped typed definitions with bounds, defaults, capability-gated resolution and app/device/activity precedence. Undo/preview/persistence not delivered.
 - Navigation 1.0 source: `framework/navigation/abi/postlain_navigation.h`, `framework/navigation/src/navigation.cpp`. Bounded route registry, history, back, deep link exact routing and route focus restoration. Spatial focus animations remain Experience-owned.
-- Group 1 source-only detailed items IMPLEMENTED: 19/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- UI source: `framework/ui/abi/postlain_ui.h`, `framework/ui/src/ui.cpp`. Bounded declarative keyed tree snapshot reconciled against existing Composition-owned nodes and text; no new renderer. Exception: full-scene reconciliation is not cross-call transactional; host must retry after an error, and supported geometry updates are limited.
+- Group 1 source-only detailed items IMPLEMENTED: 20/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

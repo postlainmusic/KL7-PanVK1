@@ -48,3 +48,5 @@ Owner-supplied physical KL7 report received 2026-12-05: Android 34, MT6789, Mali
 2026-12-05 Resource source: `postlain_framework_resource` RAM-only bounded asset cache/leases/pressure trim now registered as an additional independent target; not built or tested; no GPU/disk streaming support claimed.
 
 Settings and Navigation Framework source registered 2026-12-05. Scoped settings use Information backing; route history/focus stays presentation-agnostic. All new sources unbuilt/untested; progress 19/111 Group 1 items IMPLEMENTED, 0/75 Group 2.
+
+UI Framework first source: keyed UI tree reconciliation wraps existing Composition Runtime; does not render independently. Group 1 implemented checklist lines 20/111, Group 2 0/75; no new build/CI/test.

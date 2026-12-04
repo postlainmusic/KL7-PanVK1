@@ -55,3 +55,7 @@ Added independent Resource Framework C ABI/C++20 static target: caller-owned bud
 
 ## 2026-12-05 | Settings and Navigation Framework source
 Added independently compiled C++20 Settings/Navigation targets and C99 ABI 1.0. Settings uses Information typed store with registered schema, numeric bounds and capability-gated global/device/app/activity resolution. Navigation offers fixed route registry, parent graph, internal route link, history/back and focus restoration, delegating spatial focus/render to existing Experience. Source-only, no build/test/CI/APK or performance evidence by owner instruction; preview/undo/persistence and renderer integration remain incomplete.
+
+
+## 2026-12-05 | Declarative UI source over Composition
+Added `postlain_framework_ui` C++20 target with C99 interface for bounded keyed declarative tree reconciliation over the existing Composition runtime. No new renderer, scheduler or GPU allocation; preflight validates parents and duplicate keys, then records logical-to-physical node IDs. Per-call mutations are not atomic and require retry after errors. Source-only, not compiled/tested; current Group 1 and Group 2 acceptance remains zero.
