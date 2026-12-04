@@ -115,3 +115,5 @@ Developer source readback corrected portable bounded string length; 111/111 sour
 2026-12-05 Group2 first substantive native source: framework/ecosystem C99 ABI 1.0 with scoped bounded storage, no-worker explicit jobs, approval/consent and audit. Source not built or verified, Group2 0/75 until domain implementation paths are independently established.
 
 2026-12-05 Group2 local catalog/search/rule and notice source authored (C++20/C99 ABI). No OS notification adapter or actual AI. All pending checklist entries must be counted by actual contract coverage, not merely existence of API.
+
+Group2 signed-trust boundary added with provider-verified signed claims and device lease revocation. Actual cryptographic verifier/backend, Google auth, secure persistence remain external and unqualified.

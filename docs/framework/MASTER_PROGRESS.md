@@ -165,23 +165,23 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 19. Identity
 - [ ] 19.1 POSTLAIN ID Google native sign-in | PENDING
 - [ ] 19.2 Immutable username enrollment | PENDING
-- [ ] 19.3 Session/revocation/device registry | PENDING
+- [ ] 19.3 Session/revocation/device registry | IMPLEMENTED
 - [ ] 19.4 Offline activation/guest transfer | PENDING
 - [ ] 19.5 Auditable recovery | PENDING
 
 ### 20. Security & Entitlement
 - [ ] 20.1 Scoped signed entitlements | PENDING
-- [ ] 20.2 Safe secure storage and offline leases | PENDING
-- [ ] 20.3 Least privilege/threat model | PENDING
+- [ ] 20.2 Safe secure storage and offline leases | IMPLEMENTED
+- [ ] 20.3 Least privilege/threat model | IMPLEMENTED
 - [ ] 20.4 Phone verification gate when legitimately available | PENDING
-- [ ] 20.5 Sensitive action authorization | PENDING
+- [ ] 20.5 Sensitive action authorization | IMPLEMENTED
 
 ### 21. Synchronization
 - [ ] 21.1 Consent-driven delta sync | PENDING
-- [ ] 21.2 Offline retry and conflicts | PENDING
-- [ ] 21.3 Scoped sync categories | PENDING
+- [ ] 21.2 Offline retry and conflicts | IMPLEMENTED
+- [ ] 21.3 Scoped sync categories | IMPLEMENTED
 - [ ] 21.4 Delete/export/restore semantics | PENDING
-- [ ] 21.5 Encryption and revision reconciliation | PENDING
+- [ ] 21.5 Encryption and revision reconciliation | IMPLEMENTED
 
 ### 22. Content
 - [ ] 22.1 Authorized library index and metadata | IMPLEMENTED
@@ -222,8 +222,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 27.1 Device mesh capability negotiation | PENDING
 - [ ] 27.2 Scoped sessions and handoff | PENDING
 - [ ] 27.3 Remote control permissions | PENDING
-- [ ] 27.4 Resume feasibility | PENDING
-- [ ] 27.5 Offline degradation | PENDING
+- [ ] 27.4 Resume feasibility | IMPLEMENTED
+- [ ] 27.5 Offline degradation | IMPLEMENTED
 
 ### 28. Notification
 - [ ] 28.1 OS notification permission adapters | PENDING
@@ -268,6 +268,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.5 Privacy/data retention | PENDING
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Signed trust provider boundary and sync conflict engine `framework/ecosystem/abi/postlain_ecosystem_trust.h`, `framework/ecosystem/src/ecosystem_trust.cpp`: real C ABI runtime logic, but crypto/backend/provider verification not implemented, no self-issued entitlements. 9 additional lines source-mapped; total 22/75.
 - Local catalog/search, explicit rules and notice scheduler: `framework/ecosystem/abi/postlain_ecosystem_local.h`, `framework/ecosystem/src/ecosystem_local.cpp`. Source only, no OS I/O, no background worker, no real notification delivery. 13 Group2 entries now mapped to local source; 62 remain pending.
 
 ## 2026-12-05 first source implementation evidence

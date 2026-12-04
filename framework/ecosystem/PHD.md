@@ -5,3 +5,5 @@
 - Domain-specific policy lives under `framework/ecosystem/domains/`, with explicit evidence and external gates.
 
 - `abi/postlain_ecosystem_local.h`, `src/ecosystem_local.cpp`: bounded catalog/search/rules/notifications, no filesystem/network/OS notifications.
+
+- `abi/postlain_ecosystem_trust.h`, `src/ecosystem_trust.cpp`: trusted-provider signed token ingestion, no unsigned grant of paid capability, crypto provider and sync conflict logic.

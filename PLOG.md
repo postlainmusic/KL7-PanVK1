@@ -167,3 +167,7 @@ Added `framework/ecosystem` ABI 1.0 native C++20 library: owner-scoped local dat
 
 ## 2026-12-05 04:45 | Group2 local catalog/rules/notification source
 Added locally scoped catalog with bounded dedup metadata, substring search and ranking, explicit event rule evaluation and caller-polled notice queue. Reuses one Framework core; no game scanning, network, hidden AI, OS alerts or new worker. No build/test/CI/APK.
+
+
+## 2026-12-05 04:45 | Group2 signed identity/entitlement and sync conflict boundary
+Added native `ecosystem_trust` C99 ABI/C++20 target. Fails closed without a signed proof supplied by an approved cryptographic provider, supports lease checks and monotonic revocation, secure store provider callbacks, and deterministic sync conflict detection. No live identity server, payments, phone verification, crypto implementation or production deployment. No build/test/CI/APK.
