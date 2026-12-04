@@ -18,11 +18,12 @@ from pathlib import Path, PurePosixPath
 
 OWNED_ROOTS = ('foundation', 'contracts', 'sdk', 'controllers', 'services',
                'experience', 'modules', 'products', 'platforms', 'integrations',
-               'tools', 'tests')
+               'tools', 'tests', 'platform')
 PUBLIC_ABIS = {
     'foundation/abi/postlain_foundation.h': ('PLF_ABI_MAJOR', 'PLF_ABI_MINOR'),
     'controllers/master/postlain_controller.h': ('PLC_ABI_MAJOR', 'PLC_ABI_MINOR'),
     'contracts/modules/postlain_module.h': ('PLM_CONTRACT_MAJOR', 'PLM_CONTRACT_MINOR'),
+    'platform/abi/postlain_platform.h': ('PLP_ABI_MAJOR', 'PLP_ABI_MINOR'),
 }
 SOURCE_SUFFIX = {'.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.ixx', '.m', '.mm'}
 START = '<!-- POSTLAIN-INVENTORY:START -->'

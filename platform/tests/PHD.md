@@ -1,0 +1,5 @@
+# Platform tests
+- `platform_test.c`: true C ABI consumer, Android adapter contract, feature unknown/restricted/available, live permission revocation, synchronous event dispatch, resource feedback, module lifecycle and checked shutdown.
+- `platform_fault_test.cpp`: invalid adapter, callback reentrancy, exception containment, conflicting generation and malformed schema; assertions run in Release.
+- `platform_soak_test.cpp`: 50,000 deterministic event-driven reconcile operations, bounded policy and zero Controller/Foundation worker activity without submitted tasks; not a 24-hour device soak.
+- `PLATFORM_TESTS_RULES.md`: test criteria.

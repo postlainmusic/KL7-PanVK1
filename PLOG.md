@@ -284,3 +284,7 @@ Temporary workflow YAML deleted after all jobs completed, preserved run evidence
 
 ## 2026-12-04 | Controller event identity hardening (6/6 CI PASS)
 Commit [`b71d413`](https://github.com/postlainmusic/postlain_launcher/commit/b71d413c3c882c9cc2d5fa6fd0618fe87090aaf7) rejects divergent same-generation environment/policy/timestamp observations, preserving exact-replay idempotence and ABI 1.6. Added native C regression. [Temporary CI #47278287098](https://github.com/postlainmusic/postlain_launcher/actions/runs/47278287098): 6/6 jobs PASS (Ubuntu GCC/Clang, Clang ASan/UBSan, Clang TSan, Windows MSVC, macOS AppleClang); each job ran CTest twice. Workflow removed after completed verification. Foundation and protected archives untouched. This addresses one known consistency defect, not all phases of the approved Controller roadmap. DEVICE NOT TESTED.
+
+
+## 2026-12-04 | Platform Runtime v1 source implementation (qualification pending)
+Owner-approved third core infrastructure target: portable Host C99 ABI 1.0 and C++20 implementation linked to Controller C ABI 1.6, adapter and event contracts, permission/capability gating, explicit resource hints and advisory evaluation, synchronous dispatch, checked lifecycle and module bridge, on-demand counters, Android NDK adapter, borrowed SDK facade, C/C++ regressions and deterministic event soak. Foundation/Controller implementation and protected archives unchanged. Qualification pending; device NOT TESTED. Full six-OS rollout and Android JNI/host system services remain separate roadmap work, not claimed complete.

@@ -3,9 +3,9 @@
 These are the project-wide boundaries. AI execution rules are defined only in [Agent Rules](AGENT_RULES.md). Local component rules apply to their own actual components.
 
 ## Owner-approved current scope (2026-12-04)
-The `postlain_launcher` repository is reset to **Foundation Core + Core Controllers only**. Keep only their required contracts/SDK, tests, offline governance, rules and documentation. The Launcher, Experience Engine, Android/Windows app shells, native identity services, distribution code and all APK workflows have been retired **from the working tree**. Do not reintroduce them, generate placeholder products, create permanent/recurring workflows, or publish an APK without a new explicit owner instruction. Temporary task-scoped verification workflows are pre-authorized.
+The `postlain_launcher` repository retains **Foundation Core + Core Controllers**, and the owner has explicitly authorized adding a separately compiled **Platform Runtime Layer** as the next core infrastructure milestone. Keep only these layers, their required contracts/SDK, adapter implementation, tests, offline governance, rules and documentation. The Launcher, Experience Engine, Android/Windows app shells, native identity services, distribution code and all APK workflows have been retired **from the working tree**. Do not reintroduce them, generate placeholder products, create permanent/recurring workflows, or publish an APK without a new explicit owner instruction. Temporary task-scoped verification workflows are pre-authorized.
 
-Keep the two independently compiled C++20 static libraries `postlain_foundation` and `postlain_controller`. Foundation owns general portable mechanisms; Controllers own module lifecycle, capability/policy/resource decisions and orchestration. Controllers depend only on Foundation's public C ABI and explicit module contracts. Foundation must never depend upward on Controllers. The SDK is a public convenience wrapper, not a third runtime core.
+Keep the independently compiled C++20 static libraries `postlain_foundation`, `postlain_controller`, and `postlain_platform_runtime`. Foundation owns general portable mechanisms; Controllers own module lifecycle, capability/policy/resource decisions and orchestration. Controllers depend only on Foundation's public C ABI and explicit module contracts. Foundation must never depend upward on Controllers. The SDK is a public convenience wrapper, not another runtime core. Platform Runtime depends on Controller's public C ABI; it must not be imported by Foundation or Controllers. Android adapter is first; other OS adapters require real implementation and qualification before support is claimed.
 
 ## Security, owner data and rollback
 - No root/bypasses, game/save access, private data extraction, hidden network activity, unsigned installation or credentials in source.
@@ -28,4 +28,4 @@ Keep the two independently compiled C++20 static libraries `postlain_foundation`
 - Never imply CI ran without actual workflow/job evidence.
 - Historical ADRs and archived visual research may describe removed components but do not reauthorize recreating them.
 
-The owner may authorize a new product phase later; until then, this core-only scope supersedes older product/build mandates.
+This owner-approved Platform Runtime infrastructure milestone supersedes the previous two-core-only limit; product shells and permanent build workflows remain out of scope unless separately authorized.

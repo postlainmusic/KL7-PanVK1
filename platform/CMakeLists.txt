@@ -1,0 +1,26 @@
+add_library(postlain_platform_runtime STATIC
+  src/platform_runtime.cpp
+  adapters/android/postlain_android_adapter.cpp)
+add_library(postlain::platform ALIAS postlain_platform_runtime)
+target_compile_features(postlain_platform_runtime PUBLIC cxx_std_20)
+target_include_directories(postlain_platform_runtime PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>")
+target_link_libraries(postlain_platform_runtime PUBLIC postlain::controller)
+if(MSVC)
+  target_compile_options(postlain_platform_runtime PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_platform_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(postlain_platform_test tests/platform_test.c)
+  target_link_libraries(postlain_platform_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_test COMMAND postlain_platform_test)
+
+  add_executable(postlain_platform_fault_test tests/platform_fault_test.cpp)
+  target_link_libraries(postlain_platform_fault_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_fault_test COMMAND postlain_platform_fault_test)
+
+  add_executable(postlain_platform_soak_test tests/platform_soak_test.cpp)
+  target_link_libraries(postlain_platform_soak_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_soak_test COMMAND postlain_platform_soak_test)
+endif()

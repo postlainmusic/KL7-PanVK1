@@ -10,3 +10,5 @@
 - `0008-foundation-abi13-scalable-runtime.md`: opt-in worker pool, priorities, timeout and stats.
 
 - `0009-invisible-foundation-abi14-16.md`: measured opt-in adaptive runtime, lifecycle trim, arena reuse and unresolved 15-phase acceptance gates.
+
+- `0010-platform-runtime-architecture.md`: new standalone Platform Runtime ABI, Controller/OS boundaries, Android-first adapter and explicit roadmap exclusions.

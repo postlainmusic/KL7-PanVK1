@@ -1,0 +1,11 @@
+# Platform Runtime map
+
+- `CMakeLists.txt`: independently compiled `postlain_platform_runtime` C++20 static library and three platform regression CTests.
+- `PLATFORM_RULES.md`: runtime security and ownership boundaries.
+- `abi/`: stable C99 platform API, feature and event schema.
+- `src/`: Platform Host, Controller integration, explicit event routing, budget bridge, metrics counters.
+- `adapters/android/`: NDK device information and caller-owned Android capability observation adapter.
+- `sdk/`: optional header-only C++ borrowing facade.
+- `tests/`: C ABI, permission revocation, mock adapter failure and event-driven soak.
+- `docs/`: architecture, limitations, qualification and future adapters.
+- No Android app, JNI app shell, privileged service, permanent workflow or background thread.
