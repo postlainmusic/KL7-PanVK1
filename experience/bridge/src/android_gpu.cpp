@@ -2,6 +2,7 @@
 #include "experience/bridge/src/android_internal.hpp"
 #include <android/native_window.h>
 #include <vulkan/vulkan.h>
+#include "postlain_scene_spirv.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -41,13 +42,61 @@ struct plt_android_gpu {
   std::array<Shader,32> shaders{};
   struct Staging {VkBuffer buffer=VK_NULL_HANDLE;VkDeviceMemory memory=VK_NULL_HANDLE;void* mapped=nullptr;uint64_t bytes=0;};
   Staging staging[2]{};
+  /* Vulkan 1.0 instanced graphics. Two permanently mapped SSBO slots and
+   * descriptors; shader pipeline is recreated only on swapchain format change.
+   * Buffer ownership is not shared with borrowed app scene descriptors. */
+  struct SceneBuffer {
+    VkBuffer buffer=VK_NULL_HANDLE;
+    VkDeviceMemory memory=VK_NULL_HANDLE;
+    void* mapped=nullptr;
+  };
+  SceneBuffer scene_buffer[2]{};
+  VkDescriptorSetLayout scene_set_layout=VK_NULL_HANDLE;
+  VkDescriptorPool scene_descriptor_pool=VK_NULL_HANDLE;
+  VkDescriptorSet scene_sets[2]{};
+  VkPipelineLayout scene_pipeline_layout=VK_NULL_HANDLE;
+  VkRenderPass scene_render_pass=VK_NULL_HANDLE;
+  VkPipeline scene_pipeline=VK_NULL_HANDLE;
+  std::vector<VkImageView> scene_views;
+  std::vector<VkFramebuffer> scene_framebuffers;
+  bool scene_usable=false;
+  uint64_t scene_frames=0;
 };
 namespace {
 bool extension(const std::vector<VkExtensionProperties>& ex,const char* name) {
   for(const auto& e:ex) if(std::strcmp(e.extensionName,name)==0)return true;
   return false;
 }
+void clear_scene_targets(plt_android_gpu* g){
+  for(auto f:g->scene_framebuffers)if(f)vkDestroyFramebuffer(g->device,f,nullptr);
+  g->scene_framebuffers.clear();
+  for(auto view:g->scene_views)if(view)vkDestroyImageView(g->device,view,nullptr);
+  g->scene_views.clear();
+  if(g->scene_pipeline)vkDestroyPipeline(g->device,g->scene_pipeline,nullptr);
+  if(g->scene_render_pass)vkDestroyRenderPass(g->device,g->scene_render_pass,nullptr);
+  g->scene_pipeline=VK_NULL_HANDLE;
+  g->scene_render_pass=VK_NULL_HANDLE;
+  g->scene_usable=false;
+}
+void clear_scene_allocations(plt_android_gpu* g){
+  for(auto& b:g->scene_buffer){
+    if(b.mapped && b.memory)vkUnmapMemory(g->device,b.memory);
+    if(b.buffer)vkDestroyBuffer(g->device,b.buffer,nullptr);
+    if(b.memory)vkFreeMemory(g->device,b.memory,nullptr);
+    b={};
+  }
+  if(g->scene_descriptor_pool)
+    vkDestroyDescriptorPool(g->device,g->scene_descriptor_pool,nullptr);
+  if(g->scene_pipeline_layout)
+    vkDestroyPipelineLayout(g->device,g->scene_pipeline_layout,nullptr);
+  if(g->scene_set_layout)
+    vkDestroyDescriptorSetLayout(g->device,g->scene_set_layout,nullptr);
+  g->scene_descriptor_pool=VK_NULL_HANDLE;
+  g->scene_pipeline_layout=VK_NULL_HANDLE;
+  g->scene_set_layout=VK_NULL_HANDLE;
+}
 void clear_swap(plt_android_gpu* g) {
+  clear_scene_targets(g);
   if(!g->device)return;
   if(!g->commands.empty()) vkFreeCommandBuffers(g->device,g->pool,
       static_cast<uint32_t>(g->commands.size()),g->commands.data());
@@ -64,6 +113,199 @@ void clear_staging(plt_android_gpu* g) {
     if(s.memory)vkFreeMemory(g->device,s.memory,nullptr);
     s={};
   }
+}
+/* Bounded persistent graphics SSBO allocation. If unsupported, the app can
+ * request its existing pixel path. An invalid or partial allocation is freed
+ * during normal teardown, never exposed to a queue. */
+bool allocate_scene_buffer(plt_android_gpu* g,plt_android_gpu::SceneBuffer& b){
+  VkBufferCreateInfo info{};info.sType=VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+  info.size=sizeof(plt_scene_instance)*512u;
+  info.usage=VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+  info.sharingMode=VK_SHARING_MODE_EXCLUSIVE;
+  if(vkCreateBuffer(g->device,&info,nullptr,&b.buffer)!=VK_SUCCESS)return false;
+  VkMemoryRequirements req{};
+  vkGetBufferMemoryRequirements(g->device,b.buffer,&req);
+  VkPhysicalDeviceMemoryProperties props{};
+  vkGetPhysicalDeviceMemoryProperties(g->physical,&props);
+  uint32_t type=UINT32_MAX;
+  for(uint32_t i=0;i<props.memoryTypeCount;++i){
+    constexpr auto flags=VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|
+                         VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    if((req.memoryTypeBits&(1u<<i)) &&
+       (props.memoryTypes[i].propertyFlags&flags)==flags){type=i;break;}
+  }
+  if(type==UINT32_MAX)return false;
+  VkMemoryAllocateInfo alloc{};alloc.sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+  alloc.allocationSize=req.size;alloc.memoryTypeIndex=type;
+  if(vkAllocateMemory(g->device,&alloc,nullptr,&b.memory)!=VK_SUCCESS)return false;
+  if(vkBindBufferMemory(g->device,b.buffer,b.memory,0)!=VK_SUCCESS)return false;
+  if(vkMapMemory(g->device,b.memory,0,info.size,0,&b.mapped)!=VK_SUCCESS)return false;
+  return true;
+}
+bool setup_scene_allocations(plt_android_gpu* g){
+  VkPhysicalDeviceProperties props{};
+  vkGetPhysicalDeviceProperties(g->physical,&props);
+  if(props.limits.maxPerStageDescriptorStorageBuffers<1 ||
+     props.limits.maxDescriptorSetStorageBuffers<1)return false;
+  VkDescriptorSetLayoutBinding binding{};
+  binding.binding=0;binding.descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+  binding.descriptorCount=1;
+  binding.stageFlags=VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT;
+  VkDescriptorSetLayoutCreateInfo layout{};
+  layout.sType=VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+  layout.bindingCount=1;layout.pBindings=&binding;
+  if(vkCreateDescriptorSetLayout(g->device,&layout,nullptr,
+                                  &g->scene_set_layout)!=VK_SUCCESS)return false;
+  VkPushConstantRange pc{};pc.stageFlags=VK_SHADER_STAGE_VERTEX_BIT;
+  pc.offset=0;pc.size=sizeof(float)*2;
+  VkPipelineLayoutCreateInfo pl{};
+  pl.sType=VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+  pl.setLayoutCount=1;pl.pSetLayouts=&g->scene_set_layout;
+  pl.pushConstantRangeCount=1;pl.pPushConstantRanges=&pc;
+  if(vkCreatePipelineLayout(g->device,&pl,nullptr,
+                             &g->scene_pipeline_layout)!=VK_SUCCESS)return false;
+  VkDescriptorPoolSize size{};
+  size.type=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;size.descriptorCount=2;
+  VkDescriptorPoolCreateInfo pool{};
+  pool.sType=VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+  pool.maxSets=2;pool.poolSizeCount=1;pool.pPoolSizes=&size;
+  if(vkCreateDescriptorPool(g->device,&pool,nullptr,
+                             &g->scene_descriptor_pool)!=VK_SUCCESS)return false;
+  VkDescriptorSetLayout layouts[2]={g->scene_set_layout,g->scene_set_layout};
+  VkDescriptorSetAllocateInfo ai{};
+  ai.sType=VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+  ai.descriptorPool=g->scene_descriptor_pool;
+  ai.descriptorSetCount=2;ai.pSetLayouts=layouts;
+  if(vkAllocateDescriptorSets(g->device,&ai,g->scene_sets)!=VK_SUCCESS)return false;
+  for(uint32_t i=0;i<2;++i){
+    if(!allocate_scene_buffer(g,g->scene_buffer[i]))return false;
+    VkDescriptorBufferInfo bi{};
+    bi.buffer=g->scene_buffer[i].buffer;
+    bi.range=sizeof(plt_scene_instance)*512u;
+    VkWriteDescriptorSet write{};
+    write.sType=VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    write.dstSet=g->scene_sets[i];
+    write.dstBinding=0;
+    write.descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    write.descriptorCount=1;write.pBufferInfo=&bi;
+    vkUpdateDescriptorSets(g->device,1,&write,0,nullptr);
+  }
+  return true;
+}
+bool setup_scene_targets(plt_android_gpu* g){
+  VkRenderPassCreateInfo pass{};
+  pass.sType=VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+  VkAttachmentDescription color{};
+  color.format=g->format;color.samples=VK_SAMPLE_COUNT_1_BIT;
+  color.loadOp=VK_ATTACHMENT_LOAD_OP_CLEAR;
+  color.storeOp=VK_ATTACHMENT_STORE_OP_STORE;
+  color.stencilLoadOp=VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+  color.stencilStoreOp=VK_ATTACHMENT_STORE_OP_DONT_CARE;
+  color.initialLayout=VK_IMAGE_LAYOUT_UNDEFINED;
+  color.finalLayout=VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+  VkAttachmentReference target{};
+  target.attachment=0;target.layout=VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  VkSubpassDescription subpass{};
+  subpass.pipelineBindPoint=VK_PIPELINE_BIND_POINT_GRAPHICS;
+  subpass.colorAttachmentCount=1;subpass.pColorAttachments=&target;
+  VkSubpassDependency dependency{};
+  dependency.srcSubpass=VK_SUBPASS_EXTERNAL;dependency.dstSubpass=0;
+  dependency.srcStageMask=VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+  dependency.dstStageMask=VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+  dependency.dstAccessMask=VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  pass.attachmentCount=1;pass.pAttachments=&color;
+  pass.subpassCount=1;pass.pSubpasses=&subpass;
+  pass.dependencyCount=1;pass.pDependencies=&dependency;
+  if(vkCreateRenderPass(g->device,&pass,nullptr,
+                        &g->scene_render_pass)!=VK_SUCCESS)return false;
+  VkShaderModuleCreateInfo module{};
+  module.sType=VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+  module.codeSize=sizeof(postlain_scene_spirv::vertex);
+  module.pCode=postlain_scene_spirv::vertex;
+  VkShaderModule vert=VK_NULL_HANDLE,frag=VK_NULL_HANDLE;
+  if(vkCreateShaderModule(g->device,&module,nullptr,&vert)!=VK_SUCCESS)return false;
+  module.codeSize=sizeof(postlain_scene_spirv::fragment);
+  module.pCode=postlain_scene_spirv::fragment;
+  if(vkCreateShaderModule(g->device,&module,nullptr,&frag)!=VK_SUCCESS){
+    vkDestroyShaderModule(g->device,vert,nullptr);return false;
+  }
+  VkPipelineShaderStageCreateInfo stages[2]{};
+  stages[0].sType=VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+  stages[0].stage=VK_SHADER_STAGE_VERTEX_BIT;
+  stages[0].module=vert;stages[0].pName="main";
+  stages[1].sType=VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+  stages[1].stage=VK_SHADER_STAGE_FRAGMENT_BIT;
+  stages[1].module=frag;stages[1].pName="main";
+  VkPipelineVertexInputStateCreateInfo vertex{};
+  vertex.sType=VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+  VkPipelineInputAssemblyStateCreateInfo assembly{};
+  assembly.sType=VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+  assembly.topology=VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  VkPipelineViewportStateCreateInfo vp{};
+  vp.sType=VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+  vp.viewportCount=1;vp.scissorCount=1;
+  VkPipelineRasterizationStateCreateInfo raster{};
+  raster.sType=VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+  raster.polygonMode=VK_POLYGON_MODE_FILL;
+  raster.lineWidth=1.f;
+  raster.cullMode=VK_CULL_MODE_NONE;
+  raster.frontFace=VK_FRONT_FACE_COUNTER_CLOCKWISE;
+  VkPipelineMultisampleStateCreateInfo samples{};
+  samples.sType=VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+  samples.rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;
+  VkPipelineColorBlendAttachmentState blend{};
+  blend.blendEnable=VK_TRUE;
+  blend.srcColorBlendFactor=VK_BLEND_FACTOR_SRC_ALPHA;
+  blend.dstColorBlendFactor=VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+  blend.colorBlendOp=VK_BLEND_OP_ADD;
+  blend.srcAlphaBlendFactor=VK_BLEND_FACTOR_ONE;
+  blend.dstAlphaBlendFactor=VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+  blend.alphaBlendOp=VK_BLEND_OP_ADD;
+  blend.colorWriteMask=VK_COLOR_COMPONENT_R_BIT|VK_COLOR_COMPONENT_G_BIT|
+                       VK_COLOR_COMPONENT_B_BIT|VK_COLOR_COMPONENT_A_BIT;
+  VkPipelineColorBlendStateCreateInfo bs{};
+  bs.sType=VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+  bs.attachmentCount=1;bs.pAttachments=&blend;
+  VkDynamicState dynamics[]={VK_DYNAMIC_STATE_VIEWPORT,VK_DYNAMIC_STATE_SCISSOR};
+  VkPipelineDynamicStateCreateInfo dynamic{};
+  dynamic.sType=VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+  dynamic.dynamicStateCount=2;dynamic.pDynamicStates=dynamics;
+  VkGraphicsPipelineCreateInfo pipe{};
+  pipe.sType=VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+  pipe.stageCount=2;pipe.pStages=stages;
+  pipe.pVertexInputState=&vertex;pipe.pInputAssemblyState=&assembly;
+  pipe.pViewportState=&vp;pipe.pRasterizationState=&raster;
+  pipe.pMultisampleState=&samples;pipe.pColorBlendState=&bs;
+  pipe.pDynamicState=&dynamic;
+  pipe.layout=g->scene_pipeline_layout;
+  pipe.renderPass=g->scene_render_pass;pipe.subpass=0;
+  const VkResult compiled=vkCreateGraphicsPipelines(g->device,g->pipeline_cache,
+                                                    1,&pipe,nullptr,&g->scene_pipeline);
+  vkDestroyShaderModule(g->device,frag,nullptr);
+  vkDestroyShaderModule(g->device,vert,nullptr);
+  if(compiled!=VK_SUCCESS)return false;
+  g->scene_views.resize(g->images.size(),VK_NULL_HANDLE);
+  g->scene_framebuffers.resize(g->images.size(),VK_NULL_HANDLE);
+  for(size_t i=0;i<g->images.size();++i){
+    VkImageViewCreateInfo view{};
+    view.sType=VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+    view.image=g->images[i];
+    view.viewType=VK_IMAGE_VIEW_TYPE_2D;
+    view.format=g->format;
+    view.subresourceRange.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
+    view.subresourceRange.levelCount=1;
+    view.subresourceRange.layerCount=1;
+    if(vkCreateImageView(g->device,&view,nullptr,
+                         &g->scene_views[i])!=VK_SUCCESS)return false;
+    VkFramebufferCreateInfo fb{};
+    fb.sType=VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+    fb.renderPass=g->scene_render_pass;
+    fb.attachmentCount=1;fb.pAttachments=&g->scene_views[i];
+    fb.width=g->extent.width;fb.height=g->extent.height;fb.layers=1;
+    if(vkCreateFramebuffer(g->device,&fb,nullptr,
+                            &g->scene_framebuffers[i])!=VK_SUCCESS)return false;
+  }
+  g->scene_usable=true;return true;
 }
 plf_status ensure_staging(plt_android_gpu* g) {
   const uint64_t required=static_cast<uint64_t>(g->extent.width)*g->extent.height*4;
@@ -110,6 +352,7 @@ void destroy_gpu(plt_android_gpu* g) {
     vkDeviceWaitIdle(g->device);
     clear_swap(g);
     clear_staging(g);
+    clear_scene_allocations(g);
     for(auto& shader:g->shaders){if(shader.module)vkDestroyShaderModule(g->device,shader.module,nullptr);shader={};}
     if(g->pipeline_cache)vkDestroyPipelineCache(g->device,g->pipeline_cache,nullptr);
     for(const auto& slot:g->slots) {
@@ -157,6 +400,8 @@ plf_status rebuild(plt_android_gpu* g) {
     ext.height=std::clamp(static_cast<uint32_t>(h),caps.minImageExtent.height,caps.maxImageExtent.height);
   }
   if(!ext.width || !ext.height)return PLF_INVALID_STATE;
+  const bool graphics_supported=
+    (caps.supportedUsageFlags&VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)!=0;
   uint32_t count=caps.minImageCount+1;
   if(count<caps.minImageCount)count=caps.minImageCount;
   if(caps.maxImageCount && count>caps.maxImageCount)count=caps.maxImageCount;
@@ -173,7 +418,9 @@ plf_status rebuild(plt_android_gpu* g) {
   cfg.sType=VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
   cfg.surface=g->surface;cfg.minImageCount=count;cfg.imageFormat=choice.format;
   cfg.imageColorSpace=choice.colorSpace;cfg.imageExtent=ext;cfg.imageArrayLayers=1;
-  cfg.imageUsage=VK_IMAGE_USAGE_TRANSFER_DST_BIT;cfg.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE;
+  cfg.imageUsage=VK_IMAGE_USAGE_TRANSFER_DST_BIT|
+                 (graphics_supported?VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT:0u);
+  cfg.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE;
   cfg.preTransform=caps.currentTransform;cfg.compositeAlpha=alpha;
   cfg.presentMode=mode;cfg.clipped=VK_TRUE;cfg.oldSwapchain=VK_NULL_HANDLE; /* avoid retiring old swapchain before new build commits */
   VkSwapchainKHR next=VK_NULL_HANDLE;
@@ -218,6 +465,10 @@ plf_status rebuild(plt_android_gpu* g) {
   g->image_inflight.assign(actual,VK_NULL_HANDLE);
   g->initialized.assign(actual,0);
   g->recreate_pending=false;
+  if(graphics_supported && g->scene_set_layout && g->scene_buffer[0].mapped &&
+     g->scene_buffer[1].mapped){
+    if(!setup_scene_targets(g))clear_scene_targets(g);
+  }
   ++g->rebuild_count;
   return PLF_OK;
 }
@@ -297,6 +548,10 @@ plf_status init(plt_android_gpu* g) {
   VkPipelineCacheCreateInfo pci{};pci.sType=VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
   if(vkCreatePipelineCache(g->device,&pci,nullptr,&g->pipeline_cache)!=VK_SUCCESS)
     return PLF_OUT_OF_MEMORY;
+  if(!setup_scene_allocations(g)) {
+    clear_scene_allocations(g);
+    /* Pixel upload remains available even on restricted Vulkan drivers. */
+  }
   return rebuild(g);
 }
 plf_status draw(plt_android_gpu* g,uint32_t image,const float rgba[4],VkBuffer upload) {
