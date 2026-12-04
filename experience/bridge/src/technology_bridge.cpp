@@ -7,6 +7,7 @@
 #if defined(__ANDROID__)
 #include "experience/bridge/src/android_internal.hpp"
 #include <android/native_window.h>
+#include <time.h>
 #endif
 struct plt_bridge {
   std::atomic_flag gate=ATOMIC_FLAG_INIT;
@@ -54,9 +55,11 @@ plf_status destroy_checked(plt_bridge** pointer) noexcept {
     b->gate.clear(std::memory_order_release);return PLF_INVALID_STATE;
   }
 #if defined(__ANDROID__)
+  if(b->gpu || b->window) {
+    b->gate.clear(std::memory_order_release);
+    return PLF_INVALID_STATE; /* explicit detach avoids stale EE surface */
+  }
   if(b->audio){plt_android_audio_stop(b->audio);b->audio=nullptr;}
-  if(b->gpu){plt_android_gpu_destroy(b->gpu);b->gpu=nullptr;}
-  if(b->window){ANativeWindow_release(b->window);b->window=nullptr;}
 #endif
   /* External experience handle stays owned by application. */
   delete b;*pointer=nullptr;return PLF_OK;
@@ -114,7 +117,12 @@ plf_status present_clear(plt_bridge* b,const plt_color_frame* frame) noexcept {
     if(begin!=PLF_OK)return begin;
     const auto result=plt_android_gpu_present(b->gpu,frame->rgba);
     if(result!=PLF_OK){b->ee->cancel_frame(b->experience,&token);++b->failed;return result;}
-    const auto end=b->ee->end_frame(b->experience,&token,frame->now_ns);
+    struct timespec timestamp{};
+    const uint64_t completed_ns=clock_gettime(CLOCK_MONOTONIC,&timestamp)==0?
+      static_cast<uint64_t>(timestamp.tv_sec)*1000000000ULL+
+      static_cast<uint64_t>(timestamp.tv_nsec):frame->now_ns;
+    const auto end=b->ee->end_frame(b->experience,&token,
+                                  completed_ns>=frame->now_ns?completed_ns:frame->now_ns);
     if(end!=PLF_OK){++b->failed;return end;}
     ++b->presented;return PLF_OK;
 #else
@@ -187,6 +195,7 @@ plf_status snapshot(plt_bridge* b,plt_snapshot* out) noexcept {
     if(b->gpu){
       result.surface_attached=1;result.gpu_backend=PLT_GPU_VULKAN;
       plt_android_gpu_dimensions(b->gpu,&result.width,&result.height,&result.image_count);
+      result.swapchain_rebuilds=plt_android_gpu_rebuild_count(b->gpu);
     }
     if(b->audio)plt_android_audio_observe(b->audio,&result);
 #endif

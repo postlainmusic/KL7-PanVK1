@@ -26,3 +26,37 @@ if(BUILD_TESTING)
   target_link_libraries(postlain_experience_stress_test PRIVATE postlain::experience)
   add_test(NAME postlain_experience_stress_test COMMAND postlain_experience_stress_test)
 endif()
+
+# The adaptive bridge is independent of Core/EE's ABI and only links upward:
+# product -> bridge -> Experience -> Platform -> Controllers -> Foundation.
+add_library(postlain_technology_bridge STATIC bridge/src/technology_bridge.cpp)
+add_library(postlain::technology_bridge ALIAS postlain_technology_bridge)
+target_compile_features(postlain_technology_bridge PUBLIC cxx_std_20)
+target_include_directories(postlain_technology_bridge PUBLIC "${PROJECT_SOURCE_DIR}")
+target_link_libraries(postlain_technology_bridge PUBLIC postlain::experience)
+if(ANDROID)
+  target_sources(postlain_technology_bridge PRIVATE
+    bridge/src/android_gpu.cpp
+    bridge/src/android_audio.cpp
+    bridge/src/android_input.cpp)
+  target_link_libraries(postlain_technology_bridge PRIVATE vulkan android aaudio)
+endif()
+if(MSVC)
+  target_compile_options(postlain_technology_bridge PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_technology_bridge PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+if(BUILD_TESTING AND NOT ANDROID)
+  add_executable(postlain_technology_bridge_contract_test
+    bridge/tests/technology_bridge_contract_test.c)
+  set_target_properties(postlain_technology_bridge_contract_test PROPERTIES
+    C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+  target_link_libraries(postlain_technology_bridge_contract_test PRIVATE postlain::technology_bridge)
+  add_test(NAME postlain_technology_bridge_contract_test
+    COMMAND postlain_technology_bridge_contract_test)
+  add_executable(postlain_technology_bridge_thread_test
+    bridge/tests/technology_bridge_thread_test.cpp)
+  target_link_libraries(postlain_technology_bridge_thread_test PRIVATE postlain::technology_bridge)
+  add_test(NAME postlain_technology_bridge_thread_test
+    COMMAND postlain_technology_bridge_thread_test)
+endif()

@@ -8,6 +8,7 @@ struct plt_android_audio;
 plf_status plt_android_gpu_create(void* window,plt_present_policy policy,plt_android_gpu** out);
 plf_status plt_android_gpu_present(plt_android_gpu*,const float rgba[4]);
 void plt_android_gpu_destroy(plt_android_gpu*);
+uint64_t plt_android_gpu_rebuild_count(plt_android_gpu*);
 void plt_android_gpu_dimensions(plt_android_gpu*,uint32_t* w,uint32_t* h,uint32_t* count);
 plf_status plt_android_audio_start(const plt_audio_config*,plt_android_audio**);
 plf_status plt_android_audio_write(plt_android_audio*,const int16_t*,uint32_t);

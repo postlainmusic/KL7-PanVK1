@@ -4,6 +4,8 @@
 #include <vulkan/vulkan.h>
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
+#include <utility>
 #include <new>
 #include <vector>
 /* Real Android Vulkan WSI: transfer-clear an acquired swapchain image and
@@ -320,6 +322,7 @@ plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
   return presented==VK_SUCCESS || presented==VK_SUBOPTIMAL_KHR?
          PLF_OK:PLF_INVALID_STATE;
 }
+uint64_t plt_android_gpu_rebuild_count(plt_android_gpu* g){return g?g->rebuild_count:0;}
 void plt_android_gpu_dimensions(plt_android_gpu* g,uint32_t* w,uint32_t* h,uint32_t* count) {
   if(w)*w=g?g->extent.width:0;
   if(h)*h=g?g->extent.height:0;
