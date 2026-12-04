@@ -64,3 +64,26 @@ if(BUILD_TESTING AND NOT ANDROID)
   add_test(NAME postlain_technology_bridge_thread_test
     COMMAND postlain_technology_bridge_thread_test)
 endif()
+
+# EE stages 04-12: independently compiled native composition runtime.
+# C++ SDK remains header-only, dependent only on the public C ABI.
+add_library(postlain_composition_runtime STATIC
+  composition/src/runtime.cpp
+  composition/src/scene.cpp
+  composition/src/renderer.cpp
+  composition/src/interaction.cpp
+  composition/src/motion.cpp
+  composition/src/visual.cpp
+  composition/src/sonic.cpp
+  composition/src/adaptive.cpp
+  composition/src/sdk.cpp
+  composition/src/qualification.cpp)
+add_library(postlain::composition ALIAS postlain_composition_runtime)
+target_compile_features(postlain_composition_runtime PUBLIC cxx_std_20)
+target_include_directories(postlain_composition_runtime PUBLIC "\${PROJECT_SOURCE_DIR}")
+target_link_libraries(postlain_composition_runtime PUBLIC postlain::technology_bridge)
+if(MSVC)
+  target_compile_options(postlain_composition_runtime PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_composition_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
