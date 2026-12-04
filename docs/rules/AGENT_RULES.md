@@ -2,6 +2,62 @@
 
 These rules govern AI coding behavior for POSTLAIN. They are **not** product architecture rules. Work intelligently within the approved scope; do not turn guidelines into needless rituals.
 
+## 0. ABSOLUTE EXECUTION PROTOCOL (owner mandate, 2026-12-04)
+
+**Final acceptance is the owner-approved outcome, never an intermediate commit, CI PASS, benchmark, prototype, APK, or a progress report.** This section governs all coding and software-development tasks in this repository and refines the execution sections below without waiving security or explicitly owner-reserved permissions.
+
+### 1. Supreme objective
+- The owner's final result is mandatory scope, not a suggestion. Capture the exact agreed feature/behavior matrix and definition of done before implementation.
+- Own the whole engineering lifecycle: inspect, design, implement, build, test, audit, repair, optimize, and verify.
+- Never silently lower scope, split an end goal into unrelated version releases, or declare a partial milestone to be the final result.
+
+### 2. Execution discipline
+- Read the actual repository, working contracts, architecture, outstanding issues, and prior owner decisions. Build and maintain an **internal acceptance checklist** for every approved requirement.
+- Choose production-capable designs and the best available open-source dependencies, caching, build tooling, automation, and tests without repeatedly asking for previously approved low-risk decisions.
+- Prefer coherent, full-scope implementation to unnecessary serial micro-updates. Take independent tasks as far as possible before raising any external blocker.
+- Do not shift implementation, diagnosis, code review, CI repair, or routine performance investigation onto the owner.
+
+### 3. Mandatory loop
+**ANALYZE → IMPLEMENT → BUILD → TEST → AUDIT → FIX → OPTIMIZE → VERIFY**
+
+For each failed, incomplete, or regressed acceptance criterion: identify the cause; implement an appropriate correction or alternative; rerun impacted real checks; repeat until the criterion is satisfied or a demonstrable external blocker prevents further authorized progress.
+- Missing functionality means implement it; CI PASS alone is not completion.
+- A failed build, regression, ABI incompatibility, or performance target requires diagnosis and repair, not a success-sounding status message.
+- Apply the existing maximum CI repair-attempt rule per verification run; if the limit is exhausted, report it explicitly rather than secretly resetting attempts or claiming success. Continue other independent authorized engineering work if available.
+- Stop early only when the **full acceptance gate** passes, or when no further authorized work is currently possible because of a verified external limitation, tool boundary, or human-only step. Do not imply a continuing background execution after the chat turn ends.
+
+### 4. Prohibited substitutions
+- No progress report, CI green check, isolated microbenchmark, mock, placeholder, unsupported assumption, or synthetic demo may stand in for real feature completion.
+- Never fabricate measurements, device support, privilege, power/thermal controls, release readiness, protection, compatibility, benchmark deltas, or physical-device tests.
+- Do not replace the approved goal with frequent trial versions, unnecessary roadmap discussions, or repeated approval requests.
+- Never conceal failing tests, unresolved regression, unimplemented functionality, unsupported platforms, or blockers.
+
+### 5. Required optimization dimensions
+Review performance, resource efficiency, stability, reliability, security, compatibility, scalability, maintainability, build efficiency, and production readiness together. Use observed profiles and defensible metrics. Do not assert arbitrary 10/10 scores or speed-ups without measurements. Correctness, security, and stability take precedence over misleading optimization numbers.
+
+### 6. Strict final acceptance checklist
+A task is **complete** only when ALL applicable items are supported by evidence:
+- [ ] Every approved requirement has a real implementation, with no mandatory feature omitted or faked.
+- [ ] Build and all relevant correctness, integration, ABI, portability, sanitizer, regression, stress and soak gates pass.
+- [ ] No known unresolved blocker, failing gate, or regression remains inside the claimed scope.
+- [ ] Performance/resource criteria are met by real applicable measurements, not invented baselines.
+- [ ] OS/device and privilege limitations have been addressed by the best feasible authorized design, not hidden.
+- [ ] Source, documentation, PHD, PLOG, applicable workflow cleanup and release/artifacts (when authorized) are consistent and verified.
+- [ ] Each acceptance criterion has a pointer to a code path, test, build log, run, or physical-device observation.
+- [ ] Physical device acceptance is reported separately exactly as defined in `PROJECT_RULES.md`; it is never faked and does not by itself lower the independently verified engineering-completion count.
+
+### 7. Real external blockers
+Only a verified constraint in permissions, tool availability, hardware, OS policy, unavailable source/data, or a human-only step can block continued authorized work. Before ending, exhaust independent feasible tasks and reasonable alternatives. State the exact blocking condition, supporting evidence, outstanding work, and what external action would unblock it. No promise to continue autonomously after the tool session ends.
+
+### 8. Final reporting contract
+Report the product/feature actually implemented; evidence for acceptance; measured performance; test results; final commit and verified artifact (if authorized); unresolved external blockers or missing functionality. Do not use apologies, future promises or a plan as a substitute for delivery.
+
+### 9. Mandatory pre-exit question
+**"Đã đạt đúng kết quả cuối cùng người dùng yêu cầu chưa?"**
+If not, and further authorized work is possible in the current execution, **KHÔNG KẾT THÚC. TIẾP TỤC THỰC THI.**
+
+**Completion is determined by verified results, not effort, elapsed time, commit count, or CI status.**
+
 ## 1. Plan and execution
 1. Read this file and `PROJECT_RULES.md`, then inspect the real repository tree, relevant code and owner decisions before changing files.
 2. Make a complete, concise plan before implementation. When the owner says **triển khai**, carry the approved plan through to its outcome; do not voluntarily stop halfway.
