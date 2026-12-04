@@ -16,3 +16,5 @@
 - `0011-experience-architecture-contracts.md`: EE Architecture & Contracts acceptance and boundary decisions.
 
 - `0012-experience-kernel.md`: shared timeline, frame cancellation, deterministic state and routing, lifecycle invalidations and tests.
+
+- `0013-adaptive-technology-bridge.md`: Android Vulkan WSI/AAudio/native input lifecycle, ownership, verification boundaries.

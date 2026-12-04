@@ -1,0 +1,7 @@
+# Adaptive Technology Bridge
+
+- abi/: C99 technology bridge ABI 1.0. Android NativeActivity owns the app input queue, window and playback policy.
+- src/: portable bridge runtime plus Android-only Vulkan WSI, AAudio PCM16, and AInputEvent translation.
+- tests/: native portable ABI/ownership/error tests. Android API behavior is compiled against NDK; device GPU/audio/presentation execution must be tested separately.
+- Technologies: actual Vulkan 1.0+ and VK_KHR_android_surface + swapchain, actual AAudio API 26+, Android NDK input events. Missing hardware/extensions are explicit failures, never fake success.
+- ../CMakeLists.txt: independently compiled postlain_technology_bridge linked against public Experience ABI, with Android Vulkan/AAudio objects only on Android.

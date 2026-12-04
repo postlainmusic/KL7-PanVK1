@@ -24,3 +24,13 @@ It borrows a live Platform host and native surface, never controls the GPU or ap
 - Frame cancellation validates original tokens and counts aborts; surface loss/fault invalidates outstanding tokens.
 - Stop discards per-session state/rules; fault preserves state and routes until explicit recovery or stop. No hidden owner handoff, callback reentry, GPU fencing or timer threads.
 - Kernel hot paths have fixed memory and no dynamic C++ allocation after initialization. Non-device CI, sanitizer and strict C99 compatibility tests must pass.
+
+## Adaptive Technology Bridge (owner authorized 2026-12-05)
+- Bridge is a separate library target, depends on Experience's C ABI, never reverse-imported by the Core.
+- Android native window belongs to app. Bridge acquires a reference only after a successful GPU setup, releases only after explicit detach; bridge cannot destroy an attached window silently.
+- Device-driver behavior is real Vulkan WSI with explicit supported queue and format checks, swapchain image acquisition, barriers, queue submit and present. Only transfer-clear presentation exists now, not scene rendering.
+- Low latency tries MAILBOX when advertised; other policies use guaranteed FIFO, never force unsupported present modes.
+- Audio uses an Android AAudio output stream with a bounded PCM16 SPSC ring and an OS-managed callback. No real-time malloc, locks or customer callbacks.
+- Input is dispatched synchronously from app-owned AInputEvent on owner thread; no key capture, injected input or extra listener thread.
+- Android backend is compiled only on Android NDK API 26+; desktop builds prove C ABI/ownership and explicitly return NOT_FOUND for hardware paths.
+- No GLES/Vulkan1.3 claim, root, privileged driver toggles, clock control, transparent overlay, microphone capture, audio background service or APK product release.

@@ -1,3 +1,6 @@
 # GitHub automation map\n\n- `workflows/`: owner-approved permanent intelligent build/test YAML and any task-scoped temporary qualification workflows. Only explicit manual requests create diagnostic APKs.\n
 ## 2026-12-05 01:42 | Experience Kernel ABI 1.1
 Implemented append-only Experience Kernel shared timeline, frame cancellation, revisioned state storage, priority-based event routing and session lifecycle. Added real C99 integration/capacity tests and 100000-cycle C++ soak; synchronized ABI facts, docs, and component rules. CI: GCC Release 43/43 native CTest PASS, 19/19 offline tooling PASS, dependency and documentation gate 0 issues; Clang ASan/UBSan EE 5/5 PASS in https://github.com/postlainmusic/postlain_launcher/actions/runs/47400597083 . No physical device test or APK claimed.
+
+## 2026-12-05 | Adaptive Technology Bridge
+Owner-approved Android Vulkan WSI native GPU backend with surface/swapchain/present pipeline, AAudio PCM16 output and Android native input translation, independently compiled with C99 Bridge ABI 1.0. Explicit borrowed resource ownership, bounded audio ring, host-only API tests and Android cross-compile qualification. Device GPU/speaker/input remains DEVICE NOT TESTED; no app release APK.

@@ -1,10 +1,10 @@
 # Repository map | Three Core layers + Experience Engine contracts
 
-- `CMakeLists.txt`: four independent native C++20 static targets, connected by one-way public C ABI dependencies.
+- `CMakeLists.txt`: five independent native C++20 static targets, connected by one-way public C ABI dependencies.
 - `foundation/`: general-purpose portable runtime, bounded task scheduling, memory and service/event mechanisms; Foundation ABI currently 1.6.
 - `controllers/`: Master, Lifecycle, Capability, Policy, Resource, recovery and module orchestration; Controller ABI currently 1.6.
 - `platform/`: host/OS observations and explicit, policy-bounded Controller integration, platform ABI currently 1.0; Android/host adapters and on-demand GPU test paths are not privileged controls.
-- `experience/`: new independent C++20 Experience Engine, public C99 ABI 1.1 and bounded Experience Kernel (shared timeline, state, event routing and frame lifecycle); no renderer or product shell yet.
+- `experience/`: Experience Kernel ABI 1.1 plus independently compiled Adaptive Technology Bridge ABI 1.0 with Android Vulkan WSI clear-present, AAudio output and native input; no scene renderer or app shell yet.
 - `contracts/modules/`: versioned module descriptor and callbacks.
 - `sdk/cpp/`: header-only public Foundation SDK.
 - `tests/engineering_quality/`, `tools/automation/`: offline governance and regression tests.
@@ -20,15 +20,16 @@ Use `python3 tools/automation/repository_intelligence.py --repo . --all --json`;
 
 <!-- POSTLAIN-FACTS:START -->
 <!-- Generated from CMake and public ABI headers; not CI results. -->
-- Active native libraries: `postlain_foundation`, `postlain_controller`, `postlain_platform_runtime`, `postlain_experience`
+- Active native libraries: `postlain_foundation`, `postlain_controller`, `postlain_platform_runtime`, `postlain_experience`, `postlain_technology_bridge`
 - Foundation ABI: 1.6
 - Controller ABI: 1.6
 - Module contract ABI: 1.1
 - Platform ABI: 1.0
 - Experience ABI: 1.1
+- Technology Bridge ABI: 1.0
 - Foundation CTest registrations: 10
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19
-- Experience CTest registrations: 5
-- Total CTest registrations: 43
+- Experience CTest registrations: 7
+- Total CTest registrations: 45
 <!-- POSTLAIN-FACTS:END -->
