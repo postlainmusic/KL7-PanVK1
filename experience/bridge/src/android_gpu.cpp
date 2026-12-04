@@ -593,6 +593,48 @@ plf_status draw(plt_android_gpu* g,uint32_t image,const float rgba[4],VkBuffer u
                        0,0,nullptr,0,nullptr,1,&to_present);
   return vkEndCommandBuffer(cmd)==VK_SUCCESS?PLF_OK:PLF_INVALID_STATE;
 }
+plf_status record_scene(plt_android_gpu* g,uint32_t image,
+                        const plt_scene_frame* scene){
+  if(!g->scene_usable || !g->scene_pipeline ||
+     image>=g->scene_framebuffers.size())return PLF_NOT_FOUND;
+  VkCommandBuffer cmd=g->commands[image];
+  if(vkResetCommandBuffer(cmd,0)!=VK_SUCCESS)return PLF_INVALID_STATE;
+  VkCommandBufferBeginInfo begin{};
+  begin.sType=VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+  begin.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+  if(vkBeginCommandBuffer(cmd,&begin)!=VK_SUCCESS)return PLF_INVALID_STATE;
+  const uint32_t rgba=scene->background_rgba;
+  VkClearValue clear{};
+  clear.color.float32[0]=static_cast<float>((rgba>>24)&255u)/255.f;
+  clear.color.float32[1]=static_cast<float>((rgba>>16)&255u)/255.f;
+  clear.color.float32[2]=static_cast<float>((rgba>>8)&255u)/255.f;
+  clear.color.float32[3]=static_cast<float>(rgba&255u)/255.f;
+  VkRenderPassBeginInfo pass{};
+  pass.sType=VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+  pass.renderPass=g->scene_render_pass;
+  pass.framebuffer=g->scene_framebuffers[image];
+  pass.renderArea.extent=g->extent;
+  pass.clearValueCount=1;pass.pClearValues=&clear;
+  vkCmdBeginRenderPass(cmd,&pass,VK_SUBPASS_CONTENTS_INLINE);
+  VkViewport viewport{};
+  viewport.width=static_cast<float>(g->extent.width);
+  viewport.height=static_cast<float>(g->extent.height);
+  viewport.maxDepth=1.f;
+  vkCmdSetViewport(cmd,0,1,&viewport);
+  VkRect2D scissor{};scissor.extent=g->extent;
+  vkCmdSetScissor(cmd,0,1,&scissor);
+  vkCmdBindPipeline(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,g->scene_pipeline);
+  vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,
+                          g->scene_pipeline_layout,0,1,
+                          &g->scene_sets[g->slot],0,nullptr);
+  const float size[2]={static_cast<float>(g->extent.width),
+                       static_cast<float>(g->extent.height)};
+  vkCmdPushConstants(cmd,g->scene_pipeline_layout,VK_SHADER_STAGE_VERTEX_BIT,
+                     0,sizeof(size),size);
+  if(scene->instance_count)vkCmdDraw(cmd,6,scene->instance_count,0,0);
+  vkCmdEndRenderPass(cmd);
+  return vkEndCommandBuffer(cmd)==VK_SUCCESS?PLF_OK:PLF_INVALID_STATE;
+}
 }
 plf_status plt_android_gpu_create(void* window,plt_present_policy policy,plt_android_gpu** out) {
   if(!window || !out)return PLF_INVALID_ARGUMENT;
@@ -606,8 +648,10 @@ plf_status plt_android_gpu_create(void* window,plt_present_policy policy,plt_and
 }
 namespace {
 plf_status present_impl(plt_android_gpu* g,const float rgba[4],
-                        const uint8_t* pixels,uint32_t width,uint32_t height,uint32_t stride) {
+                        const uint8_t* pixels,uint32_t width,uint32_t height,uint32_t stride,
+                        const plt_scene_frame* scene) {
   if(!g || !g->swap)return PLF_INVALID_STATE;
+  if(scene && !g->scene_usable)return PLF_NOT_FOUND;
   if(g->recreate_pending) {
     const auto r=rebuild(g);
     if(r!=PLF_OK)return r;
@@ -625,6 +669,20 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   auto& slot=g->slots[g->slot];
   if(vkWaitForFences(g->device,1,&slot.fence,VK_TRUE,1000000000ULL)!=VK_SUCCESS)
     return PLF_TIMEOUT;
+  if(scene){
+    if(!g->scene_buffer[g->slot].mapped)return PLF_NOT_FOUND;
+    auto* dst=static_cast<plt_scene_instance*>(g->scene_buffer[g->slot].mapped);
+    const float scale_x=static_cast<float>(g->extent.width)/scene->width;
+    const float scale_y=static_cast<float>(g->extent.height)/scene->height;
+    for(uint32_t i=0;i<scene->instance_count;++i){
+      dst[i]=scene->instances[i];
+      dst[i].rect[0]*=scale_x;dst[i].rect[1]*=scale_y;
+      dst[i].rect[2]*=scale_x;dst[i].rect[3]*=scale_y;
+      dst[i].clip[0]*=scale_x;dst[i].clip[1]*=scale_y;
+      dst[i].clip[2]*=scale_x;dst[i].clip[3]*=scale_y;
+      dst[i].effects[0]*=std::min(scale_x,scale_y);
+    }
+  }
   uint32_t image=0;
   VkResult acquire=vkAcquireNextImageKHR(g->device,g->swap,1000000000ULL,
                                          slot.acquired,VK_NULL_HANDLE,&image);
@@ -642,10 +700,9 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
     if(vkWaitForFences(g->device,1,&g->image_inflight[image],VK_TRUE,1000000000ULL)!=VK_SUCCESS)
       return PLF_TIMEOUT;
   }
-  /* Per-image render-finished binary semaphores must not be signalled again
-   * until prior present consumption completes. Bounded queue idle protects
-   * this conservative Vulkan 1.0 synchronization model. */
-  if(vkQueueWaitIdle(g->queue)!=VK_SUCCESS)return PLF_INVALID_STATE;
+  /* Binary render-finished semaphore belongs to a swapchain image and is
+   * only reused after that image is reacquired. The slot fence protects
+   * the acquired semaphore and mapped scene SSBO. No queue-wide idle here. */
   VkBuffer upload=VK_NULL_HANDLE;
   if(pixels){
     auto* dst=static_cast<uint8_t*>(g->staging[g->slot].mapped);
@@ -664,14 +721,15 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
     }
     upload=g->staging[g->slot].buffer;
   }
-  const auto recorded=draw(g,image,rgba,upload);
+  const auto recorded=scene?record_scene(g,image,scene):draw(g,image,rgba,upload);
   if(recorded!=PLF_OK) {
     /* Acquired semaphore cannot be reused; recover by rebuilding after
      * device idle rather than silently keeping a signalled semaphore. */
     g->recreate_pending=true;vkDeviceWaitIdle(g->device);return recorded;
   }
   if(vkResetFences(g->device,1,&slot.fence)!=VK_SUCCESS)return PLF_INVALID_STATE;
-  const VkPipelineStageFlags stage=VK_PIPELINE_STAGE_TRANSFER_BIT;
+  const VkPipelineStageFlags stage=scene?VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT:
+                                        VK_PIPELINE_STAGE_TRANSFER_BIT;
   VkSubmitInfo submit{};
   submit.sType=VK_STRUCTURE_TYPE_SUBMIT_INFO;
   submit.waitSemaphoreCount=1;submit.pWaitSemaphores=&slot.acquired;
@@ -679,7 +737,12 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
   submit.pCommandBuffers=&g->commands[image];
   submit.signalSemaphoreCount=1;submit.pSignalSemaphores=&g->render_finished[image];
   const auto queued=vkQueueSubmit(g->queue,1,&submit,slot.fence);
-  if(queued!=VK_SUCCESS)return PLF_INVALID_STATE;
+  if(queued!=VK_SUCCESS){
+    /* A failed submit leaves an unsignaled fence and an acquired image.
+     * Stop reusing this swapchain until the app explicitly reattaches. */
+    g->recreate_pending=true;
+    return PLF_INVALID_STATE;
+  }
   g->image_inflight[image]=slot.fence;g->initialized[image]=1;
   VkPresentInfoKHR info{};
   info.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -695,14 +758,41 @@ plf_status present_impl(plt_android_gpu* g,const float rgba[4],
 }
 uint64_t plt_android_gpu_rebuild_count(plt_android_gpu* g){return g?g->rebuild_count:0;}
 plf_status plt_android_gpu_present(plt_android_gpu* g,const float rgba[4]) {
-  return present_impl(g,rgba,nullptr,0,0,0);
+  return present_impl(g,rgba,nullptr,0,0,0,nullptr);
 }
 plf_status plt_android_gpu_present_pixels(plt_android_gpu* g,
   const uint8_t* pixels,uint32_t width,uint32_t height,uint32_t stride) {
   if(!g || !pixels || !width || !height ||
      static_cast<uint64_t>(width)*4u>stride)return PLF_INVALID_ARGUMENT;
   const float black[4]={0,0,0,1};
-  return present_impl(g,black,pixels,width,height,stride);
+  return present_impl(g,black,pixels,width,height,stride,nullptr);
+}
+plf_status plt_android_gpu_scene_supported(plt_android_gpu* g,uint32_t* supported){
+  if(!g || !supported)return PLF_INVALID_ARGUMENT;
+  *supported=g->scene_usable?1u:0u;
+  return PLF_OK;
+}
+plf_status plt_android_gpu_present_scene(plt_android_gpu* g,
+                                          const plt_scene_frame* scene){
+  if(!g || !scene || scene->struct_size!=sizeof(*scene) ||
+     scene->reserved || !scene->width || !scene->height ||
+     scene->width>8192 || scene->height>8192 ||
+     scene->instance_count>512 ||
+     (scene->instance_count && !scene->instances))return PLF_INVALID_ARGUMENT;
+  for(uint32_t i=0;i<scene->instance_count;++i){
+    const auto& item=scene->instances[i];
+    const float* fields=item.rect;
+    for(uint32_t j=0;j<20;++j){
+      if(!std::isfinite(fields[j]))return PLF_INVALID_ARGUMENT;
+    }
+    if(item.rect[2]<0 || item.rect[3]<0 ||
+       item.effects[1]<0 || item.effects[1]>1.f)return PLF_INVALID_ARGUMENT;
+  }
+  if(!g->scene_usable)return PLF_NOT_FOUND;
+  const float empty[4]={0,0,0,1};
+  const auto status=present_impl(g,empty,nullptr,0,0,0,scene);
+  if(status==PLF_OK)++g->scene_frames;
+  return status;
 }
 plf_status plt_android_gpu_shader_store(plt_android_gpu* g,uint64_t id,
                                          const uint32_t* data,uint32_t count) {
