@@ -5,6 +5,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -28,6 +29,7 @@ struct RealInput {
   uint64_t timestamp=0;
 };
 std::mutex input_lock;
+std::condition_variable input_ready;
 std::array<RealInput,256> pending{};
 size_t input_first=0,input_count=0;
 uint64_t dropped_input=0;
@@ -508,6 +510,24 @@ Result scene(Session& s){
     t.metric("nodes_"+number(count)+"_render_status",rc);
     t.metric("nodes_"+number(count)+"_cpu_render_ns",paint);
     if(rc!=PLF_OK){t.fail("Scene graph composition failed");break;}
+    /* Same node set, same real Surface: compare CPU raster to Vulkan
+     * instanced graphics without conflating wall/present and GPU timestamps. */
+    s.api->render_mode_set(s.composition,PXC_RENDER_GPU_AUTO);
+    uint64_t gpu_prepare=0,gpu_present=0;
+    const auto gpu=s.step(&gpu_prepare,&gpu_present,true);
+    pxc_qualification q{};q.struct_size=sizeof(q);
+    s.api->qualification(s.composition,&q);
+    t.metric("nodes_"+number(count)+"_scene_prepare_wall_ns",gpu_prepare);
+    t.metric("nodes_"+number(count)+"_scene_submit_wall_ns",gpu_present);
+    t.metric("nodes_"+number(count)+"_scene_present_status",gpu);
+    t.metric("nodes_"+number(count)+"_scene_backend",q.current_render_backend);
+    t.metric("nodes_"+number(count)+"_gpu_timestamp_p95_ns",q.gpu_p95_ns);
+    if(gpu!=PLF_OK && gpu!=PLF_TIMEOUT && s.bridge_attached){
+      t.fail("Real Vulkan GPU scene presentation failed");break;
+    }
+    if(!s.bridge_attached || q.current_render_backend!=PXC_RENDER_GPU_AUTO)
+      t.unavailable("GPU instancing unavailable; CPU scaling baseline still measured");
+    s.api->render_mode_set(s.composition,PXC_RENDER_CPU);
   }
   return t;
 }
@@ -527,11 +547,14 @@ Result interaction(Session& s){
   Metrics latencies;
   uint32_t observed=0,rejected=0,actions=0;
   const uint64_t start=ns();
-  while(ns()-start<2000000000ull && !cancel_requested.load()){
+  while(ns()-start<5000000000ull && !cancel_requested.load()){
     std::array<RealInput,256> pulled{};
     size_t count=0;
     {
-      std::lock_guard<std::mutex> lock(input_lock);
+      std::unique_lock<std::mutex> lock(input_lock);
+      input_ready.wait_for(lock,std::chrono::milliseconds(24),[] {
+        return input_count>0||cancel_requested.load();
+      });
       count=input_count;
       for(size_t i=0;i<count;++i)
         pulled[i]=pending[(input_first+i)%pending.size()];
@@ -555,7 +578,6 @@ Result interaction(Session& s){
     while(s.api->action_poll(s.composition,&event)==PLF_OK){
       ++actions;event.struct_size=sizeof(event);
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(12));
   }
   t.metric("actual_android_input_events_processed",observed);
   t.metric("actual_android_input_events_rejected",rejected);
@@ -566,7 +588,7 @@ Result interaction(Session& s){
   }
   t.from("actual_input_queue_latency",latencies);
   if(initial!=PLF_OK||moved!=PLF_OK)t.fail("Programmatic focus contract failed");
-  else if(!observed)t.unavailable("No physical touch/key received during 2-second collection. Focus API exercised separately.");
+  else if(!observed)t.unavailable("No physical touch/key/analog received during 5-second collection. Focus API exercised separately.");
   return t;
 }
 Result motion(Session& s){
@@ -705,6 +727,10 @@ Result sonic(JNIEnv* env,jobject activity,Session& s){
 Result adaptive(JNIEnv* env,jobject activity,Session& s){
   Result t(10,names[10]);
   if(!s.scene(64)){t.fail("Adaptive workload scene unavailable");return t;}
+  pxc_visual_profile identity{};identity.struct_size=sizeof(identity);
+  identity.background_rgba=0x000000ffu;identity.contrast=1.f;identity.saturation=1.f;
+  s.api->visual_profile_set(s.composition,&identity);
+  s.api->render_mode_set(s.composition,PXC_RENDER_GPU_AUTO);
   pxc_preferences prefs{};
   prefs.struct_size=sizeof(prefs);prefs.target_fps=60;
   prefs.profile=PXC_PREFERENCE_BALANCED;
@@ -714,9 +740,16 @@ Result adaptive(JNIEnv* env,jobject activity,Session& s){
   uint32_t observations=0;
   for(int i=0;i<16&&!cancel_requested.load();++i){
     const uint64_t begin=ns(),cpu=thread_cpu();
-    const auto rc=s.step(nullptr,nullptr,false);
+    if(!s.nodes.empty()){
+      pxc_node moving{};moving.struct_size=sizeof(moving);
+      if(s.api->node_get(s.composition,s.nodes[0],&moving)==PLF_OK){
+        moving.x=8.f+static_cast<float>((i%12)*4);
+        s.api->node_upsert(s.composition,&moving);
+      }
+    }
+    const auto rc=s.step(nullptr,nullptr,s.bridge_attached);
     const uint64_t wall=ns()-begin,cpu_ns=thread_cpu()-cpu;
-    if(rc!=PLF_OK){t.fail("Adaptive real CPU workload failed");break;}
+    if(rc!=PLF_OK && rc!=PLF_TIMEOUT){t.fail("Adaptive real workload failed");break;}
     measured.add(wall);
     const auto current=sample(env,activity);
     pxc_telemetry data{};
@@ -734,6 +767,9 @@ Result adaptive(JNIEnv* env,jobject activity,Session& s){
     if(fed!=PLF_OK){t.fail("Telemetry sample rejected");break;}
     ++observations;
     if(current.severe())break;
+    const uint64_t interval=1000000000ull/60;
+    if(ns()-begin<interval)std::this_thread::sleep_for(
+      std::chrono::nanoseconds(interval-(ns()-begin)));
   }
   pxc_qualification q{};q.struct_size=sizeof(q);
   const auto reported=s.api->qualification(s.composition,&q);
@@ -916,7 +952,7 @@ std::string run(JNIEnv* env,jobject activity,jobject surface,jint mode){
   }
   const Device before=sample(env,activity);
   const int first=mode==0?1:mode,last=mode==0?12:mode;
-  bool comma=false,cancelled=false;
+  bool comma=false,cancelled=false,any_failed=false,any_unmeasured=false;
   for(int stage=first;stage<=last;++stage){
     if(cancel_requested.load()){cancelled=true;break;}
     const Device boundary=sample(env,activity);
@@ -937,10 +973,13 @@ std::string run(JNIEnv* env,jobject activity,jobject surface,jint mode){
     device_metrics(result,"after",sample(env,activity));
     if(comma)output<<',';
     output<<result.json();comma=true;
+    any_failed=any_failed || result.status=="FAIL";
+    any_unmeasured=any_unmeasured || result.status=="NOT_MEASURED";
     if(result.status=="CANCELLED"){cancelled=true;break;}
   }
   const Device after=sample(env,activity);
-  output<<"],\"completed\":"<<(cancelled?"false":"true")
+  output<<"],\\"overall_status\\":"<<quote(cancelled?"CANCELLED":any_failed?"FAIL":
+    any_unmeasured?"NOT_MEASURED":"PASS")<<",\\"completed\\":"<<(cancelled?"false":"true")
         <<",\"cancelled\":"<<(cancelled?"true":"false")<<","
         <<"\"device_before\":{";
   {
@@ -998,7 +1037,7 @@ Java_com_postlain_kl7probe_EEDiagnosticActivity_runNative(
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_postlain_kl7probe_EEDiagnosticActivity_cancelNative(
-  JNIEnv*,jobject){cancel_requested.store(true);}
+  JNIEnv*,jobject){cancel_requested.store(true);input_ready.notify_all();}
 extern "C" JNIEXPORT void JNICALL
 Java_com_postlain_kl7probe_EEDiagnosticActivity_queueNativeInput(
   JNIEnv*,jobject,jint kind,jint code,jint action,
@@ -1011,4 +1050,5 @@ Java_com_postlain_kl7probe_EEDiagnosticActivity_queueNativeInput(
   pending[(input_first+input_count)%pending.size()] =
     {kind,code,action,x,y,static_cast<uint64_t>(timestamp)};
   ++input_count;
+  input_ready.notify_one();
 }
