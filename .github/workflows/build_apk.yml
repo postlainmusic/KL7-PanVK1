@@ -138,6 +138,10 @@ jobs:
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'ndk;27.2.12479018' 'cmake;3.22.1'
 
+      - name: Install host Vulkan GLSL toolchain only for APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools spirv-tools
+
       - name: Assemble genuine KL7 diagnostic APK
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         run: gradle -p platform/tests/kl7 assembleDebug --build-cache --no-daemon

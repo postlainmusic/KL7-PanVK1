@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -291,6 +292,17 @@ public final class EEDiagnosticActivity extends Activity implements SurfaceHolde
         root.addView(scroller, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
+    }
+    @Override public boolean onGenericMotionEvent(MotionEvent event) {
+        if (running.get() && (event.getSource() & InputDevice.SOURCE_JOYSTICK)
+                == InputDevice.SOURCE_JOYSTICK &&
+                event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            float x = event.getAxisValue(MotionEvent.AXIS_X);
+            float y = event.getAxisValue(MotionEvent.AXIS_Y);
+            queueNativeInput(3, 2, 3, x, y, System.nanoTime());
+            return true;
+        }
+        return super.onGenericMotionEvent(event);
     }
     @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
         if (running.get() && e.getRepeatCount() == 0)

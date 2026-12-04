@@ -54,3 +54,10 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 
 
 **Verified diagnostic APK (2026-12-05 local):** [GitHub Actions #47409713219](https://github.com/postlainmusic/postlain_launcher/actions/runs/47409713219) succeeded. The real Android Gradle `assembleDebug` produced debug-signed `KL7Probe-debug.apk` (versionCode 10, `com.postlain.kl7intelligence`, API 26 minimum, target 34, arm64), with both `libeediagnostic.so` and `libkl7probe.so`. Android APK Signature Scheme v2 verification PASS and ZIP integrity PASS. SHA256: `beefac5c531f5738262983a98b055965a541c366fd62bd0727e739be5bbabffd`. Actions artifact: `POSTLAIN-EE-KL7-Diagnostic-v10-APK`, ID `15880926826`, 30-day retention. Initial compilation failed due to a missing key parameter in `ple_api_v1.state_get` and was repaired; final APK build PASS. **Physical TECNO KL7 execution: DEVICE NOT TESTED.** No real device FPS, rendering, audio, haptic or thermal conclusions have been drawn.
+
+## EE Peak Diagnostic v11 (2026-12-05)
+- Version 11.0-ee-peak-gpu: 180 active scene frames opt into actual Vulkan instanced geometry, monitor driver GPU timestamp/CPU fallback and refuse to count stale static-cache frames toward the active benchmark.
+- Stage 05 compares 32/128/256/500 nodes CPU and Vulkan-instanced scene wall times, preserving previous CPU baseline.
+- Stage 06 listens for actual Android D-Pad, touch and joystick analog for 5 seconds with a condition-variable event wake; no synthetic input latency pass.
+- Stage 09 reports real underruns and fails when nonzero. Stage 12 enforces real 60 FPS frame budget instead of permissive v10 100ms threshold; overall JSON verdict is propagated.
+- No manufacturer GPU FPS or sound quality improvement asserted before v11 is physically run by the owner.

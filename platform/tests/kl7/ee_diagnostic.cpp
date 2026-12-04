@@ -768,8 +768,9 @@ Result adaptive(JNIEnv* env,jobject activity,Session& s){
     ++observations;
     if(current.severe())break;
     const uint64_t interval=1000000000ull/60;
-    if(ns()-begin<interval)std::this_thread::sleep_for(
-      std::chrono::nanoseconds(interval-(ns()-begin)));
+    const uint64_t elapsed=ns()-begin;
+    if(elapsed<interval)std::this_thread::sleep_for(
+      std::chrono::nanoseconds(interval-elapsed));
   }
   pxc_qualification q{};q.struct_size=sizeof(q);
   const auto reported=s.api->qualification(s.composition,&q);
@@ -978,8 +979,8 @@ std::string run(JNIEnv* env,jobject activity,jobject surface,jint mode){
     if(result.status=="CANCELLED"){cancelled=true;break;}
   }
   const Device after=sample(env,activity);
-  output<<"],\\"overall_status\\":"<<quote(cancelled?"CANCELLED":any_failed?"FAIL":
-    any_unmeasured?"NOT_MEASURED":"PASS")<<",\\"completed\\":"<<(cancelled?"false":"true")
+  output<<"],\"overall_status\":"<<quote(cancelled?"CANCELLED":any_failed?"FAIL":
+    any_unmeasured?"NOT_MEASURED":"PASS")<<",\"completed\":"<<(cancelled?"false":"true")
         <<",\"cancelled\":"<<(cancelled?"true":"false")<<","
         <<"\"device_before\":{";
   {
