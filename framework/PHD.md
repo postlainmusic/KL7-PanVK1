@@ -19,4 +19,5 @@
 - `accessibility/`: Composition semantic focus and visual motion accessibility preferences.
 - `integration/`: capability-verified application-owned callback service gateway.
 - `developer/`: real ABI1.0 UI builder/metrics/accessibility qualification instrumentation, C++ facade and callable multi-Framework reference consumer. Source only, no test proof.
+- `ecosystem/`: Group 2 shared native bounded record/action/consent/audit engine, with domain-specific features and explicit external-gate status.
 - Higher Group 1 and Group 2 domains are tracked as PENDING in `docs/framework/MASTER_PROGRESS.md` until implemented and subsequently verified.

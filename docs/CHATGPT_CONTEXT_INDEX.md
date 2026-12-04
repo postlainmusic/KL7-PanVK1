@@ -111,3 +111,5 @@ Accessibility1.1 header/public API parity corrected for scale_text_node and poli
 2026-12-05 Group1 checklist 111/111 source IMPLEMENTED as owner-requested target, with Developer ABI/C++ SDK, native metrics, UI authoring, a11y criteria and reference consumer; 0 VERIFIED/ACCEPTED, no build/test/CI, Group2 0/75. This 111/111 is self-reported source mapping subject to future code audit, not production qualification.
 
 Developer source readback corrected portable bounded string length; 111/111 source-mapped remains without build/test/CI proof.
+
+2026-12-05 Group2 first substantive native source: framework/ecosystem C99 ABI 1.0 with scoped bounded storage, no-worker explicit jobs, approval/consent and audit. Source not built or verified, Group2 0/75 until domain implementation paths are independently established.
