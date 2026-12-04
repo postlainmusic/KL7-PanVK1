@@ -1,6 +1,6 @@
 # Experience Engine map
 
-- CMakeLists.txt: independently compiled postlain_experience C++20 static target and five CTest consumers.
+- CMakeLists.txt: independently compiled postlain_experience C++20 static target and seven CTest consumers.
 - EXPERIENCE_RULES.md: local scope, ownership, threading and ABI restrictions.
 - abi/: versioned public C99 Experience ABI 1.0 with opaque handles.
 - bridge/: independently compiled technology bridge C99 ABI 1.0, Android Vulkan WSI/AAudio/native input, host-only contract tests.

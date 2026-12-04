@@ -1,6 +1,6 @@
 # ADR 0013 | Adaptive Technology Bridge
 
-Status: IMPLEMENTED SOURCE, pending real CI cross-toolchain and device qualification evidence (2026-12-05).
+Status: IMPLEMENTED and engineering CI qualification PASS (2026-12-05); physical Android DEVICE NOT TESTED.
 Owner-approved scope: GPU backend, native surface, swapchain, presentation, audio output and native input. No complete scene renderer or app APK.
 
 ## Dependency graph and ABI
@@ -25,3 +25,13 @@ The app's NativeActivity/input event owner calls input_dispatch synchronously wi
 The Android Vulkan + AAudio functions are real backend code but need actual Android NDK cross-compile and a physical Android device to prove driver and audio behavior. Linux host CI cannot provide Android Vulkan WSI, nor prove real speaker output. No fake GPU benchmark or guaranteed 30/60 FPS is asserted. This milestone introduces clear-present, not general engine scene rendering, audio mixing/resampling or low-latency audio hardware timing guarantees.
 
 Android NDK qualification additionally links an actual Android arm64 executable against the full bridge static library. This is a link check only, and never substitutes for a physical device test.
+
+## Verified qualification evidence (2026-12-05, Vietnam)
+
+- GCC Release full native CTest: **45/45 PASS**, including two new C99/C++ bridge contract consumers.
+- Clang ASan/UBSan: **5/5 affected bridge/Experience Kernel tests PASS**.
+- Engineering governance: **19/19 tests PASS**; dependency and documentation/source facts gates confirmed zero issues.
+- Real Android NDK 27, arm64-v8a targeting Android API 26: **native C++ target built and Android executable link PASS**. ELF archive exported Android Vulkan GPU present, AAudio start and native input translation symbols; checked using Android NDK llvm-nm.
+- Run: https://github.com/postlainmusic/postlain_launcher/actions/runs/47403032735
+- Vulkan instance/device creation, real swapchain present and actual audio output on TECNO KL7: **DEVICE NOT TESTED**; Android cross-compile does not prove runtime driver acceptance.
+- This is a clear-present graphics bridge, not a scene renderer, animation engine, compositor or final EE APK.

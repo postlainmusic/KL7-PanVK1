@@ -5,3 +5,12 @@
 - android_gpu.cpp: real Vulkan instance/device/surface/swapchain/queue synchronization and transfer-clear presentation.
 - android_audio.cpp: AAudio playback with single-producer single-consumer ring, no callback allocations.
 - android_input.cpp: NativeActivity AInputEvent key, touch and gamepad decoding to Experience router.
+
+<!-- POSTLAIN-INVENTORY:START -->
+<!-- Generated file/directory names only; descriptions above are human-authored. -->
+- `android_audio.cpp`
+- `android_gpu.cpp`
+- `android_input.cpp`
+- `android_internal.hpp`
+- `technology_bridge.cpp`
+<!-- POSTLAIN-INVENTORY:END -->
