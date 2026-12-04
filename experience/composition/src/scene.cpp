@@ -39,23 +39,32 @@ plf_status remove(Runtime& r,uint64_t id){
   if(!lookup(r,id))return PLF_NOT_FOUND;
   /* Descendant closure: remove root then every child of a removed parent.
    * No dynamic allocations, stable generation handles invalidate old IDs. */
+  /* Compute descendant closure before any mutation. A child that appears
+   * earlier in storage than its parent is still correctly removed. */
+  std::array<bool,PXC_MAX_NODES> doomed{};
+  doomed[static_cast<uint32_t>(id)-1]=true;
   for(uint32_t pass=0;pass<r.max_nodes;++pass){
     bool changed=false;
     for(uint32_t i=0;i<r.max_nodes;++i){
-      auto& n=r.nodes[i];
-      if(!n.live)continue;
-      bool erase=n.desc.id==id;
-      if(!erase && n.desc.parent && !lookup(r,n.desc.parent))erase=true;
-      if(!erase)continue;
-      if(r.focus==n.desc.id)r.focus=0;
-      for(uint32_t j=0;j<r.max_motions;++j)
-        if(r.motions[j].live && r.motions[j].config.node==n.desc.id)
-          r.motions[j].live=false;
-      n.live=false;
-      if(n.generation!=UINT32_MAX)++n.generation;
-      changed=true;
+      const auto& n=r.nodes[i];
+      if(!n.live || doomed[i] || !n.desc.parent)continue;
+      const uint32_t parent_index=static_cast<uint32_t>(n.desc.parent)-1;
+      if(parent_index<r.max_nodes && doomed[parent_index]){
+        doomed[i]=true;changed=true;
+      }
     }
     if(!changed)break;
+  }
+  for(uint32_t i=0;i<r.max_nodes;++i){
+    if(!doomed[i])continue;
+    auto& n=r.nodes[i];
+    if(!n.live)continue;
+    if(r.focus==n.desc.id)r.focus=0;
+    for(uint32_t j=0;j<r.max_motions;++j)
+      if(r.motions[j].live && r.motions[j].config.node==n.desc.id)
+        r.motions[j].live=false;
+    n.live=false;
+    if(n.generation!=UINT32_MAX)++n.generation;
   }
   ++r.scene_revision;r.frame.composed=false;
   return PLF_OK;
