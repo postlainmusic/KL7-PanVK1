@@ -20,10 +20,22 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.postlain.runtime.PostlainAndroidEventGateway;
 
 /** Explicit foreground diagnostic only. No manifest permissions, network or background service. */
 public final class MainActivity extends Activity {
     static { System.loadLibrary("kl7probe"); }
+
+    private final Object eventLock=new Object();
+    private long eventHandle;
+    private int lastEventStatus;
+    private PostlainAndroidEventGateway eventGateway;
+    private native String nativeBatteryElectrical(int currentUa,int voltageMv);
+    private native long nativeEventCreate();
+    private native int nativeEventObserve(long handle,int mask,int thermal,int low,int saver,long nowNs);
+    private native int nativeEventLifecycle(long handle,int kind,long nowNs);
+    private native String nativeEventSnapshot(long handle);
+    private native int nativeEventDestroy(long handle);
 
     private static final int BATTERY=1, THERMAL=2, MEMORY=4, DISPLAY=8;
     private static final int NOTIFICATIONS=16, OVERLAY=64, USAGE=128, MEMORY_STATE=256;
@@ -65,6 +77,13 @@ public final class MainActivity extends Activity {
                 }
                 int plugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
                 if (plugged >= 0) a.diagnostics += "Battery plugged flag: " + plugged + "\n";
+                final int voltageMv=battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE,-1);
+                BatteryManager source=(BatteryManager)getSystemService(BATTERY_SERVICE);
+                if(source!=null) {
+                    int currentUa=source.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+                    a.diagnostics += "Battery electrical observation: "
+                        + nativeBatteryElectrical(currentUa,voltageMv) + "\n";
+                } else a.diagnostics += "Battery electrical observation: UNKNOWN\n";
             }
         } catch (RuntimeException e) { a.diagnostics += "Battery API: UNKNOWN\n"; }
         try {
@@ -166,6 +185,44 @@ public final class MainActivity extends Activity {
         return v;
     }
 
+    private void connectEvents() {
+        synchronized(eventLock) {eventHandle=nativeEventCreate();}
+        if(eventHandle==0)return;
+        eventGateway=new PostlainAndroidEventGateway(this,new PostlainAndroidEventGateway.Sink() {
+            @Override public void onEnvironment(int mask,int thermal,int low,int saver,long atNs) {
+                synchronized(eventLock) {
+                    if(eventHandle!=0)lastEventStatus=nativeEventObserve(
+                        eventHandle,mask,thermal,low,saver,atNs);
+                }
+            }
+            @Override public void onLifecycle(int kind,long atNs) {
+                synchronized(eventLock) {
+                    if(eventHandle!=0)lastEventStatus=nativeEventLifecycle(eventHandle,kind,atNs);
+                }
+            }
+        });
+        eventGateway.start();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if(eventGateway!=null)eventGateway.foreground();
+    }
+    @Override protected void onPause() {
+        if(eventGateway!=null)eventGateway.background();
+        super.onPause();
+    }
+    @Override protected void onDestroy() {
+        if(eventGateway!=null) {eventGateway.close();eventGateway=null;}
+        synchronized(eventLock) {
+            if(eventHandle!=0) {
+                nativeEventLifecycle(eventHandle,4,System.nanoTime());
+                nativeEventDestroy(eventHandle);
+                eventHandle=0;
+            }
+        }
+        super.onDestroy();
+    }
+
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         LinearLayout root = new LinearLayout(this);
@@ -184,6 +241,7 @@ public final class MainActivity extends Activity {
         root.addView(copy);
         root.addView(scroll);
         setContentView(root);
+        connectEvents();
         run.setOnClickListener(v -> {
             run.setEnabled(false);
             text.setText("Collecting public Android observations and native benchmarks...");
@@ -198,6 +256,12 @@ public final class MainActivity extends Activity {
                           sample.notifications, sample.overlay, sample.usage,
                           sample.memoryLow, sample.memoryThreshold, sample.powerSave,
                           sample.observedAtNs, sample.cacheDirectory);
+                    synchronized(eventLock) {
+                        report += "\n\nANDROID EVENT-DRIVEN INTEGRATION\n"
+                            + (eventHandle!=0?nativeEventSnapshot(eventHandle):
+                               "Native event session: NOT AVAILABLE");
+                        report += "\nLast Java event delivery status: " + lastEventStatus;
+                    }
                 } catch (Throwable failure) {
                     report = "DIAGNOSTIC FAILURE: " + failure.getClass().getSimpleName()
                         + ": " + String.valueOf(failure.getMessage());

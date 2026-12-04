@@ -26,3 +26,6 @@
 - Ultimate memory regressions exercise 256/512-byte actual owned allocations, unknown-pointer/double-free rejection, non-reentrant lifecycle and destruction refusal with live heap blocks. 100k-event soak uses 1024-byte actual tracked allocations, not simulated byte reports.
 
 - Active v1.4 C regression verifies malformed cache probe call and truthful NOT_FOUND outside Android. Real Android file I/O requires device execution.
+
+- `platform_ultimate_buffered_test.cpp`: real 1-byte allocation boundary, managed 256-byte scratch, reentrant allocation denial, exception/failure cleanup, quota/metrics/deferred state.
+- `platform_android_energy_test.c`: C99 public Android SDK current/voltage input provenance, sign, overflow, unsupported-data and no-clobber validation; does not measure real KL7 watts.

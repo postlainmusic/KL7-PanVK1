@@ -8,6 +8,7 @@
 #include <sstream>
 #include "platform/adapters/android/postlain_android_adapter.h"
 #include "platform/adapters/android/postlain_android_intelligence.h"
+#include "platform/adapters/android/postlain_android_energy.h"
 #include "platform/active/postlain_active_intelligence.h"
 #include "platform/ultimate/postlain_ultimate_runtime.h"
 #include <memory>
@@ -584,16 +585,43 @@ Java_com_postlain_kl7probe_MainActivity_probe(
           << ", checksum " << ultimate_checksum << "\n";
         if(ultimate_status==PLF_OK &&
            ultimate_admission.disposition!=PLU_DISPATCH_DEFER) {
-            void* block=nullptr;
-            const auto alloc=plu_alloc(ultimate,2048,&block);
-            if(alloc==PLF_OK) {
-                for(size_t i=0;i<2048;++i)
-                    static_cast<uint8_t*>(block)[i]=static_cast<uint8_t>(i);
-                const auto free_status=plu_free(ultimate,block);
-                o << "Ultimate real owned allocation: " << alloc << " / "
-                  << free_status << " (2048-byte tracked heap payload)\n";
-            } else o << "Ultimate real allocation: " << alloc << "\n";
+            plu_work buffered_work{};
+            buffered_work.struct_size=sizeof(buffered_work);
+            buffered_work.kind=PLU_WORK_CPU;
+            buffered_work.importance=PLP_ACTIVE_WORK_OPTIONAL;
+            buffered_work.now_ns=elapsed_ns();
+            buffered_work.units=512;
+            buffered_work.owned_memory_bytes=2048;
+            uint64_t buffered_checksum=0;
+            plu_decision buffered_decision{};
+            buffered_decision.struct_size=sizeof(buffered_decision);
+            const auto buffered_status=plu_execute_buffered(ultimate,&buffered_work,
+                [](void* state,uint32_t count,void* storage,uint64_t bytes)->plf_status {
+                    if(!storage || bytes!=2048)return PLF_INVALID_ARGUMENT;
+                    auto* result=static_cast<uint64_t*>(state);
+                    for(uint32_t i=0;i<count;++i){
+                        static_cast<uint8_t*>(storage)[i%bytes]=static_cast<uint8_t>(i);
+                        *result+=static_cast<uint8_t*>(storage)[i%bytes];
+                    }
+                    return PLF_OK;
+                },&buffered_checksum,&buffered_decision);
+            o << "Ultimate managed workload: " << buffered_status
+              << ", disposition " << buffered_decision.disposition
+              << ", admitted " << buffered_decision.admitted_units
+              << ", checksum " << buffered_checksum
+              << " (2048-byte owned scratch, auto released)\n";
         }
+        plu_execution_metrics ultimate_metrics{};
+        ultimate_metrics.struct_size=sizeof(ultimate_metrics);
+        const auto metrics_status=plu_last_execution(ultimate,&ultimate_metrics);
+        o << "Ultimate last callback metrics: " << metrics_status;
+        if(metrics_status==PLF_OK) {
+            o << ", provenance " << ultimate_metrics.valid_mask
+              << ", wall " << ultimate_metrics.callback_wall_ns
+              << " ns, thread CPU " << ultimate_metrics.callback_thread_cpu_ns
+              << " ns, completed units " << ultimate_metrics.completed_units;
+        }
+        o << "\n";
         if(cache_directory) {
             const char* path=env->GetStringUTFChars(cache_directory,nullptr);
             if(path && !env->ExceptionCheck()) {
@@ -658,4 +686,88 @@ Java_com_postlain_kl7probe_MainActivity_probe(
         snapshot_status==PLF_OK && benchmark_pass && shutdown==PLF_OK;
     o << (passed_all ? "NATIVE BASELINE PASS" : "NATIVE BASELINE FAIL");
     return env->NewStringUTF(o.str().c_str());
+}
+
+
+namespace {
+plu_session* fixture_event_session(jlong handle) {
+    return reinterpret_cast<plu_session*>(static_cast<uintptr_t>(handle));
+}
+}
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_postlain_kl7probe_MainActivity_nativeEventCreate(JNIEnv*,jobject) {
+    plu_config config{};
+    config.struct_size=sizeof(config);
+    config.observation_max_age_ns=500000000ULL;
+    config.recovery_cooldown_ns=200000000ULL;
+    config.maximum_memory_bytes=1024*1024;
+    plu_session* instance=nullptr;
+    if(plu_create(&config,&instance)!=PLF_OK)return 0;
+    return static_cast<jlong>(reinterpret_cast<uintptr_t>(instance));
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_postlain_kl7probe_MainActivity_nativeEventObserve(JNIEnv*,jobject,
+    jlong handle,jint known,jint thermal,jint low,jint saver,jlong timestamp) {
+    if(!handle || timestamp<=0 || known<0 || thermal<0 || low<0 || saver<0)
+        return static_cast<jint>(PLF_INVALID_ARGUMENT);
+    plu_environment observation{};
+    observation.struct_size=sizeof(observation);
+    observation.observed_mask=static_cast<uint32_t>(known);
+    observation.thermal_status=static_cast<uint32_t>(thermal);
+    observation.memory_low=static_cast<uint32_t>(low);
+    observation.power_save=static_cast<uint32_t>(saver);
+    observation.monotonic_ns=static_cast<uint64_t>(timestamp);
+    return static_cast<jint>(plu_observe(fixture_event_session(handle),&observation));
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_postlain_kl7probe_MainActivity_nativeEventLifecycle(JNIEnv*,jobject,
+    jlong handle,jint kind,jlong timestamp) {
+    if(!handle || timestamp<=0 || kind<0)return static_cast<jint>(PLF_INVALID_ARGUMENT);
+    return static_cast<jint>(plu_event(fixture_event_session(handle),
+        static_cast<uint32_t>(kind),static_cast<uint64_t>(timestamp)));
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_postlain_kl7probe_MainActivity_nativeEventSnapshot(JNIEnv* env,jobject,
+    jlong handle) {
+    if(!handle)return env->NewStringUTF("EVENT GATEWAY: NO SESSION");
+    plu_snapshot state{};state.struct_size=sizeof(state);
+    const auto rc=plu_snapshot_state(fixture_event_session(handle),&state);
+    std::ostringstream out;
+    out << "Native event session snapshot: " << rc;
+    if(rc==PLF_OK)
+        out << ", received events " << state.accepted_events
+            << ", rejected events " << state.rejected_events
+            << ", foreground " << state.foreground
+            << ", observed " << state.observation_valid
+            << ", last SDK timestamp " << state.last_observation_ns
+            << ", cooldown deadline " << state.recovery_until_ns
+            << ", background workers 0 (caller-driven)";
+    return env->NewStringUTF(out.str().c_str());
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_postlain_kl7probe_MainActivity_nativeEventDestroy(JNIEnv*,jobject,
+    jlong handle) {
+    if(!handle)return static_cast<jint>(PLF_INVALID_ARGUMENT);
+    auto* instance=fixture_event_session(handle);
+    return static_cast<jint>(plu_destroy(&instance));
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_postlain_kl7probe_MainActivity_nativeBatteryElectrical(JNIEnv* env,jobject,
+                                                                 jint currentUa,jint voltageMv) {
+    plp_battery_electrical_sample value{};
+    value.struct_size=sizeof(value);
+    const auto status=voltageMv>0?
+        plp_android_battery_electrical(static_cast<int64_t>(currentUa),
+                                       static_cast<uint32_t>(voltageMv),&value):
+        PLF_NOT_FOUND;
+    std::ostringstream out;
+    if(status==PLF_OK) {
+        out << "Battery current " << value.signed_current_ua
+            << " uA, voltage " << value.voltage_mv << " mV"
+            << ", absolute net battery power " << value.absolute_battery_power_uw
+            << " uW, direction " << value.flow
+            << " (battery terminal estimate, NOT device/GPU consumed watts)";
+    } else out << "UNKNOWN (public SDK current/voltage missing or invalid)";
+    return env->NewStringUTF(out.str().c_str());
 }

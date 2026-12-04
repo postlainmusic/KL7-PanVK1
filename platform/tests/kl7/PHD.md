@@ -30,3 +30,5 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - Ultimate v8 diagnostic now uses `plu_alloc` and `plu_free` on real 2048-byte heap payload (not just manual ledger reports); still does not instrument unrelated Runtime/JVM allocations.
 
 - Ultimate JNI contract correction: Java now supplies the exact observed System.nanoTime timestamp plus its app-private cache directory; native signature matches both arguments. Ultimate v8 diagnostic gates a real 64KiB cache write/read behind optional work admission and reports integrity/timing without claiming raw storage throughput.
+
+- Ultimate integration fixture (device pending after this source change): Java owns a session and forwards Android PowerManager thermal events, ComponentCallbacks2 memory/trim events and foreground/background lifecycle through JNI, with explicit close on Activity teardown. A managed native scratch workload reports per-callback wall/thread CPU timing. BatteryManager public current and ACTION_BATTERY_CHANGED voltage feed the portable battery-power provenance calculation. All readings may be UNKNOWN; no root, tracking service, or OS-wide actuation.

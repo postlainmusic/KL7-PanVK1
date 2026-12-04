@@ -2,6 +2,7 @@ add_library(postlain_platform_runtime STATIC
   src/platform_runtime.cpp
   adapters/android/postlain_android_adapter.cpp
   adapters/android/postlain_android_intelligence.cpp
+  adapters/android/postlain_android_energy.cpp
   active/postlain_active_intelligence.cpp
   active/postlain_deep_intelligence.cpp
   active/postlain_io_probe.cpp
@@ -29,6 +30,10 @@ if(BUILD_TESTING)
   target_link_libraries(postlain_platform_fault_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_fault_test COMMAND postlain_platform_fault_test)
 
+  add_executable(postlain_platform_android_energy_test tests/platform_android_energy_test.c)
+  target_link_libraries(postlain_platform_android_energy_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_android_energy_test COMMAND postlain_platform_android_energy_test)
+
   add_executable(postlain_platform_intelligence_test tests/platform_intelligence_test.c)
   target_link_libraries(postlain_platform_intelligence_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_intelligence_test COMMAND postlain_platform_intelligence_test)
@@ -44,6 +49,10 @@ if(BUILD_TESTING)
   add_executable(postlain_platform_ultimate_soak_test tests/platform_ultimate_soak_test.cpp)
   target_link_libraries(postlain_platform_ultimate_soak_test PRIVATE postlain::platform)
   add_test(NAME postlain_platform_ultimate_soak_test COMMAND postlain_platform_ultimate_soak_test)
+
+  add_executable(postlain_platform_ultimate_buffered_test tests/platform_ultimate_buffered_test.cpp)
+  target_link_libraries(postlain_platform_ultimate_buffered_test PRIVATE postlain::platform)
+  add_test(NAME postlain_platform_ultimate_buffered_test COMMAND postlain_platform_ultimate_buffered_test)
 
   add_executable(postlain_platform_ultimate_c_test tests/platform_ultimate_c_test.c)
   target_link_libraries(postlain_platform_ultimate_c_test PRIVATE postlain::platform)

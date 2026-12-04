@@ -17,3 +17,5 @@
 - `ultimate/`: C99 orchestration and event-driven workload policy; no separate core/daemon; one additional native integration regression.
 
 - One-shot Android cache I/O probe is opt-in under `active/`, with no stored files, service, external app storage access or battery-wasting repeated writes.
+
+- Runtime orchestration ABI 1.2 adds measured callback timing and bounded managed scratch, while Android adapter adds an explicitly registered lifecycle/thermal/memory push bridge and public battery electrical estimate. Platform ABI 1.0, Foundation and Controller remain unchanged.

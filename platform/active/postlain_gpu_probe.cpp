@@ -102,7 +102,8 @@ extern "C" plf_status plp_gpu_probe_android(uint32_t mode,plp_gpu_probe* out) {
         if(can_timestamp) {
             VkQueryPoolCreateInfo info{};info.sType=VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
             info.queryType=VK_QUERY_TYPE_TIMESTAMP;info.queryCount=2;
-            (void)vkCreateQueryPool(device,&info,nullptr,&queries);
+            if(vkCreateQueryPool(device,&info,nullptr,&queries)!=VK_SUCCESS)
+                queries=VK_NULL_HANDLE; /* Optional timestamp, never fake support. */
         }
         VkCommandPoolCreateInfo pc{};pc.sType=VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
         pc.queueFamilyIndex=family;
@@ -112,12 +113,32 @@ extern "C" plf_status plp_gpu_probe_android(uint32_t mode,plp_gpu_probe* out) {
         if(vkAllocateCommandBuffers(device,&ca,&cmd)!=VK_SUCCESS)break;
         VkCommandBufferBeginInfo begin{};begin.sType=VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
         if(vkBeginCommandBuffer(cmd,&begin)!=VK_SUCCESS)break;
+        /* A newly created query pool MUST be reset before its first timestamp.
+         * vkCmdResetQueryPool is core Vulkan 1.0 (host vkResetQueryPool is not). */
         if(queries) {
-            /* A new query pool starts in unavailable state on Vulkan 1.0. */
+            vkCmdResetQueryPool(cmd,queries,0,2);
             vkCmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,queries,0);
         }
+        VkBufferMemoryBarrier before{};
+        before.sType=VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+        before.srcAccessMask=VK_ACCESS_HOST_WRITE_BIT;
+        before.dstAccessMask=VK_ACCESS_TRANSFER_READ_BIT;
+        before.srcQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
+        before.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
+        before.buffer=src;before.offset=0;before.size=size;
+        vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_HOST_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             0,0,nullptr,1,&before,0,nullptr);
         VkBufferCopy copy{};copy.size=size;
         vkCmdCopyBuffer(cmd,src,dst,1,&copy);
+        VkBufferMemoryBarrier after{};
+        after.sType=VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+        after.srcAccessMask=VK_ACCESS_TRANSFER_WRITE_BIT;
+        after.dstAccessMask=VK_ACCESS_HOST_READ_BIT;
+        after.srcQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
+        after.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
+        after.buffer=dst;after.offset=0;after.size=size;
+        vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT,
+                             0,0,nullptr,1,&after,0,nullptr);
         if(queries)vkCmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,queries,1);
         if(vkEndCommandBuffer(cmd)!=VK_SUCCESS)break;
         VkFenceCreateInfo fc{};fc.sType=VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
@@ -133,7 +154,7 @@ extern "C" plf_status plp_gpu_probe_android(uint32_t mode,plp_gpu_probe* out) {
         if(queries) {
             uint64_t ticks[2]{};
             if(vkGetQueryPoolResults(device,queries,0,2,sizeof(ticks),ticks,sizeof(uint64_t),
-                                     VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WAIT_BIT)==VK_SUCCESS) {
+                                     VK_QUERY_RESULT_64_BIT)==VK_SUCCESS) {
                 const uint32_t bits=result.timestamp_valid_bits;
                 const uint64_t mask=bits>=64?UINT64_MAX:((1ULL<<bits)-1ULL);
                 const uint64_t elapsed=(ticks[1]-ticks[0])&mask;
@@ -161,6 +182,9 @@ extern "C" plf_status plp_gpu_probe_android(uint32_t mode,plp_gpu_probe* out) {
         if(fence && !result.fence_complete) {
             /* Queue submission may have been accepted even if the bounded wait
              * timed out. Never free referenced GPU memory while it is in use. */
+            /* Cleanup cannot legally free in-flight device resources. A lost
+             * Vulkan driver may block here even though the fence wait was
+             * bounded; caller should isolate untrusted GPU work in a process. */
             (void)vkDeviceWaitIdle(device);
         }
         if(fence)vkDestroyFence(device,fence,nullptr);
