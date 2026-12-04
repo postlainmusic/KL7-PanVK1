@@ -22,6 +22,12 @@ static plf_status init(void* u,plf_context* core) {fixture* f=u;CHECK(core);mark
 static plf_status start(void* u,plf_context* core) {fixture* f=u;CHECK(core);mark(f,'s');return f->fail_start? PLF_INTERNAL_ERROR:PLF_OK;}
 static plf_status stop(void* u,plf_context* core) {fixture* f=u;CHECK(core);mark(f,'t');return PLF_OK;}
 static plf_status shutdown(void* u,plf_context* core) {fixture* f=u;CHECK(core);mark(f,'d');return PLF_OK;}
+static int cleanup_failures;
+static plf_status flaky_shutdown(void* u,plf_context* core) {
+    fixture* f=u;CHECK(core);mark(f,'d');
+    if (cleanup_failures > 0) { --cleanup_failures; return PLF_TIMEOUT; }
+    return PLF_OK;
+}
 static plm_module_descriptor descriptor(const char* name,fixture* f,const plm_dependency* deps,size_t n) {
     plm_module_descriptor d={0};d.struct_size=sizeof d;d.contract_major=PLM_CONTRACT_MAJOR;
     d.module_id=s(name);d.module_version.major=1;d.module_version.minor=2;
@@ -102,6 +108,27 @@ int main(void) {
     CHECK(a->register_module(ctrl,&old_desc)==PLF_OK);
     CHECK(a->register_module(ctrl,&consumer_desc)==PLF_OK);
     CHECK(a->activate_all(ctrl)==PLF_INVALID_STATE && old.size==0);
+    a->destroy(ctrl);
+    // Failed startup cleanup may be retried without destroying live callbacks.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture deferred={0}; deferred.fail_start=1;
+    d=descriptor("deferred",&deferred,0,0);
+    d.shutdown=flaky_shutdown; cleanup_failures=2;
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_INTERNAL_ERROR);
+    CHECK(a->destroy_checked(&ctrl,100)==PLF_TIMEOUT && ctrl);
+    CHECK(a->destroy_checked(&ctrl,100)==PLF_OK && !ctrl);
+    CHECK(strcmp(deferred.trace,"isddd")==0);
+    // Retried shutdown must not invoke stop twice on an active module.
+    CHECK(a->create(0,&ctrl)==PLF_OK);
+    fixture active={0};
+    d=descriptor("active",&active,0,0);
+    d.shutdown=flaky_shutdown; cleanup_failures=1;
+    CHECK(a->register_module(ctrl,&d)==PLF_OK);
+    CHECK(a->activate_all(ctrl)==PLF_OK);
+    CHECK(a->stop_all(ctrl)==PLF_TIMEOUT);
+    CHECK(a->stop_all(ctrl)==PLF_OK);
+    CHECK(strcmp(active.trace,"istdd")==0);
     a->destroy(ctrl);
     puts("controller contracts / lifecycle tests passed");
     return 0;

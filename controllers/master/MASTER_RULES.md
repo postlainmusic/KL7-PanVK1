@@ -9,3 +9,5 @@ Master owns registry, Foundation context, versioned C control API, on-demand rec
 - Checked destruction may refuse to free while work is active; deadline bounds Foundation waits, not arbitrary user callback duration. Legacy void destroy is blocking by contract.
 - Apply resource decisions only to owned Foundation context; no OS privileges, forced suspension, root, GPU controls or separate scheduler.
 - Keep ABI C99 compatible; extend tables only by appending, and preserve error semantics.
+
+- A failed shutdown does not prove resource release. Preserve pending cleanup and retry it after quiescence; do not free borrowed resources or invoke stop twice. Capability changes invalidate cached adaptive decisions.
