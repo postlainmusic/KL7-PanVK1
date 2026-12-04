@@ -770,19 +770,24 @@ Result sonic(JNIEnv* env,jobject activity,Session& s){
   plt_snapshot before{};before.struct_size=sizeof(before);
   s.tech->snapshot(s.bridge,&before);
   const auto closed=s.tech->audio_stop(s.bridge);
+  /* No callbacks remain after close: read the definitive played/underrun
+   * totals instead of the pre-close race-prone snapshot. */
+  plt_snapshot after{};after.struct_size=sizeof(after);
+  const auto after_status=s.tech->snapshot(s.bridge,&after);
+  t.metric("audio_post_stop_snapshot_status",after_status);
   t.metric("pcm_frames_submitted",total_written);
   t.metric("pcm_write_chunks",writes);
   t.metric("producer_errors",producer_error);
   t.metric("max_queued_frames",peak_queued);
   t.metric("pcm_write_queue_full",full);
-  t.metric("real_aaudio_frames_played",before.audio_frames_played);
-  t.metric("real_aaudio_underruns",before.audio_underruns);
+  t.metric("real_aaudio_frames_played",after.audio_frames_played);
+  t.metric("real_aaudio_underruns",after.audio_underruns);
   t.metric("haptic_schedule_status",scheduled);
   t.metric("haptic_callback_status",emitted);
   t.metric("aaudio_stop_status",closed);
-  if(before.audio_underruns>0)
+  if(after.audio_underruns>0)
     t.fail("Real AAudio callback underruns observed; audio timing has not passed");
-  if(producer_error || !before.audio_frames_played)
+  if(producer_error || after_status!=PLF_OK || !after.audio_frames_played)
     t.fail("Real audio producer/playback was not successful");
   t.info("audio_origin","Sustained 600ms AAudio playback with producer feedback from actual queued/played counters; no microphone recording");
   t.info("haptic_origin","App invokes Android Vibrator API if supported; physical motor activation unverified");
