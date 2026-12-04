@@ -125,3 +125,5 @@ Group2 social/continuity consented local peer and handoff source added, no netwo
 Group2 governance sandbox-only exact minor-unit accounting with referenced refunds and local admin request/audit, no provider payment or server-authoritative roles. Source only.
 
 Android Group2 native Java source added using Credential Manager Google ID token callback, notification permission-gated delivery, OS installer; Google auth still pending backend verification, no Gradle product build, total 56/75 source-mapped.
+
+Group2 consent-only encrypted delta queue and cost-aware deterministic rule precedence source added; no network sync, remote user override, LLM execution. 62/75 source claims after review.

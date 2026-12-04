@@ -187,3 +187,7 @@ Added sandbox-exclusive integer minor-unit commerce ledger with referenced refun
 
 ## 2026-12-05 04:45 | Native Android Ecosystem adapters
 Added native Credential Manager + Google ID token to caller-provided server verifier (no hardcoded OAuth secret or local account mint), permission-checked notifications and public user-consented APK installation intent. These are Android Java source, not wired into a shipping APK; login remains PENDING. No build/test/CI/APK.
+
+
+## 2026-12-05 04:45 | Sync delta and cost-aware rules source
+Added source-only consent/network-bound encrypted delta eligibility, explicit acknowledgments, deterministic priority rules with explainable denial and cost approval threshold; no transport, AI dependency, production payment, OS worker or CI.

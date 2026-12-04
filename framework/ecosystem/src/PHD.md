@@ -11,3 +11,5 @@
 - `ecosystem_social.cpp`: bounded peer/consent/remote handoff grants; no peer network transport or remote input injection.
 
 - `ecosystem_governance.cpp`: exact int64 minor-unit sandbox ledger, refund reference checks and bounded management approval records; never production-authoritative.
+
+- `ecosystem_orchestration.cpp`: explicit offline-first incremental sync and deterministic rule precedence/cost gating; no hidden transport or worker.

@@ -177,10 +177,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 20.5 Sensitive action authorization | IMPLEMENTED
 
 ### 21. Synchronization
-- [ ] 21.1 Consent-driven delta sync | PENDING
+- [ ] 21.1 Consent-driven delta sync | IMPLEMENTED
 - [ ] 21.2 Offline retry and conflicts | IMPLEMENTED
 - [ ] 21.3 Scoped sync categories | IMPLEMENTED
-- [ ] 21.4 Delete/export/restore semantics | PENDING
+- [ ] 21.4 Delete/export/restore semantics | IMPLEMENTED
 - [ ] 21.5 Encryption and revision reconciliation | IMPLEMENTED
 
 ### 22. Content
@@ -206,14 +206,14 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 25. Intelligence
 - [ ] 25.1 Rules-before-AI execution | IMPLEMENTED
-- [ ] 25.2 Device context inference | PENDING
+- [ ] 25.2 Device context inference | IMPLEMENTED
 - [ ] 25.3 Policy precedence | IMPLEMENTED
-- [ ] 25.4 User explanations/override | PENDING
-- [ ] 25.5 Privacy/cost limits | PENDING
+- [ ] 25.4 User explanations/override | IMPLEMENTED
+- [ ] 25.5 Privacy/cost limits | IMPLEMENTED
 
 ### 26. Automation
 - [ ] 26.1 Event-triggered operations | IMPLEMENTED
-- [ ] 26.2 Bounded retries/idempotency | PENDING
+- [ ] 26.2 Bounded retries/idempotency | IMPLEMENTED
 - [ ] 26.3 Approval-gated actions | PENDING
 - [ ] 26.4 Audit trail | PENDING
 - [ ] 26.5 Failure circuit recovery | PENDING
@@ -268,6 +268,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.5 Privacy/data retention | IMPLEMENTED
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Orchestration ABI1.0 bounded locally queued encrypted-scope deltas and rules-first cost/capability-aware decisions, no external transport or model. Six source mapping lines, total 62/75.
 - Android native public SDK sign-in/notification/installer Java sources added. Google login 19.1 stays PENDING: no host OAuth wiring or backend proof; notifications/install consent adapter source marked 3 lines, total 56/75.
 
 - Governance ABI1.0: sandbox-only exact minor units ledger, referenced refund, role and management audit/approval records; production provider and server roles remain unavailable. 10 source mapping lines, total 53/75.

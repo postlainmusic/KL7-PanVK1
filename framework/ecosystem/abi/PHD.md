@@ -11,3 +11,5 @@
 - `postlain_ecosystem_social.h`: consent-scoped peer presence and handoff capability C ABI, no direct device discovery.
 
 - `postlain_ecosystem_governance.h`: sandbox minor-unit ledger, server-role-bound management approval/audit ABI; no payment execution.
+
+- `postlain_ecosystem_orchestration.h`: bounded encrypted consent-only delta queue and rules-before-AI, cost-aware policy decisions.
