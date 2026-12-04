@@ -181,35 +181,36 @@ bool less(const Runtime& r,uint32_t a,uint32_t b){
 }
 plf_status render(Runtime& r,pxc_frame* out){
   if(!out || out->struct_size!=sizeof(*out))return PLF_INVALID_ARGUMENT;
+  /* Static retained scenes are reused without rebuilding geometry or
+   * touching a single framebuffer pixel. No CPU polling/worker needed. */
+  if(r.frame.cached_revision==r.scene_revision &&
+     r.frame.cached_quality==r.quality && r.frame.serial){
+    ++r.frame.serial;++r.reused_frames;++r.frames_drawn;
+    r.frame.composed=true;
+    pxc_frame frame{};frame.struct_size=sizeof(frame);
+    frame.width=r.width;frame.height=r.height;frame.stride_bytes=r.width*4;
+    frame.rgba8=r.render_backend==PXC_RENDER_CPU?r.pixels.get():nullptr;
+    frame.frame_serial=r.frame.serial;frame.scene_revision=r.scene_revision;
+    frame.draw_items=r.frame.items;frame.batches=r.frame.batches;
+    frame.quality_level=r.quality;
+    *out=frame;return PLF_OK;
+  }
   const auto laid=layout(r);
   if(laid!=PLF_OK)return laid;
   uint32_t count=0;
   for(uint32_t i=0;i<r.max_nodes;++i){
     const auto& n=r.nodes[i];
-    if(n.live && is_visible(n) && n.effective_opacity>0 && n.world.w>0 &&
-       n.world.h>0 && n.desc.kind!=PXC_NODE_LAYER){
+    if(n.live && n.effective_visible && n.world.w>0 &&
+       n.world.h>0 && n.clip.w>0 && n.clip.h>0 &&
+       intersect(n.world,n.clip).w>0 &&
+       intersect(n.world,n.clip).h>0 &&
+       n.desc.kind!=PXC_NODE_LAYER){
       uint32_t j=count;
       while(j>0 && less(r,i,r.order[j-1])){
         r.order[j]=r.order[j-1];--j;
       }
       r.order[j]=i;++count;
     }
-  }
-  const uint64_t previous_revision=r.frame.cached_revision;
-  const uint32_t previous_quality=r.frame.cached_quality;
-  const uint32_t previous_backend=r.frame.cached_backend;
-  if(previous_revision==r.scene_revision && previous_quality==r.quality &&
-     previous_backend==r.render_backend && r.frame.serial){
-    ++r.frame.serial;++r.reused_frames;
-    r.frame.composed=true;
-    pxc_frame frame{};
-    frame.struct_size=sizeof(frame);frame.width=r.width;frame.height=r.height;
-    frame.stride_bytes=r.width*4;
-    frame.rgba8=r.render_backend==PXC_RENDER_CPU?r.pixels.get():nullptr;
-    frame.frame_serial=r.frame.serial;frame.scene_revision=r.scene_revision;
-    frame.draw_items=r.frame.items;frame.batches=r.frame.batches;
-    frame.quality_level=r.quality;*out=frame;
-    ++r.frames_drawn;return PLF_OK;
   }
   if(r.render_mode!=PXC_RENDER_CPU){
     const auto gpu=prepare_gpu_scene(r,count);

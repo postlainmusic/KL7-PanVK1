@@ -11,7 +11,7 @@ plf_status action(Runtime& r,uint32_t kind,uint64_t node,uint32_t code,
   ++r.action_count;return PLF_OK;
 }
 bool focusable(const Node& n){
-  return n.live && is_visible(n) &&
+  return n.live && n.effective_visible &&
          (n.desc.flags&PXC_FOCUSABLE) && n.effective_opacity>0.f;
 }
 plf_status select(Runtime& r,uint64_t id,uint64_t ns){

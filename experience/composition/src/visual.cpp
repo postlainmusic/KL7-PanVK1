@@ -17,6 +17,9 @@ plf_status visual_profile_set(Runtime& r,const pxc_visual_profile* p){
 void visual_transform(const Runtime& r,uint32_t x,uint32_t y,
                       float& red,float& green,float& blue){
   const auto& p=r.visual;
+  if(p.exposure_stops==0.f && p.contrast==1.f &&
+     p.saturation==1.f && p.grain==0.f &&
+     p.chromatic_shift==0.f)return;
   const float lum=red*0.2126f+green*0.7152f+blue*0.0722f;
   const float exposure=std::exp2(p.exposure_stops);
   red=clamp((lum+(red-lum)*p.saturation)*exposure,0.f,1.f);

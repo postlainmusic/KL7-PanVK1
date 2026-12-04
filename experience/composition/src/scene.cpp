@@ -173,6 +173,7 @@ plf_status layout_one(Runtime& r,uint32_t idx,std::array<uint8_t,512>& visit){
   Rect parent_world{0,0,static_cast<float>(r.width),static_cast<float>(r.height)};
   Rect clip=parent_world;
   float parent_opacity=1.f;
+  bool parent_visible=true;
   uint32_t depth=0;
   if(n.desc.parent){
     const auto* p=lookup(r,n.desc.parent);
@@ -181,6 +182,7 @@ plf_status layout_one(Runtime& r,uint32_t idx,std::array<uint8_t,512>& visit){
     const auto status=layout_one(r,pi,visit);
     if(status!=PLF_OK)return status;
     parent_world=p->world;parent_opacity=p->effective_opacity;depth=p->depth+1;
+    parent_visible=p->effective_visible;
     clip=p->clip;
     if(p->desc.flags&PXC_CLIP_CHILDREN)clip=intersect(clip,p->world);
   }
@@ -189,17 +191,20 @@ plf_status layout_one(Runtime& r,uint32_t idx,std::array<uint8_t,512>& visit){
   n.clip=intersect(clip,{0,0,static_cast<float>(r.width),
                        static_cast<float>(r.height)});
   n.effective_opacity=clamp(parent_opacity*n.desc.opacity,0.f,1.f);
+  n.effective_visible=parent_visible && is_visible(n) && n.effective_opacity>0.f;
   n.depth=depth;
   visit[idx]=2;
   return PLF_OK;
 }
 }
 plf_status layout(Runtime& r){
+  if(r.layout_revision==r.scene_revision)return PLF_OK;
   std::array<uint8_t,512> seen{};
   for(uint32_t i=0;i<r.max_nodes;++i)if(r.nodes[i].live){
     const auto status=layout_one(r,i,seen);
     if(status!=PLF_OK)return status;
   }
+  r.layout_revision=r.scene_revision;
   return PLF_OK;
 }
 } // namespace composition

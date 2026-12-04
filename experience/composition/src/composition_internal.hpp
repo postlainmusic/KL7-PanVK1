@@ -16,7 +16,7 @@
 namespace composition {
 struct Rect {float x=0,y=0,w=0,h=0;};
 struct Node {
-  bool live=false;
+  bool live=false,effective_visible=false;
   uint32_t generation=1;
   pxc_node desc{};
   char text[128]{};
@@ -64,7 +64,7 @@ struct Runtime {
   const ple_api_v1* ee=nullptr;
   const plt_api_v1* tech=nullptr;
   uint32_t width=0,height=0,max_nodes=0,max_motions=0,max_voices=0,sample_rate=0;
-  uint64_t limit=0,owned=0,scene_revision=0;
+  uint64_t limit=0,owned=0,scene_revision=0,layout_revision=UINT64_MAX;
   std::unique_ptr<Node[]> nodes;
   std::unique_ptr<Motion[]> motions;
   std::unique_ptr<Voice[]> voices;
