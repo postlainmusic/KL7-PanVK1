@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/temp-technology-bridge-qualification.yml'
+      - 'experience/bridge/src/android_gpu.cpp'
   workflow_dispatch:
 permissions:
   contents: read
