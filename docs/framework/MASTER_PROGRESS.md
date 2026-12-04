@@ -38,12 +38,12 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 03.6 Memory pressure/eviction | IMPLEMENTED
 
 ### 04. Data
-- [ ] 04.1 Storage abstraction | PENDING
-- [ ] 04.2 Typed serialization/schema | PENDING
+- [ ] 04.1 Storage abstraction | IMPLEMENTED
+- [ ] 04.2 Typed serialization/schema | IMPLEMENTED
 - [ ] 04.3 Transactions/atomic writes/migration | PENDING
-- [ ] 04.4 Integrity/recovery/backup contracts | PENDING
+- [ ] 04.4 Integrity/recovery/backup contracts | IMPLEMENTED
 - [ ] 04.5 Secure storage adapters | PENDING
-- [ ] 04.6 Account-scoped contracts | PENDING
+- [ ] 04.6 Account-scoped contracts | IMPLEMENTED
 
 ### 05. State
 - [ ] 05.1 Typed state registry | IMPLEMENTED
@@ -111,12 +111,12 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 12.6 Accessibility regression gates | PENDING
 
 ### 13. Localization
-- [ ] 13.1 Language registry/fallback | PENDING
-- [ ] 13.2 Offline language packs | PENDING
+- [ ] 13.1 Language registry/fallback | IMPLEMENTED
+- [ ] 13.2 Offline language packs | IMPLEMENTED
 - [ ] 13.3 Unicode shaping/font fallback | PENDING
 - [ ] 13.4 Locale/region/plurals | PENDING
 - [ ] 13.5 RTL/BiDi | PENDING
-- [ ] 13.6 Translation validation | PENDING
+- [ ] 13.6 Translation validation | IMPLEMENTED
 
 ### 14. Settings
 - [ ] 14.1 Typed settings schema | IMPLEMENTED
@@ -279,7 +279,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Activity & Session source: `framework/activity/abi/postlain_activity.h`, `framework/activity/src/activity.cpp`. Bounded activity registry/stack, explicit Controller module transitions, foreground/pause and owner-held checkpoint/restore of navigation intent. No persisted cross-device or external app sessions.
 - Module Framework source: `framework/module/abi/postlain_module_framework.h`, `framework/module/src/module.cpp`. App-scoped registrant and manifest-kind metadata, delegates actual dependency graph, module versions/capabilities and lifecycle exclusively to Controller. Dynamic package verification/loading not implemented.
 - Source audit corrected 10 overly broad IMPLEMENTED labels: completeness of EE integration, full boot/readiness, lifecycle orchestration, real UI component repertoire, input/recovery and module capability policy require independent source beyond the initial thin wrappers.
-- Group 1 strictly source-backed detailed items IMPLEMENTED: 24/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Data ABI 1.0 source: host-owned transactional atomic-replace persistence with scoped namespace/version, bounded values, FNV corruption checks and rollback-on-read (no secret encryption). No actual native disk adapter/migration provider yet.
+- Localization ABI 1.0 source: bounded language registry, offline messages with en fallback, strict UTF-8 decoding, and declared RTL metadata. Unicode shaping, BiDi visual rendering, plurals and CLDR remain outstanding.
+- Group 1 strictly source-backed detailed items IMPLEMENTED: 31/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

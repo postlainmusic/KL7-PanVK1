@@ -75,3 +75,7 @@ Added app-scoped Module Framework manifest and registration front-end with C99 A
 
 ## 2026-12-05 | Framework source evidence correction
 Read back recently committed Framework C ABI and source implementation. Downgraded ten prematurely broad checklist labels from IMPLEMENTED to PENDING: partial Application readiness/EE integration, full Module dependency and lazy lifecycle, concurrency ownership beyond single-thread admission, full UI repertoire, navigation recovery, Settings dependencies, Adaptive profiles and Reliability circuit completeness. Strict source-backed Group 1 checklist now 24/111; Group 2 0/75. No build/test/CI; no verified or accepted items.
+
+
+## 2026-12-05 | Data and Localization source
+Added bounded C99 Data/Localization Frameworks with independently compiled native C++20 targets. Data uses app-scoped host-provided read/atomic_replace and integrity/schema validation; no unauthorized filesystem or secret store. Localization uses English fallback, strict UTF-8 validation and explicit RTL metadata, no fake shaping. Source-only, no build/test/CI/APK. Group 1 provisional source-marked 31/111.
