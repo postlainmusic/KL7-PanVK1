@@ -176,3 +176,22 @@ if(MSVC)
 else()
  target_compile_options(postlain_framework_integration PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
+
+add_library(postlain_framework_developer STATIC developer/src/developer.cpp)
+add_library(postlain::developer ALIAS postlain_framework_developer)
+target_compile_features(postlain_framework_developer PUBLIC cxx_std_20)
+target_include_directories(postlain_framework_developer PUBLIC "${PROJECT_SOURCE_DIR}")
+target_link_libraries(postlain_framework_developer PUBLIC postlain::ui postlain::accessibility)
+if(MSVC)
+  target_compile_options(postlain_framework_developer PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(postlain_framework_developer PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+# Reference consumer is a source artifact only until both groups have been
+# implemented and the owner starts final qualification.
+add_library(postlain_framework_reference STATIC developer/reference/group1_reference.cpp)
+add_library(postlain::framework_reference ALIAS postlain_framework_reference)
+target_compile_features(postlain_framework_reference PUBLIC cxx_std_20)
+target_include_directories(postlain_framework_reference PUBLIC "${PROJECT_SOURCE_DIR}")
+target_link_libraries(postlain_framework_reference PUBLIC postlain::developer
+  postlain::information postlain::navigation postlain::resource)

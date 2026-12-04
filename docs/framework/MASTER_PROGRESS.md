@@ -108,7 +108,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 12.3 Accessible focus | IMPLEMENTED
 - [ ] 12.4 Alternate controls | IMPLEMENTED
 - [ ] 12.5 Native assistive adapters | IMPLEMENTED
-- [ ] 12.6 Accessibility regression gates | PENDING
+- [ ] 12.6 Accessibility regression gates | IMPLEMENTED
 
 ### 13. Localization
 - [ ] 13.1 Language registry/fallback | IMPLEMENTED
@@ -154,11 +154,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 ### 18. Developer
 - [ ] 18.1 Unified SDK/C ABI | IMPLEMENTED
 - [ ] 18.2 API docs | IMPLEMENTED
-- [ ] 18.3 Component authoring tools | PENDING
+- [ ] 18.3 Component authoring tools | IMPLEMENTED
 - [ ] 18.4 Dependency/ABI validation | IMPLEMENTED
 - [ ] 18.5 Selective build/cache | IMPLEMENTED
-- [ ] 18.6 Perf instrumentation | PENDING
-- [ ] 18.7 Reference integration consumer | PENDING
+- [ ] 18.6 Perf instrumentation | IMPLEMENTED
+- [ ] 18.7 Reference integration consumer | IMPLEMENTED
 
 ## Group 2: 15 ecosystem domains
 
@@ -306,7 +306,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Accessibility ABI1.1: actual Composition node size scaling and visual preferences, not OS glyph shaping.
 - Adaptive ABI1.1: actual Platform device/feature profiles and measured Controller workload observations, unsupported signals remain unknown.
 - Settings ABI1.2 enforces acyclic typed dependencies on effective scoped profile values. Identity ABI1.1 is a capability/Google native credential contract only, never actual authentication. Information ABI1.2 exposes revisioned caller serialization plus compare-and-swap conflict checks.
-- Group 1 source-backed items marked IMPLEMENTED: 107/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Developer ABI1.0 implements fixed-size live-host-sampled runtime metrics, full-tree UI builder and a11y qualification criteria with unmeasured results preserved. Header-only C++20 authoring SDK and callable multi-framework integration consumer are included. Tests remain unexecuted.
+- Group 1 source-backed items marked IMPLEMENTED: 111/111 (SOURCE-LEVEL CLAIM ONLY; entirely unbuilt/unverified). Group 2: 0/75. This is **not** Engineering Complete, Accepted or proof of correctly working integration. Source completeness and all previous labels require final automated audit after Group 2.
+- WARNING: Accessibility regression gate is implemented as a criteria evaluator but has **not run**; it may have defects and cannot claim accessibility PASS. No native Android build or product app qualification has happened. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

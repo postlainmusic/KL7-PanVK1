@@ -107,3 +107,5 @@ Interaction ABI1.2 gestures/host repeat, Accessibility ABI1.1 node scaling/polic
 Settings ABI1.2 dependencies, Integration ABI1.1 native identity contract, Information ABI1.2 revised concurrency admission. Source 107/111, no compile or CI.
 
 Accessibility1.1 header/public API parity corrected for scale_text_node and policy_get, not compiled or verified.
+
+2026-12-05 Group1 checklist 111/111 source IMPLEMENTED as owner-requested target, with Developer ABI/C++ SDK, native metrics, UI authoring, a11y criteria and reference consumer; 0 VERIFIED/ACCEPTED, no build/test/CI, Group2 0/75. This 111/111 is self-reported source mapping subject to future code audit, not production qualification.

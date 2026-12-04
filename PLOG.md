@@ -151,3 +151,7 @@ Added C99 Settings dependency DAG validation and typed expected-value constraine
 
 ## 2026-12-05 | Accessibility C API1.1 declaration parity fix
 Source review caught missing header declarations for already-authored Composition node scaling and policy introspection ABI1.1 suffix; synchronized public header to the actual table. No compile/build/CI/test performed.
+
+
+## 2026-12-05 | Group 1 source scope mapping 111/111, unqualified
+Added Developer Framework C ABI1.0 metrics sampling, UI builder, accessibility regression criteria plus C++20 SDK and real multi-Framework callable source consumer. All Group1 111/111 tracker item IDs now map to source-level implementations or pre-existing Core/Composition/Platform public APIs. This is **not tested** nor accepted; some wide-scope behaviors are provided by host-provided adapters and do not imply all OS integrations are independently exercised. All qualification build/test/CI still deferred until Group2 source complete. Group2 remains 0/75. No fake PASS or product APK.
