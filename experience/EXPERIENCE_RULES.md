@@ -52,3 +52,7 @@ It borrows a live Platform host and native surface, never controls the GPU or ap
 - Bridge 1.3 permits Vulkan 1.0 instanced draw for semantically representable rectangles, material gradients/round corners/clipping with persistent GPU SSBO and query timestamps. Renderer must use real Vulkan graphics pipeline and correctly identify CPU fallback for unsupported text/images/shadows.
 - No CPU raster benchmark can count as graphics shader GPU FPS. GPU queries report real driver timestamp or explicitly UNKNOWN.
 - AAudio underruns remain observable after a stream stops; prime real SPSC queue before stream start.
+
+## Final EE handoff qualification (2026-12-05)
+
+The owner explicitly requested full-stack source repair. Combined host/native all-target, all-CTest, Android arm64 JNI/APK qualification is required and documented in `PLOG.md`. Dedicated v12 diagnostic is not the Launcher; its observed v11 input/audio failures remain real until remeasured. Only scene GPU rectangle primitives are hardware-validated, not full typography/shaders/HDR/visual effects on GPU.

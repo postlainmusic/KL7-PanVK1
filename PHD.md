@@ -12,7 +12,11 @@
 - `PLOG.md`: dated engineering history, including retired work.
 - `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`, `VISION.md`: protected archives, not build dependencies.
 
-No active product Launcher or qualified EE release. The owner explicitly authorized the KL7 EE diagnostic test APK under `platform/tests/kl7/`; it is not an end-user Launcher product. The owner-approved permanent intelligent CI workflow validates native libraries and optionally builds the existing KL7 diagnostic APK on manual request; it is not a Launcher release. Historical pre-cleanup source: `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
+No active product Launcher or device-qualified EE product release. A fully CI-qualified standalone v12 KL7 EE diagnostic APK exists for owner-only device verification; it is not a POSTLAIN Launcher product. The owner explicitly authorized the KL7 EE diagnostic test APK under `platform/tests/kl7/`; it is not an end-user Launcher product. The owner-approved permanent intelligent CI workflow validates native libraries and optionally builds the existing KL7 diagnostic APK on manual request; it is not a Launcher release. Historical pre-cleanup source: `7b9d831871b740e8ac2c9b20d046837917df9ef4`.
+
+## Final EE engineering handoff, 2026-12-05
+
+All six native libraries and all 46 registered CTests were compiled and executed in a single CI run; Android arm64 diagnostic v12 was built and signature-verified. See `PLOG.md` and [full run 47418445173](https://github.com/postlainmusic/postlain_launcher/actions/runs/47418445173). EE v11 physical measurements are documented; v12 physical outcomes remain unmeasured. Platform/Controller/Foundation public ABIs are unchanged. No product Launcher or device-validated full compositor claimed.
 
 ## Source-derived project facts
 Use `python3 tools/automation/repository_intelligence.py --repo . --all --json`; these facts must be updated with `--sync-docs` after any relevant CMake/ABI change. Target and test registration are not proof of CI/test PASS.

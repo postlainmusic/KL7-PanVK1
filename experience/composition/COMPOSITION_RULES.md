@@ -31,9 +31,11 @@ access. Inputs and output pointers are borrowed exactly as in public C99 ABI.
 9. Adaptive uses measured frame budgets and caller-supplied normalized thermal,
    energy and pressure data; no invented watts, frame rates or root controls.
 10. Qualification distinguishes passed, failed and unmeasured evidence gates.
-    Source implementation is not build/test/device qualification. The owner
-    explicitly waived a new test pass for this turn; do not assert tests ran.
+    Full EE native/ABI/Android verification is now required after final repair,
+    and completed device checks must be distinguished from CI checks.
 11. Keep every directory PHD, ADR and source-derived ABI/CMake facts aligned.
     Do not create permanent workflows or release APKs without authorization.
 
 12. Peak qualification must differentiate static frame reuse, actively mutated scene, GPU-native WSI draws and CPU fallback. User hardware metrics are mandatory for KL7 FPS claims; no manufactured 60/90 FPS PASS.
+
+13. Audio stream safety: copy ring segments without callback allocation, prime before opening real playback callbacks and use a monotonic PCM sample cursor. Never erase observed underflows or pretend silence is underrun-free playback; collect final results after callback shutdown. Input and Visual diagnostics must use active-workload measurement and never label stale event latency or cached visual frames as real responsiveness.
