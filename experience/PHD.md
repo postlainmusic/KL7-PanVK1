@@ -7,3 +7,12 @@
 - tests/: C consumer, negative lifecycle tests and C++ no-heap stress test.
 - Documentation: docs/architecture/decisions/0011-experience-architecture-contracts.md.
 No renderer, audio engine, scene graph or product APK is claimed by this milestone.
+
+<!-- POSTLAIN-INVENTORY:START -->
+<!-- Generated file/directory names only; descriptions above are human-authored. -->
+- `CMakeLists.txt`
+- `EXPERIENCE_RULES.md`
+- `abi/`
+- `src/`
+- `tests/`
+<!-- POSTLAIN-INVENTORY:END -->

@@ -33,3 +33,11 @@ The event ring is fixed at 1..4096 records, allocated on create. Steady-state be
 ## Gate and exclusions
 
 Run compiled C99 ABI/Platform integration and C++ thread/soak tests, all affected CTest, dependency guard, repository fact consistency, applicable GCC/Clang/sanitizers, and inspect run logs. Physical Android acceptance is separate (DEVICE NOT TESTED unless physically tested). This milestone does not implement scene graph, graphics output, shader engine, audio, PIP, game launcher, APK or module distribution. The later full EE release must meet all feature and device gates before final APK.
+
+## Verified engineering evidence (2026-12-05)
+
+- GCC Release: all 40 registered native CTests passed, including C99 EE ABI and 100000-cycle stress.
+- Clang 21 Debug ASan/UBSan: both EE native tests passed after correcting nothrow allocation-hook instrumentation in test code.
+- Offline repository engineering-quality suite: 14/14 passed, dependency and source-derived ABI/CMake/PHD consistency: zero confirmed issues.
+- CI: https://github.com/postlainmusic/postlain_launcher/actions/runs/47394531543
+- Temporary EE qualification workflow definition deleted after completed PASS. Physical Android DEVICE NOT TESTED. No APK, graphics output or rendered EE was built by this contract milestone.
