@@ -18,9 +18,10 @@ void blend(Runtime& r,uint32_t x,uint32_t y,Color src,float opacity){
   uint8_t* pixel=r.pixels.get()+offset;
   const float alpha=clamp(src.a*opacity,0.f,1.f);
   const float one=1.f-alpha;
-  const float rgba[3]={src.r,src.g,src.b};
+  float rgb[3]={src.r,src.g,src.b};
+  visual_transform(r,x,y,rgb[0],rgb[1],rgb[2]);
   for(uint32_t c=0;c<3;++c){
-    const float mixed=clamp(rgba[c],0.f,1.f)*alpha+
+    const float mixed=clamp(rgb[c],0.f,1.f)*alpha+
                       (static_cast<float>(pixel[c])/255.f)*one;
     pixel[c]=static_cast<uint8_t>(clamp(mixed,0.f,1.f)*255.f+0.5f);
   }
@@ -197,8 +198,12 @@ plf_status render(Runtime& r,pxc_frame* out){
   /* Framegraph: clear -> ordered scene passes -> focus/accessibility overlay ->
    * host presentation. No hidden Vulkan presentation is claimed here. */
   const size_t total=static_cast<size_t>(r.width)*r.height*4;
+  const uint32_t bg=r.visual.background_rgba;
   for(size_t i=0;i<total;i+=4){
-    r.pixels[i]=0;r.pixels[i+1]=0;r.pixels[i+2]=0;r.pixels[i+3]=255;
+    r.pixels[i]=static_cast<uint8_t>(bg>>24);
+    r.pixels[i+1]=static_cast<uint8_t>(bg>>16);
+    r.pixels[i+2]=static_cast<uint8_t>(bg>>8);
+    r.pixels[i+3]=255;
   }
   uint32_t batches=0;
   uint64_t material=UINT64_MAX;

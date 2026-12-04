@@ -77,6 +77,9 @@ plf_status node_get(pxc_runtime* ptr,uint64_t id,pxc_node* output) noexcept {
 plf_status style(pxc_runtime* ptr,const pxc_style* data) noexcept {
   return guarded(ptr,[&](Runtime& s){return style_set(s,data);});
 }
+plf_status visual(pxc_runtime* ptr,const pxc_visual_profile* profile) noexcept {
+  return guarded(ptr,[&](Runtime& s){return visual_profile_set(s,profile);});
+}
 plf_status texture(pxc_runtime* ptr,const pxc_texture* data) noexcept {
   return guarded(ptr,[&](Runtime& s){return texture_set(s,data);});
 }
@@ -151,7 +154,7 @@ plf_status report(pxc_runtime* ptr,pxc_qualification* out) noexcept {
 }
 const pxc_api_v1 api{
   sizeof(pxc_api_v1),PXC_ABI_MAJOR,PXC_ABI_MINOR,
-  create,destroy_checked,node_upsert,node_remove,node_get,style,texture,
+  create,destroy_checked,node_upsert,node_remove,node_get,style,visual,texture,
   remove_texture,font,text,focus,focus_direction,remap,route,drain,poll_action,animate,
   cancel,time,compose,display,play,mix,submit,haptic,haptic_output,
   preferences,telemetry,component,report

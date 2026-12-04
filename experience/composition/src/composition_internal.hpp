@@ -86,6 +86,7 @@ struct Runtime {
   uint64_t frames_drawn=0,frames_submitted=0,frames_failed=0;
   uint64_t inputs=0,audio_mixed=0,haptics_emitted=0;
   pxc_preferences prefs{};
+  pxc_visual_profile visual{sizeof(pxc_visual_profile),0x000000ffu,{0,0},0.f,1.f,1.f,0.f,0.f};
   uint32_t quality=3,thermal_pressure=0,energy_pressure=0;
   uint32_t degrade_streak=0,recover_streak=0;
   std::array<uint64_t,PXC_MAX_FRAME_SAMPLES> frame_samples{},gpu_samples{};
@@ -139,6 +140,8 @@ plf_status upsert(Runtime&,pxc_node*);
 plf_status remove(Runtime&,uint64_t);
 plf_status get(Runtime&,uint64_t,pxc_node*);
 plf_status style_set(Runtime&,const pxc_style*);
+plf_status visual_profile_set(Runtime&,const pxc_visual_profile*);
+void visual_transform(const Runtime&,uint32_t,uint32_t,float&,float&,float&);
 plf_status texture_set(Runtime&,const pxc_texture*);
 plf_status texture_remove(Runtime&,uint64_t);
 plf_status font_set(Runtime&,const pxc_bitmap_font*);

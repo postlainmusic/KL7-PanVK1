@@ -50,6 +50,12 @@ typedef struct pxc_style {
   uint32_t struct_size, token_id, color_start, color_end;
   float gradient_angle, highlight, shadow, corner_radius;
 } pxc_style;
+/* Scene-wide chromatic/lighting design profile. Values are bounded and
+ * explicitly color-managed for the software compositor's RGBA8 output. */
+typedef struct pxc_visual_profile {
+  uint32_t struct_size, background_rgba, reserved[2];
+  float exposure_stops, contrast, saturation, grain, chromatic_shift;
+} pxc_visual_profile;
 typedef struct pxc_texture {
   uint32_t struct_size, width, height, stride_bytes;
   uint64_t id;
@@ -128,6 +134,7 @@ typedef struct pxc_api_v1 {
   plf_status (*node_remove)(pxc_runtime*,uint64_t id);
   plf_status (*node_get)(pxc_runtime*,uint64_t id,pxc_node*);
   plf_status (*style_set)(pxc_runtime*,const pxc_style*);
+  plf_status (*visual_profile_set)(pxc_runtime*,const pxc_visual_profile*);
   plf_status (*texture_set)(pxc_runtime*,const pxc_texture*);
   plf_status (*texture_remove)(pxc_runtime*,uint64_t id);
   plf_status (*font_set)(pxc_runtime*,const pxc_bitmap_font*);
