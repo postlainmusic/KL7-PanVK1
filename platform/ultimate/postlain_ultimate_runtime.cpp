@@ -395,7 +395,8 @@ extern "C" plf_status plu_execute_buffered(plu_session* s,const plu_work* req,
     admitted.owned_memory_bytes=0;
     BufferedCall context{callback,user,scratch,req->owned_memory_bytes};
     const auto ran=plu_execute(s,&admitted,buffered_invoke,&context,out);
-    const auto released=scratch?plu_free(s,scratch):PLF_OK;
+    plf_status released=PLF_OK;
+    if(scratch)released=plu_free(s,scratch);
     return ran!=PLF_OK?ran:released;
 }
 extern "C" plf_status plu_epoch_reset(plu_session* s,uint64_t now) {
