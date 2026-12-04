@@ -311,11 +311,20 @@ plf_status present(Runtime& r,uint64_t now){
     frame.instance_count=r.gpu_instance_count;
     frame.instances=r.gpu_instances.data();
     status=r.tech->present_scene(r.bridge,&frame);
-    if(status==PLF_NOT_FOUND){
-      /* Driver rejected an unsupported GPU scene; next render will
-       * deterministically use the complete software path in AUTO mode. */
-      if(r.render_mode==PXC_RENDER_GPU_AUTO)r.render_mode=PXC_RENDER_CPU;
+    if(status==PLF_NOT_FOUND && r.render_mode==PXC_RENDER_GPU_AUTO){
+      /* A resize or unsupported driver feature may invalidate the GPU
+       * capability AFTER the render call. AUTO must preserve the complete
+       * frame, not drop the content or falsely count a GPU present. */
+      r.render_mode=PXC_RENDER_CPU;
       r.frame.cached_revision=UINT64_MAX;
+      pxc_frame software{};software.struct_size=sizeof(software);
+      const auto converted=render(r,&software);
+      if(converted!=PLF_OK)return converted;
+      plt_image_frame image{};
+      image.struct_size=sizeof(image);image.now_ns=now;
+      image.pixels_rgba8=software.rgba8;
+      image.width=r.width;image.height=r.height;image.stride_bytes=r.width*4;
+      status=r.tech->present_image(r.bridge,&image);
     }
   }else{
     plt_image_frame image{};
