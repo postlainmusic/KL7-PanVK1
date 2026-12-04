@@ -4,6 +4,7 @@
 #include <vulkan/vulkan.h>
 #include "postlain_scene_spirv.h"
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstdint>
 #include <cstring>

@@ -10,6 +10,8 @@ plf_status plt_android_gpu_present(plt_android_gpu*,const float rgba[4]);
 plf_status plt_android_gpu_present_pixels(plt_android_gpu*,const uint8_t*,uint32_t width,uint32_t height,uint32_t stride);
 plf_status plt_android_gpu_shader_store(plt_android_gpu*,uint64_t,const uint32_t*,uint32_t);
 plf_status plt_android_gpu_shader_remove(plt_android_gpu*,uint64_t);
+plf_status plt_android_gpu_scene_supported(plt_android_gpu*,uint32_t*);
+plf_status plt_android_gpu_present_scene(plt_android_gpu*,const plt_scene_frame*);
 void plt_android_gpu_destroy(plt_android_gpu*);
 uint64_t plt_android_gpu_rebuild_count(plt_android_gpu*);
 void plt_android_gpu_dimensions(plt_android_gpu*,uint32_t* w,uint32_t* h,uint32_t* count);

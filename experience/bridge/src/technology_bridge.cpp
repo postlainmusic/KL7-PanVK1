@@ -1,4 +1,5 @@
 #include "experience/bridge/abi/postlain_technology_bridge.h"
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -258,10 +259,57 @@ plf_status shader_remove(plt_bridge* b,uint64_t id) noexcept {
 #endif
   });
 }
+plf_status scene_supported(plt_bridge* b,uint32_t* out) noexcept {
+  return call(b,[&]()->plf_status {
+    if(!out)return PLF_INVALID_ARGUMENT;
+    *out=0;
+#if defined(__ANDROID__)
+    if(!b->gpu)return PLF_OK;
+    return plt_android_gpu_scene_supported(b->gpu,out);
+#else
+    return PLF_OK;
+#endif
+  });
+}
+plf_status present_scene(plt_bridge* b,const plt_scene_frame* frame) noexcept {
+  return call(b,[&]()->plf_status {
+    if(!frame || frame->struct_size!=sizeof(*frame) || frame->reserved ||
+       !frame->width || !frame->height || frame->width>8192 ||
+       frame->height>8192 || frame->instance_count>512 ||
+       (frame->instance_count && !frame->instances))
+      return PLF_INVALID_ARGUMENT;
+#if defined(__ANDROID__)
+    if(!b->gpu)return PLF_INVALID_STATE;
+    uint32_t supported=0;
+    const auto available=plt_android_gpu_scene_supported(b->gpu,&supported);
+    if(available!=PLF_OK || !supported)return PLF_NOT_FOUND;
+    ple_frame_token token{};token.struct_size=sizeof(token);
+    auto rc=b->ee->begin_frame(b->experience,frame->now_ns,&token);
+    if(rc!=PLF_OK)return rc;
+    rc=plt_android_gpu_present_scene(b->gpu,frame);
+    if(rc!=PLF_OK){
+      (void)b->ee->cancel_frame(b->experience,&token);
+      ++b->failed;return rc;
+    }
+    struct timespec ts{};
+    uint64_t end=frame->now_ns;
+    if(clock_gettime(CLOCK_MONOTONIC,&ts)==0 && ts.tv_sec>=0){
+      const uint64_t tick=static_cast<uint64_t>(ts.tv_sec)*1000000000ull+
+                          static_cast<uint64_t>(ts.tv_nsec);
+      end=std::max(end,tick);
+    }
+    rc=b->ee->end_frame(b->experience,&token,end);
+    if(rc!=PLF_OK){++b->failed;return rc;}
+    ++b->presented;return PLF_OK;
+#else
+    return PLF_NOT_FOUND;
+#endif
+  });
+}
 const plt_api_v1 api{sizeof(plt_api_v1),PLT_ABI_MAJOR,PLT_ABI_MINOR,
   create,destroy_checked,attach_window,detach_window,present_clear,
   audio_start,audio_write,audio_stop,input_dispatch,snapshot,
-  present_image,shader_store,shader_remove};
+  present_image,shader_store,shader_remove,scene_supported,present_scene};
 }
 extern "C" const plt_api_v1* plt_get_api(uint32_t major,uint32_t minor) {
   return major==PLT_ABI_MAJOR && minor<=PLT_ABI_MINOR?&api:nullptr;
