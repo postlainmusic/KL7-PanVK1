@@ -30,6 +30,7 @@ struct RealInput {
 };
 std::mutex input_lock;
 std::condition_variable input_ready;
+std::atomic<bool> input_capture_active{false};
 std::array<RealInput,256> pending{};
 size_t input_first=0,input_count=0;
 uint64_t dropped_input=0;
@@ -545,8 +546,17 @@ Result interaction(Session& s){
   /* Physically delivered input is recorded independently. No synthetic event
      is presented as a human key or touch interaction. */
   Metrics latencies;
-  uint32_t observed=0,rejected=0,actions=0;
+  uint32_t observed=0,rejected=0,actions=0,stale=0;
+  uint64_t lost=0;
+  {
+    std::lock_guard<std::mutex> lock(input_lock);
+    input_first=0;input_count=0;dropped_input=0;
+  }
   const uint64_t start=ns();
+  input_capture_active.store(true,std::memory_order_release);
+  struct StopCapture {
+    ~StopCapture(){input_capture_active.store(false,std::memory_order_release);}
+  } stop_capture;
   while(ns()-start<5000000000ull && !cancel_requested.load()){
     std::array<RealInput,256> pulled{};
     size_t count=0;
@@ -563,6 +573,9 @@ Result interaction(Session& s){
     }
     for(size_t i=0;i<count;++i){
       const auto& item=pulled[i];
+      if(item.timestamp<start || item.timestamp>ns()+1000000ull){
+        ++stale;continue;
+      }
       pxc_input value{};value.struct_size=sizeof(value);
       value.kind=static_cast<uint32_t>(item.kind);
       value.code=static_cast<uint32_t>(item.code);
@@ -571,7 +584,9 @@ Result interaction(Session& s){
       const auto rc=s.api->input(s.composition,&value);
       if(rc==PLF_OK){
         ++observed;
-        if(ns()>=item.timestamp)latencies.add(ns()-item.timestamp);
+        const auto processed_at=ns();
+        if(processed_at>=item.timestamp)
+          latencies.add(processed_at-item.timestamp);
       }else ++rejected;
     }
     pxc_action event{};event.struct_size=sizeof(event);
@@ -584,11 +599,16 @@ Result interaction(Session& s){
   t.metric("actions_emitted",actions);
   {
     std::lock_guard<std::mutex> lock(input_lock);
-    t.metric("native_queue_drops",dropped_input);
+    lost=dropped_input;
+    t.metric("native_queue_drops",lost);
   }
+  t.metric("stale_input_events_ignored",stale);
   t.from("actual_input_queue_latency",latencies);
+  t.info("latency_provenance","Java event dispatch to EE owner thread monotonic time; excludes touch-to-photon");
   if(initial!=PLF_OK||moved!=PLF_OK)t.fail("Programmatic focus contract failed");
   else if(!observed)t.unavailable("No physical touch/key/analog received during 5-second collection. Focus API exercised separately.");
+  else if(lost||rejected)t.fail("Input queue lost or rejected real device events");
+  else if(latencies.quantile(95)>50000000ull)t.fail("Live input P95 exceeds 50ms");
   return t;
 }
 Result motion(Session& s){
@@ -657,13 +677,39 @@ Result visual(Session& s){
   label.label_utf8="POSTLAIN EE • GLYPH ATLAS";
   uint64_t label_id=0;
   const auto lc=s.api->component_create(s.composition,&label,&label_id);
+  /* Force dirty actual visual pixels, not the 385ns static cache path. */
   Metrics render_ns;
+  uint64_t checksum=1469598103934665603ull;
+  uint32_t actual_cpu_frames=0;
+  s.api->render_mode_set(s.composition,PXC_RENDER_GPU_AUTO);
   for(int i=0;i<8&&!cancel_requested.load();++i){
-    uint64_t elapsed=0;
-    const auto rc=s.step(&elapsed,nullptr,false);
-    if(rc!=PLF_OK){t.fail("Visual profile composition failed");break;}
-    render_ns.add(elapsed);
+    pxc_node node{};node.struct_size=sizeof(node);
+    if(s.api->node_get(s.composition,s.nodes[0],&node)!=PLF_OK){
+      t.fail("Visual node lookup failed");break;
+    }
+    node.x=10.f+static_cast<float>(i*7);
+    if(s.api->node_upsert(s.composition,&node)!=PLF_OK){
+      t.fail("Visual mutation failed");break;
+    }
+    pxc_frame frame{};frame.struct_size=sizeof(frame);
+    const uint64_t begun=ns();
+    const auto rc=s.api->render(s.composition,&frame);
+    render_ns.add(ns()-begun);
+    if(rc!=PLF_OK || !frame.rgba8){
+      t.fail("Visual bitmap/text/shadow requires real CPU pixel fallback");break;
+    }
+    ++actual_cpu_frames;
+    const size_t total=static_cast<size_t>(frame.width)*frame.height*4u;
+    for(size_t j=0;j<total;j+=97u){
+      checksum^=frame.rgba8[j];
+      checksum*=1099511628211ull;
+    }
   }
+  t.metric("actual_non_cached_visual_frames",actual_cpu_frames);
+  t.metric("visual_pixel_sample_hash",checksum);
+  t.info("visual_provenance","Actual dirty visual/material/font CPU fallback. GPU panel shader only supports a subset; complex shaping not claimed.");
+  if(actual_cpu_frames!=8 && t.status=="PASS")
+    t.fail("Incomplete noncached visual workload");
   t.metric("visual_profile_status",pc);
   t.metric("material_style_status",sc);
   t.metric("bitmap_font_status",fc);
@@ -692,13 +738,27 @@ Result sonic(JNIEnv* env,jobject activity,Session& s){
   cue.gain=0.025f;cue.pan=0.f;cue.attack_ms=10;cue.release_ms=60;
   const auto sound=s.api->sonic_play(s.composition,&cue);
   t.metric("procedural_voice_status",sound);
-  uint32_t writes=0,full=0;
-  for(uint32_t i=0;i<28&&!cancel_requested.load();++i){
-    const auto rc=s.api->sonic_submit(s.composition,256,ns());
-    if(rc==PLF_OK)++writes;
-    else if(rc==PLF_QUEUE_FULL)++full;
-    else {t.metric("sonic_submit_failure_status",rc);break;}
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  /* Maintain real AAudio producer watermarks for 600ms, through the
+   * 350ms cue release and silence. Previous 28x256/5ms underfed the
+   * stream and was guaranteed to exhaust the buffer. */
+  uint32_t writes=0,full=0,producer_error=0;
+  uint64_t peak_queued=0,total_written=0;
+  const uint64_t start_audio=ns();
+  while(ns()-start_audio<600000000ull && !cancel_requested.load()){
+    plt_snapshot state{};state.struct_size=sizeof(state);
+    if(s.tech->snapshot(s.bridge,&state)!=PLF_OK){++producer_error;break;}
+    const uint64_t queued=state.audio_frames_queued>=state.audio_frames_played?
+                          state.audio_frames_queued-state.audio_frames_played:0;
+    peak_queued=std::max(peak_queued,queued);
+    if(queued<3072u){
+      const uint32_t chunk=static_cast<uint32_t>(
+        std::min<uint64_t>(256u,3072u-queued));
+      const auto rc=s.api->sonic_submit(s.composition,chunk,ns());
+      if(rc==PLF_OK){++writes;total_written+=chunk;}
+      else if(rc==PLF_QUEUE_FULL){
+        ++full;std::this_thread::sleep_for(std::chrono::milliseconds(2));
+      }else{t.metric("sonic_submit_failure_status",rc);++producer_error;break;}
+    }else std::this_thread::sleep_for(std::chrono::milliseconds(2));
   }
   pxc_haptic_cue h{};
   h.struct_size=sizeof(h);h.effect=1;h.duration_ms=40;
@@ -710,7 +770,10 @@ Result sonic(JNIEnv* env,jobject activity,Session& s){
   plt_snapshot before{};before.struct_size=sizeof(before);
   s.tech->snapshot(s.bridge,&before);
   const auto closed=s.tech->audio_stop(s.bridge);
-  t.metric("pcm256_frames_written",writes*256ull);
+  t.metric("pcm_frames_submitted",total_written);
+  t.metric("pcm_write_chunks",writes);
+  t.metric("producer_errors",producer_error);
+  t.metric("max_queued_frames",peak_queued);
   t.metric("pcm_write_queue_full",full);
   t.metric("real_aaudio_frames_played",before.audio_frames_played);
   t.metric("real_aaudio_underruns",before.audio_underruns);
@@ -719,7 +782,9 @@ Result sonic(JNIEnv* env,jobject activity,Session& s){
   t.metric("aaudio_stop_status",closed);
   if(before.audio_underruns>0)
     t.fail("Real AAudio callback underruns observed; audio timing has not passed");
-  t.info("audio_origin","Android AAudio actual output callbacks; no microphone recording");
+  if(producer_error || !before.audio_frames_played)
+    t.fail("Real audio producer/playback was not successful");
+  t.info("audio_origin","Sustained 600ms AAudio playback with producer feedback from actual queued/played counters; no microphone recording");
   t.info("haptic_origin","App invokes Android Vibrator API if supported; physical motor activation unverified");
   if(sound!=PLF_OK||closed!=PLF_OK)t.fail("Sonic output setup/mix/teardown failed");
   return t;
@@ -948,7 +1013,7 @@ std::string run(JNIEnv* env,jobject activity,jobject surface,jint mode){
   if(!surface)return "{\"error\":\"Missing Android Surface\"}";
   Session session(env,surface);
   std::ostringstream output;
-  output<<"{\"schema\":\"postlain.ee.diagnostic.v1\","
+  output<<"{\"schema\":\"postlain.ee.diagnostic.v2\","
         <<"\"device_api\":"<<android_get_device_api_level()<<","
         <<"\"surface_origin\":\"SurfaceView user-facing Android surface\","
         <<"\"run_mode\":"<<mode<<","
@@ -1017,7 +1082,7 @@ std::string run(JNIEnv* env,jobject activity,jobject surface,jint mode){
   output<<"},\"caveats\":["
         <<quote("FPS is app-loop throughput; real Vulkan presentation is separate, display scanout FPS not measured")<<","
         <<quote("GPU timestamp/energy/watts are UNMEASURED unless a real source supplies data")<<","
-        <<quote("EE Rendering Engine currently CPU raster + Vulkan image copy, not GPU shader scene graphics")<<","
+        <<quote("GPU instanced Vulkan panels on eligible scenes; actual CPU fallback for text, texture, shadows and unsupported visual profiles")<<","
         <<quote("Physical Android input only counted when user touches/presses during Input stage")
         <<"]}";
   return output.str();
@@ -1032,6 +1097,7 @@ Java_com_postlain_kl7probe_EEDiagnosticActivity_runNative(
     return env->NewStringUTF("{\"error\":\"EE diagnostic already active\"}");
   struct Reset{~Reset(){diagnostic_running.store(false);}} reset;
   cancel_requested.store(false);
+  input_capture_active.store(false,std::memory_order_release);
   {
     std::lock_guard<std::mutex> lock(input_lock);
     input_first=0;input_count=0;dropped_input=0;
@@ -1053,7 +1119,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_postlain_kl7probe_EEDiagnosticActivity_queueNativeInput(
   JNIEnv*,jobject,jint kind,jint code,jint action,
   jfloat x,jfloat y,jlong timestamp){
-  if(!diagnostic_running.load() || kind<1||kind>4||
+  if(!diagnostic_running.load() || !input_capture_active.load(std::memory_order_acquire) || kind<1||kind>4||
      code<0||action<1||action>3 || timestamp<=0 ||
      !std::isfinite(x)||!std::isfinite(y))return;
   std::lock_guard<std::mutex> lock(input_lock);
