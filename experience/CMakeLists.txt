@@ -43,7 +43,7 @@ if(ANDROID)
   # Vulkan 1.0 scene SPIR-V is compiled reproducibly on the BUILD host, not
   # at app launch. Missing tool is a build error rather than silent CPU fallback.
   find_program(POSTLAIN_GLSLANG_VALIDATOR NAMES glslangValidator REQUIRED)
-  find_program(POSTLAIN_SPIRV_VAL NAMES spirv-val)
+  find_program(POSTLAIN_SPIRV_VAL NAMES spirv-val REQUIRED)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(POSTLAIN_SCENE_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/postlain_scene_spirv.h")
   set(POSTLAIN_SCENE_VERT_SPV "${CMAKE_CURRENT_BINARY_DIR}/postlain_scene.vert.spv")
@@ -54,6 +54,8 @@ if(ANDROID)
       -o "${POSTLAIN_SCENE_VERT_SPV}" "${PROJECT_SOURCE_DIR}/experience/bridge/shaders/scene.vert"
     COMMAND "${POSTLAIN_GLSLANG_VALIDATOR}" -V --target-env vulkan1.0 -S frag
       -o "${POSTLAIN_SCENE_FRAG_SPV}" "${PROJECT_SOURCE_DIR}/experience/bridge/shaders/scene.frag"
+    COMMAND "${POSTLAIN_SPIRV_VAL}" --target-env vulkan1.0 "${POSTLAIN_SCENE_VERT_SPV}"
+    COMMAND "${POSTLAIN_SPIRV_VAL}" --target-env vulkan1.0 "${POSTLAIN_SCENE_FRAG_SPV}"
     COMMAND "${Python3_EXECUTABLE}"
       "${PROJECT_SOURCE_DIR}/experience/bridge/tools/embed_scene_shaders.py"
       "${POSTLAIN_SCENE_VERT_SPV}" "${POSTLAIN_SCENE_FRAG_SPV}"
