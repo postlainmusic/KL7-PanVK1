@@ -87,20 +87,20 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 09.6 Latency tracing | IMPLEMENTED
 
 ### 10. Design
-- [ ] 10.1 Protected brand/visual DNA | PENDING
+- [ ] 10.1 Protected brand/visual DNA | IMPLEMENTED
 - [ ] 10.2 Design tokens | IMPLEMENTED
 - [ ] 10.3 Color/light/material contracts | IMPLEMENTED
 - [ ] 10.4 Motion grammar | IMPLEMENTED
-- [ ] 10.5 Design primitives | PENDING
-- [ ] 10.6 Original P preservation | PENDING
+- [ ] 10.5 Design primitives | IMPLEMENTED
+- [ ] 10.6 Original P preservation | IMPLEMENTED
 
 ### 11. Sensory
 - [ ] 11.1 Unified sensory events | IMPLEMENTED
 - [ ] 11.2 AV/haptic synchronization | IMPLEMENTED
 - [ ] 11.3 Procedural sonic identity | IMPLEMENTED
-- [ ] 11.4 Context-aware feedback | PENDING
+- [ ] 11.4 Context-aware feedback | IMPLEMENTED
 - [ ] 11.5 Reduced motion | IMPLEMENTED
-- [ ] 11.6 Audio focus/interruption | PENDING
+- [ ] 11.6 Audio focus/interruption | IMPLEMENTED
 
 ### 12. Accessibility
 - [ ] 12.1 Semantic accessibility tree | IMPLEMENTED
@@ -297,7 +297,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - Android Framework public SDK sources: scoped SAF/user-consent intents, lifecycle/permission/thermal observations, Android ICU plural/grapheme/BiDi and Paint shaping runs, AccessibilityNodeProvider host attachment, app-scoped Android Keystore AES-GCM. These are genuine SDK integrations but no app wiring, physical verification or generic Linux/Windows implementation yet.
 - Reliability ABI 1.1: privacy-filtered bounded diagnostics, Controller circuit decisions, recovery-backed safe mode, authorized injection of registry-only failure signals. No OS process crash containment or physical failure qualification.
 - Interaction ABI 1.1: dispatch-to-input latency measures only host time, not touch-to-photon, keyboard debounce, and owner-selected policy; full gestures/repeat remain pending.
-- Group 1 source-backed items marked IMPLEMENTED: 89/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
+- Design ABI 1.1: first-party protected silver P asset immutable ID with material/token contract and Composition-owned panel/button/label primitives. Protected asset bytes not modified.
+- Sensory ABI 1.1 + Android AudioManager focus adapter: explicit foreground/audio-focus/mute/reduced-motion feedback gating, native sound/haptic cues delegated to Composition. Host must connect AudioManager observer to native session.
+- Group 1 source-backed items marked IMPLEMENTED: 94/111 (partial); Group 2: 0/75. Both Groups accepted: 0/186, no new tests run. This does NOT establish domain completion, compilation, product readiness, ABI layout compatibility or performance.
 
 ## Integration and acceptance
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING

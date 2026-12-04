@@ -93,3 +93,5 @@ Application ABI 1.2 source owns actual Experience Kernel/Composition per app, bo
 2026-12-05 real Android native Framework Java adapters for scoped file intents/permissions/lifecycle, Android ICU/BiDi/Paint, virtual accessibility node provider and Keystore encrypted data; source-only, not compiled/attached/qualified. Group1 tracker 82/111.
 
 2026-12-05 Reliability and Interaction ABI1.1 source: privacy-tagged diagnostic ring, Controller circuit-backed safe mode, authorized registry fault injection, timestamped input dispatch latency/debounce. Source-only 89/111.
+
+Design/Sensory ABI1.1 and Android AudioManager focus source committed; first-party immutable brand ID and Composition primitives, sound/haptic focus gates. Group1 source 94/111; CI/test not run.

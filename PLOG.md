@@ -123,3 +123,7 @@ Added real public Android SDK Java adapters (no app shell) for explicit lifecycl
 
 ## 2026-12-05 | Reliability/Interaction ABI1.1 instrumentation and safe mode
 Added bounded privacy-filtered error ring, explicit safe mode with actual fault evidence and Controller-based retry decisions; authorized synthetic error injection confined to registry. Added host-monotonic dispatch latency snapshots and keyboard debounce policy. No process crash containment, no touch-to-photon benchmark, no OS automatic retry. No builds/tests/CI. Group 1 provisional source 89/111.
+
+
+## 2026-12-05 | Design immutable brand and Android AudioManager Focus
+App-facing Design1.1 C ABI now protects immutable first-party P asset ID and exposes Composition-backed panel/button/label primitive creation with style/tokens. Sensory1.1 explicit focus/foreground/mute gating mediates sound/haptic feedback, accompanied by public Android AudioManager Focus request/loss Java adapter. Does not replace protected P artwork, does not claim speaker/audio output without host wiring. Source-only 94/111, tests/CI off.
