@@ -103,7 +103,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 20
       - name: Offline rules, dependency and inventory checks
         run: |
           python3 -m unittest discover -s tests/engineering_quality -v
