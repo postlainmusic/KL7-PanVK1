@@ -9,3 +9,5 @@
 - A failed capability-revocation stop retains accurate capability snapshots, rejects stale activation and recovers by replaying the unchanged capability mask.
 
 - Covers ABI 1.3 observation input/readback, permission and unknown-bit revocation, stale/conflicting generation rejection, retry on the same generation, reverse-index invalidation on registration and pending-cleanup rejection for selective stop.
+
+- ABI minor negotiation checks now accept the supported 1.4 function table and reject 1.5. Older ABI 1.0–1.3 paths stay exercised.
