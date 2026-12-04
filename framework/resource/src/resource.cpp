@@ -18,6 +18,7 @@ struct pfr_cache {
     };
     struct lease_entry { uint64_t token=0, key=0; };
     std::atomic_flag gate=ATOMIC_FLAG_INIT;
+    std::atomic<uint32_t> running_jobs{0};
     std::unique_ptr<entry[]> records;
     std::array<lease_entry,PFR_MAX_LEASES> leases{};
     size_t memory_budget=0, owned=0;

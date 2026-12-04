@@ -131,3 +131,7 @@ App-facing Design1.1 C ABI now protects immutable first-party P asset ID and exp
 
 ## 2026-12-05 | Module Framework ABI1.1 source
 Added precise module kind/version profiles, essential-only activation and explicit checked Controller-mediated stop, complementing existing lazy register/suspend/resume/unregister. Dependency compatibility and cycle policy remain existing Master Controller responsibility, no second graph. 17 independently defined native Framework targets. Source only, no build/test, Group1 97/111 marked.
+
+
+## 2026-12-05 | Source audit: Resource job lifetime member
+Added missing atomic running_jobs member used by Resource ABI1.1 async task lifecycle, preventing a clear undeclared-field compilation failure. No build/test executed under owner source-first sequencing. Data format reviewed for future full round-trip test.

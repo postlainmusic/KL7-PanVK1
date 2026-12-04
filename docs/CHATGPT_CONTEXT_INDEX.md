@@ -97,3 +97,5 @@ Application ABI 1.2 source owns actual Experience Kernel/Composition per app, bo
 Design/Sensory ABI1.1 and Android AudioManager focus source committed; first-party immutable brand ID and Composition primitives, sound/haptic focus gates. Group1 source 94/111; CI/test not run.
 
 Module Framework ABI1.1 source exposes actual version/kind and Controller-delegated essential/lazy activation, safe stop/unregister; Group1 97/111 marked, no build/test.
+
+Source audit 2026-12-05: Resource async running_jobs member declaration corrected. No native build/CI executed; 94/111 source tasks remain.
