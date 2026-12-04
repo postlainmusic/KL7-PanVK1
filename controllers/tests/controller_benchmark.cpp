@@ -49,5 +49,25 @@ int main() {
     plm_module_state state=PLM_FAILED;
     measure("registry",[&](){ return static_cast<uint64_t>(
         api->get_state(c,view("test"),&state)==PLF_OK && state==PLM_REGISTERED); });
+    plc_controller_snapshot snapshot{};
+    snapshot.struct_size=sizeof(snapshot);
+    measure("snapshot",[&](){ return static_cast<uint64_t>(
+        api->snapshot(c,&snapshot)==PLF_OK && snapshot.live_foundation_workers==0); });
+    plc_controller_observation observed{};
+    observed.struct_size=sizeof(observed); observed.generation=1; observed.now_tick=1;
+    observed.foreground=1; observed.max_workers=4; observed.max_pending=128;
+    observed.feedback_alpha=500; observed.enable_below=300; observed.disable_above=800;
+    observed.policy.struct_size=sizeof(observed.policy);
+    observed.policy.safety_allowed=1; observed.policy.default_enabled=1;
+    plc_controller_adaptation adapted{};
+    adapted.struct_size=sizeof(adapted);
+    if(api->reconcile(c,&observed,&adapted)!=PLF_OK) return 3;
+    measure("reconcile_cached",[&](){ return static_cast<uint64_t>(
+        api->reconcile(c,&observed,&adapted)==PLF_OK && adapted.applied==0); });
+    measure("reconcile_fresh",[&](){
+        ++observed.generation;
+        ++observed.now_tick;
+        return static_cast<uint64_t>(api->reconcile(c,&observed,&adapted)==PLF_OK);
+    });
     api->destroy(c);
 }
