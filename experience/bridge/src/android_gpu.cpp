@@ -37,7 +37,6 @@ struct plt_android_gpu {
   bool recreate_pending=false;
 };
 namespace {
-bool ok(VkResult v) noexcept { return v==VK_SUCCESS; }
 bool extension(const std::vector<VkExtensionProperties>& ex,const char* name) {
   for(const auto& e:ex) if(std::strcmp(e.extensionName,name)==0)return true;
   return false;
@@ -120,7 +119,7 @@ plf_status rebuild(plt_android_gpu* g) {
   cfg.imageColorSpace=choice.colorSpace;cfg.imageExtent=ext;cfg.imageArrayLayers=1;
   cfg.imageUsage=VK_IMAGE_USAGE_TRANSFER_DST_BIT;cfg.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE;
   cfg.preTransform=caps.currentTransform;cfg.compositeAlpha=alpha;
-  cfg.presentMode=mode;cfg.clipped=VK_TRUE;cfg.oldSwapchain=g->swap;
+  cfg.presentMode=mode;cfg.clipped=VK_TRUE;cfg.oldSwapchain=VK_NULL_HANDLE; /* avoid retiring old swapchain before new build commits */
   VkSwapchainKHR next=VK_NULL_HANDLE;
   const auto result=vkCreateSwapchainKHR(g->device,&cfg,nullptr,&next);
   if(result!=VK_SUCCESS)return PLF_INVALID_STATE;
