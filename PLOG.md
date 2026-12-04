@@ -199,3 +199,7 @@ Added bounded content-provider format/consent/thumbnail capability records and a
 
 ## 2026-12-05 04:45 | Approval and retry decision source
 Added signed-provider-gated source admission of action approval with on-demand retry decisions and audit evidence. No local role elevation, hidden worker or background network. 68/75 Group2 source-mapped, not built/tested.
+
+
+## 2026-12-05 04:45 | Identity native local transitions
+Added server-confirmed immutable username enrollment, guest transfer/lease admission and audited recovery source with monotonic backend revision. Client alone cannot create account or issue ownership grants. No OAuth backend/verified server proof, build/test/CI/APK.

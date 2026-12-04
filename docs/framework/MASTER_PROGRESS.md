@@ -164,10 +164,10 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ### 19. Identity
 - [ ] 19.1 POSTLAIN ID Google native sign-in | PENDING
-- [ ] 19.2 Immutable username enrollment | PENDING
+- [ ] 19.2 Immutable username enrollment | IMPLEMENTED
 - [ ] 19.3 Session/revocation/device registry | IMPLEMENTED
-- [ ] 19.4 Offline activation/guest transfer | PENDING
-- [ ] 19.5 Auditable recovery | PENDING
+- [ ] 19.4 Offline activation/guest transfer | IMPLEMENTED
+- [ ] 19.5 Auditable recovery | IMPLEMENTED
 
 ### 20. Security & Entitlement
 - [ ] 20.1 Scoped signed entitlements | PENDING
@@ -268,6 +268,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.5 Privacy/data retention | IMPLEMENTED
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Identity ABI1.0 local immutable server-confirmed username and handoff/recovery audit source; no Google backend connected. Three lines mapped, Group2 71/75 in source ledger.
+
 - Ecosystem ABI1.1 verified-host approval gate, audit and retry decision supplement existing engine, 3 source claims added. Cumulative 68/75, NOT VERIFIED, real signed owner grants absent.
 
 - Local ABI1.1 provider metadata and accessible labels: 3 source mappings; cumulative source-marked 65/75, no actual thumbnail generation or OS screen-reader output.

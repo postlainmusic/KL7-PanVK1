@@ -17,3 +17,5 @@
 - Local ABI1.1 privacy-scoped provider metadata and accessible search result title copies; no bitmap creation.
 
 - ABI1.1 approval gate requires provider-verified host proof and bounded revision/audit, retry status exposes actual cooldown.
+
+- `ecosystem_identity.cpp`: local immutable enrollment and server-verified handoff/recovery admission with traceable revision; no account creation.

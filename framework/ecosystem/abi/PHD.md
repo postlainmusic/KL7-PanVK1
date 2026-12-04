@@ -17,3 +17,5 @@
 - Local ABI1.1 append-only provider format/thumbnail/consent capability and accessible search labels.
 
 - Ecosystem ABI1.1 verified-host approval and retry status readback; server authority must be established outside client.
+
+- `postlain_ecosystem_identity.h`: immutable server-verified username/handoff/recovery transition contracts and bounded audit.
