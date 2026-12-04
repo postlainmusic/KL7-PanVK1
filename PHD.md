@@ -16,7 +16,7 @@ No active product Launcher or device-qualified EE product release. A fully CI-qu
 
 ## Final EE engineering handoff, 2026-12-05
 
-All six native libraries and all 46 registered CTests were compiled and executed in a single CI run; Android arm64 diagnostic v12 was built and signature-verified. See `PLOG.md` and [full run 47418445173](https://github.com/postlainmusic/postlain_launcher/actions/runs/47418445173). EE v11 physical measurements are documented; v12 physical outcomes remain unmeasured. Platform/Controller/Foundation public ABIs are unchanged. No product Launcher or device-validated full compositor claimed.
+All six native libraries and all 46 registered CTests were compiled and executed in a single CI run; Android arm64 diagnostic v12 was built and signature-verified. See `PLOG.md` and [full run 47418445173](https://github.com/postlainmusic/postlain_launcher/actions/runs/47418445173). EE v11 physical measurements are documented; the owner has supplied a subsequent physical report: 12/12 stages and 455/455 measured gates PASS, 59.231 app-loop FPS, input P95 0.570231 ms and zero AAudio underruns. See `docs/CHATGPT_CONTEXT_INDEX.md` for provenance and limitations. Platform/Controller/Foundation public ABIs are unchanged. No product Launcher or device-validated full compositor claimed.
 
 ## Source-derived project facts
 Use `python3 tools/automation/repository_intelligence.py --repo . --all --json`; these facts must be updated with `--sync-docs` after any relevant CMake/ABI change. Target and test registration are not proof of CI/test PASS.
