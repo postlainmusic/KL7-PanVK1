@@ -251,3 +251,7 @@ Source commit `337711e8dbe8d34224cf0bfbea3c8e52e9cf1d00` and predecessors introd
 
 ## 2026-12-04 | Controller ABI 1.4 bounded selective stop and fault injection (qualification pending)
 Extended the append-only Controller C ABI with an opt-in deadline for stopping a selected module and its required dependents. Existing stop behavior remains available. Added deterministic fault injection for lifecycle callbacks, throwing callbacks and an in-flight Foundation task. Preserves Foundation ABI and module descriptor compatibility. Source-specific CI, sanitizers, Windows/macOS and ARM64 cross-build checks are required; device NOT TESTED. No automatic completion or universal 10/10 claim.
+
+
+## 2026-12-04 | Controller no-wait public-operation admission hardening (qualification pending)
+Implemented a per-instance atomic admission gate for Controller public calls: races fail with INVALID_STATE; atomic registered count remains readable. Legacy and checked destruction preserve external pointer-lifetime ownership; callbacks run without waiting on a mutex. Extended deterministic fault-injection test to exercise two simultaneous threads under an intentionally blocked callback. ABI table unchanged at 1.4. Source-specific CI and TSan evidence required; device NOT TESTED. This does not yet fulfill parallel activation or platform-specific observation adapters.

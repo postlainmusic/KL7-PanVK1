@@ -16,3 +16,5 @@
 - ABI 1.3 adds externally sourced capability observation with strict effective-bit computation and lazy cached required reverse dependencies. Controller still performs no platform probing or background work.
 
 - ABI 1.4 selective time-bounded shutdown and deterministic fault injection regression. No timer or worker added to production.
+
+- No-lock, no-worker public operation admission rejects concurrent access without requiring a dedicated Controller mutex; callback and handle lifetimes remain owner-managed.

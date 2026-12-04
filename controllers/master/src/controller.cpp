@@ -2,6 +2,7 @@
 #include "controllers/lifecycle/include/postlain_lifecycle_plan.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstring>
@@ -36,6 +37,12 @@ struct Registered {
 } // namespace
 
 struct plc_controller {
+    /* Nonblocking operation admission. No mutex or Controller worker: callers
+     * racing against callbacks or another public operation fail fast instead
+     * of accessing mutable vectors/maps concurrently. Pointer ownership
+     * during destruction remains the caller's responsibility. */
+    std::atomic_flag operation_gate = ATOMIC_FLAG_INIT;
+    std::atomic<size_t> registered_count_snapshot{0};
     uint64_t capabilities = 0;
     uint64_t generation = 0;
     size_t total_dependencies = 0;
@@ -190,11 +197,18 @@ plf_status stop_all_for(plc_controller* c, uint32_t timeout_ms) noexcept {
     return stop_all_impl(c, true, timeout_ms);
 }
 void destroy(plc_controller* c) noexcept {
-    if (!c || c->callback_active) return;
+    if (!c || c->operation_gate.test_and_set(std::memory_order_acquire)) return;
+    if (c->callback_active) {
+        c->operation_gate.clear(std::memory_order_release);
+        return;
+    }
     const auto status = stop_all(c); // Legacy destructor remains blocking for ABI compatibility.
-    if (status != PLF_OK || !c->active_order.empty() || has_pending_cleanup(c)) return; // Fail safe: no UAF.
+    if (status != PLF_OK || !c->active_order.empty() || has_pending_cleanup(c)) {
+        c->operation_gate.clear(std::memory_order_release); // Failed teardown remains retryable.
+        return;
+    }
     c->foundation_api->context_destroy(c->foundation);
-    delete c;
+    delete c; // Gate is intentionally not touched after freeing this instance.
 }
 plf_status destroy_checked(plc_controller** handle, uint32_t timeout_ms) noexcept {
     if (!handle || !*handle) return PLF_INVALID_ARGUMENT;
@@ -272,6 +286,7 @@ plf_status register_module(plc_controller* c, const plm_module_descriptor* input
         c->dependents_cached = false;
         c->required_dependents.clear();
         ++c->generation;
+        c->registered_count_snapshot.store(c->modules.size(), std::memory_order_release);
         return PLF_OK;
     } catch (const std::bad_alloc&) { return PLF_OUT_OF_MEMORY; }
     catch (...) { return PLF_INTERNAL_ERROR; }
@@ -711,12 +726,86 @@ plf_status get_state(plc_controller* c, plf_string_view module_id, plm_module_st
     *out = c->modules[it->second].state;
     return PLF_OK;
 }
-size_t registered_count(plc_controller* c) noexcept { return c ? c->modules.size() : 0; }
+size_t registered_count(plc_controller* c) noexcept {
+    return c ? c->registered_count_snapshot.load(std::memory_order_acquire) : 0;
+}
+/* Public C entrypoints are safe against simultaneous admission attempts.
+ * This is deliberately not a mutex held across callbacks: the failed caller
+ * receives INVALID_STATE immediately. Internal compositions call unguarded
+ * implementations only while the outer entrypoint owns the gate. */
+template <typename Fn, typename... Args>
+plf_status guarded_call(plc_controller* c, Fn fn, Args... args) noexcept {
+    if (!c) return PLF_INVALID_ARGUMENT;
+    if (c->operation_gate.test_and_set(std::memory_order_acquire))
+        return PLF_INVALID_STATE;
+    const plf_status status = fn(c, args...);
+    c->operation_gate.clear(std::memory_order_release);
+    return status;
+}
+plf_status register_module_entry(plc_controller* c, const plm_module_descriptor* m) noexcept {
+    return guarded_call(c, register_module, m);
+}
+plf_status activate_all_entry(plc_controller* c) noexcept { return guarded_call(c, activate_all); }
+plf_status stop_all_entry(plc_controller* c) noexcept { return guarded_call(c, stop_all); }
+plf_status get_state_entry(plc_controller* c, plf_string_view id, plm_module_state* s) noexcept {
+    return guarded_call(c, get_state, id, s);
+}
+plf_status activate_one_entry(plc_controller* c, plf_string_view id) noexcept {
+    return guarded_call(c, activate_one, id);
+}
+plf_status stop_one_entry(plc_controller* c, plf_string_view id) noexcept {
+    return guarded_call(c, stop_one, id);
+}
+plf_status set_capabilities_entry(plc_controller* c, uint64_t mask) noexcept {
+    return guarded_call(c, set_capabilities, mask);
+}
+plf_status apply_budget_entry(plc_controller* c, const plc_resource_budget_decision* b) noexcept {
+    return guarded_call(c, apply_budget, b);
+}
+plf_status snapshot_entry(plc_controller* c, plc_controller_snapshot* out) noexcept {
+    return guarded_call(c, snapshot, out);
+}
+plf_status stop_all_for_entry(plc_controller* c, uint32_t timeout) noexcept {
+    return guarded_call(c, stop_all_for, timeout);
+}
+plf_status destroy_checked_entry(plc_controller** handle, uint32_t timeout) noexcept {
+    if (!handle || !*handle) return PLF_INVALID_ARGUMENT;
+    plc_controller* c = *handle;
+    if (c->operation_gate.test_and_set(std::memory_order_acquire))
+        return PLF_INVALID_STATE;
+    const auto status = destroy_checked(handle, timeout);
+    if (*handle) c->operation_gate.clear(std::memory_order_release);
+    return status; // On success c was deleted, so never touch its gate again.
+}
+plf_status reconcile_entry(plc_controller* c, const plc_controller_observation* in,
+                           plc_controller_adaptation* out) noexcept {
+    return guarded_call(c, reconcile, in, out);
+}
+plf_status suspend_one_entry(plc_controller* c, plf_string_view id) noexcept {
+    return guarded_call(c, suspend_one, id);
+}
+plf_status resume_one_entry(plc_controller* c, plf_string_view id) noexcept {
+    return guarded_call(c, resume_one, id);
+}
+plf_status recover_one_entry(plc_controller* c, plf_string_view id,
+                             const plc_recovery_request* in, plc_recovery_decision* out) noexcept {
+    return guarded_call(c, recover_one, id, in, out);
+}
+plf_status ingest_capabilities_entry(plc_controller* c, const plc_capability_snapshot* in) noexcept {
+    return guarded_call(c, ingest_capabilities, in);
+}
+plf_status get_capability_snapshot_entry(plc_controller* c, plc_capability_snapshot* out) noexcept {
+    return guarded_call(c, get_capability_snapshot, out);
+}
+plf_status stop_one_for_entry(plc_controller* c, plf_string_view id, uint32_t timeout) noexcept {
+    return guarded_call(c, stop_one_for, id, timeout);
+}
 const plc_api_v1 API{static_cast<uint32_t>(sizeof(plc_api_v1)), PLC_ABI_MAJOR, PLC_ABI_MINOR,
-    create, destroy, register_module, activate_all, stop_all, get_state, registered_count,
-    activate_one, stop_one, set_capabilities, apply_budget, snapshot, stop_all_for, destroy_checked,
-    reconcile, suspend_one, resume_one, recover_one,
-    ingest_capabilities, get_capability_snapshot, stop_one_for};
+    create, destroy, register_module_entry, activate_all_entry, stop_all_entry, get_state_entry,
+    registered_count, activate_one_entry, stop_one_entry, set_capabilities_entry,
+    apply_budget_entry, snapshot_entry, stop_all_for_entry, destroy_checked_entry,
+    reconcile_entry, suspend_one_entry, resume_one_entry, recover_one_entry,
+    ingest_capabilities_entry, get_capability_snapshot_entry, stop_one_for_entry};
 } // namespace
 extern "C" const plc_api_v1* plc_get_api(uint32_t major, uint32_t minimum_minor) {
     return major == PLC_ABI_MAJOR && minimum_minor <= PLC_ABI_MINOR ? &API : nullptr;

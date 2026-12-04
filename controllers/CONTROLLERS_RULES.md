@@ -3,7 +3,7 @@
 Own portable control-plane decisions, lifecycle and static module orchestration. Never own render/input hot paths, privileged OS scheduling, product UI, persistence or device probing.
 
 - Master uses Foundation solely through public C ABI; Foundation never imports Controller. One static C++20 Controller target, no specialist worker threads.
-- All mutating operations, snapshot/queries during mutation and shutdown require external serialization. Callback reentrancy into mutations is rejected. Callback userdata remains borrowed throughout in-flight execution.
+- Public operations use a nonblocking atomic admission gate: races fail with INVALID_STATE, not a blocking mutex. Registered counts remain atomic. Destruction, user pointer lifetime, and concurrent handle ownership require external coordination; callback reentrancy into mutations is rejected. Callback userdata remains borrowed throughout in-flight execution.
 - Master may apply eligible bounded worker/queue policies to its Foundation context; Capability, Policy, Resource and recovery planner remain pure, externally triggered and allocation-free on simple paths.
 - Never claim a native process sandbox, interrupt an arbitrary callback, grant OS permissions or force suspend user background services.
 - Controller actions must be triggered by consumers or events. No hidden timers, periodic polling, telemetry or network.

@@ -39,6 +39,18 @@ plf_status fire(Fixture* f, int phase, plf_context* core) {
         return plf_get_api(PLF_ABI_MAJOR,PLF_ABI_MINOR)->task_submit(core,blocking,f);
     return PLF_OK;
 }
+struct BlockedCallback {
+    std::atomic<bool> entered{false};
+    std::atomic<bool> release{false};
+};
+plf_status on_blocked_start(void* user, plf_context* core) {
+    CHECK(core);
+    auto* f=static_cast<BlockedCallback*>(user);
+    f->entered.store(true,std::memory_order_release);
+    while (!f->release.load(std::memory_order_acquire))
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    return PLF_OK;
+}
 plf_status on_init(void* f,plf_context* c) { return fire(static_cast<Fixture*>(f),INIT,c); }
 plf_status on_start(void* f,plf_context* c) { return fire(static_cast<Fixture*>(f),START,c); }
 plf_status on_stop(void* f,plf_context* c) { return fire(static_cast<Fixture*>(f),STOP,c); }
@@ -126,6 +138,37 @@ int main() {
         CHECK(api->stop_one_for(c,str("unit"),5000)==PLF_OK);
         CHECK(f.calls[STOP]==1 && f.calls[SHUTDOWN]==1);
         CHECK(api->destroy_checked(&c,5000)==PLF_OK);
+    }
+    // Concurrent C entrypoints reject immediately while a callback owns the
+    // nonblocking operation admission gate; registered_count is atomic.
+    {
+        BlockedCallback blocked{};
+        Fixture fixture{};
+        plc_controller* c=nullptr;
+        CHECK(api->create(0,&c)==PLF_OK);
+        auto d=descriptor(&fixture);
+        d.user=&blocked;
+        d.initialize=nullptr;d.start=on_blocked_start;d.stop=nullptr;
+        d.shutdown=nullptr;d.suspend=nullptr;d.resume=nullptr;
+        CHECK(api->register_module(c,&d)==PLF_OK);
+        std::atomic<plf_status> activation{PLF_INVALID_STATE};
+        std::thread t([&] { activation.store(api->activate_one(c,str("unit")),
+                                           std::memory_order_release); });
+        for (int n=0; n<5000 && !blocked.entered.load(std::memory_order_acquire); ++n)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        CHECK(blocked.entered.load(std::memory_order_acquire));
+        plc_controller_snapshot snap{};snap.struct_size=sizeof(snap);
+        plm_module_state status=99;
+        CHECK(api->snapshot(c,&snap)==PLF_INVALID_STATE);
+        CHECK(api->get_state(c,str("unit"),&status)==PLF_INVALID_STATE);
+        CHECK(api->registered_count(c)==1);
+        CHECK(api->stop_one(c,str("unit"))==PLF_INVALID_STATE);
+        CHECK(api->stop_one_for(c,str("unit"),0)==PLF_INVALID_STATE);
+        blocked.release.store(true,std::memory_order_release);
+        t.join();
+        CHECK(activation.load(std::memory_order_acquire)==PLF_OK);
+        CHECK(api->stop_one_for(c,str("unit"),1000)==PLF_OK);
+        CHECK(api->destroy_checked(&c,5000)==PLF_OK && c==nullptr);
     }
     std::puts("fault injection and timed selective lifecycle verified");
 }

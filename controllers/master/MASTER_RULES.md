@@ -2,7 +2,7 @@
 
 Master owns registry, Foundation context, versioned C control API, on-demand reconcile, lifecycle transactions, selective activation/stop and rollback. Never intercept a render/input path.
 
-- All module callbacks and userdata are borrowed; owner retains them until all tasks and callbacks quiesce. Caller externally serializes mutations and destruction.
+- All module callbacks and userdata are borrowed; owner retains them until all tasks and callbacks quiesce. Master rejects concurrently admitted public operations using a no-wait atomic gate. Caller still coordinates destruction and borrowed userdata lifetime.
 - Registration is bounded (10,000 modules, 100,000 dependencies, 1,024 dependencies per module, 256 bytes per ID).
 - Activate dependencies first; stop dependents before prerequisites. Failed start must clean up partial resources and roll back newly started modules, preserving prior active modules.
 - Invoke callbacks outside any lock. Do not recursively mutate Controller from a callback; never destroy from callback/worker.

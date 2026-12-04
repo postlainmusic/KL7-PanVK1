@@ -66,7 +66,7 @@ typedef struct plc_api_v1 {
     plf_status (*stop_all)(plc_controller* controller);
     plf_status (*get_state)(plc_controller* controller, plf_string_view module_id, plm_module_state* out);
     size_t (*registered_count)(plc_controller* controller);
-    /* ABI 1.1 append-only. Caller serializes mutations with callbacks/destruction.
+    /* ABI 1.1 append-only. Operations fail fast with INVALID_STATE if another operation is in progress.
      * Deadline bounds Foundation waits, not arbitrary user callback execution. */
     plf_status (*activate_one)(plc_controller* controller, plf_string_view module_id);
     plf_status (*stop_one)(plc_controller* controller, plf_string_view module_id);

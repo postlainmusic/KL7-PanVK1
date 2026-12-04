@@ -13,3 +13,5 @@
 - `stop_one` refuses a no-op success while pending shutdown cleanup exists; `stop_all` remains the owner of deferred cleanup retry.
 
 - `stop_one_impl` shares teardown logic for old synchronous stop and ABI 1.4 timed stop, preserving borrowed resources after timeout.
+
+- An atomic_flag arbitrates entry into C API operations without spinning, waiting or holding a mutex across callbacks; internal composed calls do not reacquire it. Legacy destroy and checked destroy preserve their pointer lifetime contracts. The registered module count has an atomic snapshot.

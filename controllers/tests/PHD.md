@@ -20,3 +20,5 @@
 - `controller_fault_injection_test.cpp`: deterministic callback failures/throws in six lifecycle stages, reentrancy and blocked Foundation worker with timed stop retry.
 
 - `autonomy_test.c` checks ABI 1.4 negotiation without changing existing policy or legacy behavior expectations.
+
+- `controller_fault_injection_test.cpp` now also runs a real two-thread blocked callback: races to snapshot/get_state/stop are rejected, count stays readable, then cleanup completes under TSan.

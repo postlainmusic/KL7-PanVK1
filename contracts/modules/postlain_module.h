@@ -3,7 +3,7 @@
 
 /* Versioned C99 descriptor consumed by the POSTLAIN Master Controller.
  * Strings/dependency arrays are copied at registration; callbacks and user data are borrowed.
- * All operations are serialized by the caller, including destruction. */
+ * Public operations are admitted nonblockingly by Master; callers retain responsibility for pointer lifetime during destruction. */
 #include "foundation/abi/postlain_foundation.h"
 
 #ifdef __cplusplus

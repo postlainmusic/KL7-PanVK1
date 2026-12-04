@@ -10,3 +10,5 @@
 - ABI 1.3 integrates generation-tagged host capability snapshots (known/hardware/OS/permissions/runtime) and on-demand observation readback; new permissions never invented. Required reverse dependency graph is now lazily cached and invalidated on registration.
 
 - ABI 1.4: optional `stop_one_for` reuses selective dependency-safe cleanup with an explicit Foundation idle deadline.
+
+- Public operations now use a no-wait atomic admission gate for safe single-mutator coordination. Concurrent queries return INVALID_STATE, while count is atomically readable. Caller owns handle lifetime.
