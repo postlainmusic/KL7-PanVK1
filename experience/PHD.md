@@ -14,6 +14,7 @@ No renderer, audio engine, scene graph or product APK is claimed by this milesto
 - `CMakeLists.txt`
 - `EXPERIENCE_RULES.md`
 - `abi/`
+- `bridge/`
 - `src/`
 - `tests/`
 <!-- POSTLAIN-INVENTORY:END -->
