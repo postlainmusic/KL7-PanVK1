@@ -7,3 +7,5 @@
 - `ecosystem_trust.cpp`: fail-closed verified trust ingestion, device lease revocation and scoped sync revision decisions; no local auth token minting.
 
 - `ecosystem_distribution.cpp`: immutable protected brand ID, POSTLAIN-only theme issuer, signature-provider validation, capability and rollback planning; no actual installer.
+
+- `ecosystem_social.cpp`: bounded peer/consent/remote handoff grants; no peer network transport or remote input injection.

@@ -175,3 +175,7 @@ Added native `ecosystem_trust` C99 ABI/C++20 target. Fails closed without a sign
 
 ## 2026-12-05 04:45 | Signed Theme, Extension and Update source
 Added immutable first-party branding, POSTLAIN-only theme issuer, version/capability checks, signed-manifest verifier boundary and OS-approval-aware install plans for Theme/Extension/Update. No binary installer, asset mutation, unsigned trust bypass, test/CI or live release.
+
+
+## 2026-12-05 04:45 | Consent-limited social and handoff source
+Added C99/C++20 social/continuity peer registry, explicit consent and capability-scoped session handoff offers with expiry/revocation. No mesh network transport, automatic remote control, session streaming or background polling. No build/test/CI/APK.

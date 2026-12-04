@@ -219,9 +219,9 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 26.5 Failure circuit recovery | PENDING
 
 ### 27. Continuity
-- [ ] 27.1 Device mesh capability negotiation | PENDING
-- [ ] 27.2 Scoped sessions and handoff | PENDING
-- [ ] 27.3 Remote control permissions | PENDING
+- [ ] 27.1 Device mesh capability negotiation | IMPLEMENTED
+- [ ] 27.2 Scoped sessions and handoff | IMPLEMENTED
+- [ ] 27.3 Remote control permissions | IMPLEMENTED
 - [ ] 27.4 Resume feasibility | IMPLEMENTED
 - [ ] 27.5 Offline degradation | IMPLEMENTED
 
@@ -233,11 +233,11 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 28.5 Action provenance | PENDING
 
 ### 29. Communication
-- [ ] 29.1 Authorized service integrations | PENDING
-- [ ] 29.2 Friends/presence capabilities | PENDING
-- [ ] 29.3 Privacy controls | PENDING
-- [ ] 29.4 Audio/social consent | PENDING
-- [ ] 29.5 Unavailability fallback | PENDING
+- [ ] 29.1 Authorized service integrations | IMPLEMENTED
+- [ ] 29.2 Friends/presence capabilities | IMPLEMENTED
+- [ ] 29.3 Privacy controls | IMPLEMENTED
+- [ ] 29.4 Audio/social consent | IMPLEMENTED
+- [ ] 29.5 Unavailability fallback | IMPLEMENTED
 
 ### 30. Update
 - [ ] 30.1 Signed update manifests | IMPLEMENTED
@@ -268,6 +268,7 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - [ ] 33.5 Privacy/data retention | PENDING
 
 ## 2026-12-05 Group 2 source implementation evidence
+- Social/Continuity ABI1.0 local consent/capability/expiry/revocation peer registry and handoff offers, no network or OS remote controls. 8 source lines mapped, cumulative 43/75.
 - Distribution ABI 1.0 signed first-party theme/extension/update metadata and policy via `framework/ecosystem/abi/postlain_ecosystem_distribution.h`, `framework/ecosystem/src/ecosystem_distribution.cpp`. No installer or cryptographic verifier shipped; signed-package enrollment requires owner-trusted provider. 13 additional source line mappings, cumulative 35/75.
 - Signed trust provider boundary and sync conflict engine `framework/ecosystem/abi/postlain_ecosystem_trust.h`, `framework/ecosystem/src/ecosystem_trust.cpp`: real C ABI runtime logic, but crypto/backend/provider verification not implemented, no self-issued entitlements. 9 additional lines source-mapped; total 22/75.
 - Local catalog/search, explicit rules and notice scheduler: `framework/ecosystem/abi/postlain_ecosystem_local.h`, `framework/ecosystem/src/ecosystem_local.cpp`. Source only, no OS I/O, no background worker, no real notification delivery. 13 Group2 entries now mapped to local source; 62 remain pending.

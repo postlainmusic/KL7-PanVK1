@@ -9,3 +9,5 @@
 - `abi/postlain_ecosystem_trust.h`, `src/ecosystem_trust.cpp`: trusted-provider signed token ingestion, no unsigned grant of paid capability, crypto provider and sync conflict logic.
 
 - `abi/postlain_ecosystem_distribution.h`, `src/ecosystem_distribution.cpp`: signed Theme/Extension/Update record admission and OS-consented update planning, not a marketplace or install manager.
+
+- `abi/postlain_ecosystem_social.h`, `src/ecosystem_social.cpp`: caller-observed social presence and explicit consent-limited device handoff, never implicit remote control.

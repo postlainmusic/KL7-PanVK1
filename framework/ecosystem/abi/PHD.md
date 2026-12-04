@@ -7,3 +7,5 @@
 - `postlain_ecosystem_trust.h`: signed trust-result and crypto/secure-store provider boundary, offline lease/revocation and sync conflict C ABI.
 
 - `postlain_ecosystem_distribution.h`: first-party signed Theme, approved Extension and signed Update metadata, OS-consented install plan.
+
+- `postlain_ecosystem_social.h`: consent-scoped peer presence and handoff capability C ABI, no direct device discovery.
