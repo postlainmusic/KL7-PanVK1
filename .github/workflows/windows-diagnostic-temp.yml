@@ -6,6 +6,7 @@ on:
       - '.github/workflows/windows-diagnostic-temp.yml'
       - 'tools/windows_diagnostic/**'
       - 'framework/resource/**'
+      - 'framework/ecosystem/**'
 permissions:
   contents: read
 jobs:
