@@ -80,7 +80,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: postlain-ccache-v1-${{ runner.os }}-gcc-release-${{ hashFiles('**/CMakeLists.txt', 'foundation/**/*.cpp', 'foundation/**/*.h', 'controllers/**/*.cpp', 'controllers/**/*.h', 'platform/**/*.cpp', 'platform/**/*.h', 'experience/**/*.cpp', 'experience/**/*.h', 'experience/**/*.hpp', 'contracts/**/*.h', 'sdk/**/*.h', 'framework/**/*.cpp', 'framework/**/*.h') }}
+          key: postlain-ccache-v1-${{ runner.os }}-gcc-release-${{ hashFiles('**/CMakeLists.txt', 'foundation/**/*.cpp', 'foundation/**/*.h', 'controllers/**/*.cpp', 'controllers/**/*.h', 'platform/**/*.cpp', 'platform/**/*.h', 'experience/**/*.cpp', 'experience/**/*.h', 'experience/**/*.hpp', 'contracts/**/*.h', 'sdk/**/*.h', 'framework/**/*.cpp', 'framework/**/*.h', 'product/**/*.cpp', 'product/**/*.h', 'product/**/*.hpp') }}
           restore-keys: |
             postlain-ccache-v1-${{ runner.os }}-gcc-release-
 
@@ -156,6 +156,50 @@ jobs:
       - name: Explain no-op native build
         if: steps.plan.outputs.native != 'true'
         run: echo 'Native component sources unchanged; governance checked, compilation and component CTests skipped.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Java for POSTLAIN Product Developer Preview
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-product-apk-once]')
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle for POSTLAIN Product Developer Preview
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-product-apk-once]')
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: false
+
+      - name: Install Android toolchain for POSTLAIN Product Developer Preview
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-product-apk-once]')
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'ndk;27.2.12479018' 'cmake;3.22.1'
+
+      - name: Assemble POSTLAIN Product Developer Preview APK
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-product-apk-once]')
+        run: gradle -p product/android assembleDebug --build-cache --no-daemon
+
+      - name: Verify POSTLAIN Product APK
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-product-apk-once]')
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(product/android/build/outputs/apk/debug/*.apk)
+          test "${#files[@]}" -gt 0
+          for apk in "${files[@]}"; do unzip -tq "$apk"; sha256sum "$apk"; done
+
+      - name: Upload POSTLAIN Product Developer Preview APK
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-product-apk-once]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Product-Developer-Preview-APK
+          path: product/android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Set up Java for diagnostic APK
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk-once]'))
