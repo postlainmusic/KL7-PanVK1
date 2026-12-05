@@ -121,14 +121,13 @@ public final class PostlainActivity extends Activity
         // impossible to hide behind an instant process exit.
         safeBootReady = true;
         errorPanel.setVisibility(View.VISIBLE);
-        errorPanel.setText("POSTLAIN Developer Preview 1.0.3\n" +
-                "Safe host ready\n\nStarting native experience...");
-        errorPanel.post(() -> {
-            if (isFinishing() || isDestroyed() || !safeBootReady) return;
-            if (!loadNativeSafely()) return;
-            nativeStartRequested = true;
-            attachIfReady();
-        });
+        errorPanel.setText("POSTLAIN 1.0.4 • JAVA CANARY\n" +
+                "Android host is alive.\n\n" +
+                "Native engine is intentionally DISABLED in this build.\n" +
+                "If this screen stays open, the crash is inside the native path.");
+        // Isolation build: DO NOT load or invoke native code. This is deliberate.
+        // It separates Activity/manifest/theme/package viability from C++ runtime.
+        nativeStartRequested = false;
     }
 
     /** Draw a small local ASCII bitmap atlas for the native text compositor. */
