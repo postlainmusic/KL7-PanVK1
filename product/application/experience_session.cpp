@@ -1,7 +1,6 @@
 #include "product/application/experience_session.hpp"
-#include <cstdlib>
 namespace postlain::product {
-ExperienceSession::~ExperienceSession() noexcept{if(session_&&destroy()!=PLF_OK)std::abort();}
+ExperienceSession::~ExperienceSession() noexcept{if(session_)(void)destroy();}
 plf_status ExperienceSession::create(pfa_application* a,const pfa_experience_config& c) noexcept{if(session_)return PLF_INVALID_STATE;if(!a)return PLF_INVALID_ARGUMENT;const auto* api=pfa_get_api(PFA_ABI_MAJOR,PFA_ABI_MINOR);if(!api||api->struct_size<sizeof(pfa_api_v1))return PLF_INCOMPATIBLE_SERVICE;auto s=api->experience_create(a,&c,&session_);if(s==PLF_OK)api_=api;return s;}
 plf_status ExperienceSession::attach(const ple_surface& s) noexcept{if(!session_||attached_)return PLF_INVALID_STATE;if(!s.native_surface||!s.generation||s.generation<=generation_||!s.width||!s.height||s.reserved||s.struct_size!=sizeof(ple_surface))return PLF_INVALID_ARGUMENT;auto r=api_->experience_attach(session_,&s);if(r!=PLF_OK)return r;attached_=true;generation_=s.generation;pfa_experience_snapshot o{};o.struct_size=sizeof(o);auto st=api_->experience_snapshot(session_,&o);if(st!=PLF_OK){(void)api_->experience_detach(session_);attached_=false;return st;}if(o.kernel.state==PLE_READY)st=api_->experience_activate(session_);else if(o.kernel.state==PLE_SUSPENDED)st=api_->experience_resume(session_);if(st!=PLF_OK){(void)api_->experience_detach(session_);attached_=false;}return st;}
 plf_status ExperienceSession::detach() noexcept{if(!session_||!attached_)return PLF_INVALID_STATE;auto r=api_->experience_detach(session_);if(r==PLF_OK)attached_=false;return r;}

@@ -1,5 +1,8 @@
 #include <jni.h>
 #include <android/native_window_jni.h>
+#include <android/native_window.h>
+#include <android/log.h>
+#include <cstdio>
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -9,17 +12,130 @@
 #include "product/application/native_application_host.hpp"
 #include "framework/ui/abi/postlain_ui.h"
 namespace {
-struct R{plp_android_state as{};plp_adapter_v1 adapter{};postlain::product::NativeApplicationHost host{};pxc_runtime* comp=nullptr;pfu_session* ui=nullptr;const pfu_api_v1* uapi=nullptr;uint32_t w=0,h=0;bool first=false,scene=false;};
+struct R{plp_android_state as{};plp_adapter_v1 adapter{};postlain::product::NativeApplicationHost host{};pxc_runtime* comp=nullptr;pfu_session* ui=nullptr;const pfu_api_v1* uapi=nullptr;uint32_t w=0,h=0;bool first=false,scene=false;ANativeWindow* window=nullptr;};
 plf_string_view sv(const char*s){return{s,std::strlen(s)};}
 pfu_element el(uint64_t k,uint64_t p,uint32_t kind,uint32_t flags,float x,float y,float w,float h,const char*l){pfu_element e{};e.struct_size=sizeof(e);e.key=k;e.parent_key=p;e.kind=kind;e.flags=flags;e.x=x;e.y=y;e.width=w;e.height=h;e.label=sv(l);e.style_id=1;return e;}
-plf_status scene(R&r){if(!r.comp)return PLF_INVALID_STATE;if(!r.ui){r.uapi=pfu_get_api(PFU_ABI_MAJOR,PFU_ABI_MINOR);if(!r.uapi)return PLF_INCOMPATIBLE_SERVICE;auto s=r.uapi->create(r.comp,64,&r.ui);if(s!=PLF_OK)return s;}const bool console=r.w>=r.h;const float W=float(r.w),H=float(r.h);pxc_visual_profile v{};v.struct_size=sizeof(v);v.background_rgba=0x070A10FFu;v.contrast=1.08f;v.saturation=.92f;auto s=r.uapi->visual(r.ui,&v);if(s!=PLF_OK)return s;pxc_style st{};st.struct_size=sizeof(st);st.token_id=1;st.color_start=0x202A3AFFu;st.color_end=0x0D1119FFu;st.gradient_angle=22;st.highlight=.25f;st.shadow=.35f;st.corner_radius=22;s=r.uapi->style(r.ui,&st);if(s!=PLF_OK)return s;std::vector<pfu_element> e;e.push_back(el(1,0,PXC_NODE_LAYER,PXC_VISIBLE,0,0,W,H,"POSTLAIN"));if(r.first){e.push_back(el(2,1,PXC_NODE_TEXT,PXC_VISIBLE,.12f*W,.28f*H,.76f*W,70,"Welcome to POSTLAIN"));e.push_back(el(3,1,PXC_NODE_TEXT,PXC_VISIBLE,.12f*W,.42f*H,.76f*W,48,"Adaptive setup ready. POSTLAIN ID is optional."));e.push_back(el(4,1,PXC_NODE_BUTTON,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.12f*W,.60f*H,std::min(360.f,.76f*W),72,"Continue"));}else if(console){e.push_back(el(10,1,PXC_NODE_TEXT,PXC_VISIBLE,.06f*W,.06f*H,.4f*W,52,"POSTLAIN"));e.push_back(el(11,1,PXC_NODE_TEXT,PXC_VISIBLE,.06f*W,.14f*H,.75f*W,36,"HOME     LIBRARY     TECHNOLOGY"));const char*l[]={"Resume","Library","Technology Center","System"};for(uint32_t i=0;i<4;i++)e.push_back(el(20+i,1,PXC_NODE_PANEL,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.06f*W+i*.225f*W,.32f*H,.19f*W,.38f*H,l[i]));e.push_back(el(30,1,PXC_NODE_TEXT,PXC_VISIBLE,.06f*W,.86f*H,.85f*W,32,"X Select     O Back     Options     Search"));}else{e.push_back(el(40,1,PXC_NODE_TEXT,PXC_VISIBLE,.08f*W,.06f*H,.84f*W,52,"POSTLAIN"));e.push_back(el(41,1,PXC_NODE_TEXT,PXC_VISIBLE,.08f*W,.15f*H,.84f*W,34,"Personal Mode"));const char*l[]={"Library","Continue","Technology","System"};for(uint32_t i=0;i<4;i++)e.push_back(el(50+i,1,PXC_NODE_BUTTON,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.08f*W,.28f*H+i*.14f*H,.84f*W,.10f*H,l[i]));}s=r.uapi->reconcile(r.ui,e.data(),uint32_t(e.size()));r.scene=s==PLF_OK;if(s==PLF_OK){uint64_t n=0;uint64_t k=r.first?4:(console?20:50);if(r.uapi->node_for_key(r.ui,k,&n)==PLF_OK)(void)pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR)->focus_set(r.comp,n);}return s;}
-void kill(R*r){if(!r)return;if(r->ui&&r->uapi)(void)r->uapi->destroy_checked(&r->ui);(void)r->host.shutdown(0);delete r;}
+plf_status scene(R&r){if(!r.comp)return PLF_INVALID_STATE;if(!r.ui){r.uapi=pfu_get_api(PFU_ABI_MAJOR,PFU_ABI_MINOR);if(!r.uapi)return PLF_INCOMPATIBLE_SERVICE;auto s=r.uapi->create(r.comp,64,&r.ui);if(s!=PLF_OK)return s;}const bool console=r.w>=r.h;const float W=float(r.w),H=float(r.h);pxc_visual_profile v{};v.struct_size=sizeof(v);v.background_rgba=0x070A10FFu;v.contrast=1.08f;v.saturation=.92f;auto s=r.uapi->visual(r.ui,&v);if(s!=PLF_OK)return s;pxc_style st{};st.struct_size=sizeof(st);st.token_id=1;st.color_start=0x202A3AFFu;st.color_end=0x0D1119FFu;st.gradient_angle=22;st.highlight=.25f;st.shadow=.35f;st.corner_radius=22;s=r.uapi->style(r.ui,&st);if(s!=PLF_OK)return s;std::vector<pfu_element> e;e.push_back(el(1,0,PXC_COMPONENT_CARD,PXC_VISIBLE,0,0,W,H,"POSTLAIN"));if(r.first){e.push_back(el(2,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.12f*W,.28f*H,.76f*W,70,"Welcome to POSTLAIN"));e.push_back(el(3,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.12f*W,.42f*H,.76f*W,48,"Adaptive setup ready. POSTLAIN ID is optional."));e.push_back(el(4,1,PXC_COMPONENT_BUTTON,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.12f*W,.60f*H,std::min(360.f,.76f*W),72,"Continue"));}else if(console){e.push_back(el(10,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.06f*W,.06f*H,.4f*W,52,"POSTLAIN"));e.push_back(el(11,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.06f*W,.14f*H,.75f*W,36,"HOME     LIBRARY     TECHNOLOGY"));const char*l[]={"Resume","Library","Technology Center","System"};for(uint32_t i=0;i<4;i++)e.push_back(el(20+i,1,PXC_COMPONENT_CARD,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.06f*W+i*.225f*W,.32f*H,.19f*W,.38f*H,l[i]));e.push_back(el(30,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.06f*W,.86f*H,.85f*W,32,"X Select     O Back     Options     Search"));}else{e.push_back(el(40,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.08f*W,.06f*H,.84f*W,52,"POSTLAIN"));e.push_back(el(41,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.08f*W,.15f*H,.84f*W,34,"Personal Mode"));const char*l[]={"Library","Continue","Technology","System"};for(uint32_t i=0;i<4;i++)e.push_back(el(50+i,1,PXC_COMPONENT_BUTTON,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.08f*W,.28f*H+i*.14f*H,.84f*W,.10f*H,l[i]));}s=r.uapi->reconcile(r.ui,e.data(),uint32_t(e.size()));r.scene=s==PLF_OK;if(s==PLF_OK){uint64_t n=0;uint64_t k=r.first?4:(console?20:50);if(r.uapi->node_for_key(r.ui,k,&n)==PLF_OK)(void)pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR)->focus_set(r.comp,n);}return s;}
+void kill(R*r){if(!r)return;if(r->window){(void)r->host.surface_destroyed();ANativeWindow_release(r->window);r->window=nullptr;}if(r->ui&&r->uapi)(void)r->uapi->destroy_checked(&r->ui);(void)r->host.shutdown(100);delete r;}
 }
-extern "C" JNIEXPORT jlong JNICALL Java_com_postlain_launcher_PostlainActivity_nativeCreate(JNIEnv*,jobject,jint w,jint h,jboolean first){auto*r=new(std::nothrow)R();if(!r)return 0;r->w=uint32_t(std::max(1,w));r->h=uint32_t(std::max(1,h));r->first=first==JNI_TRUE;if(plp_android_state_initialize(&r->as)!=PLF_OK||plp_android_adapter_make(&r->as,&r->adapter)!=PLF_OK||r->host.bootstrap(r->adapter)!=PLF_OK){kill(r);return 0;}pfa_experience_config c{};c.struct_size=sizeof(c);c.event_capacity=128;c.width=r->w;c.height=r->h;c.max_nodes=128;c.max_motions=64;c.max_voices=8;c.sample_rate=48000;c.frame_budget_ns=16666667ull;c.memory_budget_bytes=64ull*1024ull*1024ull;if(r->host.create_experience(c)!=PLF_OK||r->host.experience().borrow_composition(r->comp)!=PLF_OK||scene(*r)!=PLF_OK){kill(r);return 0;}return reinterpret_cast<jlong>(r);}
-extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeSurface(JNIEnv* env,jobject,jlong h,jobject surf,jint w,jint he,jlong gen){auto*r=reinterpret_cast<R*>(h);if(!r||!surf)return PLF_INVALID_ARGUMENT;ANativeWindow*win=ANativeWindow_fromSurface(env,surf);if(!win)return PLF_NOT_FOUND;r->w=uint32_t(std::max(1,w));r->h=uint32_t(std::max(1,he));ple_surface s{};s.struct_size=sizeof(s);s.native_surface=win;s.width=r->w;s.height=r->h;s.generation=uint64_t(gen);auto st=r->host.surface_created(s);ANativeWindow_release(win);if(st==PLF_OK)(void)scene(*r);return st;}
-extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeSurfaceLost(JNIEnv*,jobject,jlong h){auto*r=reinterpret_cast<R*>(h);return r?r->host.surface_destroyed():PLF_INVALID_ARGUMENT;}
-extern "C" JNIEXPORT jintArray JNICALL Java_com_postlain_launcher_PostlainActivity_nativeFrame(JNIEnv* env,jobject,jlong h,jlong now){auto*r=reinterpret_cast<R*>(h);if(!r||!r->scene)return nullptr;pxc_frame f{};if(r->host.experience().render(uint64_t(now),f)!=PLF_OK||!f.rgba8)return nullptr;size_t n=size_t(f.width)*f.height;if(n>4000000)return nullptr;std::vector<jint> o(n+2);o[0]=jint(f.width);o[1]=jint(f.height);for(size_t i=0;i<n;i++){const uint8_t*p=f.rgba8+i*4;o[i+2]=jint((uint32_t(p[3])<<24)|(uint32_t(p[0])<<16)|(uint32_t(p[1])<<8)|p[2]);}jintArray a=env->NewIntArray(jsize(o.size()));if(a)env->SetIntArrayRegion(a,0,jsize(o.size()),o.data());return a;}
-extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeKey(JNIEnv*,jobject,jlong h,jint key,jint action,jlong now){auto*r=reinterpret_cast<R*>(h);if(!r||!r->comp)return PLF_INVALID_ARGUMENT;uint32_t d=key==21?PXC_FOCUS_LEFT:key==22?PXC_FOCUS_RIGHT:key==19?PXC_FOCUS_UP:key==20?PXC_FOCUS_DOWN:0;const auto*a=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);if(d&&action==0){uint64_t f=0;return a->focus_move(r->comp,d,&f);}pxc_input in{};in.struct_size=sizeof(in);in.kind=action==0?PXC_INPUT_DOWN:PXC_INPUT_UP;in.code=uint32_t(key);in.timestamp_ns=uint64_t(now);return a->input(r->comp,&in);}
+extern "C" JNIEXPORT jlong JNICALL Java_com_postlain_launcher_PostlainActivity_nativeCreate(JNIEnv*,jobject,jint w,jint h,jboolean first){auto*r=new(std::nothrow)R();if(!r)return 0;r->w=uint32_t(std::max(1,w));r->h=uint32_t(std::max(1,h));r->first=first==JNI_TRUE;r->adapter.struct_size=sizeof(r->adapter);if(plp_android_state_initialize(&r->as)!=PLF_OK||plp_android_adapter_make(&r->as,&r->adapter)!=PLF_OK||r->host.bootstrap(r->adapter)!=PLF_OK){kill(r);return 0;}pfa_experience_config c{};c.struct_size=sizeof(c);c.event_capacity=128;c.width=r->w;c.height=r->h;c.max_nodes=128;c.max_motions=64;c.max_voices=8;c.sample_rate=48000;c.frame_budget_ns=16666667ull;c.memory_budget_bytes=64ull*1024ull*1024ull;if(r->host.create_experience(c)!=PLF_OK||r->host.experience().borrow_composition(r->comp)!=PLF_OK||scene(*r)!=PLF_OK){kill(r);return 0;}return reinterpret_cast<jlong>(r);}
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeSurface(JNIEnv* env,jobject,jlong h,jobject surf,jint w,jint he,jlong gen){
+    auto* r=reinterpret_cast<R*>(h);
+    if(!r||!surf||r->window)return PLF_INVALID_STATE;
+    ANativeWindow* win=ANativeWindow_fromSurface(env,surf);
+    if(!win)return PLF_NOT_FOUND;
+    // The canvas and Vulkan presenters are NOT used in this CPU Composition preview.
+    if(ANativeWindow_setBuffersGeometry(win,static_cast<int32_t>(r->w),
+                                       static_cast<int32_t>(r->h),WINDOW_FORMAT_RGBA_8888)!=0){
+        ANativeWindow_release(win);return PLF_INVALID_STATE;
+    }
+    ple_surface lease{};lease.struct_size=sizeof(lease);
+    lease.native_surface=win;
+    lease.width=uint32_t(std::max(1,w));lease.height=uint32_t(std::max(1,he));
+    lease.generation=uint64_t(gen);
+    const auto status=r->host.surface_created(lease);
+    if(status!=PLF_OK){ANativeWindow_release(win);return status;}
+    r->window=win; // retain until detach has completed
+    return PLF_OK;
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeSurfaceLost(JNIEnv*,jobject,jlong h){
+    auto* r=reinterpret_cast<R*>(h);
+    if(!r)return PLF_INVALID_ARGUMENT;
+    if(!r->window)return PLF_OK;
+    const auto status=r->host.surface_destroyed();
+    if(status==PLF_OK){ANativeWindow_release(r->window);r->window=nullptr;}
+    return status;
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeFrame(JNIEnv*,jobject,jlong h,jlong now){
+    auto* r=reinterpret_cast<R*>(h);
+    if(!r||!r->scene||!r->window)return PLF_INVALID_STATE;
+    pxc_frame f{};
+    const auto status=r->host.experience().render(uint64_t(now),f);
+    if(status!=PLF_OK)return status;
+    if(!f.rgba8 || f.width!=r->w || f.height!=r->h ||
+       f.stride_bytes<uint64_t(f.width)*4u)return PLF_INVALID_STATE;
+    ANativeWindow_Buffer buffer{};
+    if(ANativeWindow_lock(r->window,&buffer,nullptr)!=0)return PLF_INVALID_STATE;
+    const bool valid=buffer.bits&&buffer.format==WINDOW_FORMAT_RGBA_8888 &&
+                     buffer.width>=static_cast<int32_t>(f.width) &&
+                     buffer.height>=static_cast<int32_t>(f.height) &&
+                     buffer.stride>=static_cast<int32_t>(f.width);
+    if(valid){
+        auto* dst=static_cast<uint8_t*>(buffer.bits);
+        const size_t pitch=size_t(buffer.stride)*4u;
+        for(uint32_t y=0;y<f.height;++y)
+            std::memcpy(dst+size_t(y)*pitch,
+                        f.rgba8+size_t(y)*f.stride_bytes,size_t(f.width)*4u);
+    }
+    const int posted=ANativeWindow_unlockAndPost(r->window);
+    return valid&&posted==0?static_cast<jint>(PLF_OK):static_cast<jint>(PLF_INVALID_STATE);
+}
+namespace {
+plf_status drain_activation(R* r){
+    if(!r||!r->comp)return PLF_INVALID_STATE;
+    const auto* api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
+    pxc_action event{};
+    event.struct_size=sizeof(event);
+    for(unsigned i=0;i<64;++i){
+        const auto result=api->action_poll(r->comp,&event);
+        if(result==PLF_NOT_FOUND)return PLF_OK;
+        if(result!=PLF_OK)return result;
+        if(r->first&&event.kind==PXC_ACTION_ACTIVATE){
+            uint64_t continue_node=0;
+            if(r->uapi&&r->ui&&r->uapi->node_for_key(r->ui,4,&continue_node)==PLF_OK&&
+               event.node==continue_node){
+                r->first=false;
+                return scene(*r);
+            }
+        }
+    }
+    return PLF_QUEUE_FULL;
+}
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeKey(JNIEnv*,jobject,jlong h,jint key,jint action,jlong now){
+    auto* r=reinterpret_cast<R*>(h);
+    if(!r||!r->comp)return PLF_INVALID_ARGUMENT;
+    const auto* api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
+    pxc_input input{};
+    input.struct_size=sizeof(input);
+    input.kind=PLE_EVENT_KEY;input.code=uint32_t(key);
+    input.action=action==0?PXC_INPUT_DOWN:PXC_INPUT_UP;
+    input.timestamp_ns=uint64_t(now);
+    const auto status=api->input(r->comp,&input);
+    if(status!=PLF_OK&&status!=PLF_NOT_FOUND)return status;
+    return drain_activation(r);
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeTouch(JNIEnv*,jobject,jlong h,jint action,jfloat x,jfloat y,jlong now){
+    auto* r=reinterpret_cast<R*>(h);
+    if(!r||!r->comp||action<0||action>2)return PLF_INVALID_ARGUMENT;
+    const auto* api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
+    pxc_input input{};
+    input.struct_size=sizeof(input);
+    input.kind=PLE_EVENT_POINTER;
+    input.action=action==0?PXC_INPUT_DOWN:action==1?PXC_INPUT_UP:PXC_INPUT_MOVE;
+    input.x=x;input.y=y;input.timestamp_ns=uint64_t(now);
+    const auto status=api->input(r->comp,&input);
+    if(status!=PLF_OK&&status!=PLF_NOT_FOUND)return status;
+    return drain_activation(r);
+}
+extern "C" JNIEXPORT jboolean JNICALL Java_com_postlain_launcher_PostlainActivity_nativeNeedsOnboarding(JNIEnv*,jobject,jlong h){
+    auto* r=reinterpret_cast<R*>(h);
+    return r&&r->first?JNI_TRUE:JNI_FALSE;
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeFont(JNIEnv* env,jobject,jlong h,jbyteArray glyphs){
+    auto* r=reinterpret_cast<R*>(h);
+    if(!r||!r->comp||!glyphs||env->GetArrayLength(glyphs)!=23040)return PLF_INVALID_ARGUMENT;
+    jbyte* raw=env->GetByteArrayElements(glyphs,nullptr);
+    if(!raw)return PLF_OUT_OF_MEMORY;
+    pxc_bitmap_font atlas{};
+    atlas.struct_size=sizeof(atlas);
+    atlas.glyph_width=12;atlas.glyph_height=20;atlas.columns=16;
+    atlas.first_codepoint=32;atlas.glyph_count=96;atlas.stride_bytes=192;
+    atlas.alpha8=reinterpret_cast<const uint8_t*>(raw);
+    const auto status=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR)->font_set(r->comp,&atlas);
+    env->ReleaseByteArrayElements(glyphs,raw,JNI_ABORT);
+    return status;
+}
 extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeForeground(JNIEnv*,jobject,jlong h){auto*r=reinterpret_cast<R*>(h);return r?r->host.enter_foreground():PLF_INVALID_ARGUMENT;}
 extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeBackground(JNIEnv*,jobject,jlong h){auto*r=reinterpret_cast<R*>(h);return r?r->host.enter_background():PLF_INVALID_ARGUMENT;}
 extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeDestroy(JNIEnv*,jobject,jlong h){kill(reinterpret_cast<R*>(h));return PLF_OK;}

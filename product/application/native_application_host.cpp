@@ -1,9 +1,8 @@
 #include "product/application/native_application_host.hpp"
-#include <cstdlib>
 
 namespace postlain::product {
 NativeApplicationHost::~NativeApplicationHost() noexcept {
-    if (shutdown(0) != PLF_OK) std::abort();
+    (void)shutdown(100);
 }
 plf_status NativeApplicationHost::bootstrap(const plp_adapter_v1& adapter) noexcept {
     if (ready_ || context_.borrowed_application()) return PLF_INVALID_STATE;
