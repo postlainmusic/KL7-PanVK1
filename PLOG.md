@@ -219,3 +219,7 @@ Added user-triggered native POSTLAIN ID HTTPS challenge, Credential Manager exch
 
 ## 2026-12-05 | Ecosystem qualification gate and source-target awareness
 Expanded changed-source dependency planner for Group1 Developer/Reference and Group2 eight additional native targets, plus nine public ABI contracts in machine facts. Added explicit fail-closed release qualification script requiring 29 evidence categories with artifact hashes and real run references; no synthetic PASS and no execution of build/test/CI/APK during source gate.
+
+
+## 2026-12-05 | Native phone consent and actual Android signature gate
+Added native Android opt-in provider phone challenge/confirm and server/local logout distinctions. Hardened release tool to independently run Android SDK apksigner against real APK in future qualification, rather than trusting a signed boolean. Source only; no actual provider, backend deployment, APK build or test.

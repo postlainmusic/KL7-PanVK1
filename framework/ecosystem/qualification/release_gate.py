@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,6 +51,27 @@ def file_evidence(repo: Path, entry: dict) -> str | None:
                 break
             h.update(chunk)
     return None if h.hexdigest() == digest else "artifact_digest_mismatch"
+
+
+def real_android_signature(repo: Path, gate: dict) -> str | None:
+    """Independently invoke Android SDK apksigner on the actual packaged APK."""
+    artifact = gate.get("apk_path")
+    if (not isinstance(artifact, str) or not SAFE_PATH.fullmatch(artifact) or
+            artifact.startswith("/") or ".." in Path(artifact).parts):
+        return "missing_signed_apk"
+    path = (repo / artifact).resolve()
+    if not path.is_relative_to(repo) or not path.is_file() or path.suffix != ".apk":
+        return "missing_signed_apk"
+    verifier = shutil.which("apksigner")
+    if not verifier:
+        return "apksigner_unavailable"
+    try:
+        completed = subprocess.run(
+            [verifier, "verify", "--verbose", str(path)],
+            capture_output=True, text=True, timeout=120, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return "apksigner_execution_failed"
+    return None if completed.returncode == 0 else "apk_signature_invalid"
 
 
 def check(repo: Path, manifest: dict) -> dict:
@@ -114,6 +136,9 @@ def check(repo: Path, manifest: dict) -> dict:
                 if (not isinstance(gate.get("signed_artifact"), bool) or
                         not gate["signed_artifact"]):
                     issues.append("unsigned_release")
+                actual_signature = real_android_signature(repo, gate)
+                if actual_signature:
+                    issues.append(actual_signature)
         if issues:
             failures[name] = issues
     return {

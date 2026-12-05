@@ -135,4 +135,65 @@ public final class PostlainNativeIdentityClient {
       new String(subject,StandardCharsets.UTF_8),deviceHash(),"android",
       System.currentTimeMillis()/1000L);
   }
+  private String currentBearer() throws Exception {
+    byte[] value=store.read("postlain_native_bearer");
+    if(value==null)throw new SecurityException("Not authenticated");
+    return new String(value,StandardCharsets.US_ASCII);
+  }
+  /** No provider SMS is requested until the user explicitly agrees. */
+  public void startPhoneVerification(String phone,boolean consent,Result callback){
+    if(callback==null)throw new IllegalArgumentException();
+    if(!consent||phone==null||!phone.matches("\\+[1-9][0-9]{7,14}")){
+      callbackExecutor.execute(()->callback.error("consent_or_phone_invalid"));return;
+    }
+    worker.execute(()->{
+      try{
+        JSONObject response=call("phone/start",new JSONObject()
+          .put("phone",phone).put("explicit_consent",true),currentBearer());
+        String challenge=response.getString("challenge_id");
+        if(!challenge.matches("[A-Za-z0-9_-]{16,128}"))
+          throw new SecurityException("Bad provider challenge");
+        callbackExecutor.execute(()->callback.success(challenge));
+      }catch(Exception ignored){
+        callbackExecutor.execute(()->callback.error("phone_provider_unavailable"));
+      }
+    });
+  }
+  public void confirmPhoneVerification(String challenge,String otp,Result callback){
+    if(callback==null)throw new IllegalArgumentException();
+    if(challenge==null||!challenge.matches("[A-Za-z0-9_-]{16,128}")||
+       otp==null||!otp.matches("[0-9]{4,10}")){
+      callbackExecutor.execute(()->callback.error("invalid_phone_proof"));return;
+    }
+    worker.execute(()->{
+      try{
+        JSONObject response=call("phone/confirm",new JSONObject()
+          .put("challenge_id",challenge).put("code",otp),currentBearer());
+        if(!response.getBoolean("phone_verified"))
+          throw new SecurityException("Phone unverified");
+        callbackExecutor.execute(()->callback.success("phone_verified_by_backend"));
+      }catch(Exception ignored){
+        callbackExecutor.execute(()->callback.error("phone_verification_failed"));
+      }
+    });
+  }
+  /** Revoke server session when available; always clear local token. */
+  public void signOut(Result callback){
+    if(callback==null)throw new IllegalArgumentException();
+    worker.execute(()->{
+      boolean revoked=false;
+      try{
+        JSONObject response=call("logout",new JSONObject(),currentBearer());
+        revoked=response.optBoolean("signed_out",false);
+      }catch(Exception ignored){/* remote revocation requires later network retry */}
+      finally{
+        store.delete("postlain_native_bearer");
+        store.delete("postlain_native_subject");
+      }
+      final boolean serverRevoked=revoked;
+      callbackExecutor.execute(()->callback.success(
+        serverRevoked?"server_and_local_logout":"local_logout_only"));
+    });
+  }
+
 }
