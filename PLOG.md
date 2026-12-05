@@ -251,3 +251,7 @@ Synced generated native target inventory (33 targets) and current 33 public ABI 
 
 ## 2026-12-05 | Signed trust GCC15 warnings
 Fixed misleading-indentation and explicit PFET Tier status enum-to-uint32 conversion based on failing qualification run 47467062877. Source fix only, pending rerun.
+
+
+## 2026-12-05 | Tools inventory governance
+Updated tools/PHD.md managed inventory to include owner-added Windows diagnostic child directory detected as `inventory_stale` by CI 47467279372. Human maps preserved; no tool removed.
