@@ -25,3 +25,5 @@
 - `abi/postlain_ecosystem_identity.h`, `src/ecosystem_identity.cpp`: server-confirmed immutable username and guest transfer/recovery audit source, not a backend.
 
 - Source-only handoff 2026-12-05: Android and backend credential proof, signed entitlement verifier/issuer, phone provider, and release qualification remain external/integration blockers. 71 Group2 tracker lines mapped, 4 BLOCKED, zero VERIFIED.
+
+- `backend/`: substantive standalone native login/lease/phone verification server-source that requires owner-approved mount and database migration in separately deployed website, NOT deployed.
