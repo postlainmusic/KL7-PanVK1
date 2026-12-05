@@ -28,9 +28,23 @@ export function assertJson(request) {
 }
 export async function body(request,maximum=18000) {
  assertJson(request);
- const raw=await request.text();
- if(raw.length>maximum)throw Error("too_large");
- return JSON.parse(raw);
+ if(!request.body)throw Error("missing_body");
+ const reader=request.body.getReader();
+ const chunks=[];
+ let total=0;
+ try {
+  while(true) {
+   const {done,value}=await reader.read();
+   if(done)break;
+   total+=value.byteLength;
+   if(total>maximum)throw Error("too_large");
+   chunks.push(value);
+  }
+ } finally {reader.releaseLock();}
+ const all=new Uint8Array(total);
+ let pos=0;
+ for(const chunk of chunks){all.set(chunk,pos);pos+=chunk.byteLength;}
+ return JSON.parse(td.decode(all));
 }
 export function nativeEnv(env) {
  return Boolean(env?.POSTLAIN_ID_DB&&

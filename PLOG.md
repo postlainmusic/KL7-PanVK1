@@ -223,3 +223,7 @@ Expanded changed-source dependency planner for Group1 Developer/Reference and Gr
 
 ## 2026-12-05 | Native phone consent and actual Android signature gate
 Added native Android opt-in provider phone challenge/confirm and server/local logout distinctions. Hardened release tool to independently run Android SDK apksigner against real APK in future qualification, rather than trusting a signed boolean. Source only; no actual provider, backend deployment, APK build or test.
+
+
+## 2026-12-05 | Source-only Pages route integration
+Reorganized native Identity backend into private Pages `_lib` modules and seven API route adapters matching Android client, with bounded request-body streaming. Original root scripts retired to avoid accidental public static-file publication. No deployed site/Cloudflare configuration changed.

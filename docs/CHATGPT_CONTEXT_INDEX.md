@@ -143,3 +143,5 @@ Group2 Ecosystem ABI1.1 verified-host action approval and retry decision source;
 2026-12-05 Developer CI planner recognizes all Ecosystem native targets. `framework/ecosystem/qualification/release_gate.py` source checks 29 release evidentiary gates and fails closed absent real run/artifact/signature/provider evidence, but is NOT RUN.
 
 Android native client now has explicit phone provider consent, OTP confirmation through authenticated backend and non-fabricated local/server logout status. Release qualifier requires real apksigner verification of APK.
+
+Native backend tree now has seven Cloudflare Pages route entrypoints and private `_lib` modules (not public assets). JSON request parser stream-bounded; website deploy remains UNAUTHORIZED/not done.

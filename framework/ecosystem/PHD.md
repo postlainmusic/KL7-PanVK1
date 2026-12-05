@@ -29,3 +29,5 @@
 - `backend/`: substantive standalone native login/lease/phone verification server-source that requires owner-approved mount and database migration in separately deployed website, NOT deployed.
 
 - Android source includes actual HTTPS native session client and Ed25519 verifier; no APK host or deployed API routes. No client-issued entitlement.
+
+- Backend native scripts are stored inside the nonpublic `backend/functions/_lib` and exposed only through seven opt-in Pages functions when separately deployed.
