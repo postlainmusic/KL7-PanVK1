@@ -39,7 +39,8 @@ pfed_catalog::entry* find(pfed_catalog* c,plf_string_view id) noexcept {
  return nullptr;
 }
 plf_status create(uint64_t brand,pfed_catalog** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=nullptr;
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=nullptr;
  if(!brand)return PLF_INVALID_ARGUMENT;
  auto* c=new(std::nothrow)pfed_catalog();
  if(!c)return PLF_OUT_OF_MEMORY;

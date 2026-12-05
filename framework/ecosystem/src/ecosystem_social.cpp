@@ -17,7 +17,8 @@ template<typename F> plf_status guarded(pfes_social* s,F&& fn) noexcept {
  s->gate.clear(std::memory_order_release);return r;
 }
 plf_status create(pfes_social** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=new(std::nothrow)pfes_social();
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=new(std::nothrow)pfes_social();
  return *out?PLF_OK:PLF_OUT_OF_MEMORY;
 }
 plf_status destroy(pfes_social** out) noexcept {

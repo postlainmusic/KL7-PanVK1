@@ -22,7 +22,8 @@ template<typename F> plf_status with(pfeg_governance* x,F&& fn) noexcept {
  x->gate.clear(std::memory_order_release);return r;
 }
 plf_status create(pfeg_governance** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=new(std::nothrow)pfeg_governance();
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=new(std::nothrow)pfeg_governance();
  return *out?PLF_OK:PLF_OUT_OF_MEMORY;
 }
 plf_status destroy(pfeg_governance** out) noexcept {

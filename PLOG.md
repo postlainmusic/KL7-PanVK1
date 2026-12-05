@@ -270,3 +270,7 @@ GCC15 native run 47467517676 reported unused Adaptive actual device/metric funct
 
 ## 2026-12-05 | SDK/local native strict typing repair
 After full native qualification run 47467700819, explicit plf_status fallback types in developer C++ facade and uint32 page cap in Local Search; fixed misleading initialization indentation. Werror preserved; qualification pending.
+
+
+## 2026-12-05 | Ecosystem Social/Governance/Distribution compiler formatting
+CI 47467862307 found GCC15 misleading-indentation in three Group2 create routines. Separated validation from initialization without changing behavior or disabling -Werror. Pending CI requalification.
