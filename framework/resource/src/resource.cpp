@@ -348,7 +348,6 @@ plf_status job_release(pfr_async_job** out) noexcept {
     if(released!=PLF_OK)return released;
     delete job;*out=nullptr;return PLF_OK;
 }
-} // namespace
 plf_status upload_texture(pfr_cache* cache,pxc_runtime* composer,
     uint64_t key,uint64_t texture_id,uint32_t width,uint32_t height,uint32_t stride) noexcept {
     if(!cache||!composer||!key||!texture_id||!width||!height||
