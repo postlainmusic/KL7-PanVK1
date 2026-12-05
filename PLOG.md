@@ -215,3 +215,7 @@ Read website backend postlain_official_website, verified existing web cookie OAu
 
 ## 2026-12-05 | Native Android client and Ed25519 verifier source
 Added user-triggered native POSTLAIN ID HTTPS challenge, Credential Manager exchange, app Keystore session storage and pseudonymous device ID, Ed25519 signed lease verification with pinned SPKI and expiry/device checks. No product host integration, source build/test/CI or website deploy; cannot claim actual login or paid entitlement.
+
+
+## 2026-12-05 | Ecosystem qualification gate and source-target awareness
+Expanded changed-source dependency planner for Group1 Developer/Reference and Group2 eight additional native targets, plus nine public ABI contracts in machine facts. Added explicit fail-closed release qualification script requiring 29 evidence categories with artifact hashes and real run references; no synthetic PASS and no execution of build/test/CI/APK during source gate.

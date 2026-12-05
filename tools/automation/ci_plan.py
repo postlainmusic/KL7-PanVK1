@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 CORE_COMPONENTS = ("foundation", "controllers", "platform", "experience", "technology_bridge", "composition")
-FRAMEWORK_NAMES = ("application", "information", "resource", "settings", "navigation", "ui", "reliability", "activity", "module", "data", "localization", "interaction", "sensory", "design", "adaptive", "accessibility", "integration")
+FRAMEWORK_NAMES = ("application", "information", "resource", "settings", "navigation", "ui", "reliability", "activity", "module", "data", "localization", "interaction", "sensory", "design", "adaptive", "accessibility", "integration", "developer", "reference", "ecosystem", "ecosystem_local", "ecosystem_trust", "ecosystem_distribution", "ecosystem_social", "ecosystem_governance", "ecosystem_orchestration", "ecosystem_identity")
 FRAMEWORK_COMPONENTS = tuple("fw_" + x for x in FRAMEWORK_NAMES)
 COMPONENTS = CORE_COMPONENTS + FRAMEWORK_COMPONENTS
 TARGETS = {
@@ -48,7 +48,19 @@ FW_DEPENDS_ON = {
     "adaptive": ("application", "resource", "composition"),
     "accessibility": ("composition",),
     "integration": ("application",),
+    "developer": ("ui", "accessibility"),
+    "reference": ("developer", "information", "navigation", "resource"),
+    "ecosystem": (),
+    "ecosystem_local": ("ecosystem",),
+    "ecosystem_trust": ("ecosystem",),
+    "ecosystem_distribution": ("ecosystem",),
+    "ecosystem_social": ("ecosystem",),
+    "ecosystem_governance": ("ecosystem",),
+    "ecosystem_orchestration": ("ecosystem",),
+    "ecosystem_identity": ("ecosystem_trust",),
 }
+# Framework source contracts are independent; controller dependencies are
+# explicitly modeled rather than causing a rebuild for all source edits.
 SHARED = ("contracts/", "sdk/")
 QUALITY = ("docs/", "tools/", "tests/engineering_quality/", ".github/", "PHD.md", "PLOG.md", "README.md", "VISION.md")
 IGNORED = ("assets/", "feedback/", "driver_build_only/")

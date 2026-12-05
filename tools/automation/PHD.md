@@ -21,3 +21,6 @@ Generated project fact blocks in root PHD and Context Index are checked in read-
 - `ci_plan.py`: source-level selective build/test plan now tracks every existing Framework target and its dependency consumers. During source-first gate this script is not executed by CI.
 - `dependency_guard.py`: Framework root included in per-component C include dependency scans.
 - `repository_intelligence.py`: Framework CMake targets and 17 public Framework ABI contracts added to machine facts; current source remains unbuilt/unverified.
+
+- `ci_plan.py` now tracks Developer + Reference and all eight Ecosystem independent native targets, with conservative actual dependency closure and missing tests FAIL CLOSED during final verification.
+- `repository_intelligence.py` includes all nine new public ABI declarations in derived facts, without implying test results.

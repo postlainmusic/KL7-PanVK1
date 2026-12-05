@@ -139,3 +139,5 @@ Group2 Ecosystem ABI1.1 verified-host action approval and retry decision source;
 2026-12-05 Native backend source: Google RS256 verified ID-token exchange with one-use server challenge, independent hashed Bearer sessions, Ed25519 signed tier leases (7/15/30/60/365 days), and phone verification requiring authorized private provider binding. Stored only in launcher framework/ecosystem/backend, NOT deployed or tested; existing website cookie OAuth untouched.
 
 2026-12-05 Android source native TLS challenge/Google chooser/session and platform Ed25519 lease verification, using signed-app-pinned SPKI and Android Keystore; backend not deployed, no Android build.
+
+2026-12-05 Developer CI planner recognizes all Ecosystem native targets. `framework/ecosystem/qualification/release_gate.py` source checks 29 release evidentiary gates and fails closed absent real run/artifact/signature/provider evidence, but is NOT RUN.

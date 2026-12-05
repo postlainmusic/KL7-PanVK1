@@ -44,6 +44,15 @@ PUBLIC_ABIS = {
     'framework/adaptive/abi/postlain_adaptive.h': ('PFAW_ABI_MAJOR', 'PFAW_ABI_MINOR'),
     'framework/accessibility/abi/postlain_accessibility.h': ('PFA11Y_ABI_MAJOR', 'PFA11Y_ABI_MINOR'),
     'framework/integration/abi/postlain_integration.h': ('PFIX_ABI_MAJOR', 'PFIX_ABI_MINOR'),
+    'framework/developer/abi/postlain_developer.h': ('PFDV_ABI_MAJOR', 'PFDV_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem.h': ('PFE_ABI_MAJOR', 'PFE_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem_local.h': ('PFLX_ABI_MAJOR', 'PFLX_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem_trust.h': ('PFET_ABI_MAJOR', 'PFET_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem_distribution.h': ('PFED_ABI_MAJOR', 'PFED_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem_social.h': ('PFES_ABI_MAJOR', 'PFES_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem_governance.h': ('PFEG_ABI_MAJOR', 'PFEG_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem_orchestration.h': ('PFEO_ABI_MAJOR', 'PFEO_ABI_MINOR'),
+    'framework/ecosystem/abi/postlain_ecosystem_identity.h': ('PFEI_ABI_MAJOR', 'PFEI_ABI_MINOR'),
 }
 SOURCE_SUFFIX = {'.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.ixx', '.m', '.mm'}
 START = '<!-- POSTLAIN-INVENTORY:START -->'
@@ -86,6 +95,15 @@ ABI_LABELS = {
     'framework/adaptive/abi/postlain_adaptive.h': 'Adaptive',
     'framework/accessibility/abi/postlain_accessibility.h': 'Accessibility',
     'framework/integration/abi/postlain_integration.h': 'Integration',
+    'framework/developer/abi/postlain_developer.h': 'Developer',
+    'framework/ecosystem/abi/postlain_ecosystem.h': 'Ecosystem',
+    'framework/ecosystem/abi/postlain_ecosystem_local.h': 'Ecosystem Local',
+    'framework/ecosystem/abi/postlain_ecosystem_trust.h': 'Ecosystem Trust',
+    'framework/ecosystem/abi/postlain_ecosystem_distribution.h': 'Ecosystem Distribution',
+    'framework/ecosystem/abi/postlain_ecosystem_social.h': 'Ecosystem Social',
+    'framework/ecosystem/abi/postlain_ecosystem_governance.h': 'Ecosystem Governance',
+    'framework/ecosystem/abi/postlain_ecosystem_orchestration.h': 'Ecosystem Orchestration',
+    'framework/ecosystem/abi/postlain_ecosystem_identity.h': 'Ecosystem Identity',
 }
 
 
