@@ -37,7 +37,7 @@ plf_status NativeApplicationHost::enter_foreground() noexcept {
 
 plf_status NativeApplicationHost::enter_background() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
-    auto status = PLF_OK;
+    plf_status status = PLF_OK;
     if (services_.activities()) {
         pft_snapshot activity{};
         activity.struct_size = sizeof(activity);
@@ -53,7 +53,7 @@ plf_status NativeApplicationHost::enter_background() noexcept {
 
 plf_status NativeApplicationHost::suspend() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
-    auto status = PLF_OK;
+    plf_status status = PLF_OK;
     if (services_.activities()) {
         pft_snapshot activity{};
         activity.struct_size = sizeof(activity);
