@@ -266,3 +266,7 @@ GCC15 still rejected PFET_TIER_FREE enum in `pfet_identity::tier` uint32 conditi
 
 ## 2026-12-05 | Adaptive API parity and Integration compiler fix
 GCC15 native run 47467517676 reported unused Adaptive actual device/metric functions because ABI1.1 vtable/header omitted suffix; both now appended matching source; Integration create formatting corrected without warning suppression. Next real CI required.
+
+
+## 2026-12-05 | SDK/local native strict typing repair
+After full native qualification run 47467700819, explicit plf_status fallback types in developer C++ facade and uint32 page cap in Local Search; fixed misleading initialization indentation. Werror preserved; qualification pending.

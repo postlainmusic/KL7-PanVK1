@@ -43,7 +43,8 @@ pflx_local::item* find(pflx_local* x,uint64_t id) noexcept {
  return nullptr;
 }
 plf_status create(pflx_local** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=new(std::nothrow)pflx_local();
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=new(std::nothrow)pflx_local();
  return *out?PLF_OK:PLF_OUT_OF_MEMORY;
 }
 plf_status destroy(pflx_local** out) noexcept {
@@ -252,7 +253,7 @@ plf_status accessible_search(pflx_local* x,const pflx_search_query* q,
    return a.relevance!=b.relevance?a.relevance>b.relevance:a.id<b.id;
   });
   const size_t begin=std::min(static_cast<size_t>(q->offset),count);
-  const size_t page=std::min(static_cast<size_t>(q->limit?q->limit:PFLX_MAX_RESULTS),
+  const size_t page=std::min(static_cast<size_t>(q->limit?q->limit:static_cast<uint32_t>(PFLX_MAX_RESULTS)),
                              count-begin);
   *required=page;
   if(cap<page)return PLF_BUFFER_TOO_SMALL;

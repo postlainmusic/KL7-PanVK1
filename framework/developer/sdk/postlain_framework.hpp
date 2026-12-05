@@ -46,10 +46,10 @@ class UiBuilder final {
   return api_->builder_add(builder_,&e);
  }
  [[nodiscard]] plf_status apply(pfu_session* ui) const noexcept {
-  return builder_&&api_?api_->builder_apply(builder_,ui):PLF_INVALID_STATE;
+  return builder_&&api_?api_->builder_apply(builder_,ui):static_cast<plf_status>(PLF_INVALID_STATE);
  }
  [[nodiscard]] plf_status clear() const noexcept {
-  return builder_&&api_?api_->builder_clear(builder_):PLF_INVALID_STATE;
+  return builder_&&api_?api_->builder_clear(builder_):static_cast<plf_status>(PLF_INVALID_STATE);
  }
 };
 } // namespace postlain::framework
