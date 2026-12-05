@@ -24,3 +24,5 @@ Generated project fact blocks in root PHD and Context Index are checked in read-
 
 - `ci_plan.py` now tracks Developer + Reference and all eight Ecosystem independent native targets, with conservative actual dependency closure and missing tests FAIL CLOSED during final verification.
 - `repository_intelligence.py` includes all nine new public ABI declarations in derived facts, without implying test results.
+
+- `ci_plan.py` treats offline Framework qualification Python/JSON documents as quality-only changes, avoiding unnecessary native builds; CI still runs the auditor and regression tests.

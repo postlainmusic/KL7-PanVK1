@@ -79,6 +79,9 @@ def plan_files(paths, force_all=False):
         elif path == "framework/CMakeLists.txt":
             changed.update(FRAMEWORK_COMPONENTS)
             why.append(path + " -> all framework targets")
+        elif path.startswith("framework/ecosystem/qualification/") and path.endswith((".py", ".json", ".md")):
+            # Offline evidence tools/data: always run Python qualification, never relink native code.
+            continue
         elif path.startswith("framework/"):
             group = path.split("/", 2)[1]
             if group in FW_DEPENDS_ON:

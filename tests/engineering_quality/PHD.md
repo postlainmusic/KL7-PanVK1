@@ -10,8 +10,11 @@ Run: `python3 -m unittest discover -s tests/engineering_quality -v`.
 <!-- Generated file/directory names only; descriptions above are human-authored. -->
 - `ENGINEERING_QUALITY_RULES.md`
 - `test_ci_plan.py`
+- `test_framework_qualification.py`
 - `test_repository_intelligence.py`
 - `test_tooling.py`
 <!-- POSTLAIN-INVENTORY:END -->
 
 - `test_ci_plan.py`: change detection, dependency closure and test-target planner regression tests.
+
+- `test_framework_qualification.py`: validates 186-item canonical drift guards, gate fail-closed semantics, JUnit parsing, evidence hashes, cross-commit dependency reuse and unauthenticated-device observation boundaries.

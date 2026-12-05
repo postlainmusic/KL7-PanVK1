@@ -1,0 +1,6124 @@
+{
+  "schema": 1,
+  "source_tracker": "docs/framework/MASTER_PROGRESS.md",
+  "notes": "IMPLEMENTED is source status, not test qualification; PASS requires independent evidence per gate.",
+  "items": [
+    {
+      "id": "01.1",
+      "domain": 1,
+      "title": "Application Runtime và Context",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Application",
+      "owner_api": "application",
+      "source_paths": [
+        "framework/application/src/application.cpp",
+        "framework/application/abi/postlain_application.h"
+      ],
+      "abi_test": "postlain_framework_application_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_application_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "01.2",
+      "domain": 1,
+      "title": "Boot, readiness, shutdown và lifecycle",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Application",
+      "owner_api": "application",
+      "source_paths": [
+        "framework/application/src/application.cpp",
+        "framework/application/abi/postlain_application.h"
+      ],
+      "abi_test": "postlain_framework_application_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_application_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "01.3",
+      "domain": 1,
+      "title": "Multiple application contexts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Application",
+      "owner_api": "application",
+      "source_paths": [
+        "framework/application/src/application.cpp",
+        "framework/application/abi/postlain_application.h"
+      ],
+      "abi_test": "postlain_framework_application_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_application_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "01.4",
+      "domain": 1,
+      "title": "Minimal initialization và dependency injection",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Application",
+      "owner_api": "application",
+      "source_paths": [
+        "framework/application/src/application.cpp",
+        "framework/application/abi/postlain_application.h"
+      ],
+      "abi_test": "postlain_framework_application_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_application_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "01.5",
+      "domain": 1,
+      "title": "Core Controller/EE integration",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Application",
+      "owner_api": "application",
+      "source_paths": [
+        "framework/application/src/application.cpp",
+        "framework/application/abi/postlain_application.h"
+      ],
+      "abi_test": "postlain_framework_application_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_application_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "01.6",
+      "domain": 1,
+      "title": "Resource ownership",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Application",
+      "owner_api": "application",
+      "source_paths": [
+        "framework/application/src/application.cpp",
+        "framework/application/abi/postlain_application.h"
+      ],
+      "abi_test": "postlain_framework_application_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_application_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "02.1",
+      "domain": 2,
+      "title": "Module manifest/registry",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Module",
+      "owner_api": "module",
+      "source_paths": [
+        "framework/module/src/module.cpp",
+        "framework/module/abi/postlain_module_framework.h"
+      ],
+      "abi_test": "postlain_framework_module_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_module_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "02.2",
+      "domain": 2,
+      "title": "Dependency compatibility",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Module",
+      "owner_api": "module",
+      "source_paths": [
+        "framework/module/src/module.cpp",
+        "framework/module/abi/postlain_module_framework.h"
+      ],
+      "abi_test": "postlain_framework_module_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_module_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "02.3",
+      "domain": 2,
+      "title": "Essential/optional execution",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Module",
+      "owner_api": "module",
+      "source_paths": [
+        "framework/module/src/module.cpp",
+        "framework/module/abi/postlain_module_framework.h"
+      ],
+      "abi_test": "postlain_framework_module_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_module_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "02.4",
+      "domain": 2,
+      "title": "Lazy activation/standby/safe unload",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Module",
+      "owner_api": "module",
+      "source_paths": [
+        "framework/module/src/module.cpp",
+        "framework/module/abi/postlain_module_framework.h"
+      ],
+      "abi_test": "postlain_framework_module_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_module_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "02.5",
+      "domain": 2,
+      "title": "Capability contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Module",
+      "owner_api": "module",
+      "source_paths": [
+        "framework/module/src/module.cpp",
+        "framework/module/abi/postlain_module_framework.h"
+      ],
+      "abi_test": "postlain_framework_module_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_module_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "02.6",
+      "domain": 2,
+      "title": "Independent version/build",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Module",
+      "owner_api": "module",
+      "source_paths": [
+        "framework/module/src/module.cpp",
+        "framework/module/abi/postlain_module_framework.h"
+      ],
+      "abi_test": "postlain_framework_module_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_module_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "03.1",
+      "domain": 3,
+      "title": "Asset registry/handles",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Resource",
+      "owner_api": "resource",
+      "source_paths": [
+        "framework/resource/src/resource.cpp",
+        "framework/resource/abi/postlain_resource.h"
+      ],
+      "abi_test": "postlain_framework_resource_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Resource: pinned cache lease"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_resource_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "03.2",
+      "domain": 3,
+      "title": "Async loading/preload",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Resource",
+      "owner_api": "resource",
+      "source_paths": [
+        "framework/resource/src/resource.cpp",
+        "framework/resource/abi/postlain_resource.h"
+      ],
+      "abi_test": "postlain_framework_resource_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_resource_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "03.3",
+      "domain": 3,
+      "title": "RAM/storage/GPU cache",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Resource",
+      "owner_api": "resource",
+      "source_paths": [
+        "framework/resource/src/resource.cpp",
+        "framework/resource/abi/postlain_resource.h"
+      ],
+      "abi_test": "postlain_framework_resource_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_resource_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "03.4",
+      "domain": 3,
+      "title": "Media/font/texture providers",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Resource",
+      "owner_api": "resource",
+      "source_paths": [
+        "framework/resource/src/resource.cpp",
+        "framework/resource/abi/postlain_resource.h"
+      ],
+      "abi_test": "postlain_framework_resource_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_resource_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "03.5",
+      "domain": 3,
+      "title": "Deduplication/streaming",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Resource",
+      "owner_api": "resource",
+      "source_paths": [
+        "framework/resource/src/resource.cpp",
+        "framework/resource/abi/postlain_resource.h"
+      ],
+      "abi_test": "postlain_framework_resource_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_resource_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "03.6",
+      "domain": 3,
+      "title": "Memory pressure/eviction",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Resource",
+      "owner_api": "resource",
+      "source_paths": [
+        "framework/resource/src/resource.cpp",
+        "framework/resource/abi/postlain_resource.h"
+      ],
+      "abi_test": "postlain_framework_resource_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Resource put/acquire/release/remove"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_resource_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "04.1",
+      "domain": 4,
+      "title": "Storage abstraction",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Data",
+      "owner_api": "data",
+      "source_paths": [
+        "framework/data/src/data.cpp",
+        "framework/data/abi/postlain_data.h"
+      ],
+      "abi_test": "postlain_framework_data_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_data_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "04.2",
+      "domain": 4,
+      "title": "Typed serialization/schema",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Data",
+      "owner_api": "data",
+      "source_paths": [
+        "framework/data/src/data.cpp",
+        "framework/data/abi/postlain_data.h"
+      ],
+      "abi_test": "postlain_framework_data_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_data_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "04.3",
+      "domain": 4,
+      "title": "Transactions/atomic writes/migration",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Data",
+      "owner_api": "data",
+      "source_paths": [
+        "framework/data/src/data.cpp",
+        "framework/data/abi/postlain_data.h"
+      ],
+      "abi_test": "postlain_framework_data_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_data_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "04.4",
+      "domain": 4,
+      "title": "Integrity/recovery/backup contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Data",
+      "owner_api": "data",
+      "source_paths": [
+        "framework/data/src/data.cpp",
+        "framework/data/abi/postlain_data.h"
+      ],
+      "abi_test": "postlain_framework_data_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_data_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "04.5",
+      "domain": 4,
+      "title": "Secure storage adapters",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Data",
+      "owner_api": "data",
+      "source_paths": [
+        "framework/data/src/data.cpp",
+        "framework/data/abi/postlain_data.h"
+      ],
+      "abi_test": "postlain_framework_data_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_data_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "04.6",
+      "domain": 4,
+      "title": "Account-scoped contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Data",
+      "owner_api": "data",
+      "source_paths": [
+        "framework/data/src/data.cpp",
+        "framework/data/abi/postlain_data.h"
+      ],
+      "abi_test": "postlain_framework_data_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_data_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "05.1",
+      "domain": 5,
+      "title": "Typed state registry",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "State",
+      "owner_api": "information",
+      "source_paths": [
+        "framework/information/src/information.cpp",
+        "framework/information/abi/postlain_information.h"
+      ],
+      "abi_test": "postlain_framework_information_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_information_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "05.2",
+      "domain": 5,
+      "title": "Revisioned subscriptions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "State",
+      "owner_api": "information",
+      "source_paths": [
+        "framework/information/src/information.cpp",
+        "framework/information/abi/postlain_information.h"
+      ],
+      "abi_test": "postlain_framework_information_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_information_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "05.3",
+      "domain": 5,
+      "title": "Snapshot/persistence",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "State",
+      "owner_api": "information",
+      "source_paths": [
+        "framework/information/src/information.cpp",
+        "framework/information/abi/postlain_information.h"
+      ],
+      "abi_test": "postlain_framework_information_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_information_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "05.4",
+      "domain": 5,
+      "title": "Deterministic transitions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "State",
+      "owner_api": "information",
+      "source_paths": [
+        "framework/information/src/information.cpp",
+        "framework/information/abi/postlain_information.h"
+      ],
+      "abi_test": "postlain_framework_information_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_information_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "05.5",
+      "domain": 5,
+      "title": "Concurrent ownership",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "State",
+      "owner_api": "information",
+      "source_paths": [
+        "framework/information/src/information.cpp",
+        "framework/information/abi/postlain_information.h"
+      ],
+      "abi_test": "postlain_framework_information_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_information_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "05.6",
+      "domain": 5,
+      "title": "Batching/conflict handling",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "State",
+      "owner_api": "information",
+      "source_paths": [
+        "framework/information/src/information.cpp",
+        "framework/information/abi/postlain_information.h"
+      ],
+      "abi_test": "postlain_framework_information_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Information: revision and stale write"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_information_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "06.1",
+      "domain": 6,
+      "title": "Activity registry/lifecycle",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Activity & Session",
+      "owner_api": "activity",
+      "source_paths": [
+        "framework/activity/src/activity.cpp",
+        "framework/activity/abi/postlain_activity.h"
+      ],
+      "abi_test": "postlain_framework_activity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_activity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "06.2",
+      "domain": 6,
+      "title": "Session transitions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Activity & Session",
+      "owner_api": "activity",
+      "source_paths": [
+        "framework/activity/src/activity.cpp",
+        "framework/activity/abi/postlain_activity.h"
+      ],
+      "abi_test": "postlain_framework_activity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_activity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "06.3",
+      "domain": 6,
+      "title": "Foreground/background/standby",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Activity & Session",
+      "owner_api": "activity",
+      "source_paths": [
+        "framework/activity/src/activity.cpp",
+        "framework/activity/abi/postlain_activity.h"
+      ],
+      "abi_test": "postlain_framework_activity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_activity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "06.4",
+      "domain": 6,
+      "title": "Preserve/restore",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Activity & Session",
+      "owner_api": "activity",
+      "source_paths": [
+        "framework/activity/src/activity.cpp",
+        "framework/activity/abi/postlain_activity.h"
+      ],
+      "abi_test": "postlain_framework_activity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_activity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "06.5",
+      "domain": 6,
+      "title": "Controller budget integration",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Activity & Session",
+      "owner_api": "activity",
+      "source_paths": [
+        "framework/activity/src/activity.cpp",
+        "framework/activity/abi/postlain_activity.h"
+      ],
+      "abi_test": "postlain_framework_activity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_activity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "06.6",
+      "domain": 6,
+      "title": "OS-constrained external sessions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Activity & Session",
+      "owner_api": "activity",
+      "source_paths": [
+        "framework/activity/src/activity.cpp",
+        "framework/activity/abi/postlain_activity.h"
+      ],
+      "abi_test": "postlain_framework_activity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_activity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "07.1",
+      "domain": 7,
+      "title": "Declarative components",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "UI",
+      "owner_api": "ui",
+      "source_paths": [
+        "framework/ui/src/ui.cpp",
+        "framework/ui/abi/postlain_ui.h"
+      ],
+      "abi_test": "postlain_framework_ui_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ui_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "07.2",
+      "domain": 7,
+      "title": "Adaptive layout",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "UI",
+      "owner_api": "ui",
+      "source_paths": [
+        "framework/ui/src/ui.cpp",
+        "framework/ui/abi/postlain_ui.h"
+      ],
+      "abi_test": "postlain_framework_ui_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ui_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "07.3",
+      "domain": 7,
+      "title": "Reconciliation/dirty regions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "UI",
+      "owner_api": "ui",
+      "source_paths": [
+        "framework/ui/src/ui.cpp",
+        "framework/ui/abi/postlain_ui.h"
+      ],
+      "abi_test": "postlain_framework_ui_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ui_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "07.4",
+      "domain": 7,
+      "title": "Reusable controls/lists/overlays",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "UI",
+      "owner_api": "ui",
+      "source_paths": [
+        "framework/ui/src/ui.cpp",
+        "framework/ui/abi/postlain_ui.h"
+      ],
+      "abi_test": "postlain_framework_ui_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ui_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "07.5",
+      "domain": 7,
+      "title": "Virtualization/batching",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "UI",
+      "owner_api": "ui",
+      "source_paths": [
+        "framework/ui/src/ui.cpp",
+        "framework/ui/abi/postlain_ui.h"
+      ],
+      "abi_test": "postlain_framework_ui_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ui_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "07.6",
+      "domain": 7,
+      "title": "Text/texture/material integration",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "UI",
+      "owner_api": "ui",
+      "source_paths": [
+        "framework/ui/src/ui.cpp",
+        "framework/ui/abi/postlain_ui.h"
+      ],
+      "abi_test": "postlain_framework_ui_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ui_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "07.7",
+      "domain": 7,
+      "title": "Accessibility semantics",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "UI",
+      "owner_api": "ui",
+      "source_paths": [
+        "framework/ui/src/ui.cpp",
+        "framework/ui/abi/postlain_ui.h"
+      ],
+      "abi_test": "postlain_framework_ui_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ui_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "08.1",
+      "domain": 8,
+      "title": "Routes/navigation graph",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Navigation",
+      "owner_api": "navigation",
+      "source_paths": [
+        "framework/navigation/src/navigation.cpp",
+        "framework/navigation/abi/postlain_navigation.h"
+      ],
+      "abi_test": "postlain_framework_navigation_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_navigation_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "08.2",
+      "domain": 8,
+      "title": "History/back stack",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Navigation",
+      "owner_api": "navigation",
+      "source_paths": [
+        "framework/navigation/src/navigation.cpp",
+        "framework/navigation/abi/postlain_navigation.h"
+      ],
+      "abi_test": "postlain_framework_navigation_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Navigation: history and back"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_navigation_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "08.3",
+      "domain": 8,
+      "title": "Spatial focus/edge-push",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Navigation",
+      "owner_api": "navigation",
+      "source_paths": [
+        "framework/navigation/src/navigation.cpp",
+        "framework/navigation/abi/postlain_navigation.h"
+      ],
+      "abi_test": "postlain_framework_navigation_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_navigation_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "08.4",
+      "domain": 8,
+      "title": "Focus restoration",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Navigation",
+      "owner_api": "navigation",
+      "source_paths": [
+        "framework/navigation/src/navigation.cpp",
+        "framework/navigation/abi/postlain_navigation.h"
+      ],
+      "abi_test": "postlain_framework_navigation_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_navigation_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "08.5",
+      "domain": 8,
+      "title": "Transitions/overlay routes",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Navigation",
+      "owner_api": "navigation",
+      "source_paths": [
+        "framework/navigation/src/navigation.cpp",
+        "framework/navigation/abi/postlain_navigation.h"
+      ],
+      "abi_test": "postlain_framework_navigation_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_navigation_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "08.6",
+      "domain": 8,
+      "title": "Deep-link and recovery",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Navigation",
+      "owner_api": "navigation",
+      "source_paths": [
+        "framework/navigation/src/navigation.cpp",
+        "framework/navigation/abi/postlain_navigation.h"
+      ],
+      "abi_test": "postlain_framework_navigation_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_navigation_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "09.1",
+      "domain": 9,
+      "title": "Unified input actions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Interaction",
+      "owner_api": "interaction",
+      "source_paths": [
+        "framework/interaction/src/interaction.cpp",
+        "framework/interaction/abi/postlain_interaction.h"
+      ],
+      "abi_test": "postlain_framework_interaction_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_interaction_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "09.2",
+      "domain": 9,
+      "title": "Touch/gamepad/keyboard/mouse parity",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Interaction",
+      "owner_api": "interaction",
+      "source_paths": [
+        "framework/interaction/src/interaction.cpp",
+        "framework/interaction/abi/postlain_interaction.h"
+      ],
+      "abi_test": "postlain_framework_interaction_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_interaction_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "09.3",
+      "domain": 9,
+      "title": "Automatic input mode",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Interaction",
+      "owner_api": "interaction",
+      "source_paths": [
+        "framework/interaction/src/interaction.cpp",
+        "framework/interaction/abi/postlain_interaction.h"
+      ],
+      "abi_test": "postlain_framework_interaction_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_interaction_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "09.4",
+      "domain": 9,
+      "title": "Remap/deadzone/profiles",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Interaction",
+      "owner_api": "interaction",
+      "source_paths": [
+        "framework/interaction/src/interaction.cpp",
+        "framework/interaction/abi/postlain_interaction.h"
+      ],
+      "abi_test": "postlain_framework_interaction_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_interaction_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "09.5",
+      "domain": 9,
+      "title": "Gestures/debounce/repeat",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Interaction",
+      "owner_api": "interaction",
+      "source_paths": [
+        "framework/interaction/src/interaction.cpp",
+        "framework/interaction/abi/postlain_interaction.h"
+      ],
+      "abi_test": "postlain_framework_interaction_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_interaction_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "09.6",
+      "domain": 9,
+      "title": "Latency tracing",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Interaction",
+      "owner_api": "interaction",
+      "source_paths": [
+        "framework/interaction/src/interaction.cpp",
+        "framework/interaction/abi/postlain_interaction.h"
+      ],
+      "abi_test": "postlain_framework_interaction_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_interaction_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "10.1",
+      "domain": 10,
+      "title": "Protected brand/visual DNA",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Design",
+      "owner_api": "design",
+      "source_paths": [
+        "framework/design/src/design.cpp",
+        "framework/design/abi/postlain_design.h"
+      ],
+      "abi_test": "postlain_framework_design_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_design_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "10.2",
+      "domain": 10,
+      "title": "Design tokens",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Design",
+      "owner_api": "design",
+      "source_paths": [
+        "framework/design/src/design.cpp",
+        "framework/design/abi/postlain_design.h"
+      ],
+      "abi_test": "postlain_framework_design_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_design_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "10.3",
+      "domain": 10,
+      "title": "Color/light/material contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Design",
+      "owner_api": "design",
+      "source_paths": [
+        "framework/design/src/design.cpp",
+        "framework/design/abi/postlain_design.h"
+      ],
+      "abi_test": "postlain_framework_design_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_design_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "10.4",
+      "domain": 10,
+      "title": "Motion grammar",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Design",
+      "owner_api": "design",
+      "source_paths": [
+        "framework/design/src/design.cpp",
+        "framework/design/abi/postlain_design.h"
+      ],
+      "abi_test": "postlain_framework_design_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_design_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "10.5",
+      "domain": 10,
+      "title": "Design primitives",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Design",
+      "owner_api": "design",
+      "source_paths": [
+        "framework/design/src/design.cpp",
+        "framework/design/abi/postlain_design.h"
+      ],
+      "abi_test": "postlain_framework_design_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_design_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "10.6",
+      "domain": 10,
+      "title": "Original P preservation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Design",
+      "owner_api": "design",
+      "source_paths": [
+        "framework/design/src/design.cpp",
+        "framework/design/abi/postlain_design.h"
+      ],
+      "abi_test": "postlain_framework_design_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_design_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "11.1",
+      "domain": 11,
+      "title": "Unified sensory events",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Sensory",
+      "owner_api": "sensory",
+      "source_paths": [
+        "framework/sensory/src/sensory.cpp",
+        "framework/sensory/abi/postlain_sensory.h"
+      ],
+      "abi_test": "postlain_framework_sensory_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_sensory_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "11.2",
+      "domain": 11,
+      "title": "AV/haptic synchronization",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Sensory",
+      "owner_api": "sensory",
+      "source_paths": [
+        "framework/sensory/src/sensory.cpp",
+        "framework/sensory/abi/postlain_sensory.h"
+      ],
+      "abi_test": "postlain_framework_sensory_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_sensory_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "11.3",
+      "domain": 11,
+      "title": "Procedural sonic identity",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Sensory",
+      "owner_api": "sensory",
+      "source_paths": [
+        "framework/sensory/src/sensory.cpp",
+        "framework/sensory/abi/postlain_sensory.h"
+      ],
+      "abi_test": "postlain_framework_sensory_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_sensory_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "11.4",
+      "domain": 11,
+      "title": "Context-aware feedback",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Sensory",
+      "owner_api": "sensory",
+      "source_paths": [
+        "framework/sensory/src/sensory.cpp",
+        "framework/sensory/abi/postlain_sensory.h"
+      ],
+      "abi_test": "postlain_framework_sensory_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_sensory_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "11.5",
+      "domain": 11,
+      "title": "Reduced motion",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Sensory",
+      "owner_api": "sensory",
+      "source_paths": [
+        "framework/sensory/src/sensory.cpp",
+        "framework/sensory/abi/postlain_sensory.h"
+      ],
+      "abi_test": "postlain_framework_sensory_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_sensory_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "11.6",
+      "domain": 11,
+      "title": "Audio focus/interruption",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Sensory",
+      "owner_api": "sensory",
+      "source_paths": [
+        "framework/sensory/src/sensory.cpp",
+        "framework/sensory/abi/postlain_sensory.h"
+      ],
+      "abi_test": "postlain_framework_sensory_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_sensory_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "12.1",
+      "domain": 12,
+      "title": "Semantic accessibility tree",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Accessibility",
+      "owner_api": "accessibility",
+      "source_paths": [
+        "framework/accessibility/src/accessibility.cpp",
+        "framework/accessibility/abi/postlain_accessibility.h"
+      ],
+      "abi_test": "postlain_framework_accessibility_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_accessibility_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "12.2",
+      "domain": 12,
+      "title": "Scale/contrast/reduced motion",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Accessibility",
+      "owner_api": "accessibility",
+      "source_paths": [
+        "framework/accessibility/src/accessibility.cpp",
+        "framework/accessibility/abi/postlain_accessibility.h"
+      ],
+      "abi_test": "postlain_framework_accessibility_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_accessibility_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "12.3",
+      "domain": 12,
+      "title": "Accessible focus",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Accessibility",
+      "owner_api": "accessibility",
+      "source_paths": [
+        "framework/accessibility/src/accessibility.cpp",
+        "framework/accessibility/abi/postlain_accessibility.h"
+      ],
+      "abi_test": "postlain_framework_accessibility_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_accessibility_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "12.4",
+      "domain": 12,
+      "title": "Alternate controls",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Accessibility",
+      "owner_api": "accessibility",
+      "source_paths": [
+        "framework/accessibility/src/accessibility.cpp",
+        "framework/accessibility/abi/postlain_accessibility.h"
+      ],
+      "abi_test": "postlain_framework_accessibility_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_accessibility_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "12.5",
+      "domain": 12,
+      "title": "Native assistive adapters",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Accessibility",
+      "owner_api": "accessibility",
+      "source_paths": [
+        "framework/accessibility/src/accessibility.cpp",
+        "framework/accessibility/abi/postlain_accessibility.h"
+      ],
+      "abi_test": "postlain_framework_accessibility_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_accessibility_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "12.6",
+      "domain": 12,
+      "title": "Accessibility regression gates",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Accessibility",
+      "owner_api": "accessibility",
+      "source_paths": [
+        "framework/accessibility/src/accessibility.cpp",
+        "framework/accessibility/abi/postlain_accessibility.h"
+      ],
+      "abi_test": "postlain_framework_accessibility_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_accessibility_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "13.1",
+      "domain": 13,
+      "title": "Language registry/fallback",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Localization",
+      "owner_api": "localization",
+      "source_paths": [
+        "framework/localization/src/localization.cpp",
+        "framework/localization/abi/postlain_localization.h"
+      ],
+      "abi_test": "postlain_framework_localization_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Localization: Vietnamese, English fallback"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_localization_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "13.2",
+      "domain": 13,
+      "title": "Offline language packs",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Localization",
+      "owner_api": "localization",
+      "source_paths": [
+        "framework/localization/src/localization.cpp",
+        "framework/localization/abi/postlain_localization.h"
+      ],
+      "abi_test": "postlain_framework_localization_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_localization_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "13.3",
+      "domain": 13,
+      "title": "Unicode shaping/font fallback",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Localization",
+      "owner_api": "localization",
+      "source_paths": [
+        "framework/localization/src/localization.cpp",
+        "framework/localization/abi/postlain_localization.h"
+      ],
+      "abi_test": "postlain_framework_localization_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_localization_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "13.4",
+      "domain": 13,
+      "title": "Locale/region/plurals",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Localization",
+      "owner_api": "localization",
+      "source_paths": [
+        "framework/localization/src/localization.cpp",
+        "framework/localization/abi/postlain_localization.h"
+      ],
+      "abi_test": "postlain_framework_localization_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_localization_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "13.5",
+      "domain": 13,
+      "title": "RTL/BiDi",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Localization",
+      "owner_api": "localization",
+      "source_paths": [
+        "framework/localization/src/localization.cpp",
+        "framework/localization/abi/postlain_localization.h"
+      ],
+      "abi_test": "postlain_framework_localization_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_localization_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "13.6",
+      "domain": 13,
+      "title": "Translation validation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Localization",
+      "owner_api": "localization",
+      "source_paths": [
+        "framework/localization/src/localization.cpp",
+        "framework/localization/abi/postlain_localization.h"
+      ],
+      "abi_test": "postlain_framework_localization_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_localization_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "14.1",
+      "domain": 14,
+      "title": "Typed settings schema",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Settings",
+      "owner_api": "settings",
+      "source_paths": [
+        "framework/settings/src/settings.cpp",
+        "framework/settings/abi/postlain_settings.h"
+      ],
+      "abi_test": "postlain_framework_settings_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_settings_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "14.2",
+      "domain": 14,
+      "title": "Global/device/activity profiles",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Settings",
+      "owner_api": "settings",
+      "source_paths": [
+        "framework/settings/src/settings.cpp",
+        "framework/settings/abi/postlain_settings.h"
+      ],
+      "abi_test": "postlain_framework_settings_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_settings_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "14.3",
+      "domain": 14,
+      "title": "Validation/dependencies",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Settings",
+      "owner_api": "settings",
+      "source_paths": [
+        "framework/settings/src/settings.cpp",
+        "framework/settings/abi/postlain_settings.h"
+      ],
+      "abi_test": "postlain_framework_settings_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_settings_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "14.4",
+      "domain": 14,
+      "title": "Automatic/Advanced/Expert metadata",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Settings",
+      "owner_api": "settings",
+      "source_paths": [
+        "framework/settings/src/settings.cpp",
+        "framework/settings/abi/postlain_settings.h"
+      ],
+      "abi_test": "postlain_framework_settings_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_settings_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "14.5",
+      "domain": 14,
+      "title": "Undo/rollback",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Settings",
+      "owner_api": "settings",
+      "source_paths": [
+        "framework/settings/src/settings.cpp",
+        "framework/settings/abi/postlain_settings.h"
+      ],
+      "abi_test": "postlain_framework_settings_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_settings_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "14.6",
+      "domain": 14,
+      "title": "Permission-aware changes",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Settings",
+      "owner_api": "settings",
+      "source_paths": [
+        "framework/settings/src/settings.cpp",
+        "framework/settings/abi/postlain_settings.h"
+      ],
+      "abi_test": "postlain_framework_settings_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_settings_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "15.1",
+      "domain": 15,
+      "title": "Capability/hardware profiles",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Adaptive",
+      "owner_api": "adaptive",
+      "source_paths": [
+        "framework/adaptive/src/adaptive.cpp",
+        "framework/adaptive/abi/postlain_adaptive.h"
+      ],
+      "abi_test": "postlain_framework_adaptive_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_adaptive_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "15.2",
+      "domain": 15,
+      "title": "Workload plans",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Adaptive",
+      "owner_api": "adaptive",
+      "source_paths": [
+        "framework/adaptive/src/adaptive.cpp",
+        "framework/adaptive/abi/postlain_adaptive.h"
+      ],
+      "abi_test": "postlain_framework_adaptive_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_adaptive_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "15.3",
+      "domain": 15,
+      "title": "Controller budgets",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Adaptive",
+      "owner_api": "adaptive",
+      "source_paths": [
+        "framework/adaptive/src/adaptive.cpp",
+        "framework/adaptive/abi/postlain_adaptive.h"
+      ],
+      "abi_test": "postlain_framework_adaptive_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_adaptive_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "15.4",
+      "domain": 15,
+      "title": "Thermal/power/pressure adaptation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Adaptive",
+      "owner_api": "adaptive",
+      "source_paths": [
+        "framework/adaptive/src/adaptive.cpp",
+        "framework/adaptive/abi/postlain_adaptive.h"
+      ],
+      "abi_test": "postlain_framework_adaptive_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_adaptive_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "15.5",
+      "domain": 15,
+      "title": "Adaptive quality/cache",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Adaptive",
+      "owner_api": "adaptive",
+      "source_paths": [
+        "framework/adaptive/src/adaptive.cpp",
+        "framework/adaptive/abi/postlain_adaptive.h"
+      ],
+      "abi_test": "postlain_framework_adaptive_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_adaptive_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "15.6",
+      "domain": 15,
+      "title": "Hysteresis",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Adaptive",
+      "owner_api": "adaptive",
+      "source_paths": [
+        "framework/adaptive/src/adaptive.cpp",
+        "framework/adaptive/abi/postlain_adaptive.h"
+      ],
+      "abi_test": "postlain_framework_adaptive_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_adaptive_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "15.7",
+      "domain": 15,
+      "title": "Measured workload evidence",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Adaptive",
+      "owner_api": "adaptive",
+      "source_paths": [
+        "framework/adaptive/src/adaptive.cpp",
+        "framework/adaptive/abi/postlain_adaptive.h"
+      ],
+      "abi_test": "postlain_framework_adaptive_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_adaptive_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "16.1",
+      "domain": 16,
+      "title": "Platform-neutral contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Integration",
+      "owner_api": "integration",
+      "source_paths": [
+        "framework/integration/src/integration.cpp",
+        "framework/integration/abi/postlain_integration.h"
+      ],
+      "abi_test": "postlain_framework_integration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_integration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "16.2",
+      "domain": 16,
+      "title": "Android native adapters/JNI",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Integration",
+      "owner_api": "integration",
+      "source_paths": [
+        "framework/integration/src/integration.cpp",
+        "framework/integration/abi/postlain_integration.h"
+      ],
+      "abi_test": "postlain_framework_integration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_integration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "16.3",
+      "domain": 16,
+      "title": "Permissions/storage/display",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Integration",
+      "owner_api": "integration",
+      "source_paths": [
+        "framework/integration/src/integration.cpp",
+        "framework/integration/abi/postlain_integration.h"
+      ],
+      "abi_test": "postlain_framework_integration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_integration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "16.4",
+      "domain": 16,
+      "title": "Authorized provider contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Integration",
+      "owner_api": "integration",
+      "source_paths": [
+        "framework/integration/src/integration.cpp",
+        "framework/integration/abi/postlain_integration.h"
+      ],
+      "abi_test": "postlain_framework_integration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Integration: reject missing application host"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_integration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "16.5",
+      "domain": 16,
+      "title": "Timeout/cancel/unsupported",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Integration",
+      "owner_api": "integration",
+      "source_paths": [
+        "framework/integration/src/integration.cpp",
+        "framework/integration/abi/postlain_integration.h"
+      ],
+      "abi_test": "postlain_framework_integration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_integration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "16.6",
+      "domain": 16,
+      "title": "Native identity contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Integration",
+      "owner_api": "integration",
+      "source_paths": [
+        "framework/integration/src/integration.cpp",
+        "framework/integration/abi/postlain_integration.h"
+      ],
+      "abi_test": "postlain_framework_integration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_integration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "17.1",
+      "domain": 17,
+      "title": "Structured errors",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Reliability",
+      "owner_api": "reliability",
+      "source_paths": [
+        "framework/reliability/src/reliability.cpp",
+        "framework/reliability/abi/postlain_reliability.h"
+      ],
+      "abi_test": "postlain_framework_reliability_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_reliability_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "17.2",
+      "domain": 17,
+      "title": "Fault containment/retry",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Reliability",
+      "owner_api": "reliability",
+      "source_paths": [
+        "framework/reliability/src/reliability.cpp",
+        "framework/reliability/abi/postlain_reliability.h"
+      ],
+      "abi_test": "postlain_framework_reliability_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Reliability: fault, recovery, unauthorized injection"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_reliability_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "17.3",
+      "domain": 17,
+      "title": "Circuit breakers",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Reliability",
+      "owner_api": "reliability",
+      "source_paths": [
+        "framework/reliability/src/reliability.cpp",
+        "framework/reliability/abi/postlain_reliability.h"
+      ],
+      "abi_test": "postlain_framework_reliability_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_reliability_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "17.4",
+      "domain": 17,
+      "title": "Recovery/safe mode",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Reliability",
+      "owner_api": "reliability",
+      "source_paths": [
+        "framework/reliability/src/reliability.cpp",
+        "framework/reliability/abi/postlain_reliability.h"
+      ],
+      "abi_test": "postlain_framework_reliability_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_reliability_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "17.5",
+      "domain": 17,
+      "title": "Crash diagnostics/privacy",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Reliability",
+      "owner_api": "reliability",
+      "source_paths": [
+        "framework/reliability/src/reliability.cpp",
+        "framework/reliability/abi/postlain_reliability.h"
+      ],
+      "abi_test": "postlain_framework_reliability_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_reliability_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "17.6",
+      "domain": 17,
+      "title": "Fault injection",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Reliability",
+      "owner_api": "reliability",
+      "source_paths": [
+        "framework/reliability/src/reliability.cpp",
+        "framework/reliability/abi/postlain_reliability.h"
+      ],
+      "abi_test": "postlain_framework_reliability_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_reliability_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "18.1",
+      "domain": 18,
+      "title": "Unified SDK/C ABI",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Developer",
+      "owner_api": "developer",
+      "source_paths": [
+        "framework/developer/src/developer.cpp",
+        "framework/developer/abi/postlain_developer.h"
+      ],
+      "abi_test": "postlain_framework_developer_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_developer_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "18.2",
+      "domain": 18,
+      "title": "API docs",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Developer",
+      "owner_api": "developer",
+      "source_paths": [
+        "framework/developer/src/developer.cpp",
+        "framework/developer/abi/postlain_developer.h"
+      ],
+      "abi_test": "postlain_framework_developer_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_developer_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "18.3",
+      "domain": 18,
+      "title": "Component authoring tools",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Developer",
+      "owner_api": "developer",
+      "source_paths": [
+        "framework/developer/src/developer.cpp",
+        "framework/developer/abi/postlain_developer.h"
+      ],
+      "abi_test": "postlain_framework_developer_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_developer_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "18.4",
+      "domain": 18,
+      "title": "Dependency/ABI validation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Developer",
+      "owner_api": "developer",
+      "source_paths": [
+        "framework/developer/src/developer.cpp",
+        "framework/developer/abi/postlain_developer.h"
+      ],
+      "abi_test": "postlain_framework_developer_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_developer_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "18.5",
+      "domain": 18,
+      "title": "Selective build/cache",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Developer",
+      "owner_api": "developer",
+      "source_paths": [
+        "framework/developer/src/developer.cpp",
+        "framework/developer/abi/postlain_developer.h"
+      ],
+      "abi_test": "postlain_framework_developer_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_developer_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "18.6",
+      "domain": 18,
+      "title": "Perf instrumentation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Developer",
+      "owner_api": "developer",
+      "source_paths": [
+        "framework/developer/src/developer.cpp",
+        "framework/developer/abi/postlain_developer.h"
+      ],
+      "abi_test": "postlain_framework_developer_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_developer_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "18.7",
+      "domain": 18,
+      "title": "Reference integration consumer",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Developer",
+      "owner_api": "developer",
+      "source_paths": [
+        "framework/developer/src/developer.cpp",
+        "framework/developer/abi/postlain_developer.h"
+      ],
+      "abi_test": "postlain_framework_developer_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_developer_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "19.1",
+      "domain": 19,
+      "title": "POSTLAIN ID Google native sign-in",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Identity",
+      "owner_api": "ecosystem_identity",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_identity.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_identity.h",
+        "framework/ecosystem/android/java/com/postlain/framework/ecosystem/PostlainGoogleSignIn.java",
+        "framework/ecosystem/android/java/com/postlain/framework/ecosystem/PostlainNativeIdentityClient.java",
+        "framework/ecosystem/backend/functions/api/native/login.js"
+      ],
+      "abi_test": "postlain_framework_ecosystem_identity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_identity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "19.2",
+      "domain": 19,
+      "title": "Immutable username enrollment",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Identity",
+      "owner_api": "ecosystem_identity",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_identity.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_identity.h",
+        "framework/ecosystem/backend/functions/api/native/profile.js"
+      ],
+      "abi_test": "postlain_framework_ecosystem_identity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Identity: deny unverified enrollment"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_identity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "19.3",
+      "domain": 19,
+      "title": "Session/revocation/device registry",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Identity",
+      "owner_api": "ecosystem_identity",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_identity.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_identity.h",
+        "framework/ecosystem/backend/functions/api/native/logout.js"
+      ],
+      "abi_test": "postlain_framework_ecosystem_identity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_identity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "19.4",
+      "domain": 19,
+      "title": "Offline activation/guest transfer",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Identity",
+      "owner_api": "ecosystem_identity",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_identity.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_identity.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_identity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_identity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "19.5",
+      "domain": 19,
+      "title": "Auditable recovery",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Identity",
+      "owner_api": "ecosystem_identity",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_identity.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_identity.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_identity_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_identity_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "20.1",
+      "domain": 20,
+      "title": "Scoped signed entitlements",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Security & Entitlement",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h",
+        "framework/ecosystem/android/java/com/postlain/framework/ecosystem/PostlainSignedLease.java",
+        "framework/ecosystem/backend/functions/api/native/lease.js"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "20.2",
+      "domain": 20,
+      "title": "Safe secure storage and offline leases",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Security & Entitlement",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "20.3",
+      "domain": 20,
+      "title": "Least privilege/threat model",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Security & Entitlement",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Trust: deny missing identity provider"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "20.4",
+      "domain": 20,
+      "title": "Phone verification gate when legitimately available",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Security & Entitlement",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h",
+        "framework/ecosystem/backend/functions/api/native/phone/start.js",
+        "framework/ecosystem/backend/functions/api/native/phone/confirm.js"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "20.5",
+      "domain": 20,
+      "title": "Sensitive action authorization",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Security & Entitlement",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "21.1",
+      "domain": 21,
+      "title": "Consent-driven delta sync",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Synchronization",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h",
+        "framework/ecosystem/backend/migrations/0003_native_ecosystem.sql"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "21.2",
+      "domain": 21,
+      "title": "Offline retry and conflicts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Synchronization",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "21.3",
+      "domain": 21,
+      "title": "Scoped sync categories",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Synchronization",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "21.4",
+      "domain": 21,
+      "title": "Delete/export/restore semantics",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Synchronization",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "21.5",
+      "domain": 21,
+      "title": "Encryption and revision reconciliation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Synchronization",
+      "owner_api": "ecosystem_trust",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_trust.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_trust.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_trust_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_trust_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "22.1",
+      "domain": 22,
+      "title": "Authorized library index and metadata",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Content",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Local content/search: create, index, search, remove"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "22.2",
+      "domain": 22,
+      "title": "Deduplication and content metadata",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Content",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "22.3",
+      "domain": 22,
+      "title": "Privacy-safe storage/thumbnail handling",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Content",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "22.4",
+      "domain": 22,
+      "title": "Format/provider capabilities",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Content",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "22.5",
+      "domain": 22,
+      "title": "User-controlled catalog",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Content",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "23.1",
+      "domain": 23,
+      "title": "Indexed local search",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Search",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Local content/search: create, index, search, remove"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "23.2",
+      "domain": 23,
+      "title": "Cross-module search contract",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Search",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "23.3",
+      "domain": 23,
+      "title": "Ranking and incremental updates",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Search",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "23.4",
+      "domain": 23,
+      "title": "Privacy and query scopes",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Search",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "23.5",
+      "domain": 23,
+      "title": "Accessible navigation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Search",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "24.1",
+      "domain": 24,
+      "title": "POSTLAIN-only theme packages",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Theme",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "24.2",
+      "domain": 24,
+      "title": "Signature Collection contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Theme",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "24.3",
+      "domain": 24,
+      "title": "Protected visual DNA",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Theme",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "24.4",
+      "domain": 24,
+      "title": "Signed first-party assets",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Theme",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Distribution: reject unverified manifest"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "24.5",
+      "domain": 24,
+      "title": "Adaptive visual quality",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Theme",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "25.1",
+      "domain": 25,
+      "title": "Rules-before-AI execution",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Intelligence",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "25.2",
+      "domain": 25,
+      "title": "Device context inference",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Intelligence",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "25.3",
+      "domain": 25,
+      "title": "Policy precedence",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Intelligence",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "25.4",
+      "domain": 25,
+      "title": "User explanations/override",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Intelligence",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "25.5",
+      "domain": 25,
+      "title": "Privacy/cost limits",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Intelligence",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "26.1",
+      "domain": 26,
+      "title": "Event-triggered operations",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Automation",
+      "owner_api": "ecosystem_orchestration",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_orchestration.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_orchestration.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_orchestration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_orchestration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "26.2",
+      "domain": 26,
+      "title": "Bounded retries/idempotency",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Automation",
+      "owner_api": "ecosystem_orchestration",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_orchestration.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_orchestration.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_orchestration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_orchestration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "26.3",
+      "domain": 26,
+      "title": "Approval-gated actions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Automation",
+      "owner_api": "ecosystem_orchestration",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_orchestration.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_orchestration.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_orchestration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Orchestration: consent, offline, revision, cost"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_orchestration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "26.4",
+      "domain": 26,
+      "title": "Audit trail",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Automation",
+      "owner_api": "ecosystem_orchestration",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_orchestration.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_orchestration.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_orchestration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_orchestration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "26.5",
+      "domain": 26,
+      "title": "Failure circuit recovery",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Automation",
+      "owner_api": "ecosystem_orchestration",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_orchestration.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_orchestration.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_orchestration_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_orchestration_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "27.1",
+      "domain": 27,
+      "title": "Device mesh capability negotiation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Continuity",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "27.2",
+      "domain": 27,
+      "title": "Scoped sessions and handoff",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Continuity",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Social: consent and expiry"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "27.3",
+      "domain": 27,
+      "title": "Remote control permissions",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Continuity",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "27.4",
+      "domain": 27,
+      "title": "Resume feasibility",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Continuity",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "27.5",
+      "domain": 27,
+      "title": "Offline degradation",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Continuity",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "28.1",
+      "domain": 28,
+      "title": "OS notification permission adapters",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Notification",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h",
+        "framework/ecosystem/android/java/com/postlain/framework/ecosystem/PostlainNotificationAdapter.java"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "28.2",
+      "domain": 28,
+      "title": "Local notification scheduling",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Notification",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "28.3",
+      "domain": 28,
+      "title": "Alert coalescing",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Notification",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "28.4",
+      "domain": 28,
+      "title": "Revocation and quiet controls",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Notification",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "28.5",
+      "domain": 28,
+      "title": "Action provenance",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Notification",
+      "owner_api": "ecosystem_local",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_local.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_local.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_local_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_local_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "29.1",
+      "domain": 29,
+      "title": "Authorized service integrations",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Communication",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "29.2",
+      "domain": 29,
+      "title": "Friends/presence capabilities",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Communication",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "29.3",
+      "domain": 29,
+      "title": "Privacy controls",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Communication",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "29.4",
+      "domain": 29,
+      "title": "Audio/social consent",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Communication",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "29.5",
+      "domain": 29,
+      "title": "Unavailability fallback",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Communication",
+      "owner_api": "ecosystem_social",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_social.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_social.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_social_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_social_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "30.1",
+      "domain": 30,
+      "title": "Signed update manifests",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Update",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "30.2",
+      "domain": 30,
+      "title": "Integrity/rollback plan",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Update",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "30.3",
+      "domain": 30,
+      "title": "OS-consented install",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Update",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h",
+        "framework/ecosystem/android/java/com/postlain/framework/ecosystem/PostlainConsentedInstaller.java"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "30.4",
+      "domain": 30,
+      "title": "Channel and retention policy",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Update",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "30.5",
+      "domain": 30,
+      "title": "Release qualification",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Update",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h",
+        "framework/ecosystem/qualification/release_gate.py"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "31.1",
+      "domain": 31,
+      "title": "Signed/approved extension contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Extension",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "31.2",
+      "domain": 31,
+      "title": "Version compatibility",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Extension",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "31.3",
+      "domain": 31,
+      "title": "Capability scopes",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Extension",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "31.4",
+      "domain": 31,
+      "title": "Safe unload",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Extension",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "31.5",
+      "domain": 31,
+      "title": "Theme publishing exclusion",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Extension",
+      "owner_api": "ecosystem_distribution",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_distribution.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_distribution.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_distribution_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_distribution_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "32.1",
+      "domain": 32,
+      "title": "Catalog and entitlement integration",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Commerce",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "32.2",
+      "domain": 32,
+      "title": "Sandbox-only payment adapter",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Commerce",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "32.3",
+      "domain": 32,
+      "title": "Exact financial ledgers/reversal",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Commerce",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "32.4",
+      "domain": 32,
+      "title": "Gift/reward/Lifetime policy",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Commerce",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "32.5",
+      "domain": 32,
+      "title": "Provider/legal owner gates",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Commerce",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h",
+        "framework/ecosystem/backend/functions/_lib/native_security.mjs"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [
+        "Governance: deny production payment"
+      ],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "33.1",
+      "domain": 33,
+      "title": "Shared Management API contracts",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Management",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "33.2",
+      "domain": 33,
+      "title": "Server-side roles/audit",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Management",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h",
+        "framework/ecosystem/backend/migrations/0003_native_ecosystem.sql"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "33.3",
+      "domain": 33,
+      "title": "Resource and incident insights",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Management",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "33.4",
+      "domain": 33,
+      "title": "Human approval gates",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Management",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    },
+    {
+      "id": "33.5",
+      "domain": 33,
+      "title": "Privacy/data retention",
+      "source_status": "IMPLEMENTED",
+      "domain_name": "Management",
+      "owner_api": "ecosystem_governance",
+      "source_paths": [
+        "framework/ecosystem/src/ecosystem_governance.cpp",
+        "framework/ecosystem/abi/postlain_ecosystem_governance.h"
+      ],
+      "abi_test": "postlain_framework_ecosystem_governance_contract_test",
+      "gates": [
+        "source",
+        "abi",
+        "behavior",
+        "integration",
+        "device",
+        "security",
+        "external"
+      ],
+      "status": "NOT_MEASURED",
+      "diagnostic_probes": [],
+      "gate_tests": {
+        "abi": [
+          "postlain_framework_ecosystem_governance_contract_test"
+        ],
+        "behavior": [],
+        "integration": [],
+        "device": [],
+        "security": [],
+        "external": []
+      }
+    }
+  ]
+}

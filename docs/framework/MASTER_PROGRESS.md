@@ -370,3 +370,8 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 
 ## Progress protocol
 Track independently Group 1 implemented, Group 2 implemented, integration, builds, tests, repairs, optimization and acceptance. Threshold updates every 10% **only from actual implementation or proof**, never from number of files or promises. Runtime tests are deferred, not waived. Any blocked third-party service retains BLOCKED and never becomes fake PASS.
+
+## 2026-12-05 | Independent Framework Qualification Engine (source implementation)
+- `framework/ecosystem/qualification/criteria.json` retains all 186 exact IDs/titles in 33 domains and maps source paths, ABI tests, expected gates, and limited v15 diagnostic probes.
+- `framework/ecosystem/qualification/qualification_engine.py` verifies tracker drift, stale content, real artifact hashes, run IDs, scoped tests, dependency-aware cross-commit invalidation, host CTest JUnit and KL7 user-observation provenance. Read-only, no external mutation or automatic owner signoff.
+- It deliberately reports `NOT_MEASURED` for missing feature tests and distinguishes native ABI presence from comprehensive acceptance. **No new criterion is ACCEPTED from engine existence or a green CI run**; full provider/device/release gates retain independent requirements.

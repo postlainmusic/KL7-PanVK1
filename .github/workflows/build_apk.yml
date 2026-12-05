@@ -105,7 +105,39 @@ jobs:
         env:
           TEST_REGEX: ${{ steps.plan.outputs.test_regex }}
         run: |
-          ctest --test-dir out/ci --output-on-failure --no-tests=error -R "$TEST_REGEX"
+          ctest --test-dir out/ci --output-on-failure --no-tests=error -R "$TEST_REGEX" --output-junit "$RUNNER_TEMP/postlain-ctest.xml"
+
+      - name: Framework Qualification Engine / per-criterion evidence report
+        if: always() && steps.plan.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          opts=()
+          if [[ -f "$RUNNER_TEMP/postlain-ctest.xml" ]]; then
+            opts+=(--ctest-junit "$RUNNER_TEMP/postlain-ctest.xml")
+          fi
+          python3 framework/ecosystem/qualification/qualification_engine.py --repo . "${opts[@]}" --report "$RUNNER_TEMP/postlain-framework-qualification.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          payload = json.loads((Path(os.environ['RUNNER_TEMP']) / 'postlain-framework-qualification.json').read_text())
+          summary = payload.get('summary', {})
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as out:
+              out.write('### POSTLAIN Framework qualification (NOT production acceptance)\n')
+              out.write(f"- Master criteria: {summary.get('criteria', 'n/a')}\n")
+              out.write(f"- Framework host contract PASS: {summary.get('framework_host_contract_pass', 0)}/{summary.get('framework_abi_tests_mapped', 26)}\n")
+              out.write(f"- Accepted criteria: {summary.get('accepted', 0)} (no automatic release sign-off)\n")
+              out.write(f"- State counts: {json.dumps(summary.get('status_counts', {}))}\n")
+          PY
+
+      - name: Upload per-criterion Framework qualification JSON
+        if: always() && steps.plan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSTLAIN-Framework-Qualification
+          path: ${{ runner.temp }}/postlain-framework-qualification.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Report compiler cache efficiency
         if: steps.plan.outputs.native == 'true'
