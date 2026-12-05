@@ -27,11 +27,11 @@ plf_status ApplicationContext::snapshot(pfa_snapshot& out) const noexcept {
     if (status == PLF_OK) out = value;
     return status;
 }
-plf_status ApplicationContext::enter_foreground() noexcept { return api_ && application_ ? api_->enter_foreground(application_) : PLF_INVALID_STATE; }
-plf_status ApplicationContext::enter_standby() noexcept { return api_ && application_ ? api_->enter_standby(application_) : PLF_INVALID_STATE; }
-plf_status ApplicationContext::suspend() noexcept { return api_ && application_ ? api_->suspend(application_) : PLF_INVALID_STATE; }
-plf_status ApplicationContext::resume() noexcept { return api_ && application_ ? api_->resume(application_) : PLF_INVALID_STATE; }
-plf_status ApplicationContext::refresh_capabilities() noexcept { return api_ && application_ ? api_->refresh_capabilities(application_) : PLF_INVALID_STATE; }
+plf_status ApplicationContext::enter_foreground() noexcept { if (!api_ || !application_) return static_cast<plf_status>(PLF_INVALID_STATE); return api_->enter_foreground(application_); }
+plf_status ApplicationContext::enter_standby() noexcept { if (!api_ || !application_) return static_cast<plf_status>(PLF_INVALID_STATE); return api_->enter_standby(application_); }
+plf_status ApplicationContext::suspend() noexcept { if (!api_ || !application_) return static_cast<plf_status>(PLF_INVALID_STATE); return api_->suspend(application_); }
+plf_status ApplicationContext::resume() noexcept { if (!api_ || !application_) return static_cast<plf_status>(PLF_INVALID_STATE); return api_->resume(application_); }
+plf_status ApplicationContext::refresh_capabilities() noexcept { if (!api_ || !application_) return static_cast<plf_status>(PLF_INVALID_STATE); return api_->refresh_capabilities(application_); }
 plf_status ApplicationContext::device_info(plp_device_info& out) const noexcept {
     if (!api_ || !application_) return PLF_INVALID_STATE;
     plp_device_info value{}; value.struct_size = sizeof(value);
