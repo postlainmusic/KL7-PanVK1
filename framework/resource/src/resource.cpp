@@ -269,6 +269,7 @@ plf_status stats(pfr_cache* c,pfr_cache_stats* out) noexcept {
         return PLF_OK;
     });
 }
+} // namespace
 struct pfr_async_job {
     const plf_api_v1* api=nullptr;
     plf_context* foundation=nullptr;
