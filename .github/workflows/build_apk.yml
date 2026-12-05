@@ -1,9 +1,14 @@
 name: POSTLAIN Intelligent Build and Optional APK
 
 on:
-  # Owner-approved temporary source-first implementation gate, 2026-12-05.
-  # Push build/test is paused until Group 1 AND Group 2 source are implemented.
-  # Manual dispatch remains for later qualification, never implied to run now.
+  # Owner approved automatic Android diagnostic qualification.
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'assets/**'
+      - 'feedback/**'
+      - 'driver_build_only/**'
   workflow_dispatch:
     inputs:
       build_apk:
@@ -75,7 +80,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: postlain-ccache-v1-${{ runner.os }}-gcc-release-${{ hashFiles('**/CMakeLists.txt', 'foundation/**/*.cpp', 'foundation/**/*.h', 'controllers/**/*.cpp', 'controllers/**/*.h', 'platform/**/*.cpp', 'platform/**/*.h', 'experience/**/*.cpp', 'experience/**/*.h', 'experience/**/*.hpp', 'contracts/**/*.h', 'sdk/**/*.h') }}
+          key: postlain-ccache-v1-${{ runner.os }}-gcc-release-${{ hashFiles('**/CMakeLists.txt', 'foundation/**/*.cpp', 'foundation/**/*.h', 'controllers/**/*.cpp', 'controllers/**/*.h', 'platform/**/*.cpp', 'platform/**/*.h', 'experience/**/*.cpp', 'experience/**/*.h', 'experience/**/*.hpp', 'contracts/**/*.h', 'sdk/**/*.h', 'framework/**/*.cpp', 'framework/**/*.h') }}
           restore-keys: |
             postlain-ccache-v1-${{ runner.os }}-gcc-release-
 
@@ -118,37 +123,37 @@ jobs:
         if: steps.plan.outputs.native != 'true'
         run: echo 'Native component sources unchanged; governance checked, compilation and component CTests skipped.' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up Java for explicitly requested diagnostic APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+      - name: Set up Java for diagnostic APK
+        if: (github.event_name == 'push' && steps.plan.outputs.native == 'true') || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Gradle with dependency and build cache
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        if: (github.event_name == 'push' && steps.plan.outputs.native == 'true') || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
           cache-read-only: false
 
       - name: Install Android SDK components only when APK requested
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        if: (github.event_name == 'push' && steps.plan.outputs.native == 'true') || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         shell: bash
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'ndk;27.2.12479018' 'cmake;3.22.1'
 
       - name: Install host Vulkan GLSL toolchain only for APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        if: (github.event_name == 'push' && steps.plan.outputs.native == 'true') || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools spirv-tools
 
       - name: Assemble genuine KL7 diagnostic APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        if: (github.event_name == 'push' && steps.plan.outputs.native == 'true') || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         run: gradle -p platform/tests/kl7 assembleDebug --build-cache --no-daemon
 
       - name: Verify APK existence and ZIP integrity
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        if: (github.event_name == 'push' && steps.plan.outputs.native == 'true') || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         shell: bash
         run: |
           set -euo pipefail
@@ -157,8 +162,8 @@ jobs:
           test "${#files[@]}" -gt 0
           for apk in "${files[@]}"; do unzip -tq "$apk"; sha256sum "$apk"; done
 
-      - name: Upload diagnostic APK only on explicit request
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+      - name: Upload qualified diagnostic APK
+        if: (github.event_name == 'push' && steps.plan.outputs.native == 'true') || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         uses: actions/upload-artifact@v4
         with:
           name: POSTLAIN-KL7-Diagnostic-APK
