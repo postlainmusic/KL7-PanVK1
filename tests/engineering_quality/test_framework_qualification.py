@@ -110,7 +110,7 @@ class QualificationEngineTests(unittest.TestCase):
             self.assertEqual(q.verify_record(root, item, "behavior", evidence)[0],
                              "PASS_RECORDED")
             (root / "README.md").write_text("not a source change", encoding="utf-8")
-            subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "README.md"], check=True)
             self.commit(root, "unrelated")
             self.assertEqual(q.verify_record(root, item, "behavior", evidence)[0],
                              "PASS_RECORDED")
