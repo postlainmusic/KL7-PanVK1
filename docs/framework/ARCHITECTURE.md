@@ -1,5 +1,8 @@
 # POSTLAIN | Unified Framework Architecture and source-first directive
 
+## 2026-12-05 09:12 | Owner Windows diagnostic exception
+Android remains the primary development target. Occasional Windows diagnostic builds and tests may run in parallel on GitHub when the owner has a PC, including existing Framework source despite the source-first schedule. This is diagnostic-only, not a release or source-completion waiver. Preserve all BLOCKED provider/security/release gates, no product shell, no permanent workflow, no production service mutation. Report physical Windows results separately; owner runs the portable executable locally. All engineering changes remain in GitHub.
+
 **Owner-approved 2026-12-05**. Scope: Group 1 (18 foundation domains) and Group 2 (15 ecosystem domains) on `postlainmusic/postlain_launcher`; real production readiness remains conditioned on measured evidence and external permissions. This document authorizes framework source, not a product Launcher shell or unapproved commercial transaction, Cloudflare deployment, paid service, production payment, stable release, protected theme modification or OS privilege bypass.
 
 ## Eight locked architecture decisions
