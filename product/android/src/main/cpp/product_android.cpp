@@ -18,7 +18,44 @@ pfu_element el(uint64_t k,uint64_t p,uint32_t kind,uint32_t flags,float x,float 
 plf_status scene(R&r){if(!r.comp)return PLF_INVALID_STATE;if(!r.ui){r.uapi=pfu_get_api(PFU_ABI_MAJOR,PFU_ABI_MINOR);if(!r.uapi)return PLF_INCOMPATIBLE_SERVICE;auto s=r.uapi->create(r.comp,64,&r.ui);if(s!=PLF_OK)return s;}const bool console=r.w>=r.h;const float W=float(r.w),H=float(r.h);pxc_visual_profile v{};v.struct_size=sizeof(v);v.background_rgba=0x070A10FFu;v.contrast=1.08f;v.saturation=.92f;auto s=r.uapi->visual(r.ui,&v);if(s!=PLF_OK)return s;pxc_style st{};st.struct_size=sizeof(st);st.token_id=1;st.color_start=0x202A3AFFu;st.color_end=0x0D1119FFu;st.gradient_angle=22;st.highlight=.25f;st.shadow=.35f;st.corner_radius=22;s=r.uapi->style(r.ui,&st);if(s!=PLF_OK)return s;std::vector<pfu_element> e;e.push_back(el(1,0,PXC_COMPONENT_CARD,PXC_VISIBLE,0,0,W,H,"POSTLAIN"));if(r.first){e.push_back(el(2,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.12f*W,.28f*H,.76f*W,70,"Welcome to POSTLAIN"));e.push_back(el(3,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.12f*W,.42f*H,.76f*W,48,"Adaptive setup ready. POSTLAIN ID is optional."));e.push_back(el(4,1,PXC_COMPONENT_BUTTON,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.12f*W,.60f*H,std::min(360.f,.76f*W),72,"Continue"));}else if(console){e.push_back(el(10,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.06f*W,.06f*H,.4f*W,52,"POSTLAIN"));e.push_back(el(11,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.06f*W,.14f*H,.75f*W,36,"HOME     LIBRARY     TECHNOLOGY"));const char*l[]={"Resume","Library","Technology Center","System"};for(uint32_t i=0;i<4;i++)e.push_back(el(20+i,1,PXC_COMPONENT_CARD,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.06f*W+i*.225f*W,.32f*H,.19f*W,.38f*H,l[i]));e.push_back(el(30,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.06f*W,.86f*H,.85f*W,32,"X Select     O Back     Options     Search"));}else{e.push_back(el(40,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.08f*W,.06f*H,.84f*W,52,"POSTLAIN"));e.push_back(el(41,1,PXC_COMPONENT_LABEL,PXC_VISIBLE,.08f*W,.15f*H,.84f*W,34,"Personal Mode"));const char*l[]={"Library","Continue","Technology","System"};for(uint32_t i=0;i<4;i++)e.push_back(el(50+i,1,PXC_COMPONENT_BUTTON,PXC_VISIBLE|PXC_FOCUSABLE|PXC_ACCESSIBLE,.08f*W,.28f*H+i*.14f*H,.84f*W,.10f*H,l[i]));}s=r.uapi->reconcile(r.ui,e.data(),uint32_t(e.size()));r.scene=s==PLF_OK;if(s==PLF_OK){uint64_t n=0;uint64_t k=r.first?4:(console?20:50);if(r.uapi->node_for_key(r.ui,k,&n)==PLF_OK)(void)pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR)->focus_set(r.comp,n);}return s;}
 void kill(R*r){if(!r)return;if(r->window){(void)r->host.surface_destroyed();ANativeWindow_release(r->window);r->window=nullptr;}if(r->ui&&r->uapi)(void)r->uapi->destroy_checked(&r->ui);(void)r->host.shutdown(100);delete r;}
 }
-extern "C" JNIEXPORT jlong JNICALL Java_com_postlain_launcher_PostlainActivity_nativeCreate(JNIEnv*,jobject,jint w,jint h,jboolean first){auto*r=new(std::nothrow)R();if(!r)return 0;r->w=uint32_t(std::max(1,w));r->h=uint32_t(std::max(1,h));r->first=first==JNI_TRUE;r->adapter.struct_size=sizeof(r->adapter);if(plp_android_state_initialize(&r->as)!=PLF_OK||plp_android_adapter_make(&r->as,&r->adapter)!=PLF_OK||r->host.bootstrap(r->adapter)!=PLF_OK){kill(r);return 0;}pfa_experience_config c{};c.struct_size=sizeof(c);c.event_capacity=128;c.width=r->w;c.height=r->h;c.max_nodes=128;c.max_motions=64;c.max_voices=8;c.sample_rate=48000;c.frame_budget_ns=16666667ull;c.memory_budget_bytes=64ull*1024ull*1024ull;if(r->host.create_experience(c)!=PLF_OK||r->host.experience().borrow_composition(r->comp)!=PLF_OK||scene(*r)!=PLF_OK){kill(r);return 0;}return reinterpret_cast<jlong>(r);}
+extern "C" JNIEXPORT jlong JNICALL Java_com_postlain_launcher_PostlainActivity_nativeCreate(
+    JNIEnv* env,jobject,jint w,jint h,jboolean first,jintArray report){
+    auto write=[&](int stage,plf_status status){
+        __android_log_print(ANDROID_LOG_ERROR,"POSTLAIN-BOOT","stage=%d status=%u",
+                            stage,static_cast<unsigned>(status));
+        if(report&&env->GetArrayLength(report)>=2){
+            jint fields[2]={stage,static_cast<jint>(status)};
+            env->SetIntArrayRegion(report,0,2,fields);
+        }
+    };
+    if(w<1||h<1||w>8192||h>8192){write(1,PLF_INVALID_ARGUMENT);return 0;}
+    auto* r=new(std::nothrow)R();
+    if(!r){write(1,PLF_OUT_OF_MEMORY);return 0;}
+    r->w=uint32_t(w);r->h=uint32_t(h);r->first=first==JNI_TRUE;
+    r->adapter.struct_size=sizeof(r->adapter);
+    auto status=plp_android_state_initialize(&r->as);
+    if(status!=PLF_OK){write(2,status);kill(r);return 0;}
+    status=plp_android_adapter_make(&r->as,&r->adapter);
+    if(status!=PLF_OK){write(3,status);kill(r);return 0;}
+    status=r->host.bootstrap(r->adapter);
+    if(status!=PLF_OK){write(4,status);kill(r);return 0;}
+    pfa_experience_config c{};
+    c.struct_size=sizeof(c);c.event_capacity=128;
+    c.width=r->w;c.height=r->h;
+    c.max_nodes=128;c.max_motions=64;c.max_voices=8;
+    c.sample_rate=48000;c.frame_budget_ns=16666667ull;
+    c.memory_budget_bytes=64ull*1024ull*1024ull;
+    status=r->host.create_experience(c);
+    if(status!=PLF_OK){write(5,status);kill(r);return 0;}
+    status=r->host.experience().borrow_composition(r->comp);
+    if(status!=PLF_OK){write(6,status);kill(r);return 0;}
+    status=scene(*r);
+    if(status!=PLF_OK){write(7,status);kill(r);return 0;}
+    if(report&&env->GetArrayLength(report)>=2){
+        jint fields[2]={0,0};env->SetIntArrayRegion(report,0,2,fields);
+    }
+    return reinterpret_cast<jlong>(r);
+}
 extern "C" JNIEXPORT jint JNICALL Java_com_postlain_launcher_PostlainActivity_nativeSurface(JNIEnv* env,jobject,jlong h,jobject surf,jint w,jint he,jlong gen){
     auto* r=reinterpret_cast<R*>(h);
     if(!r||!surf||r->window)return PLF_INVALID_STATE;

@@ -1,5 +1,6 @@
 #include "product/application/native_application_host.hpp"
 #include "platform/adapters/android/postlain_android_adapter.h"
+#include "framework/ui/abi/postlain_ui.h"
 #include <cstdio>
 
 using postlain::product::NativeApplicationHost;
@@ -25,6 +26,36 @@ int main() {
     config.frame_budget_ns = 16666667;
     config.memory_budget_bytes = 2*1024*1024;
     CHECK(host.create_experience(config) == PLF_OK);
+    pxc_runtime* compositor = nullptr;
+    CHECK(host.experience().borrow_composition(compositor) == PLF_OK);
+    CHECK(compositor != nullptr);
+    const auto* ui_api = pfu_get_api(PFU_ABI_MAJOR, PFU_ABI_MINOR);
+    CHECK(ui_api != nullptr);
+    pfu_session* ui = nullptr;
+    CHECK(ui_api->create(compositor, 16, &ui) == PLF_OK);
+    pfu_element elements[3]{};
+    elements[0].struct_size=sizeof(pfu_element);
+    elements[0].key=1; elements[0].kind=PXC_COMPONENT_CARD;
+    elements[0].style_id=1; elements[0].flags=PXC_VISIBLE;
+    elements[0].width=320;elements[0].height=180;
+    elements[0].label={"POSTLAIN",8};
+    elements[1].struct_size=sizeof(pfu_element);
+    elements[1].key=2;elements[1].parent_key=1;
+    elements[1].kind=PXC_COMPONENT_LABEL;
+    elements[1].width=200;elements[1].height=40;
+    elements[1].label={"Welcome",7};
+    elements[2].struct_size=sizeof(pfu_element);
+    elements[2].key=3;elements[2].parent_key=1;
+    elements[2].kind=PXC_COMPONENT_BUTTON;
+    elements[2].x=25;elements[2].y=75;
+    elements[2].width=120;elements[2].height=45;
+    elements[2].label={"Continue",8};
+    CHECK(ui_api->reconcile(ui,elements,3)==PLF_OK);
+    uint64_t select=0;
+    CHECK(ui_api->node_for_key(ui,3,&select)==PLF_OK);
+    const auto* composer_api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
+    CHECK(composer_api->focus_set(compositor,select)==PLF_OK);
+    CHECK(ui_api->destroy_checked(&ui)==PLF_OK);
     ple_surface surface{};
     surface.struct_size = sizeof(surface);
     surface.width = 320; surface.height = 180;
