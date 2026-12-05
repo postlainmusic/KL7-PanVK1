@@ -21,25 +21,49 @@ plf_status NativeApplicationHost::enter_foreground() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
     auto status = context_.enter_foreground();
     if (status != PLF_OK) return status;
-    status = services_.foreground();
-    if (status != PLF_OK) {
-        (void)context_.enter_standby();
-        return status;
+    // Activity sessions are optional until Product Home registers one.
+    if (services_.activities()) {
+        pft_snapshot activity{};
+        activity.struct_size = sizeof(activity);
+        status = pft_get_api(PFT_ABI_MAJOR, PFT_ABI_MINOR)->snapshot(services_.activities(), &activity);
+        if (status != PLF_OK) return status;
+        if (activity.current_id && activity.current_state == PFT_PAUSED) {
+            status = services_.foreground();
+            if (status != PLF_OK) return status;
+        }
     }
     return PLF_OK;
 }
 
 plf_status NativeApplicationHost::enter_background() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
-    auto status = services_.background();
-    if (status != PLF_OK) return status;
+    auto status = PLF_OK;
+    if (services_.activities()) {
+        pft_snapshot activity{};
+        activity.struct_size = sizeof(activity);
+        status = pft_get_api(PFT_ABI_MAJOR, PFT_ABI_MINOR)->snapshot(services_.activities(), &activity);
+        if (status != PLF_OK) return status;
+        if (activity.current_id && activity.current_state == PFT_ACTIVE) {
+            status = services_.background();
+            if (status != PLF_OK) return status;
+        }
+    }
     return context_.enter_standby();
 }
 
 plf_status NativeApplicationHost::suspend() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
-    auto status = services_.background();
-    if (status != PLF_OK) return status;
+    auto status = PLF_OK;
+    if (services_.activities()) {
+        pft_snapshot activity{};
+        activity.struct_size = sizeof(activity);
+        status = pft_get_api(PFT_ABI_MAJOR, PFT_ABI_MINOR)->snapshot(services_.activities(), &activity);
+        if (status != PLF_OK) return status;
+        if (activity.current_id && activity.current_state == PFT_ACTIVE) {
+            status = services_.background();
+            if (status != PLF_OK) return status;
+        }
+    }
     return context_.suspend();
 }
 
@@ -47,7 +71,15 @@ plf_status NativeApplicationHost::resume() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
     auto status = context_.resume();
     if (status != PLF_OK) return status;
-    return services_.foreground();
+    if (services_.activities()) {
+        pft_snapshot activity{};
+        activity.struct_size = sizeof(activity);
+        status = pft_get_api(PFT_ABI_MAJOR, PFT_ABI_MINOR)->snapshot(services_.activities(), &activity);
+        if (status != PLF_OK) return status;
+        if (activity.current_id && activity.current_state == PFT_PAUSED)
+            return services_.foreground();
+    }
+    return PLF_OK;
 }
 
 plf_status NativeApplicationHost::shutdown(uint32_t timeout_ms) noexcept {
