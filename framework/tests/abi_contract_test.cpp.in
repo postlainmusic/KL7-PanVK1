@@ -133,8 +133,9 @@ int main() {
 #if defined(POSTLAIN_FRAMEWORK_TEST_localization)
     pfl_localizer* localizer = nullptr;
     if (api->create(&localizer) != PLF_OK || !localizer) return 70;
-    if (api->register_language(localizer, {"en", 2}, 0) != PLF_OK ||
-        api->set_current(localizer, {"en", 2}) != PLF_OK) return 71;
+    if (api->register_language(localizer, {"en", 2}, 0) != PLF_ALREADY_EXISTS ||
+        api->register_language(localizer, {"vi", 2}, 0) != PLF_OK ||
+        api->set_current(localizer, {"vi", 2}) != PLF_OK) return 71;
     pfl_message message{}; message.struct_size = sizeof(message);
     message.language = {"en", 2}; message.key = {"hello", 5};
     message.value = {"Hello", 5};
