@@ -9,7 +9,6 @@ public:
     ~HostServices() noexcept;
     HostServices(const HostServices&) = delete;
     HostServices& operator=(const HostServices&) = delete;
-
     [[nodiscard]] plf_status create(pfa_application* app) noexcept;
     [[nodiscard]] plf_status register_module(const pfm_manifest& manifest) noexcept;
     [[nodiscard]] plf_status initialize_essential_modules() noexcept;
@@ -22,7 +21,6 @@ public:
     [[nodiscard]] plf_status shutdown() noexcept;
     [[nodiscard]] pfm_registry* modules() const noexcept { return modules_; }
     [[nodiscard]] pft_session* activities() const noexcept { return activities_; }
-
 private:
     const pfm_api_v1* module_api_ = nullptr;
     const pft_api_v1* activity_api_ = nullptr;
