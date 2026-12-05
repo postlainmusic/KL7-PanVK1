@@ -346,12 +346,21 @@ Six existing libraries were previously qualified, but neither new Group 1 nor Gr
 - No hosted production service configuration or secrets were read/mutated, and no payment provider was called. No test/compile/CI/APK happened for the new Framework. Temporary source-first gate remains in effect; no unilateral CI trigger restoration or manufacturing of PASS results.
 - Source files: `framework/ecosystem/{abi,src}` with eight specialized domain libraries using one shared bounded C99 event/store authority, plus `framework/ecosystem/android/` Java public SDK integration. Pending bugs may remain until BUILD/TEST/AUDIT; no performance claim is justified.
 
+## 2026-12-05 first integrated native host qualification evidence
+
+- **Confirmed native CMake compilation/link:** SUCCESS for 33 native static targets (six Core/EE and 27 Framework) in [temporary GitHub Actions run 47468208749](https://github.com/postlainmusic/postlain_launcher/actions/runs/47468208749), commit `65cf9399197973fe2100f13340304dfa9c191462`. GCC 15.2, Release, -Wall -Wextra -Wpedantic -Werror. This validates source-level native compilation and existing linkage only, not ABI binary compatibility across historical versions.
+- **Existing legacy Core tests:** 46/46 CTest PASS (Foundation 10, Controller 9, Platform 19, Experience 8; elapsed 3.48s). No direct Framework-specific CTest was registered or run. Do not count them as 186 Framework checklist acceptance tests.
+- **Engineering quality tests:** 20/20 Python unittest PASS; source include/dependency guard PASS; machine repository facts PASS; Python and Node backend parser checks PASS.
+- **Windows diagnostic:** separate owner-initiated Windows workflow reported PASS on earlier main, but cannot substitute full app/framework qualification.
+- **Not measured/qualified:** Android Gradle/JNI/Credential Manager, Ed25519 actual key provisioning, Cloudflare native endpoints and D1 migration, provider-backed phone verification, native Android product shell, device input/FPS/thermal, Framework unit/integration/E2E/security/performance/stress/soak, signed release/APK and P95 sustained budgets.
+- **Status:** Group1 111/111 and Group2 75/75 remain `IMPLEMENTED` source only. The 33-target native build gate is a separate partial VERIFIED datapoint, not acceptance of individual checklist items. Zero `ACCEPTED` remain. No production services were changed.
+
 ## Integration and acceptance
 - [x] 2026-12-05 Group 2: 75/75 source mappings committed, not tested/accepted. Live-service integration and production release are blocked by owner/host configuration as above.
 - [ ] Both groups substantive source implemented, dependency graph integrated | PENDING
-- [ ] Native compile/link across supported toolchains | PENDING
+- [ ] Native compile/link across supported toolchains | PARTIAL VERIFIED: Linux GCC15 Release 33 targets on run 47468208749; other toolchains/Android unqualified
 - [ ] C99 public ABI / API compatibility and consumers | PENDING
-- [ ] Unit, integration, end-to-end and regression tests | PENDING
+- [ ] Unit, integration, end-to-end and regression tests | PARTIAL VERIFIED: 46 existing Core CTests and 20 tooling unittests PASS, 0 Framework-specific CTests
 - [ ] Concurrency, memory, lifecycle and fault/recovery validation | PENDING
 - [ ] Performance and resource budgets based on measured baselines | PENDING
 - [ ] Security, privacy and legal/provider owner gates | PENDING

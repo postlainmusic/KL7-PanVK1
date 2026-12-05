@@ -23,3 +23,5 @@
 - Higher Group 1 and Group 2 domains are tracked as PENDING in `docs/framework/MASTER_PROGRESS.md` until implemented and subsequently verified.
 
 - Ecosystem source tracks 71/75 Group2 entries, 4 BLOCKED by real external backend/approval and release gates, no compile/CI evidence. The status is not a completed Framework.
+
+- First 33-target Linux GCC15 native build passed, existing 46 Core CTests passed, but the 27 Framework libs have no dedicated runtime qualification tests. Do not infer production readiness.
