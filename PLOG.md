@@ -1,4 +1,8 @@
 # GitHub automation map\n\n- `workflows/`: owner-approved permanent intelligent build/test YAML and any task-scoped temporary qualification workflows. Only explicit manual requests create diagnostic APKs.\n
+
+## 2026-12-05 | Owner Product Layer preparation authorization
+Owner explicitly reopened Product Layer development in the Product Layer full implementation directive and authorized phase 00 Preparation. This supersedes retired-shell prohibitions only for the newly approved Product Layer scope; phase 00 itself is preparation, not authorization to claim a finished shell or release. Preserve all protected archives, public ABI boundaries, Android-first order, Experience Engine rendering ownership, offline-first behavior and provider/security/release gates. No live payments, production Cloudflare mutation or new permanent workflow. Historical blueprints at 7b9d831871b740e8ac2c9b20d046837917df9ef4 are design references subordinate to current architecture. Framework source mapping (111+75) is not functional acceptance. Qualification evidence must remain separate from source coverage; unresolved engineering gates remain open.
+
 ## 2026-12-05 01:42 | Experience Kernel ABI 1.1
 Implemented append-only Experience Kernel shared timeline, frame cancellation, revisioned state storage, priority-based event routing and session lifecycle. Added real C99 integration/capacity tests and 100000-cycle C++ soak; synchronized ABI facts, docs, and component rules. CI: GCC Release 43/43 native CTest PASS, 19/19 offline tooling PASS, dependency and documentation gate 0 issues; Clang ASan/UBSan EE 5/5 PASS in https://github.com/postlainmusic/postlain_launcher/actions/runs/47400597083 . No physical device test or APK claimed.
 

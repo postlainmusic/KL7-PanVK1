@@ -1,5 +1,9 @@
 # POSTLAIN | Current repository context
 
+## 2026-12-05 | Owner Product Layer preparation authorization
+Owner explicitly reopened Product Layer development in the Product Layer full implementation directive and authorized phase 00 Preparation. This supersedes retired-shell prohibitions only for the newly approved Product Layer scope; phase 00 itself is preparation, not authorization to claim a finished shell or release. Preserve all protected archives, public ABI boundaries, Android-first order, Experience Engine rendering ownership, offline-first behavior and provider/security/release gates. No live payments, production Cloudflare mutation or new permanent workflow. Historical blueprints at 7b9d831871b740e8ac2c9b20d046837917df9ef4 are design references subordinate to current architecture. Framework source mapping (111+75) is not functional acceptance. Qualification evidence must remain separate from source coverage; unresolved engineering gates remain open.
+
+
 ## 2026-12-05 09:12 | Owner Windows diagnostic exception
 Android remains the primary development target. Occasional Windows diagnostic builds and tests may run in parallel on GitHub when the owner has a PC, including existing Framework source despite the source-first schedule. This is diagnostic-only, not a release or source-completion waiver. Preserve all BLOCKED provider/security/release gates, no product shell, no permanent workflow, no production service mutation. Report physical Windows results separately; owner runs the portable executable locally. All engineering changes remain in GitHub.
 
