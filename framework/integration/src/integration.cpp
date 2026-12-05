@@ -20,7 +20,9 @@ template<typename F> plf_status guarded(pfix_gateway* g,F&& f) noexcept {
  g->gate.clear(std::memory_order_release);return r;
 }
 plf_status create(pfa_application* a,pfix_gateway** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=nullptr;if(!a)return PLF_INVALID_ARGUMENT;
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=nullptr;
+ if(!a)return PLF_INVALID_ARGUMENT;
  const auto* api=pfa_get_api(PFA_ABI_MAJOR,PFA_ABI_MINOR);
  if(!api||api->struct_size<sizeof(pfa_api_v1))return PLF_INCOMPATIBLE_SERVICE;
  auto* g=new(std::nothrow)pfix_gateway();if(!g)return PLF_OUT_OF_MEMORY;

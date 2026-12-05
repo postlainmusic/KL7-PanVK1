@@ -39,6 +39,8 @@ typedef struct pfaw_api_v1 {
  plf_status (*create)(pfa_application*,pfr_cache*,pxc_runtime*,pfaw_coordinator**);
  plf_status (*destroy_checked)(pfaw_coordinator**);
  plf_status (*evaluate)(pfaw_coordinator*,const pfaw_observation*,pfaw_verdict*);
+ plf_status (*device_profile)(pfaw_coordinator*,uint64_t,pfaw_device_profile*);
+ plf_status (*metrics)(pfaw_coordinator*,pfaw_metrics*);
 } pfaw_api_v1;
 const pfaw_api_v1* pfaw_get_api(uint32_t,uint32_t);
 #ifdef __cplusplus

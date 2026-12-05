@@ -92,7 +92,7 @@ plf_status metrics(pfaw_coordinator* c,pfaw_metrics* out) noexcept {
         c->cache_bytes_after,c->last_budget};
   c->gate.clear(std::memory_order_release);return PLF_OK;
 }
-const pfaw_api_v1 api{sizeof(pfaw_api_v1),PFAW_ABI_MAJOR,PFAW_ABI_MINOR,create,destroy,evaluate};
+const pfaw_api_v1 api{sizeof(pfaw_api_v1),PFAW_ABI_MAJOR,PFAW_ABI_MINOR,create,destroy,evaluate,device_profile,metrics};
 }
 extern "C" const pfaw_api_v1* pfaw_get_api(uint32_t a,uint32_t b){
  return a==PFAW_ABI_MAJOR&&b<=PFAW_ABI_MINOR?&api:nullptr;
