@@ -56,7 +56,7 @@ plf_status ExperienceSession::render(uint64_t now_ns, pxc_frame& out) noexcept {
     return result;
 }
 plf_status ExperienceSession::present(uint64_t now_ns) noexcept {
-    return session_ && attached_ ? api_->experience_present(session_, now_ns) : PLF_INVALID_STATE;
+    return session_ && attached_ ? api_->experience_present(session_, now_ns) : static_cast<plf_status>(PLF_INVALID_STATE);
 }
 plf_status ExperienceSession::destroy() noexcept {
     if (!session_) return PLF_OK;
