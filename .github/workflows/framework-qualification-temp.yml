@@ -1,0 +1,57 @@
+name: POSTLAIN Framework Temporary Qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/framework-qualification-temp.yml'
+      - 'framework/**'
+      - 'tools/automation/**'
+      - 'CMakeLists.txt'
+permissions:
+  contents: read
+concurrency:
+  group: postlain-framework-temp-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    name: Offline source governance and ABI facts
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static Python and JavaScript parse
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q tools/automation framework/ecosystem/qualification
+          while IFS= read -r source; do node --check "$source"; done < <(find framework/ecosystem/backend -type f \( -name '*.mjs' -o -name '*.js' \) | sort)
+      - name: Repository governance
+        run: |
+          python3 -m unittest discover -s tests/engineering_quality -v
+          python3 tools/automation/dependency_guard.py --repo . --json
+          python3 tools/automation/repository_intelligence.py --repo . --all --json
+  native:
+    name: Native compilation and existing CTest suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cached native toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build ccache
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: postlain-temporary-framework-v1-${{ runner.os }}-${{ hashFiles('**/CMakeLists.txt', 'framework/**/*.cpp', 'framework/**/*.h', 'experience/**/*.cpp', 'foundation/**/*.cpp', 'controllers/**/*.cpp', 'platform/**/*.cpp') }}
+          restore-keys: postlain-temporary-framework-v1-${{ runner.os }}-
+      - name: Configure native full framework
+        run: cmake -S . -B out/framework-qual -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      - name: Compile all native code
+        run: cmake --build out/framework-qual --parallel 4
+      - name: Run existing CTests
+        run: ctest --test-dir out/framework-qual --output-on-failure --no-tests=error
+      - name: Cache report
+        if: always()
+        run: ccache --show-stats || true
