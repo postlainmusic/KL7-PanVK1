@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/windows-diagnostic-temp.yml'
       - 'tools/windows_diagnostic/**'
+      - 'framework/resource/**'
 permissions:
   contents: read
 jobs:
