@@ -11,3 +11,5 @@ add_subdirectory(experience)
 
 # Owner-approved Framework groups: source first, qualifications deferred.
 add_subdirectory(framework)
+
+add_subdirectory(tools/windows_diagnostic)
