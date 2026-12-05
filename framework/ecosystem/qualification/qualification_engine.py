@@ -139,8 +139,22 @@ def check_manifest(repo: Path, manifest: object) -> list[str]:
                     for name in names:
                         if (not isinstance(name, str) or
                                 name != "postlain_framework_criterion_" + id_ + "_behavior_test"
-                                or not re.search(r"add_test\(NAME\s+" + re.escape(name) + r"\s+COMMAND",
-                                                 cmake_text)):
+                                or not (
+                                    re.search(r"add_test\(NAME\s+" + re.escape(name) + r"\s+COMMAND",
+                                              cmake_text)
+                                    or (
+                                        "add_test(NAME postlain_framework_criterion_${criterion_id}_behavior_test"
+                                        in cmake_text
+                                        and "COMMAND postlain_framework_criterion_behavior_test"
+                                        in cmake_text
+                                        and re.search(
+                                            r"foreach\(criterion_id\s+IN\s+ITEMS\s+([^)]*)\)",
+                                            cmake_text) is not None
+                                        and id_ in re.search(
+                                            r"foreach\(criterion_id\s+IN\s+ITEMS\s+([^)]*)\)",
+                                            cmake_text).group(1).split()
+                                    )
+                                )):
                             errors.append("missing_registered_behavior_test:" + id_)
         partial = item.get("diagnostic_probes")
         if (not isinstance(partial, list) or
