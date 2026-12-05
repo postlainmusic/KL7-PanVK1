@@ -231,3 +231,7 @@ Reorganized native Identity backend into private Pages `_lib` modules and seven 
 
 ## 2026-12-05 | Group2 75/75 source implementation handoff, not accepted
 Source mapping for Group2 15 domains now 75/75 after standalone native Pages OIDC/session backend, D1 migrations, Android consented Google/phone flows, actual Ed25519 lease signing/verifying and 29-category release evidence gate source. External dependencies on deployment, OAuth configuration, key management, phone provider and signed app remain operational blockers. Group1 111 and Group2 75 are source-mapped only, neither compiled nor verified. Owner source-first gate now complete; qualify entire system next, no production writes or costs.
+
+
+## 2026-12-05 09:12 | Owner Windows diagnostic exception
+Android remains the primary development target. Occasional Windows diagnostic builds and tests may run in parallel on GitHub when the owner has a PC, including existing Framework source despite the source-first schedule. This is diagnostic-only, not a release or source-completion waiver. Preserve all BLOCKED provider/security/release gates, no product shell, no permanent workflow, no production service mutation. Report physical Windows results separately; owner runs the portable executable locally. All engineering changes remain in GitHub.
