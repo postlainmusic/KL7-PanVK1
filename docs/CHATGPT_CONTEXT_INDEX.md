@@ -1,5 +1,8 @@
 # POSTLAIN | Current repository context
 
+## 2026-12-05 09:12 | Owner Windows diagnostic exception
+Android remains the primary development target. Occasional Windows diagnostic builds and tests may run in parallel on GitHub when the owner has a PC, including existing Framework source despite the source-first schedule. This is diagnostic-only, not a release or source-completion waiver. Preserve all BLOCKED provider/security/release gates, no product shell, no permanent workflow, no production service mutation. Report physical Windows results separately; owner runs the portable executable locally. All engineering changes remain in GitHub.
+
 2026-12-05 owner scope expansion: Groups 1 and 2 POSTLAIN Framework source authorized; build/test/CI temporarily deferred until both are implemented. See `docs/framework/ARCHITECTURE.md` and `docs/framework/MASTER_PROGRESS.md`. Existing 6-core measured qualifications do not extend to new Framework. Historical product blueprint source revision `7b9d831871b740e8ac2c9b20d046837917df9ef4`; new directive supersedes old retired-scope language only for Framework components, not app shell/live services.
 
 
