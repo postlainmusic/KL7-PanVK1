@@ -137,3 +137,5 @@ Group2 Ecosystem ABI1.1 verified-host action approval and retry decision source;
 2026-12-05 Group2 source handoff: 71/75 source-mapped IMPLEMENTED, 4 BLOCKED (19.1 native Google app sign-in end-to-end, 20.1 signed entitlement issuing/verifier, 20.4 phone verification provider and consent, 30.5 full release qualification). 0 VERIFIED/ACCEPTED; source uncompiled, no build/test/CI/APK, no Cloudflare changes. Exact evidence and blockers in MASTER_PROGRESS.md. Existing Group1 111/111 is also unverified source mapping. No 75/75 claim.
 
 2026-12-05 Native backend source: Google RS256 verified ID-token exchange with one-use server challenge, independent hashed Bearer sessions, Ed25519 signed tier leases (7/15/30/60/365 days), and phone verification requiring authorized private provider binding. Stored only in launcher framework/ecosystem/backend, NOT deployed or tested; existing website cookie OAuth untouched.
+
+2026-12-05 Android source native TLS challenge/Google chooser/session and platform Ed25519 lease verification, using signed-app-pinned SPKI and Android Keystore; backend not deployed, no Android build.

@@ -1,0 +1,138 @@
+package com.postlain.framework.ecosystem;
+
+import android.app.Activity;
+import com.postlain.framework.PostlainSecureStore;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.concurrent.Executor;
+import javax.net.ssl.HttpsURLConnection;
+
+/** Host-initiated Android POSTLAIN ID. No background workers or credentials. */
+public final class PostlainNativeIdentityClient {
+  public interface Result { void success(String subject);void error(String reason); }
+  private static final String ROOT="https://postlain.com/api/native/";
+  private final Activity host;
+  private final Executor worker,callbackExecutor;
+  private final PostlainSecureStore store;
+  public PostlainNativeIdentityClient(Activity activity,Executor io,Executor callbacks){
+    if(activity==null||io==null||callbacks==null)throw new IllegalArgumentException();
+    host=activity;worker=io;callbackExecutor=callbacks;
+    store=new PostlainSecureStore(activity);
+  }
+  public String deviceHash() throws Exception {
+    byte[] saved=store.read("postlain_device_hash");
+    if(saved!=null){
+      String hash=new String(saved,StandardCharsets.US_ASCII);
+      if(!hash.matches("[a-f0-9]{64}"))throw new SecurityException("Bad identity");
+      return hash;
+    }
+    byte[] seed=new byte[32];new SecureRandom().nextBytes(seed);
+    byte[] hash=MessageDigest.getInstance("SHA-256").digest(seed);
+    Arrays.fill(seed,(byte)0);
+    StringBuilder str=new StringBuilder(64);
+    for(byte b:hash)str.append(String.format(Locale.ROOT,"%02x",b&255));
+    String identity=str.toString();
+    store.write("postlain_device_hash",identity.getBytes(StandardCharsets.US_ASCII));
+    return identity;
+  }
+  private static JSONObject call(String route,JSONObject data,String bearer) throws Exception {
+    if(!route.matches("[a-z/]+"))throw new SecurityException("Bad path");
+    URL url=new URL(ROOT+route);
+    if(!"https".equals(url.getProtocol())||!"postlain.com".equals(url.getHost())||
+       url.getPort()!=-1)throw new SecurityException("Untrusted host");
+    HttpsURLConnection connection=(HttpsURLConnection)url.openConnection();
+    connection.setInstanceFollowRedirects(false);
+    connection.setConnectTimeout(8000);connection.setReadTimeout(8000);
+    connection.setUseCaches(false);
+    connection.setRequestProperty("Accept","application/json");
+    if(bearer!=null){
+      if(!bearer.matches("[A-Za-z0-9_-]{32,128}"))throw new SecurityException("Bad bearer");
+      connection.setRequestProperty("Authorization","Bearer "+bearer);
+    }
+    try{
+      if(data!=null){
+        byte[] encoded=data.toString().getBytes(StandardCharsets.UTF_8);
+        if(encoded.length>18000)throw new IllegalArgumentException("Body oversized");
+        connection.setRequestMethod("POST");
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type","application/json; charset=utf-8");
+        connection.setFixedLengthStreamingMode(encoded.length);
+        try(OutputStream os=connection.getOutputStream()){os.write(encoded);}
+        Arrays.fill(encoded,(byte)0);
+      }else connection.setRequestMethod("GET");
+      int status=connection.getResponseCode();
+      if(status<200||status>=300)throw new SecurityException("POSTLAIN HTTP "+status);
+      if(connection.getContentType()==null||
+         !connection.getContentType().toLowerCase(Locale.ROOT).startsWith("application/json"))
+        throw new SecurityException("Bad response type");
+      try(InputStream in=connection.getInputStream();
+          ByteArrayOutputStream out=new ByteArrayOutputStream()){
+        byte[] buffer=new byte[1024];int count;
+        while((count=in.read(buffer))!=-1){
+          if(out.size()+count>32768)throw new SecurityException("Response oversized");
+          out.write(buffer,0,count);
+        }
+        return new JSONObject(out.toString("UTF-8"));
+      }
+    }finally{connection.disconnect();}
+  }
+  public void signIn(Result callbacks){
+    if(callbacks==null)throw new IllegalArgumentException();
+    worker.execute(()->{
+      try{
+        String device=deviceHash();
+        JSONObject challenge=call("challenge",
+           new JSONObject().put("platform","android").put("device_hash",device),null);
+        String nonce=challenge.getString("nonce");
+        String clientId=challenge.getString("google_client_id");
+        if(!nonce.matches("[A-Za-z0-9_-]{32,128}")||
+           !clientId.endsWith(".apps.googleusercontent.com"))
+          throw new SecurityException("Challenge");
+        callbackExecutor.execute(()->PostlainGoogleSignIn.begin(
+          host,clientId,nonce,callbackExecutor,
+          (idToken,result)->worker.execute(()->{
+            try{
+              JSONObject exchange=call("login",
+                new JSONObject().put("nonce",nonce).put("platform","android")
+                  .put("device_hash",device).put("id_token",idToken),null);
+              String token=exchange.getString("access_token");
+              String subject=exchange.getString("subject");
+              if(!token.matches("[A-Za-z0-9_-]{32,128}")||
+                 subject.isEmpty()||subject.length()>96)throw new SecurityException("Session");
+              store.write("postlain_native_bearer",token.getBytes(StandardCharsets.US_ASCII));
+              store.write("postlain_native_subject",subject.getBytes(StandardCharsets.UTF_8));
+              result.success(subject);
+            }catch(Exception ignored){result.error(4);}
+          }),
+          new PostlainGoogleSignIn.Result(){
+            public void success(String subject){
+              callbackExecutor.execute(()->callbacks.success(subject));
+            }
+            public void error(int code){
+              callbackExecutor.execute(()->callbacks.error("sign_in_failed_"+code));
+            }
+          }));
+      }catch(Exception ignored){
+        callbackExecutor.execute(()->callbacks.error("native_backend_unavailable"));
+      }
+    });
+  }
+  public PostlainSignedLease.Claims verifiedLease(byte[] pinnedSpki,String kid)
+      throws Exception {
+    byte[] token=store.read("postlain_native_bearer");
+    byte[] subject=store.read("postlain_native_subject");
+    if(token==null||subject==null)throw new SecurityException("Not signed in");
+    JSONObject lease=call("lease",null,new String(token,StandardCharsets.US_ASCII));
+    return PostlainSignedLease.verify(lease.getString("lease"),pinnedSpki,kid,
+      new String(subject,StandardCharsets.UTF_8),deviceHash(),"android",
+      System.currentTimeMillis()/1000L);
+  }
+}

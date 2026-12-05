@@ -211,3 +211,7 @@ Committed seven Group2 source libraries: bounded owner-scoped Ecosystem engine, 
 
 ## 2026-12-05 | Source-only native ID backend extension
 Read website backend postlain_official_website, verified existing web cookie OAuth and device D1 schema. Added isolated Cloudflare Pages-compatible native identity backend source in launcher repo with one-use D1 nonce, real Google JWKS verification, hashed bearer session, signed Ed25519 entitlement issuance and approval-dependent private phone service binding. Created D1 migration but did not apply it or touch website/production/configuration. No build, tests, CI, APK or backend verification performed; 19.1/20.1/20.4 continue BLOCKED for actual operational integration.
+
+
+## 2026-12-05 | Native Android client and Ed25519 verifier source
+Added user-triggered native POSTLAIN ID HTTPS challenge, Credential Manager exchange, app Keystore session storage and pseudonymous device ID, Ed25519 signed lease verification with pinned SPKI and expiry/device checks. No product host integration, source build/test/CI or website deploy; cannot claim actual login or paid entitlement.
