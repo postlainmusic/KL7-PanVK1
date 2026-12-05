@@ -1,10 +1,10 @@
 add_library(postlain_product_application STATIC
-    application/application_context.cpp
+    application/application_context.cpp\n    application/host_services.cpp
 )
 add_library(postlain::product_application ALIAS postlain_product_application)
 target_compile_features(postlain_product_application PUBLIC cxx_std_20)
 target_include_directories(postlain_product_application PUBLIC "${PROJECT_SOURCE_DIR}")
-target_link_libraries(postlain_product_application PUBLIC postlain::application)
+target_link_libraries(postlain_product_application PUBLIC postlain::application postlain::module postlain::activity)
 if(MSVC)
   target_compile_options(postlain_product_application PRIVATE /W4 /permissive-)
 else()

@@ -14,7 +14,7 @@ public:
     [[nodiscard]] plf_status bootstrap(const plp_adapter_v1& adapter) noexcept;
     [[nodiscard]] plf_status snapshot(pfa_snapshot& out) const noexcept;
     [[nodiscard]] plf_status shutdown(uint32_t timeout_ms) noexcept;
-    [[nodiscard]] bool prepared() const noexcept { return prepared_; }
+    [[nodiscard]] bool prepared() const noexcept { return prepared_; }\n    [[nodiscard]] pfa_application* borrowed_application() const noexcept { return application_; }
 
 private:
     const pfa_api_v1* api_ = nullptr;
