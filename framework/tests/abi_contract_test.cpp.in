@@ -89,5 +89,60 @@ int main() {
     pfet_trust* trust = nullptr;
     if (api->create(nullptr, &trust) == PLF_OK || trust) return 40; // trust provider mandatory
 #endif
+
+#if defined(POSTLAIN_FRAMEWORK_TEST_resource)
+    pfr_cache* cache = nullptr;
+    if (api->create(2, 8, &cache) != PLF_OK || !cache) return 50;
+    const uint8_t data[] = {1, 2, 3, 4};
+    if (api->put(cache, 1, data, sizeof(data), 1) != PLF_OK) return 51;
+    pfr_resource_view view{};
+    view.struct_size = sizeof(view);
+    if (api->acquire(cache, 1, &view) != PLF_OK || !view.data ||
+        view.size_bytes != sizeof(data) || view.data[0] != 1) return 52;
+    if (api->remove(cache, 1) == PLF_OK) return 53; // pinned lease remains owned
+    if (api->release(cache, view.lease) != PLF_OK) return 54;
+    if (api->remove(cache, 1) != PLF_OK) return 55;
+    pfr_cache_stats stats{};
+    stats.struct_size = sizeof(stats);
+    if (api->stats(cache, &stats) != PLF_OK || stats.resource_count != 0 ||
+        stats.live_leases != 0) return 56;
+    if (api->destroy_checked(&cache) != PLF_OK || cache) return 57;
+#endif
+
+#if defined(POSTLAIN_FRAMEWORK_TEST_navigation)
+    pfn_navigation* navigation = nullptr;
+    if (api->create(4, 4, &navigation) != PLF_OK || !navigation) return 60;
+    pfn_route root{}; root.struct_size = sizeof(root);
+    root.id = 1; root.link = {"home", 4};
+    pfn_route child{}; child.struct_size = sizeof(child);
+    child.id = 2; child.parent = 1; child.link = {"settings", 8};
+    if (api->define(navigation, &root) != PLF_OK ||
+        api->define(navigation, &child) != PLF_OK ||
+        api->enter_root(navigation, 1) != PLF_OK ||
+        api->push(navigation, 2) != PLF_OK) return 61;
+    pfn_snapshot snapshot{}; snapshot.struct_size = sizeof(snapshot);
+    if (api->snapshot(navigation, &snapshot) != PLF_OK ||
+        snapshot.current_route != 2) return 62;
+    if (api->back(navigation) != PLF_OK) return 63;
+    snapshot.struct_size = sizeof(snapshot);
+    if (api->snapshot(navigation, &snapshot) != PLF_OK ||
+        snapshot.current_route != 1) return 64;
+    if (api->destroy_checked(&navigation) != PLF_OK || navigation) return 65;
+#endif
+
+#if defined(POSTLAIN_FRAMEWORK_TEST_localization)
+    pfl_localizer* localizer = nullptr;
+    if (api->create(&localizer) != PLF_OK || !localizer) return 70;
+    if (api->register_language(localizer, {"en", 2}, 0) != PLF_OK ||
+        api->set_current(localizer, {"en", 2}) != PLF_OK) return 71;
+    pfl_message message{}; message.struct_size = sizeof(message);
+    message.language = {"en", 2}; message.key = {"hello", 5};
+    message.value = {"Hello", 5};
+    if (api->add(localizer, &message) != PLF_OK) return 72;
+    char text[32]{}; size_t required = 0;
+    if (api->lookup(localizer, {"hello", 5}, text, sizeof(text), &required) != PLF_OK ||
+        text[0] != 'H' || text[4] != 'o') return 73;
+    if (api->destroy_checked(&localizer) != PLF_OK || localizer) return 74;
+#endif
     return 0;
 }
