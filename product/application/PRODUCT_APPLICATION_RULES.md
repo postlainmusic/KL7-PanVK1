@@ -1,0 +1,2 @@
+# Product Application Rules
+Use the existing public Application Framework contract. Do not duplicate Foundation, Controller or Platform Runtime. One Product context owns one Framework application. Adapter userdata remains caller-owned and must outlive the context. Readiness requires successful create plus prepare. Failed checked shutdown retains ownership for explicit retry. Product-specific behavior stays in Product Layer.

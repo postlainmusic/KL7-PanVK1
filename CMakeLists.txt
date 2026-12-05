@@ -13,3 +13,6 @@ add_subdirectory(experience)
 add_subdirectory(framework)
 
 add_subdirectory(tools/windows_diagnostic)
+
+# Owner-authorized Native Product Layer.
+add_subdirectory(product)

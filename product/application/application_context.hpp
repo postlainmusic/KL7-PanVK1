@@ -1,0 +1,24 @@
+#pragma once
+#include "framework/application/abi/postlain_application.h"
+
+namespace postlain::product {
+class ApplicationContext final {
+public:
+    ApplicationContext() noexcept = default;
+    ~ApplicationContext() noexcept;
+    ApplicationContext(const ApplicationContext&) = delete;
+    ApplicationContext& operator=(const ApplicationContext&) = delete;
+    ApplicationContext(ApplicationContext&&) = delete;
+    ApplicationContext& operator=(ApplicationContext&&) = delete;
+
+    [[nodiscard]] plf_status bootstrap(const plp_adapter_v1& adapter) noexcept;
+    [[nodiscard]] plf_status snapshot(pfa_snapshot& out) const noexcept;
+    [[nodiscard]] plf_status shutdown(uint32_t timeout_ms) noexcept;
+    [[nodiscard]] bool prepared() const noexcept { return prepared_; }
+
+private:
+    const pfa_api_v1* api_ = nullptr;
+    pfa_application* application_ = nullptr;
+    bool prepared_ = false;
+};
+} // namespace postlain::product
