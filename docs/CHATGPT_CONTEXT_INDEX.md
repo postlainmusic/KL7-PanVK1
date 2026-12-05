@@ -216,3 +216,22 @@ Result: cluster C 6/6 reviewed; cumulative A+B+C 18/22. ADRs 0014–0018 explici
 - 0022 (`d42fe125869efe80eee3a7620e069c97995b647e`): P08 reuse on-demand measured frame quantiles, optional GPU samples, scoped CPU-owned memory, audio underruns, pressure and surface/fault counters. Distinguish passed/failed/unmeasured; recovery requires observed fault increment and newer surface generation. Separate Framework, integration and product qualification; physical output, energy, FPS and device recovery need actual evidence. No automatic acceptance from build or ABI presence.
 
 Result: cluster D 4/4 reviewed; cumulative A–D 22/22 ADR documents reviewed. All four describe historical source-only milestones; later qualification and current contracts must be reconciled separately, including the KL7 diagnostic, without overwriting historical evidence. No new owner decision identified in cluster D. P00.01 ADR subtask complete; remaining local-rule/document audit is not completed by this checkpoint. Documentation-only change; no executable source, APK, CI execution or new functional acceptance claim.
+
+## P00.01 local documentation inventory and audit batches
+
+Inventory source: complete recursive Git tree at `7d727883c39a603bd6bbff4b79faaed490e46db1` (truncated=false). Scope is every tracked Markdown PHD, PLOG and Rules document, including nested ABI/src/test/adapter maps. Inventory is path evidence only, not a claim that document bodies were reviewed. Use the pinned tree to enumerate each prefix and record individual path/blob/reconciliation results in subsequent batches. Read at most four to six documents per tool batch; split further when needed.
+
+- R01: root PHD.md, PLOG.md, docs/PHD.md, docs/rules/{AGENT_RULES,PROJECT_RULES}.md; global authority, current owner scope and history.
+- R02: docs/architecture/**/PHD.md and docs/framework/PHD.md; reconcile architecture maps with already audited 22 ADRs.
+- R03: foundation/** and sdk/** Rules/PHD; Foundation and SDK ownership/ABI.
+- R04: contracts/** and controllers/** Rules/PHD; module and controller contracts, lifecycle, policy and tests.
+- R05: platform/** Rules/PHD; runtime, active/ultimate, Android/host adapters, SDK, diagnostics and tests.
+- R06: experience/** Rules/PHD; Kernel, Bridge, Composition, shaders, SDK and tests.
+- R07: framework root Rules/PHD plus application, module, activity, information, data subtrees.
+- R08: framework resource, navigation, interaction, UI, design subtrees.
+- R09: framework accessibility, adaptive, localization, sensory, settings subtrees.
+- R10: framework integration, reliability, developer subtrees including Android adapter maps.
+- R11: framework ecosystem subtree including Android Java, backend functions/migrations and qualification maps; external production exclusions remain binding.
+- R12: .github/**, tests/** and tools/** Rules/PHD; workflow, governance, qualification and automation.
+
+All listed subtree batches include every nested tracked PHD/Rules file, not merely top-level maps. Final P00.01 reconciliation must also check current Context, protected design guides and relevant PLOG evidence; P00.02 source/ABI audit and P00.03 requirement checklist remain separate. No Product Layer-specific Rules/PHD paths were present in the enumerated tree. This checkpoint creates no new directory or source and does not claim any R batch complete. ADR audit remains 22/22 complete.
