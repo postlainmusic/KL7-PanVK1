@@ -9,3 +9,5 @@
 - `qualification_engine.py`: read-only standard-library Python auditor; checks tracker drift, source existence, test allowlists, CTest JUnit, on-device KL7 JSON provenance, duplicate proof, artifact SHA-256, source/dependency fingerprints, stale runs and cross-commit reuse via the existing CI change-impact planner. It never auto-accepts source-only or smoke-test results.
 - `README.md`: commands, evidence schema, trust limitations and release gating.
 - Existing `release_gate.py` remains the independent production/legal/provider gate, unchanged.
+
+- Criterion-level host execution: `framework/tests/criterion_behavior_test.cpp` registers six separate CTests tied to IDs 03.1, 03.6, 05.6, 08.2, 13.1, 32.5. `criteria.json` allowlists those exact CTests; the Qualification Engine recognizes scoped behavior results independently of ABI contracts. The rest remain NOT_MEASURED, with Android/provider/owner approval unchanged.

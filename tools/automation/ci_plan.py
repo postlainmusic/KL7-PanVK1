@@ -155,7 +155,16 @@ def test_targets(repo, components):
         for name, executable in selected:
             tests.append(name)
             result.append(executable)
-    return list(dict.fromkeys(result)), tests
+    # Bounded criterion-level tests are independent CTest cases that share
+    # one binary. Only schedule those whose owning Framework changed.
+    criterion_owners = {"03.1": "resource", "03.6": "resource",
+                        "05.6": "information", "08.2": "navigation",
+                        "13.1": "localization", "32.5": "ecosystem_governance"}
+    for criterion_id, owner in criterion_owners.items():
+        if "fw_" + owner in components:
+            tests.append("postlain_framework_criterion_" + criterion_id + "_behavior_test")
+            result.append("postlain_framework_criterion_behavior_test")
+    return list(dict.fromkeys(result)), list(dict.fromkeys(tests))
 
 
 def changed_paths(repo, base, head):

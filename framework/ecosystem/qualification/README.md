@@ -75,8 +75,7 @@ The sample above is intentionally unusable. A meaningful proof requires a real
 file, matching SHA-256 bytes, a real ancestor commit, an unchanged dependency
 fingerprint and a real test ID registered specifically for the criterion's gate.
 Find current expected gate fingerprints in the engine's full JSON report.
-The engine's existing `gate_tests` allowlists for behavior/integration/device
-are empty until appropriate actual feature-level tests are written and reviewed.
+Six narrowly scoped native host behavior cases are registered for `03.1`, `03.6`, `05.6`, `08.2`, `13.1`, and `32.5`. They run as individual CTests and are reported as `HOST_BEHAVIOR_PASS` or `HOST_BEHAVIOR_FAIL` only when executed. They **do not** satisfy integration/device/provider gates or individually accept the whole criterion. Remaining behavioral, integration and device allowlists are empty until real tests are implemented and reviewed.
 It does not treat an ABI smoke test as a feature acceptance test.
 
 For cache reuse, the engine checks that the old source commit is an ancestor,
@@ -88,6 +87,7 @@ dependencies changed, previous evidence becomes `STALE`.
 
 - `SOURCE_PRESENT`: file exists; **not** proof of implementation quality.
 - `HOST_CONTRACT_PASS`: reported by a CI JUnit XML test; **not** release ABI proof.
+- `HOST_BEHAVIOR_PASS`: a criterion-specific native CTest passed; proves only the scoped operation, **not** the complete requirement.
 - `PASS_RECORDED`: checksum, source and test ID are consistent **locally**.
   The offline engine cannot authenticate GitHub, device, or provider authorship.
 - `OBSERVED_UNATTESTED`, `PARTIAL_PASS`: KL7 user-exported diagnostic evidence;

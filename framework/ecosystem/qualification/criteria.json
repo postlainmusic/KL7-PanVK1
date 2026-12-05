@@ -396,7 +396,8 @@
       "owner_api": "resource",
       "source_paths": [
         "framework/resource/src/resource.cpp",
-        "framework/resource/abi/postlain_resource.h"
+        "framework/resource/abi/postlain_resource.h",
+        "framework/tests/criterion_behavior_test.cpp"
       ],
       "abi_test": "postlain_framework_resource_contract_test",
       "gates": [
@@ -414,7 +415,9 @@
         "abi": [
           "postlain_framework_resource_contract_test"
         ],
-        "behavior": [],
+        "behavior": [
+          "postlain_framework_criterion_03.1_behavior_test"
+        ],
         "integration": [],
         "device": [],
         "security": [],
@@ -558,7 +561,8 @@
       "owner_api": "resource",
       "source_paths": [
         "framework/resource/src/resource.cpp",
-        "framework/resource/abi/postlain_resource.h"
+        "framework/resource/abi/postlain_resource.h",
+        "framework/tests/criterion_behavior_test.cpp"
       ],
       "abi_test": "postlain_framework_resource_contract_test",
       "gates": [
@@ -576,7 +580,9 @@
         "abi": [
           "postlain_framework_resource_contract_test"
         ],
-        "behavior": [],
+        "behavior": [
+          "postlain_framework_criterion_03.6_behavior_test"
+        ],
         "integration": [],
         "device": [],
         "security": [],
@@ -944,7 +950,8 @@
       "owner_api": "information",
       "source_paths": [
         "framework/information/src/information.cpp",
-        "framework/information/abi/postlain_information.h"
+        "framework/information/abi/postlain_information.h",
+        "framework/tests/criterion_behavior_test.cpp"
       ],
       "abi_test": "postlain_framework_information_contract_test",
       "gates": [
@@ -962,7 +969,9 @@
         "abi": [
           "postlain_framework_information_contract_test"
         ],
-        "behavior": [],
+        "behavior": [
+          "postlain_framework_criterion_05.6_behavior_test"
+        ],
         "integration": [],
         "device": [],
         "security": [],
@@ -1426,7 +1435,8 @@
       "owner_api": "navigation",
       "source_paths": [
         "framework/navigation/src/navigation.cpp",
-        "framework/navigation/abi/postlain_navigation.h"
+        "framework/navigation/abi/postlain_navigation.h",
+        "framework/tests/criterion_behavior_test.cpp"
       ],
       "abi_test": "postlain_framework_navigation_contract_test",
       "gates": [
@@ -1444,7 +1454,9 @@
         "abi": [
           "postlain_framework_navigation_contract_test"
         ],
-        "behavior": [],
+        "behavior": [
+          "postlain_framework_criterion_08.2_behavior_test"
+        ],
         "integration": [],
         "device": [],
         "security": [],
@@ -2356,7 +2368,8 @@
       "owner_api": "localization",
       "source_paths": [
         "framework/localization/src/localization.cpp",
-        "framework/localization/abi/postlain_localization.h"
+        "framework/localization/abi/postlain_localization.h",
+        "framework/tests/criterion_behavior_test.cpp"
       ],
       "abi_test": "postlain_framework_localization_contract_test",
       "gates": [
@@ -2374,7 +2387,9 @@
         "abi": [
           "postlain_framework_localization_contract_test"
         ],
-        "behavior": [],
+        "behavior": [
+          "postlain_framework_criterion_13.1_behavior_test"
+        ],
         "integration": [],
         "device": [],
         "security": [],
@@ -5922,7 +5937,8 @@
       "source_paths": [
         "framework/ecosystem/src/ecosystem_governance.cpp",
         "framework/ecosystem/abi/postlain_ecosystem_governance.h",
-        "framework/ecosystem/backend/functions/_lib/native_security.mjs"
+        "framework/ecosystem/backend/functions/_lib/native_security.mjs",
+        "framework/tests/criterion_behavior_test.cpp"
       ],
       "abi_test": "postlain_framework_ecosystem_governance_contract_test",
       "gates": [
@@ -5942,7 +5958,9 @@
         "abi": [
           "postlain_framework_ecosystem_governance_contract_test"
         ],
-        "behavior": [],
+        "behavior": [
+          "postlain_framework_criterion_32.5_behavior_test"
+        ],
         "integration": [],
         "device": [],
         "security": [],

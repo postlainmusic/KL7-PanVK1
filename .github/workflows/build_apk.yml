@@ -126,6 +126,8 @@ jobs:
               out.write('### POSTLAIN Framework qualification (NOT production acceptance)\n')
               out.write(f"- Master criteria: {summary.get('criteria', 'n/a')}\n")
               out.write(f"- Framework host contract PASS: {summary.get('framework_host_contract_pass', 0)}/{summary.get('framework_abi_tests_mapped', 26)}\n")
+              out.write(f"- Scoped host behavior PASS: {summary.get('host_behavior_pass', 0)}\n")
+              out.write(f"- Scoped host behavior FAIL: {summary.get('host_behavior_fail', 0)}\n")
               out.write(f"- Accepted criteria: {summary.get('accepted', 0)} (no automatic release sign-off)\n")
               out.write(f"- State counts: {json.dumps(summary.get('status_counts', {}))}\n")
           PY

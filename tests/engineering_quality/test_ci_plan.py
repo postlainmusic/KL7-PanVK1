@@ -57,6 +57,14 @@ class CIPlanTests(unittest.TestCase):
         regex = "^(" + "|".join(tests) + ")$"
         self.assertFalse(regex.startswith("^(?:"))
 
+    def test_behavior_tests_selected_by_owner(self):
+        root = Path(__file__).resolve().parents[2]
+        names, tests = ci.test_targets(root, ["fw_resource"])
+        self.assertIn("postlain_framework_criterion_behavior_test", names)
+        self.assertIn("postlain_framework_criterion_03.1_behavior_test", tests)
+        self.assertIn("postlain_framework_criterion_03.6_behavior_test", tests)
+        self.assertNotIn("postlain_framework_criterion_08.2_behavior_test", tests)
+
     def test_empty_changes(self):
         self.assertEqual(ci.plan_files([])["components"], [])
 

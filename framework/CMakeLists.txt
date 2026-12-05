@@ -336,6 +336,24 @@ if(BUILD_TESTING)
     target_include_directories(${contract_target} PRIVATE "${PROJECT_SOURCE_DIR}")
     target_link_libraries(${contract_target} PRIVATE "postlain_framework_${POSTLAIN_TEST_CASE}")
   endforeach()
+  # Scoped functional C ABI qualification, each CTest has one exact checklist ID.
+  # Passing is a measured behavior gate only; it cannot attest the Android,
+  # integration, provider, release, or broad source acceptance gates.
+  add_executable(postlain_framework_criterion_behavior_test tests/criterion_behavior_test.cpp)
+  target_compile_features(postlain_framework_criterion_behavior_test PRIVATE cxx_std_20)
+  target_include_directories(postlain_framework_criterion_behavior_test PRIVATE "${PROJECT_SOURCE_DIR}")
+  target_link_libraries(postlain_framework_criterion_behavior_test PRIVATE
+    postlain::resource postlain::information postlain::navigation
+    postlain::localization postlain::ecosystem_governance)
+  if(MSVC)
+    target_compile_options(postlain_framework_criterion_behavior_test PRIVATE /W4 /permissive-)
+  else()
+    target_compile_options(postlain_framework_criterion_behavior_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  endif()
+  foreach(criterion_id IN ITEMS 03.1 03.6 05.6 08.2 13.1 32.5)
+    add_test(NAME postlain_framework_criterion_${criterion_id}_behavior_test
+             COMMAND postlain_framework_criterion_behavior_test "${criterion_id}")
+  endforeach()
   add_executable(postlain_framework_reference_contract_test tests/reference_contract_test.cpp)
   target_link_libraries(postlain_framework_reference_contract_test PRIVATE postlain_framework_reference)
   add_test(NAME postlain_framework_application_contract_test COMMAND postlain_framework_application_contract_test)

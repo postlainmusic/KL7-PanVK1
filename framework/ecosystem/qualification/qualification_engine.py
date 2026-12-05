@@ -135,6 +135,13 @@ def check_manifest(repo: Path, manifest: object) -> list[str]:
                 if (not isinstance(names, list) or len(names) != len(set(names))
                         or any(not isinstance(name, str) or not name for name in names)):
                     errors.append("invalid_test_list:" + id_ + ":" + gate_name)
+                if gate_name == "behavior":
+                    for name in names:
+                        if (not isinstance(name, str) or
+                                name != "postlain_framework_criterion_" + id_ + "_behavior_test"
+                                or not re.search(r"add_test\(NAME\s+" + re.escape(name) + r"\s+COMMAND",
+                                                 cmake_text)):
+                            errors.append("missing_registered_behavior_test:" + id_)
         partial = item.get("diagnostic_probes")
         if (not isinstance(partial, list) or
                 any(not isinstance(name, str) or not name for name in partial)):
@@ -316,10 +323,19 @@ def evaluate(repo: Path, manifest: dict, records: list[dict],
                     errors.append(item["id"] + ":" + gate + ":" + reason)
             elif gate == "abi" and item["abi_test"] in host:
                 gates[gate] = "HOST_CONTRACT_" + host[item["abi_test"]]
+            elif gate == "behavior" and item["gate_tests"]["behavior"]:
+                expected = item["gate_tests"]["behavior"]
+                outcomes = [host.get(name) for name in expected]
+                if all(outcome == "PASS" for outcome in outcomes):
+                    gates[gate] = "HOST_BEHAVIOR_PASS"
+                elif "FAIL" in outcomes:
+                    gates[gate] = "HOST_BEHAVIOR_FAIL"
+                else:
+                    gates[gate] = "NOT_MEASURED"
             else:
                 gates[gate] = "NOT_MEASURED"
         # Never promote source existence / ABI contract success into feature acceptance.
-        summary = "FAIL" if "FAIL" in gates.values() or "HOST_CONTRACT_FAIL" in gates.values() else (
+        summary = "FAIL" if "FAIL" in gates.values() or "HOST_CONTRACT_FAIL" in gates.values() or "HOST_BEHAVIOR_FAIL" in gates.values() else (
             "BLOCKED" if "BLOCKED" in gates.values() else "NOT_MEASURED")
         if all(x in ("SOURCE_PRESENT", "PASS_RECORDED") for x in gates.values()):
             summary = "REVIEW_REQUIRED"  # no unilateral acceptance
@@ -339,6 +355,12 @@ def evaluate(repo: Path, manifest: dict, records: list[dict],
                         "framework_abi_tests_mapped": len(mapped_tests),
                         "framework_host_contract_pass": sum(host.get(name) == "PASS" for name in mapped_tests),
                         "framework_host_contract_fail": sum(host.get(name) == "FAIL" for name in mapped_tests),
+                        "host_behavior_pass": sum(host.get(test) == "PASS"
+                                                  for item in manifest["items"]
+                                                  for test in item["gate_tests"]["behavior"]),
+                        "host_behavior_fail": sum(host.get(test) == "FAIL"
+                                                  for item in manifest["items"]
+                                                  for test in item["gate_tests"]["behavior"]),
                         "total_host_tests_observed": len(host), "device": device,
                         "note": "No criterion is ACCEPTED without independent approval and full real evidence."},
             "errors": errors}

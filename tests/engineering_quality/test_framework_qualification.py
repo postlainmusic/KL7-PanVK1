@@ -59,6 +59,31 @@ class QualificationEngineTests(unittest.TestCase):
         self.assertEqual(result["engine_status"], "FAIL")
         self.assertTrue(any("duplicate" in x for x in result["errors"]))
 
+    def test_criterion_functional_test_registry(self):
+        expected = {"03.1", "03.6", "05.6", "08.2", "13.1", "32.5"}
+        mapped = {item["id"] for item in self.manifest["items"]
+                  if item["gate_tests"]["behavior"]}
+        self.assertEqual(mapped, expected)
+        for item in self.manifest["items"]:
+            if item["id"] in expected:
+                self.assertEqual(item["gate_tests"]["behavior"],
+                    ["postlain_framework_criterion_" + item["id"] + "_behavior_test"])
+        self.assertEqual(q.check_manifest(ROOT, self.manifest), [])
+
+    def test_host_behavior_pass_only_qualifies_behavior_gate(self):
+        case = next(x for x in self.manifest["items"] if x["id"] == "08.2")
+        test_name = case["gate_tests"]["behavior"][0]
+        result = q.evaluate(ROOT, {"items": [case]}, [],
+                            {case["abi_test"]: "PASS", test_name: "PASS"},
+                            {"status": "NOT_MEASURED"})
+        entry = result["items"][0]
+        self.assertEqual(entry["gates"]["behavior"], "HOST_BEHAVIOR_PASS")
+        self.assertEqual(entry["status"], "NOT_MEASURED")
+        self.assertFalse(entry["accepted"])
+        result = q.evaluate(ROOT, {"items": [case]}, [],
+                            {test_name: "FAIL"}, {"status": "NOT_MEASURED"})
+        self.assertEqual(result["items"][0]["status"], "FAIL")
+
     def test_junit_pass_fail_skip_and_duplicate(self):
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / "ctest.xml"
