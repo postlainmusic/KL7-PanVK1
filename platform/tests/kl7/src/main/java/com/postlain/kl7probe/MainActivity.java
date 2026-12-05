@@ -252,6 +252,12 @@ public final class MainActivity extends Activity {
         eeLab.setOnClickListener(v ->
             startActivity(new Intent(this, EEDiagnosticActivity.class)));
         root.addView(copy);
+        Button frameworkLab = new Button(this);
+        frameworkLab.setText("Framework Lab • Native Group 1 + Group 2 / JSON");
+        frameworkLab.setAllCaps(false);
+        root.addView(frameworkLab);
+        frameworkLab.setOnClickListener(v ->
+            startActivity(new Intent(this, FrameworkDiagnosticActivity.class)));
         root.addView(scroll);
         setContentView(root);
         connectEvents();

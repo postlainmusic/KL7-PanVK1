@@ -2,7 +2,7 @@ plugins { id 'com.android.application' version '8.7.3' }
 android {
  namespace 'com.postlain.kl7probe'
  compileSdk 35
- defaultConfig { applicationId 'com.postlain.kl7intelligence'; minSdk 26; targetSdk 34; versionCode 12; versionName '12.0-ee-final-qualification'; ndk { abiFilters 'arm64-v8a' } }
+ defaultConfig { applicationId 'com.postlain.kl7intelligence'; minSdk 26; targetSdk 34; versionCode 13; versionName '13.0-framework-diagnostic'; ndk { abiFilters 'arm64-v8a' } }
  ndkVersion '27.2.12479018'
  sourceSets { main.java.srcDirs += ['../../adapters/android/java'] }
  externalNativeBuild { cmake { path 'CMakeLists.txt'; version '3.22.1' } }
