@@ -255,3 +255,6 @@ Fixed misleading-indentation and explicit PFET Tier status enum-to-uint32 conver
 
 ## 2026-12-05 | Tools inventory governance
 Updated tools/PHD.md managed inventory to include owner-added Windows diagnostic child directory detected as `inventory_stale` by CI 47467279372. Human maps preserved; no tool removed.
+
+## 2026-12-05 | Windows portable diagnostic verified on GitHub-hosted runner
+Owner-approved Android-first occasional Windows diagnostic. GitHub Actions Windows run https://github.com/postlainmusic/postlain_launcher/actions/runs/47467279300 completed successfully: MSVC native build, diagnostic smoke, full 47/47 registered Windows CTests PASS and portable x64 EXE artifact id 15909882240 (POSTLAIN-Windows-Diagnostic-portable-x64, 130114 byte ZIP). This validates CI runner only, not owner PC or full Framework group-source acceptance. DXGI GPU discovery and CPU microbenchmark are bounded observations, not GPU performance/real-game FPS. Earlier MSVC resource async C ABI namespace error and Framework adaptive/integration ABI mismatches repaired in subsequent commits. Temporary workflow retained for occasional owner hardware tests; Android remains primary. Download from the successful run's Artifacts panel and run EXE on physical Windows to generate JSON; no automatic upload.
