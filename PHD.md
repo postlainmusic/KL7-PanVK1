@@ -63,8 +63,8 @@ Use `python3 tools/automation/repository_intelligence.py --repo . --all --json`;
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19
 - Experience CTest registrations: 8
-- Framework CTest registrations: 27
-- Total CTest registrations: 73
+- Framework CTest registrations: 33
+- Total CTest registrations: 79
 <!-- POSTLAIN-FACTS:END -->
 
 - `framework/ecosystem/backend/functions/`: standalone Pages-compatible first-party native auth and signed entitlement routes. Code is **not** deployed to the protected separate website; D1 migration not applied.
