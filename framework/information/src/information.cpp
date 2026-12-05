@@ -286,7 +286,7 @@ plf_status import_snapshot(pfi_store* s,const uint8_t* bytes,size_t size) noexce
            !rd32(ptr,end,count)||!rd64(ptr,end,revision)||
            !rd32(ptr,end,stored_hash))return PLF_INCOMPATIBLE_SCHEMA;
         if(magic!=0x31494650u||format!=1||cap>s->capacity||
-           count>s->capacity||(!count&&revision)||count&&!revision)
+           count>s->capacity||(!count&&revision)||(count&&!revision))
             return PLF_INCOMPATIBLE_SCHEMA;
         if(digest(bytes+28,size-28)!=stored_hash)return PLF_INCOMPATIBLE_SCHEMA;
         auto next=std::unique_ptr<pfi_store::record[]>(

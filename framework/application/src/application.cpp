@@ -13,6 +13,16 @@ struct pfa_application {
     uint32_t live_experiences = 0;
 };
 
+struct pfa_experience {
+    std::atomic_flag gate=ATOMIC_FLAG_INIT;
+    pfa_application* owner=nullptr;
+    const ple_api_v1* kernel=nullptr;
+    const pxc_api_v1* composer=nullptr;
+    ple_engine* experience=nullptr;
+    pxc_runtime* composition=nullptr;
+    bool attached=false;
+};
+
 namespace {
 template <typename F>
 plf_status admitted(pfa_application* a,F&& f) noexcept {
@@ -132,13 +142,13 @@ plf_status module_unregister(pfa_application* a,plf_string_view id) noexcept {
 }
 plf_status refresh(pfa_application* a) noexcept {
     return admitted(a,[&]() -> plf_status {
-        return ready(a) ? a->api->refresh_capabilities(a->host) : PLF_INVALID_STATE;
+        return ready(a) ? a->api->refresh_capabilities(a->host) : static_cast<plf_status>(PLF_INVALID_STATE);
     });
 }
 plf_status reconcile(pfa_application* a,const plp_resource_signal* signal,
                      plc_controller_adaptation* decision) noexcept {
     return admitted(a,[&]() -> plf_status {
-        return ready(a) ? a->api->reconcile(a->host,signal,decision) : PLF_INVALID_STATE;
+        return ready(a) ? a->api->reconcile(a->host,signal,decision) : static_cast<plf_status>(PLF_INVALID_STATE);
     });
 }
 plf_status snapshot(pfa_application* a,pfa_snapshot* out) noexcept {
@@ -190,40 +200,32 @@ plf_status destroy_app(pfa_application** handle,uint32_t ms) noexcept {
 }
 plf_status device_info(pfa_application* a,plp_device_info* out) noexcept {
     return admitted(a,[&]() -> plf_status {
-        return ready(a)?a->api->device_info(a->host,out):PLF_INVALID_STATE;
+        return ready(a)?a->api->device_info(a->host,out):static_cast<plf_status>(PLF_INVALID_STATE);
     });
 }
 plf_status assess(pfa_application* a,uint64_t required,plp_feature_result* out) noexcept {
     return admitted(a,[&]() -> plf_status {
-        return ready(a)?a->api->assess(a->host,required,out):PLF_INVALID_STATE;
+        return ready(a)?a->api->assess(a->host,required,out):static_cast<plf_status>(PLF_INVALID_STATE);
     });
 }
 plf_status extended(pfa_application* a,const plp_resource_signal* signal,
                     plc_resource_budget_decision* out) noexcept {
     return admitted(a,[&]() -> plf_status {
-        return ready(a)?a->api->evaluate_extended(a->host,signal,out):PLF_INVALID_STATE;
+        return ready(a)?a->api->evaluate_extended(a->host,signal,out):static_cast<plf_status>(PLF_INVALID_STATE);
     });
 }
 plf_status apply_budget(pfa_application* a,const plc_resource_budget_decision* value) noexcept {
     return admitted(a,[&]() -> plf_status {
-        return ready(a)?a->api->apply_budget(a->host,value):PLF_INVALID_STATE;
+        return ready(a)?a->api->apply_budget(a->host,value):static_cast<plf_status>(PLF_INVALID_STATE);
     });
 }
 plf_status module_recover(pfa_application* a,plf_string_view name,
                           const plc_recovery_request* req,plc_recovery_decision* out) noexcept {
     return admitted(a,[&]() -> plf_status {
-        return ready(a)?a->api->recover_one(a->host,name,req,out):PLF_INVALID_STATE;
+        return ready(a)?a->api->recover_one(a->host,name,req,out):static_cast<plf_status>(PLF_INVALID_STATE);
     });
 }
-struct pfa_experience {
-    std::atomic_flag gate=ATOMIC_FLAG_INIT;
-    pfa_application* owner=nullptr;
-    const ple_api_v1* kernel=nullptr;
-    const pxc_api_v1* composer=nullptr;
-    ple_engine* experience=nullptr;
-    pxc_runtime* composition=nullptr;
-    bool attached=false;
-};
+
 plf_status experience_create(pfa_application* a,const pfa_experience_config* c,
                              pfa_experience** out) noexcept {
     if(!out)return PLF_INVALID_ARGUMENT;

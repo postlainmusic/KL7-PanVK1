@@ -239,3 +239,7 @@ Android remains the primary development target. Occasional Windows diagnostic bu
 
 ## 2026-12-05 | Initial integrated CI corrective changes
 Run 47466330479 found compiler misleading-indentation in Accessibility and Ecosystem and outdated planner/facts fixtures, not an accepted framework. Source formatting repaired without disabling warnings, planner changed to dependency-specific closure, fixtures now include current public ABIs. CI rerun required; no PASS asserted.
+
+
+## 2026-12-05 | Native CI ABI compiler repairs
+Fixed Application Experience opaque type to global C ABI namespace and plf_status conditional types; clarified Information parser boolean precedence after CI 47466649504. Compiler confirmation deferred to immediate CI rerun.
