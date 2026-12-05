@@ -29,11 +29,14 @@ bool valid(plf_string_view s) noexcept {
  return true;
 }
 plf_status create(const pfet_provider* p,pfet_trust** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=nullptr;
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=nullptr;
  if(!p||p->struct_size!=sizeof(*p)||p->flags||!p->verify||
     !p->seal||!p->open)return PLF_INVALID_ARGUMENT;
  auto* t=new(std::nothrow)pfet_trust();
- if(!t)return PLF_OUT_OF_MEMORY;t->provider=*p;*out=t;return PLF_OK;
+ if(!t)return PLF_OUT_OF_MEMORY;
+ t->provider=*p;
+ *out=t;return PLF_OK;
 }
 plf_status destroy(pfet_trust** out) noexcept {
  if(!out||!*out)return PLF_INVALID_ARGUMENT;

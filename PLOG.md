@@ -247,3 +247,7 @@ Fixed Application Experience opaque type to global C ABI namespace and plf_statu
 
 ## 2026-12-05 | CI machine-source fact reconciliation
 Synced generated native target inventory (33 targets) and current 33 public ABI contracts to root PHD/context, preserving authored text. Corrects repository_facts_stale on qualification CI 47466649504; does not imply tests or ABI qualification passed.
+
+
+## 2026-12-05 | Signed trust GCC15 warnings
+Fixed misleading-indentation and explicit PFET Tier status enum-to-uint32 conversion based on failing qualification run 47467062877. Source fix only, pending rerun.
