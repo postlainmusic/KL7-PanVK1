@@ -274,3 +274,7 @@ After full native qualification run 47467700819, explicit plf_status fallback ty
 
 ## 2026-12-05 | Ecosystem Social/Governance/Distribution compiler formatting
 CI 47467862307 found GCC15 misleading-indentation in three Group2 create routines. Separated validation from initialization without changing behavior or disabling -Werror. Pending CI requalification.
+
+
+## 2026-12-05 | Ecosystem Orchestration GCC15 formatting
+Fixed misleading-indentation in source constructor, preserving fail-closed status and strict compiler warnings; discovered in run 47468043153.

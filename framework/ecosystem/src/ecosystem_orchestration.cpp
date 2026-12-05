@@ -19,7 +19,8 @@ template<typename F> plf_status with(pfeo_orchestrator* o,F&& fn) noexcept {
  o->gate.clear(std::memory_order_release);return r;
 }
 plf_status create(pfeo_orchestrator** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=new(std::nothrow)pfeo_orchestrator();
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=new(std::nothrow)pfeo_orchestrator();
  return *out?PLF_OK:PLF_OUT_OF_MEMORY;
 }
 plf_status destroy(pfeo_orchestrator** out) noexcept {
