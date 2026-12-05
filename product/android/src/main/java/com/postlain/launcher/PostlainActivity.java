@@ -25,20 +25,30 @@ import android.widget.TextView;
 public final class PostlainActivity extends Activity
         implements SurfaceHolder.Callback, Choreographer.FrameCallback {
     private static final String TAG = "POSTLAIN-Product";
-    private static final boolean NATIVE_LOADED;
-    private static final String LOAD_ERROR;
-    static {
-        boolean loaded = false;
-        String error = "";
+    /*
+     * Never load native code from a class initializer. A linker/native-constructor
+     * failure there kills the process before Activity.onCreate can show recovery.
+     * Safe boot deliberately establishes the Java host first.
+     */
+    private boolean nativeLoaded;
+    private String loadError = "";
+
+    private boolean loadNativeSafely() {
+        if (nativeLoaded) return true;
+        getPreferences(MODE_PRIVATE).edit()
+                .putString(BOOT_MARKER, "nativeLibraryLoad").commit();
         try {
             System.loadLibrary("postlain_product_android");
-            loaded = true;
-        } catch (UnsatisfiedLinkError ex) {
-            error = String.valueOf(ex.getMessage());
+            nativeLoaded = true;
+            getPreferences(MODE_PRIVATE).edit().remove(BOOT_MARKER).commit();
+            return true;
+        } catch (UnsatisfiedLinkError | SecurityException ex) {
+            loadError = String.valueOf(ex.getMessage());
             Log.e(TAG, "Native library load failed", ex);
+            getPreferences(MODE_PRIVATE).edit().remove(BOOT_MARKER).commit();
+            failureText("Native library could not load: " + loadError);
+            return false;
         }
-        NATIVE_LOADED = loaded;
-        LOAD_ERROR = error;
     }
 
     private native long nativeCreate(int width, int height, boolean firstRun, int[] error);
@@ -58,7 +68,7 @@ public final class PostlainActivity extends Activity
     private long nativeHandle;
     private long generation;
     private int surfaceWidth, surfaceHeight, renderWidth, renderHeight;
-    private boolean attached, resumed, frameScheduled, nativeStartRequested;
+    private boolean attached, resumed, frameScheduled, nativeStartRequested, safeBootReady;
     private static final String BOOT_MARKER = "native_boot_marker";
 
     @Override public void onCreate(Bundle state) {
@@ -102,14 +112,23 @@ public final class PostlainActivity extends Activity
         String previousBoot = getPreferences(MODE_PRIVATE).getString(BOOT_MARKER, "");
         if (!previousBoot.isEmpty()) {
             failureText("Recovered after native process failure at: " + previousBoot +
-                    "\nNative startup is disabled for this launch so POSTLAIN stays open.");
+                    "\nNative startup is disabled. POSTLAIN Java host is alive.");
             return;
         }
-        if (!NATIVE_LOADED) {
-            failureText("Native library could not load: " + LOAD_ERROR);
-            return;
-        }
-        nativeStartRequested = true;
+
+        // First frame is intentionally Java-only. This proves Activity/manifest/theme
+        // health independently from the native engine and makes pre-onCreate crashes
+        // impossible to hide behind an instant process exit.
+        safeBootReady = true;
+        errorPanel.setVisibility(View.VISIBLE);
+        errorPanel.setText("POSTLAIN Developer Preview 1.0.3\n" +
+                "Safe host ready\n\nStarting native experience...");
+        errorPanel.post(() -> {
+            if (isFinishing() || isDestroyed() || !safeBootReady) return;
+            if (!loadNativeSafely()) return;
+            nativeStartRequested = true;
+            attachIfReady();
+        });
     }
 
     /** Draw a small local ASCII bitmap atlas for the native text compositor. */
@@ -172,9 +191,23 @@ public final class PostlainActivity extends Activity
         // Android calls surfaceChanged with the first valid dimensions next.
         // Do not attach twice or initialize against a zero-sized Surface.
     }
+    private void attachIfReady() {
+        if (!nativeLoaded || !nativeStartRequested || surface == null) return;
+        SurfaceHolder holder = surface.getHolder();
+        Surface current = holder.getSurface();
+        int width = surface.getWidth();
+        int height = surface.getHeight();
+        if (current == null || !current.isValid() || width <= 0 || height <= 0) return;
+        attachSurface(holder, width, height);
+    }
+
     @Override public void surfaceChanged(SurfaceHolder holder, int format,
                                           int width, int height) {
-        if (!NATIVE_LOADED || !nativeStartRequested || width <= 0 || height <= 0) return;
+        if (!nativeLoaded || !nativeStartRequested || width <= 0 || height <= 0) return;
+        attachSurface(holder, width, height);
+    }
+
+    private void attachSurface(SurfaceHolder holder, int width, int height) {
         if (attached && width == surfaceWidth && height == surfaceHeight) return;
         stopFrames();
         disposeNative();
