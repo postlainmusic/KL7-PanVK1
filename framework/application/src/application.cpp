@@ -10,7 +10,7 @@ struct pfa_application {
     plp_host* host = nullptr;
     pfa_state state = PFA_COLD;
     uint64_t revision = 0;
-    uint32_t live_experiences = 0;
+    std::atomic<uint32_t> live_experiences{0};
 };
 
 struct pfa_experience {
