@@ -65,6 +65,14 @@ class CIPlanTests(unittest.TestCase):
         self.assertIn("postlain_framework_criterion_03.6_behavior_test", tests)
         self.assertNotIn("postlain_framework_criterion_08.2_behavior_test", tests)
 
+    def test_product_selective_build_and_qualification(self):
+        self.assertEqual(ci.plan_files(["product/application/experience_session.cpp"])["components"], ["product"])
+        self.assertIn("product", ci.plan_files(["framework/application/src/application.cpp"])["components"])
+        self.assertNotIn("product", ci.plan_files(["framework/information/src/information.cpp"])["components"])
+        binaries, names = ci.test_targets(Path(__file__).resolve().parents[2], ["product"])
+        self.assertIn("postlain_product_bootstrap_test", binaries)
+        self.assertIn("postlain_product_bootstrap", names)
+
     def test_empty_changes(self):
         self.assertEqual(ci.plan_files([])["components"], [])
 

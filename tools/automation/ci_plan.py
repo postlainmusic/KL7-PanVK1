@@ -9,7 +9,7 @@ from pathlib import Path
 CORE_COMPONENTS = ("foundation", "controllers", "platform", "experience", "technology_bridge", "composition")
 FRAMEWORK_NAMES = ("application", "information", "resource", "settings", "navigation", "ui", "reliability", "activity", "module", "data", "localization", "interaction", "sensory", "design", "adaptive", "accessibility", "integration", "developer", "reference", "ecosystem", "ecosystem_local", "ecosystem_trust", "ecosystem_distribution", "ecosystem_social", "ecosystem_governance", "ecosystem_orchestration", "ecosystem_identity")
 FRAMEWORK_COMPONENTS = tuple("fw_" + x for x in FRAMEWORK_NAMES)
-COMPONENTS = CORE_COMPONENTS + FRAMEWORK_COMPONENTS
+COMPONENTS = CORE_COMPONENTS + FRAMEWORK_COMPONENTS + ("product",)
 TARGETS = {
     "foundation": "postlain_foundation",
     "controllers": "postlain_controller",
@@ -18,6 +18,7 @@ TARGETS = {
     "technology_bridge": "postlain_technology_bridge",
     "composition": "postlain_composition_runtime",
     **{"fw_" + x: "postlain_framework_" + x for x in FRAMEWORK_NAMES},
+    "product": "postlain_product_application",
 }
 # Conservative reverse dependency closure. Source path changes may touch all
 # downstream consumers. Framework components never force rebuilding Core.
@@ -78,6 +79,7 @@ def plan_files(paths, force_all=False):
             why.append(path + " -> all")
         elif path == "framework/CMakeLists.txt":
             changed.update(FRAMEWORK_COMPONENTS)
+            changed.add("product")
             why.append(path + " -> all framework targets")
         elif path.startswith("framework/ecosystem/qualification/") and path.endswith((".py", ".json", ".md")):
             # Offline evidence tools/data: always run Python qualification, never relink native code.
@@ -90,6 +92,9 @@ def plan_files(paths, force_all=False):
             else:
                 changed.update(FRAMEWORK_COMPONENTS)
                 why.append(path + " -> conservative framework qualification")
+        elif path.startswith("product/"):
+            changed.add("product")
+            why.append(path + " -> native Product and its tests")
         elif path.startswith("foundation/"):
             changed.update(DEPENDENTS["foundation"])
             why.append(path + " -> foundation and consumers")
@@ -117,6 +122,9 @@ def plan_files(paths, force_all=False):
             # Unknown source paths fail closed, rather than skipping code by accident.
             changed.update(COMPONENTS)
             why.append(path + " -> conservative full qualification")
+    # Every Product source change builds its own target and its CTest; never skip it.
+    if any(x in changed for x in CORE_COMPONENTS + ("fw_application", "fw_activity", "fw_module")):
+        changed.add("product")
     # Expand actual Framework dependency graph from leaf changes to users.
     previous = -1
     while previous != len(changed):
@@ -124,6 +132,8 @@ def plan_files(paths, force_all=False):
         for consumer, dependencies in FW_DEPENDS_ON.items():
             if any(dep in changed or "fw_" + dep in changed for dep in dependencies):
                 changed.add("fw_" + consumer)
+    if any(x in changed for x in ("fw_application", "fw_activity", "fw_module")):
+        changed.add("product")
     components = [component for component in COMPONENTS if component in changed]
     return {"components": components, "native": bool(components), "reason": why}
 

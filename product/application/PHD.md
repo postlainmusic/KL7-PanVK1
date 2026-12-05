@@ -3,3 +3,5 @@
 - application_context.cpp: Application Framework bootstrap, snapshot and checked shutdown.
 - bootstrap_test.cpp: bootstrap state and negative-path qualification.
 Uses Application Framework ABI 1.2 without duplicating Platform, Controller or Foundation.
+
+- experience_session.hpp/.cpp: owned Application Framework Experience session, borrowed native-surface lifecycle, monotonic generations.
