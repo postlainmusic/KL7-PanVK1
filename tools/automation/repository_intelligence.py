@@ -150,6 +150,7 @@ def actual_repository_facts(root: Path) -> dict | None:
             raise ValueError('Framework directory exists without native target definitions')
         for name in named:
             targets[name] = name
+        test_counts['framework'] = len(re.findall(r'\badd_test\s*\(', source))
     for path, names in PUBLIC_ABIS.items():
         version = abi_version((root / path).read_text(encoding='utf-8'), names)
         if version is None:

@@ -288,3 +288,81 @@ if(MSVC)
 else()
  target_compile_options(postlain_framework_ecosystem_identity PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
+
+
+# Qualification phase after completion of the 111 + 75 source-mapping gates.
+# These are executable ABI checks with targeted state/security/ledger behavior,
+# not evidence of deployed providers, hardware acceptance, or product release.
+if(BUILD_TESTING)
+  set(POSTLAIN_FRAMEWORK_CONTRACTS
+    "application|application/abi/postlain_application.h|pfa_get_api"
+    "information|information/abi/postlain_information.h|pfi_get_api"
+    "resource|resource/abi/postlain_resource.h|pfr_get_api"
+    "settings|settings/abi/postlain_settings.h|pfs_get_api"
+    "navigation|navigation/abi/postlain_navigation.h|pfn_get_api"
+    "ui|ui/abi/postlain_ui.h|pfu_get_api"
+    "reliability|reliability/abi/postlain_reliability.h|pfx_get_api"
+    "activity|activity/abi/postlain_activity.h|pft_get_api"
+    "module|module/abi/postlain_module_framework.h|pfm_get_api"
+    "data|data/abi/postlain_data.h|pfd_get_api"
+    "localization|localization/abi/postlain_localization.h|pfl_get_api"
+    "interaction|interaction/abi/postlain_interaction.h|pfi_input_get_api"
+    "sensory|sensory/abi/postlain_sensory.h|pfsn_get_api"
+    "design|design/abi/postlain_design.h|pfdg_get_api"
+    "adaptive|adaptive/abi/postlain_adaptive.h|pfaw_get_api"
+    "accessibility|accessibility/abi/postlain_accessibility.h|pfa11y_get_api"
+    "integration|integration/abi/postlain_integration.h|pfix_get_api"
+    "developer|developer/abi/postlain_developer.h|pfdv_get_api"
+    "ecosystem|ecosystem/abi/postlain_ecosystem.h|pfe_get_api"
+    "ecosystem_local|ecosystem/abi/postlain_ecosystem_local.h|pflx_get_api"
+    "ecosystem_trust|ecosystem/abi/postlain_ecosystem_trust.h|pfet_get_api"
+    "ecosystem_distribution|ecosystem/abi/postlain_ecosystem_distribution.h|pfed_get_api"
+    "ecosystem_social|ecosystem/abi/postlain_ecosystem_social.h|pfes_get_api"
+    "ecosystem_governance|ecosystem/abi/postlain_ecosystem_governance.h|pfeg_get_api"
+    "ecosystem_orchestration|ecosystem/abi/postlain_ecosystem_orchestration.h|pfeo_get_api"
+    "ecosystem_identity|ecosystem/abi/postlain_ecosystem_identity.h|pfei_get_api"
+  )
+  foreach(spec IN LISTS POSTLAIN_FRAMEWORK_CONTRACTS)
+    string(REPLACE "|" ";" contract_fields "${spec}")
+    list(GET contract_fields 0 POSTLAIN_TEST_CASE)
+    list(GET contract_fields 1 POSTLAIN_TEST_HEADER)
+    list(GET contract_fields 2 POSTLAIN_TEST_FUNCTION)
+    set(POSTLAIN_TEST_HEADER "framework/${POSTLAIN_TEST_HEADER}")
+    set(contract_target "postlain_framework_${POSTLAIN_TEST_CASE}_contract_test")
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/tests/abi_contract_test.cpp.in"
+                   "${CMAKE_CURRENT_BINARY_DIR}/${contract_target}.cpp" @ONLY)
+    add_executable(${contract_target} "${CMAKE_CURRENT_BINARY_DIR}/${contract_target}.cpp")
+    target_compile_features(${contract_target} PRIVATE cxx_std_20)
+    target_include_directories(${contract_target} PRIVATE "${PROJECT_SOURCE_DIR}")
+    target_link_libraries(${contract_target} PRIVATE "postlain_framework_${POSTLAIN_TEST_CASE}")
+  endforeach()
+  add_executable(postlain_framework_reference_contract_test tests/reference_contract_test.cpp)
+  target_link_libraries(postlain_framework_reference_contract_test PRIVATE postlain_framework_reference)
+  add_test(NAME postlain_framework_application_contract_test COMMAND postlain_framework_application_contract_test)
+  add_test(NAME postlain_framework_information_contract_test COMMAND postlain_framework_information_contract_test)
+  add_test(NAME postlain_framework_resource_contract_test COMMAND postlain_framework_resource_contract_test)
+  add_test(NAME postlain_framework_settings_contract_test COMMAND postlain_framework_settings_contract_test)
+  add_test(NAME postlain_framework_navigation_contract_test COMMAND postlain_framework_navigation_contract_test)
+  add_test(NAME postlain_framework_ui_contract_test COMMAND postlain_framework_ui_contract_test)
+  add_test(NAME postlain_framework_reliability_contract_test COMMAND postlain_framework_reliability_contract_test)
+  add_test(NAME postlain_framework_activity_contract_test COMMAND postlain_framework_activity_contract_test)
+  add_test(NAME postlain_framework_module_contract_test COMMAND postlain_framework_module_contract_test)
+  add_test(NAME postlain_framework_data_contract_test COMMAND postlain_framework_data_contract_test)
+  add_test(NAME postlain_framework_localization_contract_test COMMAND postlain_framework_localization_contract_test)
+  add_test(NAME postlain_framework_interaction_contract_test COMMAND postlain_framework_interaction_contract_test)
+  add_test(NAME postlain_framework_sensory_contract_test COMMAND postlain_framework_sensory_contract_test)
+  add_test(NAME postlain_framework_design_contract_test COMMAND postlain_framework_design_contract_test)
+  add_test(NAME postlain_framework_adaptive_contract_test COMMAND postlain_framework_adaptive_contract_test)
+  add_test(NAME postlain_framework_accessibility_contract_test COMMAND postlain_framework_accessibility_contract_test)
+  add_test(NAME postlain_framework_integration_contract_test COMMAND postlain_framework_integration_contract_test)
+  add_test(NAME postlain_framework_developer_contract_test COMMAND postlain_framework_developer_contract_test)
+  add_test(NAME postlain_framework_ecosystem_contract_test COMMAND postlain_framework_ecosystem_contract_test)
+  add_test(NAME postlain_framework_ecosystem_local_contract_test COMMAND postlain_framework_ecosystem_local_contract_test)
+  add_test(NAME postlain_framework_ecosystem_trust_contract_test COMMAND postlain_framework_ecosystem_trust_contract_test)
+  add_test(NAME postlain_framework_ecosystem_distribution_contract_test COMMAND postlain_framework_ecosystem_distribution_contract_test)
+  add_test(NAME postlain_framework_ecosystem_social_contract_test COMMAND postlain_framework_ecosystem_social_contract_test)
+  add_test(NAME postlain_framework_ecosystem_governance_contract_test COMMAND postlain_framework_ecosystem_governance_contract_test)
+  add_test(NAME postlain_framework_ecosystem_orchestration_contract_test COMMAND postlain_framework_ecosystem_orchestration_contract_test)
+  add_test(NAME postlain_framework_ecosystem_identity_contract_test COMMAND postlain_framework_ecosystem_identity_contract_test)
+  add_test(NAME postlain_framework_reference_contract_test COMMAND postlain_framework_reference_contract_test)
+endif()

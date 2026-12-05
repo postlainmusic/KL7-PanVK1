@@ -1,0 +1,93 @@
+#include "@POSTLAIN_TEST_HEADER@"
+#include <cstdint>
+#define POSTLAIN_FRAMEWORK_TEST_@POSTLAIN_TEST_CASE@ 1
+
+// Executed contract test. ABI registration alone does not establish production acceptance.
+int main() {
+    const auto* api = @POSTLAIN_TEST_FUNCTION@(1u, 0u);
+    if (!api || api->struct_size != sizeof(*api) || api->major != 1u) return 1;
+    if (@POSTLAIN_TEST_FUNCTION@(0u, 0u) != nullptr) return 2;
+    if (@POSTLAIN_TEST_FUNCTION@(1u, api->minor + 1u) != nullptr) return 3;
+
+#if defined(POSTLAIN_FRAMEWORK_TEST_information)
+    pfi_store* store = nullptr;
+    if (api->create(2, &store) != PLF_OK || !store) return 10;
+    pfi_patch patch{};
+    patch.struct_size = sizeof(patch);
+    patch.key = {"test.value", 10};
+    patch.expected_revision = 0;
+    patch.value.struct_size = sizeof(patch.value);
+    patch.value.kind = PFI_I64;
+    patch.value.data.i64 = 42;
+    if (api->apply(store, &patch, 1, nullptr) != PLF_OK) return 11;
+    pfi_entry entry{};
+    entry.struct_size = sizeof(entry);
+    if (api->get(store, patch.key, &entry) != PLF_OK ||
+        entry.value.data.i64 != 42 || !entry.revision) return 12;
+    patch.value.data.i64 = 99;
+    if (api->apply(store, &patch, 1, nullptr) == PLF_OK) return 13; // stale create-only revision
+    entry.struct_size = sizeof(entry);
+    if (api->get(store, patch.key, &entry) != PLF_OK ||
+        entry.value.data.i64 != 42) return 14;
+    if (api->destroy_checked(&store) != PLF_OK || store) return 15;
+#endif
+
+#if defined(POSTLAIN_FRAMEWORK_TEST_ecosystem_governance)
+    pfeg_governance* governance = nullptr;
+    if (api->create(&governance) != PLF_OK || !governance) return 20;
+    pfeg_payment payment{};
+    payment.struct_size = sizeof(payment);
+    payment.id = 1;
+    payment.subject_id = 7;
+    payment.product_id = 11;
+    payment.currency_code = 840;
+    payment.provider_approved = 1;
+    payment.kind = PFEG_CHARGE;
+    payment.minor_units = 500;
+    payment.environment = PFEG_PRODUCTION;
+    if (api->ledger_apply(governance, &payment) == PLF_OK) return 21; // production forbidden
+    payment.environment = PFEG_SANDBOX;
+    if (api->ledger_apply(governance, &payment) != PLF_OK) return 22;
+    payment.id = 2;
+    payment.kind = PFEG_REFUND;
+    payment.reference_id = 1;
+    payment.minor_units = -600;
+    if (api->ledger_apply(governance, &payment) == PLF_OK) return 23; // over-refund forbidden
+    payment.minor_units = -400;
+    if (api->ledger_apply(governance, &payment) != PLF_OK) return 24;
+    payment.id = 3;
+    payment.minor_units = -200;
+    if (api->ledger_apply(governance, &payment) == PLF_OK) return 25; // cumulative over-refund
+    pfeg_ledger_result balance{};
+    balance.struct_size = sizeof(balance);
+    if (api->ledger_snapshot(governance, &balance) != PLF_OK ||
+        balance.net_minor_units != 100 || balance.entries != 2) return 26;
+    if (api->destroy_checked(&governance) != PLF_OK || governance) return 27;
+#endif
+
+#if defined(POSTLAIN_FRAMEWORK_TEST_ecosystem_identity)
+    pfei_identity* identity = nullptr;
+    if (api->create(&identity) != PLF_OK || !identity) return 30;
+    pfei_enrollment enrollment{};
+    enrollment.struct_size = sizeof(enrollment);
+    enrollment.username = {"native_user", 11};
+    enrollment.subject = {"provider_subject", 16};
+    enrollment.immutable = 1;
+    enrollment.server_revision = 1;
+    if (api->enroll(identity, &enrollment) == PLF_OK) return 31; // unverified enrollment
+    enrollment.verified = 1;
+    if (api->enroll(identity, &enrollment) != PLF_OK) return 32;
+    if (api->enroll(identity, &enrollment) == PLF_OK) return 33; // immutable
+    char name[33]{};
+    size_t required = 0;
+    if (api->username(identity, name, sizeof(name), &required) != PLF_OK ||
+        required != 12 || name[11] != '\0') return 34;
+    if (api->destroy_checked(&identity) != PLF_OK || identity) return 35;
+#endif
+
+#if defined(POSTLAIN_FRAMEWORK_TEST_ecosystem_trust)
+    pfet_trust* trust = nullptr;
+    if (api->create(nullptr, &trust) == PLF_OK || trust) return 40; // trust provider mandatory
+#endif
+    return 0;
+}

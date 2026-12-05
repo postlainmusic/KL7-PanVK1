@@ -64,7 +64,8 @@ Protected archives: `assets/`, `feedback/`, `driver_build_only/`, `docs/guides/`
 - Controllers CTest registrations: 9
 - Platform CTest registrations: 19
 - Experience CTest registrations: 8
-- Total CTest registrations: 46
+- Framework CTest registrations: 27
+- Total CTest registrations: 73
 <!-- POSTLAIN-FACTS:END -->
 
 ## Latest physical-device evidence

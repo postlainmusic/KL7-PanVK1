@@ -46,14 +46,34 @@ plf_status ledger_apply(pfeg_governance* x,const pfeg_payment* p) noexcept {
   if(p->kind==PFEG_REFUND){
    if(!p->reference_id||p->minor_units>0)return PLF_INVALID_ARGUMENT;
    bool charge=false;
+   uint64_t remaining=0;
    for(uint32_t i=0;i<x->entries;++i){
-    if(x->ledger[i].id==p->reference_id &&
-       x->ledger[i].kind==PFEG_CHARGE &&
-       x->ledger[i].subject_id==p->subject_id &&
-       x->ledger[i].product_id==p->product_id &&
-       x->ledger[i].currency_code==p->currency_code) {charge=true;break;}
+    const auto& old=x->ledger[i];
+    if(old.id==p->reference_id && old.kind==PFEG_CHARGE &&
+       old.subject_id==p->subject_id &&
+       old.product_id==p->product_id &&
+       old.currency_code==p->currency_code) {
+      charge=true;
+      remaining=static_cast<uint64_t>(old.minor_units);
+      break;
+    }
    }
    if(!charge)return PLF_NOT_FOUND;
+   // Each sandbox refund consumes the original charge once, preventing
+   // multiple partial refunds from cumulatively exceeding the charge.
+   for(uint32_t i=0;i<x->entries;++i){
+    const auto& old=x->ledger[i];
+    if(old.kind==PFEG_REFUND && old.reference_id==p->reference_id &&
+       old.subject_id==p->subject_id &&
+       old.product_id==p->product_id &&
+       old.currency_code==p->currency_code) {
+      const uint64_t prior=static_cast<uint64_t>(-old.minor_units);
+      if(prior>remaining)return PLF_INVALID_STATE;
+      remaining-=prior;
+    }
+   }
+   if(static_cast<uint64_t>(-p->minor_units)>remaining)
+     return PLF_INVALID_STATE;
   } else if(p->minor_units<0)return PLF_INVALID_ARGUMENT;
   if((signed_amount>0&&x->balance>INT64_MAX-signed_amount)||
      (signed_amount<0&&x->balance<INT64_MIN-signed_amount))
