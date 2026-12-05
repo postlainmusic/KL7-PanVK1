@@ -89,7 +89,7 @@ plf_status identity(pfet_trust* t,uint64_t now,pfet_identity* out) noexcept {
   if(!out||out->struct_size!=sizeof(*out)||now<t->last_now)return PLF_INVALID_ARGUMENT;
   pfet_identity v{};v.struct_size=sizeof(v);
   v.authenticated=t->authenticated&&!t->revoked?1u:0u;
-  v.tier=now<t->expiry&&v.authenticated?t->tier:PFET_TIER_FREE;
+  v.tier=now<t->expiry&&v.authenticated?t->tier:static_cast<uint32_t>(PFET_TIER_FREE);
   v.expires_ns=t->expiry;v.revision=t->revision;
   std::memcpy(v.subject,t->subject,sizeof(v.subject));
   *out=v;return PLF_OK;
