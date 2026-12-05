@@ -243,3 +243,7 @@ Run 47466330479 found compiler misleading-indentation in Accessibility and Ecosy
 
 ## 2026-12-05 | Native CI ABI compiler repairs
 Fixed Application Experience opaque type to global C ABI namespace and plf_status conditional types; clarified Information parser boolean precedence after CI 47466649504. Compiler confirmation deferred to immediate CI rerun.
+
+
+## 2026-12-05 | CI machine-source fact reconciliation
+Synced generated native target inventory (33 targets) and current 33 public ABI contracts to root PHD/context, preserving authored text. Corrects repository_facts_stale on qualification CI 47466649504; does not imply tests or ABI qualification passed.
