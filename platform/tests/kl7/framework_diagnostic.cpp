@@ -191,7 +191,7 @@ std::string run() {
  const char* unavailable[]={"Google native OAuth/provider E2E","Server-signed entitlement with real keys",
     "Phone SMS provider delivery","Cloudflare live backend and D1 migration","Paid provider/release qualification"};
  for(const auto* s:unavailable)record({s,"BLOCKED","Requires actual authorized external provider; never a mocked PASS",0});
- out<<"],\"summary\":{\"passed\":"<<pass<<",\"failed\":"<<fail
+ out<<"],\"extended\":"<<postlain_framework_extended_json()<<",\"summary\":{\"passed\":"<<pass<<",\"failed\":"<<fail
     <<",\"blocked\":"<<blocked
     <<",\"coverage_note\":\"Sampled real native behavior only; not 186 individually qualified acceptance criteria\"}}";
  return out.str();

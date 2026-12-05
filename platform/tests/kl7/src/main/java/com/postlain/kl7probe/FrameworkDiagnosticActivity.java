@@ -26,12 +26,12 @@ public final class FrameworkDiagnosticActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(18, 18, 18, 18);
         TextView title = new TextView(this);
-        title.setText("POSTLAIN FRAMEWORK • KL7 real native qualification\n" +
+        title.setText("POSTLAIN FRAMEWORK v14 • KL7 native verification\n" +
             "Group 1: 18 domains / 111 source items; Group 2: 15 domains / 75 source items. " +
-            "Only executed cases may PASS. Unmeasured criteria remain unverified.");
+            "33 domain ABI mappings + 186 source checklist entries. Measured smoke cases are separate from acceptance.");
         root.addView(title);
         Button run = new Button(this);
-        run.setText("RUN FRAMEWORK NATIVE CASES");
+        run.setText("RUN FRAMEWORK v14 • ALL DOMAIN ABI + BEHAVIOR");
         root.addView(run);
         Button copy = new Button(this);
         copy.setText("COPY FRAMEWORK JSON");
