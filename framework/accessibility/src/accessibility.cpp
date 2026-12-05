@@ -11,7 +11,9 @@ struct pfa11y_session {
 };
 namespace {
 plf_status create(pxc_runtime* engine,pfa11y_session** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=nullptr;if(!engine)return PLF_INVALID_ARGUMENT;
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=nullptr;
+ if(!engine)return PLF_INVALID_ARGUMENT;
  const auto* api=pxc_get_api(PXC_ABI_MAJOR,PXC_ABI_MINOR);
  if(!api||api->struct_size<sizeof(pxc_api_v1))return PLF_INCOMPATIBLE_SERVICE;
  auto* s=new(std::nothrow)pfa11y_session();if(!s)return PLF_OUT_OF_MEMORY;

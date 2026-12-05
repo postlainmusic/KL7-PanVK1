@@ -1,5 +1,6 @@
 """Offline behavior/negative tests for POSTLAIN repository governance."""
 import json
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'tools' / 'automation' / 'repository_intelligence.py'
+SPEC = importlib.util.spec_from_file_location('postlain_repository_facts', SCRIPT)
+FACTS = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(FACTS)
 
 
 class RepositoryIntelligenceTests(unittest.TestCase):
@@ -15,7 +19,19 @@ class RepositoryIntelligenceTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(SCRIPT), '--repo', str(repo),
                                '--json', *args], capture_output=True, text=True)
 
+
     def fixture(self, base, files):
+        if ('CMakeLists.txt' in files and
+                'foundation/CMakeLists.txt' in files and
+                'experience/CMakeLists.txt' in files):
+            files = dict(files)
+            files['CMakeLists.txt'] += 'add_subdirectory(framework)\n'
+            files['framework/CMakeLists.txt'] = (
+                'add_library(postlain_framework_application STATIC example.cpp)\n')
+            for path, names in FACTS.PUBLIC_ABIS.items():
+                files.setdefault(path, (
+                    'enum { ' + names[0] + ' = 1, ' +
+                    names[1] + ' = 0 };\n'))
         for name, contents in files.items():
             p = base / name
             p.parent.mkdir(parents=True, exist_ok=True)

@@ -23,12 +23,11 @@ TARGETS = {
 # downstream consumers. Framework components never force rebuilding Core.
 DEPENDENTS = {
     "foundation": COMPONENTS,
-    "controllers": COMPONENTS[1:],
-    "platform": COMPONENTS[2:],
-    "experience": COMPONENTS[3:],
-    "technology_bridge": COMPONENTS[4:],
-    "composition": ("composition",) + tuple("fw_" + x for x in
-        ("ui", "interaction", "sensory", "design", "accessibility", "adaptive")),
+    "controllers": ("controllers", "platform", "experience", "technology_bridge", "composition"),
+    "platform": ("platform", "experience", "technology_bridge", "composition"),
+    "experience": ("experience", "technology_bridge", "composition"),
+    "technology_bridge": ("technology_bridge", "composition"),
+    "composition": ("composition",),
 }
 FW_DEPENDS_ON = {
     "application": ("platform",),

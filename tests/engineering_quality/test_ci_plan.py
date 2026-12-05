@@ -11,14 +11,32 @@ spec.loader.exec_module(ci)
 
 class CIPlanTests(unittest.TestCase):
     def test_component_dependency_closure(self):
-        self.assertEqual(ci.plan_files(["experience/src/experience.cpp"])["components"], ["experience", "technology_bridge", "composition"])
-        self.assertEqual(ci.plan_files(["platform/src/platform_runtime.cpp"])["components"], ["platform", "experience", "technology_bridge", "composition"])
-        self.assertEqual(ci.plan_files(["controllers/master/src/controller.cpp"])["components"], ["controllers", "platform", "experience", "technology_bridge", "composition"])
+
+        ee = ci.plan_files(["experience/src/experience.cpp"])["components"]
+        self.assertEqual(ee[:3], ["experience", "technology_bridge", "composition"])
+        self.assertIn("fw_ui", ee)
+        self.assertIn("fw_developer", ee)
+        self.assertNotIn("fw_information", ee)
+        self.assertNotIn("fw_ecosystem", ee)
+        platform = ci.plan_files(["platform/src/platform_runtime.cpp"])["components"]
+        self.assertEqual(platform[:4], ["platform", "experience", "technology_bridge", "composition"])
+        self.assertIn("fw_application", platform)
+        self.assertNotIn("fw_ecosystem", platform)
+        controllers = ci.plan_files(["controllers/master/src/controller.cpp"])["components"]
+        self.assertEqual(controllers[:5], ["controllers", "platform", "experience", "technology_bridge", "composition"])
+        self.assertIn("fw_reliability", controllers)
         self.assertEqual(ci.plan_files(["foundation/src/foundation.cpp"])["components"], list(ci.COMPONENTS))
 
     def test_ee_layered_selective_rebuild(self):
-        self.assertEqual(ci.plan_files(["experience/composition/src/renderer.cpp"])["components"], ["composition"])
-        self.assertEqual(ci.plan_files(["experience/bridge/src/android_gpu.cpp"])["components"], ["technology_bridge", "composition"])
+
+        composition = ci.plan_files(["experience/composition/src/renderer.cpp"])["components"]
+        self.assertEqual(composition[0], "composition")
+        self.assertIn("fw_ui", composition)
+        self.assertIn("fw_developer", composition)
+        self.assertNotIn("fw_information", composition)
+        bridge = ci.plan_files(["experience/bridge/src/android_gpu.cpp"])["components"]
+        self.assertEqual(bridge[:2], ["technology_bridge", "composition"])
+        self.assertNotIn("fw_ecosystem", bridge)
         names, tests = ci.test_targets(Path(__file__).resolve().parents[2], ["composition"])
         self.assertEqual(names, ["postlain_composition_peak_contract_test"])
         self.assertEqual(tests, ["postlain_composition_peak_contract_test"])

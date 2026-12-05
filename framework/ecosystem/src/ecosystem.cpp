@@ -77,7 +77,8 @@ void audit(pfe_ecosystem* e,uint32_t d,uint32_t op,uint32_t decision,
  if(e->audit_count<e->max_audit)++e->audit_count;
 }
 plf_status create(const pfe_config* c,pfe_ecosystem** out) noexcept {
- if(!out)return PLF_INVALID_ARGUMENT;*out=nullptr;
+ if(!out)return PLF_INVALID_ARGUMENT;
+ *out=nullptr;
  if(!c||c->struct_size!=sizeof(*c)||c->flags||
     !identifier(c->owner_id,PFE_MAX_KEY)||
     !c->max_records||c->max_records>PFE_MAX_RECORDS||
