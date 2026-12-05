@@ -227,3 +227,7 @@ Added native Android opt-in provider phone challenge/confirm and server/local lo
 
 ## 2026-12-05 | Source-only Pages route integration
 Reorganized native Identity backend into private Pages `_lib` modules and seven API route adapters matching Android client, with bounded request-body streaming. Original root scripts retired to avoid accidental public static-file publication. No deployed site/Cloudflare configuration changed.
+
+
+## 2026-12-05 | Group2 75/75 source implementation handoff, not accepted
+Source mapping for Group2 15 domains now 75/75 after standalone native Pages OIDC/session backend, D1 migrations, Android consented Google/phone flows, actual Ed25519 lease signing/verifying and 29-category release evidence gate source. External dependencies on deployment, OAuth configuration, key management, phone provider and signed app remain operational blockers. Group1 111 and Group2 75 are source-mapped only, neither compiled nor verified. Owner source-first gate now complete; qualify entire system next, no production writes or costs.

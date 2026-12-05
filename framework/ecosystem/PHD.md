@@ -31,3 +31,5 @@
 - Android source includes actual HTTPS native session client and Ed25519 verifier; no APK host or deployed API routes. No client-issued entitlement.
 
 - Backend native scripts are stored inside the nonpublic `backend/functions/_lib` and exposed only through seven opt-in Pages functions when separately deployed.
+
+- 2026-12-05 75/75 source-mapped, including server/native signed Identity/Entitlement, consented phone provider and 29-gate release script. Source status is NOT service/OS/production qualification.
