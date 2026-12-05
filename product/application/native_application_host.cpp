@@ -1,27 +1,45 @@
 #include "product/application/native_application_host.hpp"
+#include <cstdlib>
 
 namespace postlain::product {
-NativeApplicationHost::~NativeApplicationHost() noexcept { (void)shutdown(0); }
-
+NativeApplicationHost::~NativeApplicationHost() noexcept {
+    if (shutdown(0) != PLF_OK) std::abort();
+}
 plf_status NativeApplicationHost::bootstrap(const plp_adapter_v1& adapter) noexcept {
-    if (ready_ || context_.prepared()) return PLF_INVALID_STATE;
+    if (ready_ || context_.borrowed_application()) return PLF_INVALID_STATE;
     auto status = context_.bootstrap(adapter);
     if (status != PLF_OK) return status;
-
     status = services_.create(context_.borrowed_application());
     if (status != PLF_OK) {
+        const auto rollback = context_.shutdown(0);
+        return rollback == PLF_OK ? status : rollback;
+    }
+    status = services_.initialize_essential_modules();
+    if (status != PLF_OK) {
+        const auto cleanup = services_.shutdown();
+        if (cleanup != PLF_OK) return cleanup;
         const auto rollback = context_.shutdown(0);
         return rollback == PLF_OK ? status : rollback;
     }
     ready_ = true;
     return PLF_OK;
 }
-
+plf_status NativeApplicationHost::create_experience(const pfa_experience_config& config) noexcept {
+    if (!ready_) return PLF_INVALID_STATE;
+    return experience_.create(context_.borrowed_application(), config);
+}
+plf_status NativeApplicationHost::surface_created(const ple_surface& surface) noexcept {
+    if (!ready_) return PLF_INVALID_STATE;
+    return experience_.attach(surface);
+}
+plf_status NativeApplicationHost::surface_destroyed() noexcept {
+    if (!ready_) return PLF_INVALID_STATE;
+    return experience_.attached() ? experience_.detach() : static_cast<plf_status>(PLF_OK);
+}
 plf_status NativeApplicationHost::enter_foreground() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
     auto status = context_.enter_foreground();
     if (status != PLF_OK) return status;
-    // Activity sessions are optional until Product Home registers one.
     if (services_.activities()) {
         pft_snapshot activity{};
         activity.struct_size = sizeof(activity);
@@ -34,7 +52,6 @@ plf_status NativeApplicationHost::enter_foreground() noexcept {
     }
     return PLF_OK;
 }
-
 plf_status NativeApplicationHost::enter_background() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
     plf_status status = PLF_OK;
@@ -50,7 +67,6 @@ plf_status NativeApplicationHost::enter_background() noexcept {
     }
     return context_.enter_standby();
 }
-
 plf_status NativeApplicationHost::suspend() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
     plf_status status = PLF_OK;
@@ -66,7 +82,6 @@ plf_status NativeApplicationHost::suspend() noexcept {
     }
     return context_.suspend();
 }
-
 plf_status NativeApplicationHost::resume() noexcept {
     if (!ready_) return PLF_INVALID_STATE;
     auto status = context_.resume();
@@ -81,9 +96,12 @@ plf_status NativeApplicationHost::resume() noexcept {
     }
     return PLF_OK;
 }
-
 plf_status NativeApplicationHost::shutdown(uint32_t timeout_ms) noexcept {
-    if (!ready_ && !context_.prepared()) return PLF_OK;
+    if (experience_.valid()) {
+        auto status = experience_.destroy();
+        if (status != PLF_OK) return status;
+    }
+    if (!ready_ && !context_.borrowed_application()) return PLF_OK;
     auto status = services_.shutdown();
     if (status != PLF_OK) return status;
     status = context_.shutdown(timeout_ms);
