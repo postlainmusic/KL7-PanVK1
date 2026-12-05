@@ -58,7 +58,8 @@ public final class PostlainActivity extends Activity
     private long nativeHandle;
     private long generation;
     private int surfaceWidth, surfaceHeight, renderWidth, renderHeight;
-    private boolean attached, resumed, frameScheduled;
+    private boolean attached, resumed, frameScheduled, nativeStartRequested;
+    private static final String BOOT_MARKER = "native_boot_marker";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -98,7 +99,17 @@ public final class PostlainActivity extends Activity
             else persistOnboardingIfFinished();
             return true;
         });
-        if (!NATIVE_LOADED) failureText("Native library could not load: " + LOAD_ERROR);
+        String previousBoot = getPreferences(MODE_PRIVATE).getString(BOOT_MARKER, "");
+        if (!previousBoot.isEmpty()) {
+            failureText("Recovered after native process failure at: " + previousBoot +
+                    "\nNative startup is disabled for this launch so POSTLAIN stays open.");
+            return;
+        }
+        if (!NATIVE_LOADED) {
+            failureText("Native library could not load: " + LOAD_ERROR);
+            return;
+        }
+        nativeStartRequested = true;
     }
 
     /** Draw a small local ASCII bitmap atlas for the native text compositor. */
@@ -163,7 +174,7 @@ public final class PostlainActivity extends Activity
     }
     @Override public void surfaceChanged(SurfaceHolder holder, int format,
                                           int width, int height) {
-        if (!NATIVE_LOADED || width <= 0 || height <= 0) return;
+        if (!NATIVE_LOADED || !nativeStartRequested || width <= 0 || height <= 0) return;
         if (attached && width == surfaceWidth && height == surfaceHeight) return;
         stopFrames();
         disposeNative();
@@ -174,18 +185,21 @@ public final class PostlainActivity extends Activity
         renderHeight = Math.max(1, (int) Math.round(height * scale));
         boolean first = getPreferences(MODE_PRIVATE).getBoolean("first_run", true);
         int[] error = new int[2];
+        getPreferences(MODE_PRIVATE).edit().putString(BOOT_MARKER, "nativeCreate").commit();
         nativeHandle = nativeCreate(renderWidth, renderHeight, first, error);
         if (nativeHandle == 0) {
             failureText("bootstrap failed at stage " + error[0] +
                     ", status " + error[1]);
             return;
         }
+        getPreferences(MODE_PRIVATE).edit().putString(BOOT_MARKER, "nativeFont").commit();
         try {
             int fontStatus = nativeFont(nativeHandle, createFont());
             if (fontStatus != 0) Log.w(TAG, "Font atlas rejected: " + fontStatus);
         } catch (RuntimeException | OutOfMemoryError e) {
             Log.e(TAG, "Text atlas unavailable", e);
         }
+        getPreferences(MODE_PRIVATE).edit().putString(BOOT_MARKER, "nativeSurface").commit();
         int status = nativeSurface(nativeHandle, holder.getSurface(),
                                    renderWidth, renderHeight, ++generation);
         if (status != 0) {
@@ -194,9 +208,11 @@ public final class PostlainActivity extends Activity
         }
         attached = true;
         if (resumed) {
+            getPreferences(MODE_PRIVATE).edit().putString(BOOT_MARKER, "nativeForeground").commit();
             status = nativeForeground(nativeHandle);
             if (status != 0) { failure("foreground", status); return; }
         }
+        getPreferences(MODE_PRIVATE).edit().remove(BOOT_MARKER).commit();
         errorPanel.setVisibility(View.GONE);
         scheduleFrame();
     }
@@ -211,8 +227,10 @@ public final class PostlainActivity extends Activity
     @Override public void doFrame(long frameTimeNanos) {
         frameScheduled = false;
         if (!resumed || !attached || nativeHandle == 0) return;
+        getPreferences(MODE_PRIVATE).edit().putString(BOOT_MARKER, "nativeFrame").commit();
         int status = nativeFrame(nativeHandle, frameTimeNanos);
         if (status != 0) { failure("render/present", status); return; }
+        getPreferences(MODE_PRIVATE).edit().remove(BOOT_MARKER).commit();
         scheduleFrame();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
@@ -230,8 +248,10 @@ public final class PostlainActivity extends Activity
         super.onResume();
         resumed = true;
         if (attached && nativeHandle != 0) {
+            getPreferences(MODE_PRIVATE).edit().putString(BOOT_MARKER, "resumeForeground").commit();
             int status = nativeForeground(nativeHandle);
             if (status != 0) { failure("resume", status); return; }
+            getPreferences(MODE_PRIVATE).edit().remove(BOOT_MARKER).commit();
         }
         scheduleFrame();
     }
