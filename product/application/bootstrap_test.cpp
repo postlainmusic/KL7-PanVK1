@@ -20,7 +20,7 @@ int main() {
     CHECK(plp_android_adapter_make(&android_state, &adapter) == PLF_OK);
     CHECK(context.bootstrap(adapter) == PLF_OK);
     CHECK(context.prepared());
-    CHECK(context.device_info(*new plp_device_info{}) != PLF_INVALID_STATE);
+    plp_device_info device{};\n    CHECK(context.device_info(device) == PLF_OK);\n    CHECK(device.struct_size == sizeof(device));
     CHECK(context.enter_foreground() == PLF_OK);
     CHECK(context.enter_standby() == PLF_OK);
     CHECK(context.suspend() == PLF_OK);
