@@ -75,3 +75,7 @@ Temporary-purpose Android APK harness, not Launcher. JNI exercises real native r
 - `framework_coverage.hpp` generated from the exact 186 item IDs/titles and 33 domain names in `docs/framework/MASTER_PROGRESS.md`, plus 26 native C ABI getters in `framework/CMakeLists.txt`. These are **source mappings**, not 186 accepted tests.
 - `framework_diagnostic_extended.cpp` checks all 26 actual linked native ABI getter/version/struct contracts, maps each of 33 domains, executes one local catalog/search mutation and a bounded 256-iteration Resource lifecycle CPU latency sample. All outputs retain `NOT_MEASURED` for individual checklist acceptance; no invented 33/33 feature completion.
 - Existing nine on-device behavior probes and five provider BLOCKED statuses retained. Zero background telemetry, network, payment, cloud deployment or OS privileges. Whole-process RSS and sampling cost are explicitly distinguished from Framework-only overhead. Android physical results require new owner JSON.
+
+## 2026-12-05 | Framework v15 native policy probes
+- Added framework_diagnostic_policy.cpp, real local native C API tests for Reliability fault recovery and unauthorized injection, Orchestration consent/network/revision/cost, Distribution missing cryptographic verifier, Social consent/expiry, Governance production payment rejection, Integration missing app host.
+- These are bounded, in-memory Android native behavior checks, not external identity, provider, payment, or network E2E. No newly accepted 186 checklist criteria are asserted.

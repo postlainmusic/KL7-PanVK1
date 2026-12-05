@@ -38,6 +38,7 @@
 #include "framework/ecosystem/abi/postlain_ecosystem_orchestration.h"
 #include "framework/ecosystem/abi/postlain_ecosystem_identity.h"
 
+std::string postlain_framework_policy_json();
 namespace {
 struct ApiProbe { bool available=false; uint32_t minor=0; };
 std::string esc(const char* text) {
@@ -286,7 +287,7 @@ std::string postlain_framework_extended_json(){
     <<",\"abi\":"<<esc(postlain_diag::api_names[postlain_diag::domains[item.domain-1].api_index])
     <<",\"acceptance\":\"NOT_MEASURED\"}";
  }
- out<<"],\"summary\":{\"abi_probes_pass\":"<<api_pass<<",\"abi_probes_total\":26,"
+ out<<"],\"policy_tests\":"<<postlain_framework_policy_json()<<",\"summary\":{\"abi_probes_pass\":"<<api_pass<<",\"abi_probes_total\":26,"
     <<"\"domains_with_abi_pass\":"<<domain_abi_pass<<",\"domains_total\":33,"
     <<"\"source_criteria_mapped\":186,\"criteria_accepted\":0,"
     <<"\"behaviour_pass\":"<<(local.passed?1:0)

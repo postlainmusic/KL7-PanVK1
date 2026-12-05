@@ -15,7 +15,7 @@ target_link_libraries(eediagnostic PRIVATE
 target_compile_options(eediagnostic PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 # Real on-device Framework C ABI smoke, explicitly not release acceptance.
-add_library(frameworkdiagnostic SHARED framework_diagnostic.cpp framework_diagnostic_extended.cpp)
+add_library(frameworkdiagnostic SHARED framework_diagnostic.cpp framework_diagnostic_extended.cpp framework_diagnostic_policy.cpp)
 target_compile_features(frameworkdiagnostic PRIVATE cxx_std_20)
 target_include_directories(frameworkdiagnostic PRIVATE "${CMAKE_SOURCE_DIR}/../../..")
 execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/../../.." OUTPUT_VARIABLE POSTLAIN_DIAGNOSTIC_SHA OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
