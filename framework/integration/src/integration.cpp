@@ -8,6 +8,9 @@ struct pfix_gateway {
  std::array<pfix_service,PFIX_MAX_SERVICES> services{};
  pfa_application* app=nullptr;
  const pfa_api_v1* api=nullptr;
+ uint32_t identity_provider=0, identity_flow=0, audience_size=0;
+ uint64_t identity_capabilities=0;
+ char audience[128]{};
 };
 namespace {
 template<typename F> plf_status guarded(pfix_gateway* g,F&& f) noexcept {

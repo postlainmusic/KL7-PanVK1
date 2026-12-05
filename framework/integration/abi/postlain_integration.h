@@ -32,6 +32,8 @@ typedef struct pfix_api_v1 {
  plf_status (*register_service)(pfix_gateway*,const pfix_service*);
  plf_status (*unregister_service)(pfix_gateway*,uint64_t);
  plf_status (*invoke)(pfix_gateway*,uint64_t,const uint8_t*,size_t,uint8_t*,size_t,size_t*);
+ plf_status (*identity_register)(pfix_gateway*,const pfix_identity_contract*);
+ plf_status (*identity_state)(pfix_gateway*,pfix_identity_result*);
 } pfix_api_v1;
 const pfix_api_v1* pfix_get_api(uint32_t,uint32_t);
 #ifdef __cplusplus

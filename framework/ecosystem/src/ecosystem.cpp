@@ -233,7 +233,7 @@ plf_status enqueue(pfe_ecosystem* e,const pfe_action* req) noexcept {
   slot->request=*req;slot->body=std::move(bytes);
   slot->request.payload=slot->body.get();
   const bool approval=req->flags&(PFE_FLAG_REQUIRES_APPROVAL|PFE_FLAG_SENSITIVE);
-  slot->state={sizeof(pfe_job),approval?PFE_JOB_WAIT_APPROVAL:PFE_JOB_PENDING,
+  slot->state={sizeof(pfe_job),static_cast<uint32_t>(approval?PFE_JOB_WAIT_APPROVAL:PFE_JOB_PENDING),
                0,req->max_attempts,req->action_id,++e->revision,req->issued_ns,
                PLF_OK,0};
   ++e->job_count;
