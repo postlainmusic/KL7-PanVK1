@@ -1,6 +1,6 @@
 add_library(postlain_product_application STATIC
     application/application_context.cpp
-    application/host_services.cpp
+    application/host_services.cpp\n    application/native_application_host.cpp
 )
 add_library(postlain::product_application ALIAS postlain_product_application)
 target_compile_features(postlain_product_application PUBLIC cxx_std_20)

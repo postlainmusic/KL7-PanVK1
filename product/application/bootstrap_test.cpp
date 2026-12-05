@@ -1,5 +1,5 @@
 #include "product/application/application_context.hpp"
-#include "product/application/host_services.hpp"
+#include "product/application/host_services.hpp"\n#include "product/application/native_application_host.hpp"
 #include "platform/adapters/android/postlain_android_adapter.h"
 #include <cstdio>
 
@@ -38,6 +38,6 @@ int main() {
     plp_adapter_v1 invalid{};
     CHECK(context.bootstrap(invalid) == PLF_INVALID_ARGUMENT);
     CHECK(context.shutdown(1) == PLF_OK);
-    std::puts("POSTLAIN product host bootstrap/lifecycle PASS");
+    postlain::product::NativeApplicationHost host;\n    CHECK(host.bootstrap(adapter) == PLF_OK);\n    CHECK(host.ready());\n    CHECK(host.enter_foreground() == PLF_OK);\n    CHECK(host.enter_background() == PLF_OK);\n    CHECK(host.suspend() == PLF_OK);\n    CHECK(host.resume() == PLF_OK);\n    CHECK(host.shutdown(10) == PLF_OK);\n    CHECK(!host.ready());\n\n    std::puts("POSTLAIN product host bootstrap/lifecycle PASS");
     return 0;
 }
