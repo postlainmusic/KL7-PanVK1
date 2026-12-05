@@ -16,6 +16,6 @@ endif()
 
 if(BUILD_TESTING)
   add_executable(postlain_product_bootstrap_test application/bootstrap_test.cpp)
-  target_link_libraries(postlain_product_bootstrap_test PRIVATE postlain::product_application postlain::platform)
+  target_link_libraries(postlain_product_bootstrap_test PRIVATE postlain::product_application postlain::platform postlain::ui)
   add_test(NAME postlain_product_bootstrap COMMAND postlain_product_bootstrap_test)
 endif()
