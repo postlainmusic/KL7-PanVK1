@@ -19,6 +19,8 @@
 #ifndef POSTLAIN_GIT_SHA
 #define POSTLAIN_GIT_SHA "unavailable"
 #endif
+std::string postlain_framework_extended_json();
+
 namespace {
 using Clock = std::chrono::steady_clock;
 uint64_t now_ns() {
